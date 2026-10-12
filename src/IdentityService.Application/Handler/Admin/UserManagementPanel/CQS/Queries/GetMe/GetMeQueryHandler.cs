@@ -33,6 +33,6 @@ public sealed class GetMeQueryHandler(ICurrentPanelUser currentUser, IUserManage
             .ToList();
 
         return UserManagementResult.Ok(new MeDto(
-            user.Id, user.UserName, user.FullName, user.UserCode, roles, permissions, snapshot.PermissionVersion));
+            user.Id, user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, roles, permissions, snapshot.PermissionVersion));
     }
 }

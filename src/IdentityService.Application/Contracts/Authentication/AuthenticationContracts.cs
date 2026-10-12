@@ -17,6 +17,8 @@ public sealed record MeDto(
     string UserName,
     string? FullName,
     string? UserCode,
+    string? BranchCode,
+    string? BranchName,
     IReadOnlyList<MeRoleDto> Roles,
     IReadOnlyList<MePermissionDto> Permissions,
     int PermissionVersion);

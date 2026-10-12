@@ -3,12 +3,15 @@
 | پروژه | تعداد | چه چیزی را می‌سنجد |
 |---|---|---|
 | `IdentityService.Domain.Tests` | 37 | `AccessScope`، `EffectivePermissions` (دامنه از همان انتساب، Deny بر Allow، snapshot)، رفتار `PanelUserEntity` و `RoleEntity` (بالا رفتن PermissionVersion، نقش سیستمی، ...) |
-| `IdentityService.Application.Tests` | 61 | Handlerها با Moq: ایجاد کاربر، فعال/غیرفعال، انتساب‌ها، استثناها، Reset رمز، نقش‌ها، منوی مبتنی بر مجوز، Login، تغییر رمز، PermissionProvider، نشست و قفل ورود |
+| `IdentityService.Application.Tests` | 70 | Handlerها با Moq: ایجاد کاربر، فعال/غیرفعال، انتساب‌ها، استثناها، Reset رمز، نقش‌ها، منوی مبتنی بر مجوز، ذخیرهٔ گروهی ماتریس، شعبهٔ کاربر، Endpoint داخلی Resolve، Login، تغییر رمز، PermissionProvider، نشست و قفل ورود |
+
+| `FacilityService.Tests` | 13 | مجوز در Facility (دامنهٔ شعبه/شرکت، Deny)، فیلتر دامنهٔ لیست‌ها، قواعد فایل، کلاینت Identity (نگاشت پاسخ و کش)، یکسان بودن کلیدها با Identity و Seed ۰۵ |
 
 اجرا:
 ```bash
 dotnet test tests/IdentityService.Domain.Tests
 dotnet test tests/IdentityService.Application.Tests
+dotnet test tests/FacilityService.Tests
 ```
 
 ## قبل از اجرا در پروژهٔ خودت

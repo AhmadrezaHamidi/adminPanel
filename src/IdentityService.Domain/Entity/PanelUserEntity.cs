@@ -26,6 +26,15 @@ public partial class PanelUserEntity
     /// <summary>کد پرسنلی/کاربری سازمانی (۳ تا ۲۰ حرف و عدد لاتین)، یکتا.</summary>
     public string? UserCode { get; set; }
 
+    /// <summary>
+    /// کد شعبهٔ کاربر (جدول ورودی‌ها، فیلد ۲۵۷). فقط اطلاعات پروفایل و «ثبت‌کننده» است؛
+    /// دامنهٔ دسترسی از انتساب نقش (PanelUserRole.ScopeId) می‌آید، نه از این فیلد.
+    /// </summary>
+    public string? BranchCode { get; set; }
+
+    /// <summary>نام شعبهٔ کاربر (در نمونهٔ پنل دستی وارد می‌شود).</summary>
+    public string? BranchName { get; set; }
+
     /// <summary>با هر تغییر مؤثر بر دسترسی +۱ می‌شود؛ نشستی با نسخهٔ قدیمی‌تر رد می‌شود.</summary>
     public int PermissionVersion { get; set; } = 1;
 

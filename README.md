@@ -1,44 +1,61 @@
-# AdminPanel — مدیریت کاربران و دسترسی پنل تسهیلات سازمانی
+# AdminPanel — پنل تسهیلات سازمانی (Admin + Facility)
 
-ماژول دسترسی پنل مدیریت (Admin.Api + IdentityService) برای طرح «نگین میثاق»:
-نقش‌ها، مجوزهای دامنه‌دار (سراسری / شعبه / شرکت)، استثنای مجوز به‌ازای کاربر، ابطال فوری نشست بعد از
-تغییر دسترسی، منوی مبتنی بر مجوز، لاگ امنیتی و Swagger همراه راهنمای Flowها.
+پنل طرح «نگین میثاق» در دو سرویس:
+- **Admin.Api + IdentityService** (کامل): ورود، منو، کاربران پنل، نقش‌ها، مجوزهای دامنه‌دار (سراسری / شعبه / شرکت)،
+  استثنای مجوز به‌ازای کاربر، ابطال فوری نشست بعد از تغییر دسترسی، لاگ امنیتی، Endpoint داخلی احراز مجوز برای Facility.
+- **FacilityPanel.Api + FacilityService.Application** (قرارداد): همهٔ Command/Query/DTO و کنترلرهای ۸ تب دیگر
+  با چک مجوز از Identity. Handlerها منتظر Entityهای Facility‌اند.
+
+**فهرست همهٔ Endpointها، Commandها و Queryها: [`Docs/API-Catalog.md`](Docs/API-Catalog.md)**
 
 ```bash
-dotnet build AdminPanel.sln     # 0 Error، 0 Warning
-dotnet test  AdminPanel.sln     # 98 تست (Domain: 37، Application: 61)
+dotnet build AdminPanel.sln     # 0 Error
+dotnet test  AdminPanel.sln     # 120 تست (Identity Domain: 37، Identity Application: 70، Facility: 13)
+python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
 ```
 
 ## ساختار
 
 ```
 ├── Docs/
-│   ├── AdminPanel-Matrix-Mapping.md   ← ماتریس سند ← کلید مجوز، منو، Login، تناقض‌های سند (Q1..Q16)
-│   ├── AdminPanel-Flows.md            ← ترتیب صدا زدن Endpointها (همین در Swagger هم نمایش داده می‌شود)
+│   ├── API-Catalog.md                 ← همهٔ Endpointهای هر دو سرویس + تب‌ها + قواعد Handlerهای Facility
+│   ├── AdminPanel-Matrix-Mapping.md   ← ماتریس سند ← کلید مجوز، منو، Login، تناقض‌های سند (Q1..Q18)
+│   ├── AdminPanel-Flows.md            ← ترتیب صدا زدن Endpointهای Admin (در Swagger Admin هم هست)
+│   ├── Facility-Flows.md              ← ترتیب صدا زدن Endpointهای Facility (در Swagger Facility هم هست)
 │   ├── AdminPanel-Endpoints.md        ← ۳۷ Endpoint، مجوز هر کدام
 │   ├── AdminPanel-Requirements-Spec.md← R1..R11
 │   └── AdminPanel-Tasks.md, adminpanel-analysis.md, facility-admin-tasks-v2.md
-├── Database/                          ← به ترتیب: 02 → 03 → 04 → 05 (01 فقط در صورت نیاز)
+├── Database/                          ← به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
 ├── src/
 │   ├── IdentityService.Domain/        ← Authorization/ (AccessScope، EffectivePermissions، کلیدهای Admin و Facility)، Entity/، IRepositories/
 │   ├── IdentityService.Application/   ← Authorization/، Common/، Contracts/، Handler/Admin/...
-│   └── IdentityService.Infrastructure/← Configurations/، Repositories/، AdminPanelServiceRegistration.cs
+│   ├── IdentityService.Infrastructure/← Configurations/، Repositories/، AdminPanelServiceRegistration.cs
+│   └── FacilityService.Application/   ← AdminPanel/Contracts/ (Command/Query/DTO هر تب)، Authorization/ (مجوز در Facility)
 ├── Admin.Api/                         ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
+├── FacilityPanel.Api/                 ← Attributes/، Authorization/ (کلاینت Identity)، Controllers/، Swagger/، Program.Facility.cs
 ├── tests/                             ← xUnit + Moq
-├── tools/fix-structure.ps1
+├── tools/                             ← fix-structure.ps1، generate-api-catalog.py
 └── Stubs/ و پوشه‌های _stubs/          ← ⚠ فقط برای کامپایل این ریپو؛ به پروژهٔ اصلی کپی نشوند
 ```
 
 ### کپی به پروژهٔ اصلی (identityservice)
 
-همهٔ فایل‌های `src/`، `Admin.Api/` و `tests/` را در همان مسیر کپی کن، **به‌جز**:
+همهٔ فایل‌های `src/IdentityService.*`، `Admin.Api/` و `tests/IdentityService.*` را در همان مسیر کپی کن، **به‌جز**:
 - `Stubs/` و هر پوشهٔ `_stubs/` (جایگزین ساختگی OmidBank.Common، DbContext و کلاس‌های موجود تو)
 - فایل‌های `*.csproj` داخل `src/` و `Admin.Api/` (فقط برای این ریپو؛ پکیج‌های لازم در بخش بعد)
+
+### کپی به پروژهٔ Facility
+
+- `src/FacilityService.Application/AdminPanel/` و `Authorization/` ← لایهٔ Application سرویس Facility
+- `FacilityPanel.Api/Attributes`، `Authorization`، `Controllers`، `Swagger`، `FacilityPanelServiceRegistration.cs` ← پروژهٔ API
+- به‌جز `_stubs/` و csprojها. Program: `AddFacilityPanelAuthorization(configuration)` و `AddFacilitySwagger()`.
+- تنظیمات: `Identity:BaseUrl` و `InternalApi:Key` (همان کلید در Admin.Api).
+- `BulkUserImport/UploadExel` را بردار (بدون چک مجوز بود)؛ جایگزین `POST Companies/{companyId}/Personnel/Import`.
 
 ## ترتیب استقرار
 
 1. `src/` را کپی کن و build بگیر.
-2. `Database/02` ← `03` ← `04` ← `05` روی دیتابیس **توسعه**.
+2. `Database/02` ← `03` ← `04` ← `05` ← `06` روی دیتابیس **توسعه** (`07` فقط اگر ۷ نقش نمونهٔ پنل لازم است).
    - قبل از ۰۵، آدرس واقعی منوها (`PanelMenu.Url`) را در `@menuMap` بگذار.
    - تناقض‌های سند در ۰۵ با `⚠ Qn` علامت خورده‌اند (توضیح: `Docs/AdminPanel-Matrix-Mapping.md` بخش ۵).
 3. `Admin.Api/` را کپی کن (بعد از ۰۴، وگرنه همه 403 می‌گیرند).
@@ -55,7 +72,7 @@ dotnet test  AdminPanel.sln     # 98 تست (Domain: 37، Application: 61)
    builder.Services.AddAdminSwagger();
    if (!app.Environment.IsProduction()) app.UseAdminSwagger();
    ```
-   `appsettings`: `Facility:BaseUrl` (Lookup شرکت‌ها).
+   `appsettings`: `Facility:BaseUrl` (Lookup شرکت‌ها) و `InternalApi:Key` (Endpoint داخلی برای Facility).
 6. Handlerهای قدیمی هم‌نام (`MainMenuQuery`، `SearchAccessesQuery`، `CreateRoleCommand` قدیمی، …) را حذف کن.
 
 ## تغییرات لازم در فرانت
@@ -83,7 +100,7 @@ dotnet test  AdminPanel.sln     # 98 تست (Domain: 37، Application: 61)
 
 ## هنوز انجام نشده
 
-- **Facility** هیچ Endpointی را با مجوز و دامنه چک نمی‌کند (`BulkUserImport/UploadExel` الان `[FacilityAnonymous]` است).
-  قرارداد پیشنهادی: `Docs/AdminPanel-Matrix-Mapping.md` بخش ۶. Entityهای Facility هنوز بررسی نشده‌اند.
+- **Handlerهای Facility**: قرارداد، کنترلر و احراز مجوز آماده است؛ Handlerها به Entityهای Facility
+  (شرکت، پرسنل، درخواست وام، …) نیاز دارند که هنوز دیده نشده‌اند. قواعدشان: `Docs/API-Catalog.md` بخش ۶.
 - Worker صف Outbox.
 - SQLها روی دیتابیس واقعی اجرا نشده‌اند؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.

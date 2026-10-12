@@ -45,6 +45,11 @@
 3. `PUT /UserManagement/Roles/{id}/Permissions` ← `{ permissionIds[] (لیست کامل), rowVersion }`
 4. **همهٔ کاربران این نقش** در درخواست بعدی 401 می‌گیرند و باید دوباره وارد شوند.
 
+### F5b — جدول دسترسی همهٔ نقش‌ها با یک دکمه (نمونهٔ پنل)
+1. `GET /UserManagement/AccessMatrix?kind=0` ← نقش‌ها با `permissionIds[]` و `rowVersion` + مجوزها
+2. `PUT /UserManagement/AccessMatrix` ← `{ roles: [ { roleId, permissionIds[] (لیست کامل), rowVersion } ] }` فقط نقش‌های تغییرکرده
+3. همه یا هیچ: اگر یک نقش خطا داشته باشد هیچ نقشی تغییر نمی‌کند.
+
 ### F6 — غیرفعال کردن نقش
 1. `PUT /UserManagement/Roles/{id}/Active` ← `{ isActive: false }` (نقش سیستمی ممکن نیست)
 
@@ -53,12 +58,14 @@
 ### F7 — تعریف کاربر شعبه (R5، R7)
 1. `GET /Lookups/Roles` ← نقش‌ها با `allowedScopeType`
 2. کاربر نقش «کاربر شعبه» (`allowedScopeType = 1`) را انتخاب می‌کند ← فرم فیلد شعبه نشان می‌دهد.
-3. `GET /Lookups/Branches?term=...` ← انتخاب شعبه
+3. نام و کد شعبه را کاربر وارد می‌کند (نمونهٔ پنل)؛ `GET /Lookups/Branches` فقط اگر منبع شعب مشخص شد (D6).
 4. `POST /UserManagement/PanelUsers`
 ```json
 { "userName": "ali.rezaei", "password": "Str0ng!Pass", "fullName": "علی رضایی", "userCode": "U10234",
-  "assignments": [ { "roleId": 3, "scope": { "scopeType": 1, "scopeId": "1234" } } ] }
+  "branchCode": "150002", "branchName": "شعبه بازار تهران",
+  "assignments": [ { "roleId": 3, "scope": { "scopeType": 1, "scopeId": "150002" } } ] }
 ```
+`branchCode/branchName` پروفایل و «ثبت‌کننده» است؛ دسترسی از `scope` انتساب می‌آید.
 
 ### F8 — تعریف کاربر شرکت (مدیر شرکت / منابع انسانی) (R5، R7)
 1. `GET /Lookups/Roles` ← نقش با `allowedScopeType = 2`
@@ -67,7 +74,7 @@
 
 ### F9 — ویرایش اطلاعات کاربر
 1. `GET /UserManagement/PanelUsers/{id}` ← `rowVersion`
-2. `PUT /UserManagement/PanelUsers/{id}` ← `{ fullName, userCode, email, rowVersion }`
+2. `PUT /UserManagement/PanelUsers/{id}` ← `{ fullName, userCode, branchCode, branchName, email, rowVersion }`
 
 ### F10 — تغییر نقش‌ها/دامنه‌های کاربر (R7، R9)
 1. `GET /UserManagement/PanelUsers/{id}` ← `roles[]` + `rowVersion`
@@ -110,3 +117,9 @@
 ---
 
 **کلیدهای مجوز:** `admin.permissions.read|write` · `admin.roles.read|write` · `admin.groups.read|write` · `admin.users.read|write|assign|reset-password|revoke-sessions` · `admin.audit.read`
+
+---
+
+### F16 — سرویس Facility (سرویس‌به‌سرویس)
+`POST /Internal/Authorization/Resolve` با هدر `X-Api-Key` ← `{ token }` → کاربر، شعبه، نسخهٔ دسترسی و `grants[]`.
+Facility با همین پاسخ هر Endpoint را با کلید و دامنهٔ شرکت/شعبه چک می‌کند. Flowهای تب‌های دیگر در Swagger سرویس Facility است.

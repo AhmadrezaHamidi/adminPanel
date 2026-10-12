@@ -129,4 +129,33 @@ public sealed record AccessMatrixDto(
     IReadOnlyList<AccessMatrixRoleDto> Roles,
     IReadOnlyList<PermissionListItemDto> Permissions);
 
-public sealed record AccessMatrixRoleDto(int RoleId, string PersianTitle, PanelRoleKind Kind, IReadOnlyList<int> PermissionIds);
+/// <param name="RowVersion">برای ذخیرهٔ گروهی ماتریس (PUT AccessMatrix) همین مقدار برگردانده شود.</param>
+public sealed record AccessMatrixRoleDto(int RoleId, string PersianTitle, PanelRoleKind Kind, bool IsSystem,
+    IReadOnlyList<int> PermissionIds, string RowVersion);
+
+/// <summary>
+/// ذخیرهٔ گروهی ماتریس نقش × مجوز (دکمهٔ «ذخیرهٔ دسترسی نقش‌ها»). فقط نقش‌هایی که تغییر کرده‌اند را بفرست.
+/// همه یا هیچ: اگر یک نقش خطا داشته باشد، هیچ نقشی تغییر نمی‌کند.
+/// </summary>
+public sealed record UpdateAccessMatrixCommand : BaseQuery<BaseMessageResponse<AccessMatrixDto>>
+{
+    /// <summary>از مسیر تعیین می‌شود (نقش).</summary>
+    [JsonIgnore] public PanelRoleKind Kind { get; init; }
+
+    [Required, MinLength(1), MaxLength(100)]
+    public IReadOnlyList<AccessMatrixRoleInput> Roles { get; init; } = [];
+}
+
+public sealed record AccessMatrixRoleInput
+{
+    [Required, Range(1, int.MaxValue)]
+    public int RoleId { get; init; }
+
+    /// <summary>فهرست کامل مجوزهای نقش بعد از ذخیره (نه فقط تغییرات).</summary>
+    [Required]
+    public IReadOnlyList<int> PermissionIds { get; init; } = [];
+
+    /// <summary>همان RowVersion دریافتی از GET AccessMatrix.</summary>
+    [Required]
+    public string RowVersion { get; init; } = null!;
+}

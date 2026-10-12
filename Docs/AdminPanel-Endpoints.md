@@ -1,5 +1,8 @@
 # AdminPanel — Endpointها بر اساس سند نیازمندی‌ها
 
+> **فهرست به‌روز هر دو سرویس (Admin ۳۹ + Facility ۵۴) از روی کد:** `Docs/API-Catalog.md`.
+> این فایل تحلیل اولیهٔ ۳۷ Endpoint Admin است؛ بعد از آن `PUT UserManagement/AccessMatrix` و `POST Internal/Authorization/Resolve` اضافه شد.
+
 منبع هر Endpoint:
 **📄 سند** = مستقیم از سند نیازمندی‌ها · **🎨 Figma** = از طرح موجود (کامنت‌های کد) · **🔧 فنی** = سند صریح نگفته ولی بدون آن نیاز سند اجرا نمی‌شود
 

@@ -120,10 +120,13 @@ public sealed class UserManagementReadRepository(ApplicationDBContext context) :
         var permissions = Permissions;
         if (!string.IsNullOrWhiteSpace(query.ServiceName)) permissions = permissions.Where(p => p.ServiceName == query.ServiceName);
 
-        var roleRows = await roles.OrderBy(r => r.Kind).ThenBy(r => r.PersianTitle)
-            .Select(r => new AccessMatrixRoleDto(r.Id, r.PersianTitle, (PanelRoleKind)r.Kind,
-                r.RolePermissions.Select(rp => rp.PermissionId).ToList()))
-            .ToListAsync(ct);
+        var roleRows = (await roles.OrderBy(r => r.Kind).ThenBy(r => r.PersianTitle)
+                .Select(r => new { r.Id, r.PersianTitle, r.Kind, r.IsSystem, r.RowVersion,
+                    PermissionIds = r.RolePermissions.Select(rp => rp.PermissionId).ToList() })
+                .ToListAsync(ct))
+            .Select(r => new AccessMatrixRoleDto(r.Id, r.PersianTitle, (PanelRoleKind)r.Kind, r.IsSystem, r.PermissionIds,
+                RowVersionConverter.ToToken(r.RowVersion) ?? string.Empty))
+            .ToList();
 
         var permissionRows = await permissions.OrderBy(p => p.ServiceName).ThenBy(p => p.SortOrder).ThenBy(p => p.Id)
             .Select(p => new PermissionListItemDto(p.Id, p.Key, p.ServiceName, p.Kind, p.Title, p.ParentId, p.IsActive))
@@ -152,7 +155,9 @@ public sealed class UserManagementReadRepository(ApplicationDBContext context) :
             var term = query.Term.Trim();
             q = q.Where(u => u.UserName.Contains(term) ||
                              (u.FullName != null && u.FullName.Contains(term)) ||
-                             (u.UserCode != null && u.UserCode.Contains(term)));
+                             (u.UserCode != null && u.UserCode.Contains(term)) ||
+                             (u.BranchCode != null && u.BranchCode.Contains(term)) ||
+                             (u.BranchName != null && u.BranchName.Contains(term)));
         }
         if (query.IsActive is not null) q = q.Where(u => u.IsActive == query.IsActive);
         if (query.RoleId is not null) q = q.Where(u => u.PanelUserRoles.Any(r => r.RoleId == query.RoleId));
@@ -163,7 +168,7 @@ public sealed class UserManagementReadRepository(ApplicationDBContext context) :
         var total = await q.CountAsync(ct);
         var items = await q.OrderByDescending(u => u.CreationTime).ThenByDescending(u => u.Id)
             .Skip(Skip(query.Page, query.PageSize)).Take(Take(query.PageSize))
-            .Select(u => new PanelUserListItemDto(u.Id, u.UserName, u.FullName, u.UserCode, u.IsActive,
+            .Select(u => new PanelUserListItemDto(u.Id, u.UserName, u.FullName, u.UserCode, u.BranchCode, u.BranchName, u.IsActive,
                 u.CreationTime, u.LastLoginAt,
                 u.PanelUserRoles.Select(r => new RoleAssignmentDto(r.RoleId, r.Role.PersianTitle, r.ScopeType, r.ScopeId, null)).ToList()))
             .ToListAsync(ct);
@@ -176,7 +181,7 @@ public sealed class UserManagementReadRepository(ApplicationDBContext context) :
         var row = await Users.Where(u => u.Id == id)
             .Select(u => new
             {
-                u.Id, u.UserName, u.FullName, u.UserCode, u.Email, u.IsActive,
+                u.Id, u.UserName, u.FullName, u.UserCode, u.BranchCode, u.BranchName, u.Email, u.IsActive,
                 u.CreationTime, u.LastLoginAt, u.LastPermissionChangeAt, u.RowVersion,
                 Roles = u.PanelUserRoles
                     .Select(r => new RoleAssignmentDto(r.RoleId, r.Role.PersianTitle, r.ScopeType, r.ScopeId, null)).ToList(),
@@ -187,7 +192,8 @@ public sealed class UserManagementReadRepository(ApplicationDBContext context) :
             .FirstOrDefaultAsync(ct);
         if (row is null) return null;
 
-        return new PanelUserDetailsDto(row.Id, row.UserName, row.FullName, row.UserCode, row.Email, row.IsActive,
+        return new PanelUserDetailsDto(row.Id, row.UserName, row.FullName, row.UserCode, row.BranchCode, row.BranchName,
+            row.Email, row.IsActive,
             row.CreationTime, row.LastLoginAt, row.LastPermissionChangeAt, row.Roles, row.Overrides,
             RowVersionConverter.ToToken(row.RowVersion) ?? string.Empty);
     }

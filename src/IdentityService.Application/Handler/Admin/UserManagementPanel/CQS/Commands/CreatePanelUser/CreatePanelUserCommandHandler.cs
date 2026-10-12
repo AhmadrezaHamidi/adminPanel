@@ -46,6 +46,7 @@ public sealed class CreatePanelUserCommandHandler(
         {
             user = PanelUserEntity.Create(0, request.UserName, passwordHasher.Hash(request.Password),
                 request.FullName, request.UserCode, request.Email, actor.Id, now);
+            user.SetBranch(request.BranchCode, request.BranchName, actor.Id, now);
             user.Person = personFactory.Create(request.FullName, now);   // ⚠ تصمیم D3
             user.ReplaceRoles(resolved.Assignments, actor.Id, now);
         }
@@ -60,7 +61,7 @@ public sealed class CreatePanelUserCommandHandler(
         await audit.RecordAsync(SecurityAuditActions.UserCreated, "PanelUser", user.Id.ToString(), null,
             new
             {
-                user.UserName, user.FullName, user.UserCode, user.Email,
+                user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, user.Email,
                 Roles = resolved.Assignments.Select(a => new { RoleId = a.Role.Id, Scope = a.Scope.ToString() }),
             }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

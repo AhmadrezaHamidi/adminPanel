@@ -31,11 +31,14 @@ public sealed class UpdatePanelUserCommandHandler(
         if (await users.UserCodeExistsAsync(request.UserCode, user.Id, cancellationToken))
             return UserManagementResult.Conflict<PanelUserDetailsDto>("این کد کاربری قبلاً ثبت شده است.");
 
-        var before = new { user.FullName, user.UserCode, user.Email };
-        user.UpdateProfile(request.FullName, request.UserCode, request.Email, currentUser.Value.Id, clock.GetUtcNow().UtcDateTime);
+        var before = new { user.FullName, user.UserCode, user.BranchCode, user.BranchName, user.Email };
+        var actorId = currentUser.Value.Id;
+        var now = clock.GetUtcNow().UtcDateTime;
+        user.UpdateProfile(request.FullName, request.UserCode, request.Email, actorId, now);
+        user.SetBranch(request.BranchCode, request.BranchName, actorId, now);
 
         await audit.RecordAsync(SecurityAuditActions.UserUpdated, "PanelUser", user.Id.ToString(), before,
-            new { user.FullName, user.UserCode, user.Email }, cancellationToken);
+            new { user.FullName, user.UserCode, user.BranchCode, user.BranchName, user.Email }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);

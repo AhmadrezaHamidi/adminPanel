@@ -43,6 +43,14 @@ public partial class PanelUserEntity
         Touch(actorId, now);
     }
 
+    /// <summary>شعبهٔ پروفایل کاربر (نام و کد). روی دسترسی اثری ندارد، پس نسخهٔ دسترسی بالا نمی‌رود.</summary>
+    public void SetBranch(string? branchCode, string? branchName, int actorId, DateTime now)
+    {
+        BranchCode = string.IsNullOrWhiteSpace(branchCode) ? null : branchCode.Trim();
+        BranchName = string.IsNullOrWhiteSpace(branchName) ? null : branchName.Trim();
+        Touch(actorId, now);
+    }
+
     public void Activate(int actorId, DateTime now)
     {
         if (IsActive) return;

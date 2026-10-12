@@ -91,7 +91,7 @@ public sealed class Mocks
         Hasher.Setup(h => h.Hash(It.IsAny<string>())).Returns<string>(p => "H:" + p);
         Hasher.Setup(h => h.Verify(It.IsAny<string>(), It.IsAny<string>())).Returns<string, string>((p, h) => h == "H:" + p);
         Read.Setup(r => r.GetPanelUserAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((int id, CancellationToken _) => new PanelUserDetailsDto(id, "u", null, null, null, true, Build.Now,
+            .ReturnsAsync((int id, CancellationToken _) => new PanelUserDetailsDto(id, "u", null, null, null, null, null, true, Build.Now,
                 null, null, [], [], "AA=="));
         Read.Setup(r => r.GetRoleAsync(It.IsAny<int>(), It.IsAny<PanelRoleKind>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((int id, PanelRoleKind kind, CancellationToken _) => new RoleDetailsDto(id, "t", "ت", null, kind,
@@ -138,6 +138,7 @@ public sealed class Mocks
 
     public AssignmentResolver Resolver => new(Roles.Object);
     public LastAdminGuard LastAdmin => new(Users.Object);
+    public RolePermissionsUpdater RoleUpdater => new(Roles.Object, Permissions.Object, Users.Object, Audit.Object);
 
     public void VerifySaved() => UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.AtLeastOnce);
     public void VerifyNotSaved() => UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);

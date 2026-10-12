@@ -2,6 +2,7 @@ using IdentityService.Application.Common;
 using IdentityService.Application.Contracts.UserManagement;
 using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.CreateRole;
 using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.SetRoleActive;
+using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdateAccessMatrix;
 using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdateRolePermissions;
 using IdentityService.Domain.Authorization;
 using IdentityService.Domain.Entity;
@@ -59,8 +60,8 @@ public class CreateRoleTests
 
 public class UpdateRolePermissionsTests
 {
-    private static UpdateRolePermissionsCommandHandler Handler(Mocks m) => new(m.Roles.Object, m.Permissions.Object,
-        m.Users.Object, m.Read.Object, m.Current.Object, m.Audit.Object, m.UnitOfWork.Object, m.Clock);
+    private static UpdateRolePermissionsCommandHandler Handler(Mocks m) =>
+        new(m.RoleUpdater, m.Read.Object, m.Current.Object, m.UnitOfWork.Object, m.Clock);
 
     private static Mocks Setup(RoleEntity role, params string[] actorKeys)
     {
@@ -128,7 +129,7 @@ public class UpdateRolePermissionsTests
         var result = await Handler(m).Handle(new UpdateRolePermissionsCommand
             { Id = role.Id, RowVersion = Token(role.RowVersion), PermissionIds = [] }, default);
 
-        Assert.Equal(LastAdminGuard.Message, result.Message);
+        Assert.Contains(LastAdminGuard.Message, result.Message);
         Assert.Single(role.RolePermissions);
     }
 
@@ -140,7 +141,7 @@ public class UpdateRolePermissionsTests
 
         var result = await Handler(m).Handle(new UpdateRolePermissionsCommand { Id = role.Id, RowVersion = "AAAA", PermissionIds = [] }, default);
 
-        Assert.Equal(UserManagementResult.ConcurrencyMessage, result.Message);
+        Assert.Contains(UserManagementResult.ConcurrencyMessage, result.Message);
     }
 }
 
@@ -164,5 +165,73 @@ public class SetRoleActiveTests
         Assert.True((await handler.Handle(new SetRoleActiveCommand { Id = normal.Id, IsActive = false }, default)).IsSuccess);
         Assert.False(normal.IsActive);
         m.Users.Verify(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), default), Times.Once);
+    }
+}
+
+public class UpdateAccessMatrixTests
+{
+    private static UpdateAccessMatrixCommandHandler Handler(Mocks m) =>
+        new(m.RoleUpdater, m.Read.Object, m.Current.Object, m.UnitOfWork.Object, m.Clock);
+
+    private static Mocks Setup(string[] actorKeys, params RoleEntity[] roles)
+    {
+        var m = new Mocks().As(Actor(1, actorKeys));
+        foreach (var r in roles)
+            m.Roles.Setup(x => x.GetForUpdateAsync(r.Id, 0, default)).ReturnsAsync(r);
+        m.Read.Setup(x => x.GetAccessMatrixAsync(It.IsAny<GetAccessMatrixQuery>(), default))
+            .ReturnsAsync(new AccessMatrixDto([], []));
+        return m;
+    }
+
+    private static AccessMatrixRoleInput Item(RoleEntity r, params PermissionEntity[] ps) =>
+        new() { RoleId = r.Id, RowVersion = Token(r.RowVersion), PermissionIds = ps.Select(p => p.Id).ToList() };
+
+    [Fact]
+    public async Task Saves_all_roles_in_one_transaction()
+    {
+        var a = Permission("matrix.a");
+        var b = Permission("matrix.b");
+        var r1 = Role(AccessScopeType.Global, "matrix.a");
+        var r2 = Role(AccessScopeType.Branch);
+        var m = Setup([Keys.RolesWrite, "matrix.a", "matrix.b"], r1, r2).WithPermissions(a, b);
+        m.Users.Setup(u => u.GetUserIdsByRoleAsync(It.IsAny<int>(), default)).ReturnsAsync([5]);
+
+        var result = await Handler(m).Handle(new UpdateAccessMatrixCommand { Roles = [Item(r1, a, b), Item(r2, b)] }, default);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, r1.RolePermissions.Count);
+        Assert.Single(r2.RolePermissions);
+        m.Users.Verify(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), default), Times.Exactly(2));
+        m.UnitOfWork.Verify(u => u.SaveChangesAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task One_invalid_role_changes_nothing()
+    {
+        var a = Permission("matrix.a");
+        var secret = Permission("matrix.secret");
+        var r1 = Role(AccessScopeType.Global);
+        var r2 = Role(AccessScopeType.Global);
+        var m = Setup([Keys.RolesWrite, "matrix.a"], r1, r2).WithPermissions(a, secret);
+
+        var result = await Handler(m).Handle(new UpdateAccessMatrixCommand { Roles = [Item(r1, a), Item(r2, secret)] }, default);
+
+        Assert.False(result.IsSuccess);
+        Assert.Empty(r1.RolePermissions);   // نقش اول هم تغییر نکرد
+        m.Users.Verify(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), default), Times.Never);
+        m.VerifyNotSaved();
+    }
+
+    [Fact]
+    public async Task Duplicate_role_and_stale_rowversion_are_rejected()
+    {
+        var r1 = Role(AccessScopeType.Global);
+        var m = Setup([Keys.RolesWrite], r1).WithPermissions();
+
+        Assert.False((await Handler(m).Handle(new UpdateAccessMatrixCommand { Roles = [Item(r1), Item(r1)] }, default)).IsSuccess);
+        var stale = await Handler(m).Handle(new UpdateAccessMatrixCommand
+            { Roles = [new AccessMatrixRoleInput { RoleId = r1.Id, RowVersion = "AAAA", PermissionIds = [] }] }, default);
+        Assert.Contains(UserManagementResult.ConcurrencyMessage, stale.Message);
+        m.VerifyNotSaved();
     }
 }

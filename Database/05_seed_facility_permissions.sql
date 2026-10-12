@@ -38,6 +38,8 @@ INSERT @perm VALUES
  ('facility.companies',                    'facility',               0, N'مدیریت شرکت‌ها',                          20),
  ('facility.companies.view',               'facility.companies',     1, N'جستجو و مشاهدهٔ شرکت‌ها',                 21),
  ('facility.companies.create',             'facility.companies',     2, N'ثبت شرکت جدید',                           22),
+ ('facility.companies.edit',               'facility.companies',     2, N'ویرایش شرکت',                             28),
+ ('facility.companies.delete',             'facility.companies',     2, N'حذف شرکت',                                29),
  ('facility.companies.balance.edit',       'facility.companies',     2, N'ثبت دستی میانگین موجودی حساب جاری',       23),
  ('facility.companies.documents.view',     'facility.companies',     1, N'مشاهده/دانلود مستندات میانگین',           24),
  ('facility.companies.documents.upload',   'facility.companies',     2, N'الصاق مستند میانگین',                     25),
@@ -46,7 +48,10 @@ INSERT @perm VALUES
 
  ('facility.personnel',                    'facility',               0, N'پرسنل شرکت',                              30),
  ('facility.personnel.view',               'facility.personnel',     1, N'مشاهدهٔ لیست پرسنل و وضعیت تأیید',         31),
- ('facility.personnel.manage',             'facility.personnel',     2, N'معرفی، ویرایش، حذف و آپلود اکسل پرسنل',   32),
+ ('facility.personnel.create',             'facility.personnel',     2, N'افزودن (معرفی) پرسنل',                     32),
+ ('facility.personnel.edit',               'facility.personnel',     2, N'ویرایش پرسنل و ارسال دوباره',              34),
+ ('facility.personnel.delete',             'facility.personnel',     2, N'حذف پرسنل (با دلیل و فایل)',               35),
+ ('facility.personnel.upload',             'facility.personnel',     2, N'بارگذاری گروهی پرسنل (اکسل)',             36),
  ('facility.personnel.approve',            'facility.personnel',     2, N'تأیید/رد افراد معرفی‌شده',                33),
 
  ('facility.loans',                        'facility',               0, N'تخصیص وام',                               40),
@@ -55,11 +60,17 @@ INSERT @perm VALUES
  ('facility.loans.create',                 'facility.loans',         2, N'ثبت درخواست وام',                         43),
  ('facility.loans.members.edit',           'facility.loans',         2, N'افزودن/حذف فرد در درخواست وام',           44),
  ('facility.loans.cancel',                 'facility.loans',         2, N'لغو درخواست قبل از تأیید اعتبارات',       45),
- ('facility.loans.manager-approve',        'facility.loans',         2, N'تأیید/رد درخواست توسط مدیر شرکت',         46),
+
+ ('facility.manager-approval',             'facility',               0, N'تأیید مدیر شرکت',                         47),
+ ('facility.manager-approval.view',        'facility.manager-approval', 1, N'مشاهدهٔ صف تأیید مدیر شرکت',          48),
+ ('facility.manager-approval.approve',     'facility.manager-approval', 2, N'تأیید درخواست وام (مدیر شرکت)',       49),
+ ('facility.manager-approval.reject',      'facility.manager-approval', 2, N'رد درخواست وام (مدیر شرکت)',          49),
 
  ('facility.credit-approval',              'facility',               0, N'تأیید اعتبارات',                          50),
  ('facility.credit-approval.view',         'facility.credit-approval', 1, N'مشاهدهٔ صف تأیید اعتبارات',             51),
- ('facility.credit-approval.decide',       'facility.credit-approval', 2, N'تأیید/رد اعتبارات (انفرادی و گروهی)',   52),
+ ('facility.credit-approval.approve',      'facility.credit-approval', 2, N'تأیید اعتبارات (انفرادی و گروهی)',      52),
+ ('facility.credit-approval.reject',       'facility.credit-approval', 2, N'رد اعتبارات (انفرادی و گروهی)',         52),
+ ('facility.credit-approval.stage',        'facility.credit-approval', 2, N'تغییر مرحلهٔ پس از تأیید',              54),
  ('facility.digital-approval.decide',      'facility.credit-approval', 2, N'تأیید/رد مرحلهٔ شعبهٔ دیجیتال',         53),
 
  ('facility.dashboard',                    'facility',               0, N'داشبورد مدیریتی',                         60),
@@ -95,6 +106,8 @@ INSERT @matrix VALUES
 
  ('facility.companies.view',                1, 1, 1, 0, 0),
  ('facility.companies.create',              1, 0, 1, 0, 0),
+ ('facility.companies.edit',                1, 0, 1, 0, 0),   -- نمونهٔ پنل؛ سند نگفته
+ ('facility.companies.delete',              1, 0, 0, 0, 0),   -- نمونهٔ پنل؛ فقط ادمین (پیشنهاد)
  ('facility.companies.balance.edit',        1, 0, 1, 0, 0),
  ('facility.companies.documents.view',      1, 1, 1, 0, 0),
  ('facility.companies.documents.upload',    1, 0, 1, 0, 0),
@@ -102,7 +115,10 @@ INSERT @matrix VALUES
  ('facility.companies.contract.cancel',     1, 0, 1, 0, 0),
 
  ('facility.personnel.view',                1, 1, 0, 1, 1),   -- ⚠ Q4: «تأییدشده‌ها برای همهٔ نقش‌ها» ولی ماتریس برای کاربر شعبه «—»
- ('facility.personnel.manage',              1, 0, 0, 1, 1),   -- ⚠ Q3: مدیر شرکت در ماتریس هم ✓ ویرایش و هم R مشاهده
+ ('facility.personnel.create',              1, 0, 0, 1, 1),   -- ⚠ Q3: مدیر شرکت در ماتریس هم ✓ ویرایش و هم R مشاهده
+ ('facility.personnel.edit',                1, 0, 0, 1, 1),
+ ('facility.personnel.delete',              1, 0, 0, 1, 1),
+ ('facility.personnel.upload',              1, 0, 0, 1, 1),
  ('facility.personnel.approve',             1, 0, 0, 1, 0),
 
  ('facility.loans.view',                    1, 1, 1, 1, 1),
@@ -110,10 +126,14 @@ INSERT @matrix VALUES
  ('facility.loans.create',                  1, 0, 0, 1, 1),
  ('facility.loans.members.edit',            1, 0, 0, 1, 1),
  ('facility.loans.cancel',                  1, 0, 0, 1, 0),   -- ⚠ Q6: تعریف نقش منابع انسانی «لغو تا قبل از تأیید مدیر» دارد
- ('facility.loans.manager-approve',         1, 0, 0, 1, 0),   -- ⚠ Q7: ماتریس ردیف ندارد؛ از تعریف نقش مدیر شرکت
+ ('facility.manager-approval.view',         1, 1, 0, 1, 0),   -- ⚠ Q7: ماتریس ردیف ندارد؛ از تعریف نقش + تب نمونهٔ پنل
+ ('facility.manager-approval.approve',      1, 0, 0, 1, 0),
+ ('facility.manager-approval.reject',       1, 0, 0, 1, 0),
 
  ('facility.credit-approval.view',          1, 1, 1, 0, 0),
- ('facility.credit-approval.decide',        1, 0, 1, 0, 0),   -- ⚠ Q8: قاعدهٔ فرایندی ۳ تصمیم را برای شعبهٔ دیجیتال هم مجاز می‌داند
+ ('facility.credit-approval.approve',       1, 0, 1, 0, 0),   -- ⚠ Q8: قاعدهٔ فرایندی ۳ تصمیم را برای شعبهٔ دیجیتال هم مجاز می‌داند
+ ('facility.credit-approval.reject',        1, 0, 1, 0, 0),
+ ('facility.credit-approval.stage',         1, 0, 1, 0, 0),   -- ⚠ Q17: «مرحلهٔ پس از تأیید» فقط در نمونهٔ پنل است، نه در سند
  ('facility.digital-approval.decide',       1, 1, 1, 0, 0),   -- ⚠ Q9: ماتریس برای کاربر شعبه هم ✓ زده
 
  ('facility.dashboard.view',                1, 1, 1, 1, 0),
@@ -157,10 +177,11 @@ INSERT @menuMap VALUES
  (N'/companies',         'facility.companies.view',       2),   -- ⚠ مدیریت شرکت‌ها
  (N'/personnel',         'facility.personnel.view',       3),   -- ⚠ پرسنل شرکت
  (N'/loan-allocation',   'facility.loans.view',           4),   -- ⚠ تخصیص وام
- (N'/credit-approval',   'facility.credit-approval.view', 5),   -- ⚠ تأیید اعتبارات
- (N'/dashboard',         'facility.dashboard.view',       6),   -- ⚠ داشبورد مدیریتی
- (N'/user-management',   'admin.users.read',              7),   -- ⚠ مدیریت کاربران
- (N'/change-log',        'facility.audit.view',           8);   -- ⚠ گزارش تغییرات
+ (N'/manager-approval',  'facility.manager-approval.view', 5),  -- ⚠ تأیید مدیر شرکت
+ (N'/credit-approval',   'facility.credit-approval.view', 6),   -- ⚠ تأیید اعتبارات
+ (N'/dashboard',         'facility.dashboard.view',       7),   -- ⚠ داشبورد مدیریتی
+ (N'/user-management',   'admin.users.read',              8),   -- ⚠ مدیریت کاربران
+ (N'/change-log',        'facility.audit.view',           9);   -- ⚠ گزارش تغییرات
 
 UPDATE m SET m.RequiredPermissionId = p.Id, m.SortOrder = mm.SortOrder
 FROM dbo.PanelMenu m

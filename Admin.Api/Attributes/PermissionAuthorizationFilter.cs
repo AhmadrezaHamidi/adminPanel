@@ -2,7 +2,6 @@ using IdentityService.Application.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using OmidBank.Common.Cookie;
-using OmidBank.Common.JwtHelper;
 
 namespace Admin.Api.Presentation.Attributes;
 
@@ -16,9 +15,7 @@ namespace Admin.Api.Presentation.Attributes;
 /// </summary>
 public sealed class PermissionAuthorizationFilter(
     string[] anyOfKeys,
-    IJwtService jwtService,
-    IPermissionProvider permissionProvider,
-    IPanelSessionStore sessions,
+    PanelSessionResolver resolver,
     ILogger<PermissionAuthorizationFilter> logger) : IAsyncAuthorizationFilter
 {
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
@@ -26,42 +23,20 @@ public sealed class PermissionAuthorizationFilter(
         var http = context.HttpContext;
 
         // ⚠ اگر AuthenticationUserAdminByCookie توکن را از هدر هم می‌خواند، همان منطق را اینجا بگذار.
-        var token = http.Request.Cookies[CookieKey.Token];
-        if (string.IsNullOrEmpty(token))
+        var resolution = await resolver.ResolveAsync(http.Request.Cookies[CookieKey.Token], http.RequestAborted);
+        if (!resolution.IsValid)
         {
+            if (resolution.Failure == PanelSessionFailure.SessionRevoked)
+                logger.LogInformation("Session revoked (permission version changed) for {Path}", http.Request.Path);
             context.Result = Unauthorized();
             return;
         }
 
-        // ⚠ امضای ValidateToken از کد Facility برداشته شده: (bool isValid, _, claims با UserId)
-        var validation = jwtService.ValidateToken(token);
-        if (!validation.Item1 || !int.TryParse(validation.Item3?.UserId?.ToString(), out var panelUserId))
-        {
-            context.Result = Unauthorized();
-            return;
-        }
-
-        var current = await permissionProvider.GetAsync(panelUserId, http.RequestAborted);
-        if (current is null) // کاربر وجود ندارد یا غیرفعال است
-        {
-            context.Result = Unauthorized();
-            return;
-        }
-
-        // نشستی که نسخه‌اش از نسخهٔ فعلی کاربر قدیمی‌تر است باطل است. نشست ثبت‌نشده (توکن‌های قبل از استقرار) مجاز است.
-        var session = sessions.Get(token);
-        if (session is not null && (session.PanelUserId != panelUserId || session.PermissionVersion < current.Permissions.PermissionVersion))
-        {
-            logger.LogInformation("Session revoked for user {UserId}: version {Old} < {Current}",
-                panelUserId, session.PermissionVersion, current.Permissions.PermissionVersion);
-            context.Result = Unauthorized();
-            return;
-        }
-
+        var current = resolution.User!;
         if (anyOfKeys.Length > 0 && !anyOfKeys.Any(current.Permissions.HasAnywhere))
         {
             logger.LogWarning("Permission denied. User {UserId} lacks any of [{Keys}] for {Path}",
-                panelUserId, string.Join(", ", anyOfKeys), http.Request.Path);
+                current.Id, string.Join(", ", anyOfKeys), http.Request.Path);
             context.Result = Forbidden();
             return;
         }
