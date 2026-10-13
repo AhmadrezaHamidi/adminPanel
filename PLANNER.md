@@ -1,29 +1,58 @@
 # PLANNER
 
 ## Current status
-پشتهٔ محلی بالا می‌آید (فرانت 5173، Admin.Api 5079 روی SQL Server Express محلی، FacilityPanel.Api 5089 با SQLite و دادهٔ نمونه).
-ارزیابی نقش‌ها نوشته شد: `Docs/Panel-Assessment.md`.
+- شاخهٔ کاری: `refactor/facility-structure` (هنوز با `main` ادغام نشده؛ PR ساخته نشده).
+- پشتهٔ محلی: فرانت `:5173`، Identity (`Admin.Api`) `:5079` روی SQL Server Express محلی (`IdentityDev`)، Facility `:5089` با SQLite و دادهٔ نمونه.
+  اجرای Facility: `dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089` (با `FacilityPanel__SeedSampleData=true`).
+- Facility الان یک سرویس جدا در `facilityservice/` است (سولوشن، src، test، tools، Database، docs)؛ سولوشن ریشه هر دو را دارد.
+- تست‌ها: .NET سبز (Identity 37 + 74، Facility 56 + 1 Skip)، فرانت 65 تست.
+- ⚠ Visual Studio باز: بعد از جابه‌جایی پوشه‌ها `AdminPanel.sln` یا `facilityservice/FacilityService.sln` را دوباره باز کن.
 
 ## Done
-- اجرای کامل پشته روی SQLEXPRESS و تأیید هم‌خوانی UI با DB (کاربران، شرکت‌ها، اطلاعات پایه)
-- سند ارزیابی داستان‌های کاربری، امتیازدهی و فهرست کمبودها
-
-- ورود سریع توسعه (۷ کاربر نمونه روی صفحهٔ ورود) و ریدایرکت بعد از ورود به اولین تب مجاز
-
-- بازچینی Facility مثل identityservice: پروژه‌های Contracts و IoC، پوشهٔ Command/Query/Handler برای هر Endpoint، Configuration/<Context> در Infrastructure، Controllers/V2/<Context> (شاخهٔ `refactor/facility-structure`؛ تست‌ها سبز) — `Docs/Architecture.md`
-
-- بازطراحی UI/UX فرانت (سایدبار راست، تم روشن/تیره، صفحهٔ ورود دوپنله، داشبورد، اسکلت بارگذاری، واکنش‌گرا) — `frontend/DESIGN.md`
+- اجرای کامل پشته روی SQLEXPRESS و تأیید هم‌خوانی UI با DB برای ۵ نقش
+- سند ارزیابی داستان‌های کاربری و امتیازدهی: `Docs/Panel-Assessment.md`
+- ورود سریع توسعه (۷ کاربر نمونه) + ریدایرکت بعد از ورود به اولین تب مجاز
+- بازچینی Facility مثل identityservice: Contracts و IoC، یک پوشه برای هر Command/Query + Handler، `Configuration/<Context>`، `Controllers/V2/<Context>` — `Docs/Architecture.md`
+- بازطراحی UI/UX فرانت (سایدبار راست، تم روشن/تیره، ورود دوپنله، داشبورد، اسکلت بارگذاری) — `frontend/DESIGN.md`
+- راهنمای `/guide` برای هر دو API (Flowها، ترتیب کار، فهرست Endpointها) و کوتاه‌کردن توضیح Swagger — `python3 tools/build-api-guide.py`
+- جداکردن Facility در `facilityservice/` با نام‌های `FacilityService.Api|Application|Contracts|Domain|Infrastructure|IoC`
 
 ## Next task
-بازچینی بخش Identity (Contracts و IoC جدا، Handler/<Context>) مثل ریپوی واقعی؛ بعد ادغام شاخهٔ `refactor/facility-structure`
+بازچینی بخش Identity با همان سبک (پروژهٔ `Contracts` و `IoC` جدا، `Handler/<Context>`، پوشهٔ `identityservice/` مثل `facilityservice/`)، بعد ساخت PR و ادغام شاخه.
 
-## Backlog
-- داشبورد با Query تجمیعی در دیتابیس
-- صفحهٔ ساخت/ویرایش نقش و گروه‌بندی ماتریس نقش
-- Worker صف Outbox، تست بار، تست روی SQL Server
-- صفحه‌بندی در UI؛ حالت خالی و اسکلت برای بقیهٔ صفحه‌ها؛ ماتریس نقش گروه‌بندی‌شده
-- اجرای E2E پلی‌رایت روی UI جدید (اجرا نشد)
-- پاک کردن کاربر آزمایشی `uitest` از IdentityDev
-- (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به SQLEXPRESS
+## Backlog (کارهای مانده)
 
-Last updated: 2026-10-13 16:00
+### بک‌اند — ساختار (همان دست‌خط identityservice)
+- [ ] **Repository واقعی:** `IRepositories` در Domain و `Repositories/<Context>` در Infrastructure برای Facility؛ الان Handlerها مستقیم از `IFacilityPanelDbContext` می‌خوانند (دلیل در `Docs/Architecture.md` بخش ۶)
+- [ ] بازچینی Identity: `Contracts/Admin/{CommandResponses,ReadModels}`، `IoC`، `Handler/<Context>/Commands|Queries/<Name>/` (الان `Handler/Admin` و قراردادها داخل Application)
+- [ ] انتقال Identity به پوشهٔ `identityservice/` (تقارن با `facilityservice/`) و به‌روزرسانی مسیرها
+- [ ] پروژهٔ `Services` (اگر سرویس بیرونی مشترک لازم شد)؛ نام stub `FacilityPanel.Api.Attribute` را با کد واقعی هماهنگ کن
+- [ ] Worker صف Outbox (Identity)
+- [ ] اعمال پچ `IdentityMerge/` روی ریپوی واقعی identityservice و اجرای اسکریپت‌های `Database/02..07` روی دیتابیس واقعی
+
+### بک‌اند — کارایی و داده
+- [ ] داشبورد با Query تجمیعی در دیتابیس (الان همهٔ شرکت‌ها و وام‌ها را در حافظه می‌خواند)
+- [ ] تست بار؛ اجرای تست‌های Handler روی SQL Server (الان SQLite)
+- [ ] ثبت ورود ناموفق به‌خاطر کپچای غلط/قفل موقت در `PanelSecurityAuditLog` (فقط رمز غلط ثبت می‌شود)
+- [ ] تأیید اینکه ساخت کاربر در «گزارش تغییرات» (فیلتر کاربران) دیده می‌شود (Q16)
+- [ ] ذخیرهٔ فایل در Minio (تست بدون سرور Skip می‌شود) و ایمپورت اکسل با فایل واقعی
+- [ ] Deny دامنه‌دار در `Me` (الان فقط سمت سرور اعمال می‌شود)
+- [ ] جایگزینی کلیدها و کش توسعه برای پروداکشن (`DevJwtService`، Redis درون‌حافظه، `InternalApi:Key`)
+
+### تصمیم‌های بیزنس (نیاز به پاسخ تو)
+- [ ] Q1، Q2، Q8، Q9، Q14 (نقش شعبهٔ دیجیتال)، Q16 (فهرست عملیات قابل بازگردانی)، Q13 (دامنهٔ «منطقه»)، Q18 (۷ نقش نمونه): `Docs/AdminPanel-Matrix-Mapping.md`
+
+### فرانت
+- [ ] کنترل صفحه‌بندی در UI (الان سقف ۱۰۰ ردیف)
+- [ ] بازطراحی عمیق صفحه‌های فرم‌محور (ثبت شرکت، پرسنل، تخصیص وام، تأییدها) و حالت خالی/اسکلت برای همه
+- [ ] صفحهٔ ساخت/ویرایش نقش و گروه‌بندی ماتریس نقش
+- [ ] اجرای E2E پلی‌رایت روی UI جدید (اجرا نشده)؛ بررسی روی گوشی واقعی
+- [ ] تست نوشتن (ثبت شرکت، تأیید وام، معرفی پرسنل) با ۴ نقش غیرادمین از UI
+
+### عملیاتی
+- [ ] پاک‌کردن کاربر آزمایشی `uitest` از `IdentityDev`
+- [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
+- [ ] ساخت Pull Request برای `refactor/facility-structure`
+- [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
+
+Last updated: 2026-10-13 17:10

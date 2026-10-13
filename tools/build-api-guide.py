@@ -45,8 +45,8 @@ LOAN_STATUS_PATH = [
 SERVICES = [
     dict(key='admin', title='Admin Panel API', subtitle='مدیریت کاربران، نقش‌ها و دسترسی (Identity)', flows='Docs/AdminPanel-Flows.md',
          controllers='Admin.Api/Controllers/*.cs', out='Admin.Api/Swagger/guide.html', journey=ADMIN_JOURNEY, other=('Facility', ':5089')),
-    dict(key='facility', title='Facility Panel API', subtitle='تسهیلات سازمانی — طرح نگین میثاق', flows='Docs/Facility-Flows.md',
-         controllers='FacilityPanel.Api/Controllers/**/*Controller.cs', out='FacilityPanel.Api/Swagger/guide.html', journey=FACILITY_JOURNEY, other=('Identity', ':5079')),
+    dict(key='facility', title='Facility Panel API', subtitle='تسهیلات سازمانی — طرح نگین میثاق', flows='facilityservice/docs/Facility-Flows.md',
+         controllers='facilityservice/src/FacilityService.Api/Controllers/**/*Controller.cs', out='facilityservice/src/FacilityService.Api/Swagger/guide.html', journey=FACILITY_JOURNEY, other=('Identity', ':5079')),
 ]
 
 # ───────────────────────── Markdown کوچک ─────────────────────────

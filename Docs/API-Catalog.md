@@ -5,16 +5,16 @@
 
 ## ۱. دو سرویس، یک پنل
 
-| | Admin.Api (IdentityService) | FacilityPanel.Api |
+| | Admin.Api (IdentityService) | FacilityService.Api |
 |---|---|---|
 | مسئولیت | ورود، منو، کاربران پنل، نقش‌ها، مجوزها، لاگ امنیتی | اطلاعات پایه، شرکت‌ها، پرسنل، وام، تأییدها، داشبورد، گزارش تغییرات |
 | تب‌های پنل | مدیریت کاربران | ۸ تب دیگر |
 | کد این ریپو | **کامل**: Command/Query + Handler + Repository + Controller + تست | **کامل با Entity پیشنهادی**: Domain + Command/Query + Handler + DbContext + Controller + احراز مجوز + تست |
-| Swagger | `Admin.Api` (راهنما: `AdminPanel-Flows.md`) | `FacilityPanel.Api` (راهنما: `Facility-Flows.md`) |
+| Swagger | `Admin.Api` (راهنما: `AdminPanel-Flows.md`) | `FacilityService.Api` (راهنما: `Facility-Flows.md`) |
 
 **احراز مجوز در Facility:**
 ```
-مرورگر ──کوکی token──► FacilityPanel.Api
+مرورگر ──کوکی token──► FacilityService.Api
                          [RequireFacilityPermission(key…)]
                               │ POST Internal/Authorization/Resolve  (X-Api-Key)
                               ▼
@@ -92,7 +92,7 @@
 | POST | `/UserManagement/PanelUsers/{id}/RevokeSessions` | `RevokePanelUserSessionsCommand` | `admin.users.revoke-sessions` | خروج اجباری کاربر از همهٔ نشست‌ها |
 | GET | `/UserManagement/SecurityAudit` | `SearchSecurityAuditQuery` | `admin.audit.read` | لاگ تغییرات کاربران و دسترسی‌ها |
 
-### FacilityPanel.Api — 54 Endpoint
+### FacilityService.Api — 54 Endpoint
 
 | متد | مسیر | Command / Query | مجوز | شرح |
 |---|---|---|---|---|
@@ -156,7 +156,7 @@
 
 - Admin: ۱۲ کلید در `src/IdentityService.Domain/Authorization/AdminPermissionKeys.cs`
 - Facility: ۳۵ کلید در `src/IdentityService.Domain/Authorization/FacilityPermissionKeys.cs`
-  (نسخهٔ Facility: `src/FacilityService.Application/Authorization/FacilityPermissionKeys.cs` — تست یکسان بودنشان را چک می‌کند)
+  (نسخهٔ Facility: `facilityservice/src/FacilityService.Application/Authorization/FacilityPermissionKeys.cs` — تست یکسان بودنشان را چک می‌کند)
 - پیش‌فرض نقش‌ها و تناقض‌های سند: `Docs/AdminPanel-Matrix-Mapping.md`
 - Seed: `Database/04` (Admin)، `Database/05` (Facility)، `Database/07` (اختیاری، ۷ نقش نمونهٔ پنل)
 
@@ -180,7 +180,7 @@
 
 ## ۶. قواعدی که Handlerهای Facility رعایت می‌کنند
 
-پیاده‌سازی: `src/FacilityService.Application/Handler/<Context>/Commands|Queries/<Name>/` (پایهٔ مشترک: `FacilityPanelHandlerBase`، پایهٔ هر بخش: `Handler/<Context>/Shared`)؛ هر قاعده تست دارد (`tests/FacilityService.Tests/Handlers`).
+پیاده‌سازی: `facilityservice/src/FacilityService.Application/Handler/<Context>/Commands|Queries/<Name>/` (پایهٔ مشترک: `FacilityPanelHandlerBase`، پایهٔ هر بخش: `Handler/<Context>/Shared`)؛ هر قاعده تست دارد (`facilityservice/test/FacilityService.Tests/Handlers`).
 
 1. **دامنه در هر Query لیست:** `ScopeFor(key).Apply(query, x => x.BranchCode, x => x.CompanyId)` قبل از Count و Skip/Take.
 2. **دامنه در هر Command و Get تکی:** منبع را بخوان، بعد `CanOn(key, branchCode, companyId)`؛ اگر نه ← «پیدا نشد» (نه 403، تا وجود رکورد لو نرود).
@@ -197,9 +197,9 @@
 | بخش | وضعیت |
 |---|---|
 | Admin.Api | کامپایل، ۷۰ تست Application + ۳۷ تست Domain، Swagger با ۳۹ Endpoint |
-| FacilityPanel.Api | کامپایل، Swagger با ۵۴ Endpoint و راهنمای Flowها؛ اجرای محلی با SQLite |
+| FacilityService.Api | کامپایل، Swagger با ۵۴ Endpoint و راهنمای Flowها؛ اجرای محلی با SQLite |
 | Handlerهای Facility | **همهٔ ۵۴ Endpoint**؛ ۵۲ تست (Handlerها روی SQLite و SQL Server با دادهٔ نمونهٔ فرانت، یک جریان کامل HTTP، قواعد دامنه، هم‌خوانی اسکریپت SQL) ⚠ Entityها پیشنهادی‌اند |
-| SQL | Identity: `Database/02..07` (روی دیتابیس واقعی اجرا نشده)؛ Facility: EF Migration (`InitialFacilityPanel`، `SeedNeginMisaghScheme`) + اسکریپت `Database/Facility/facility_panel_migrations.sql`؛ روی SQL Server 2022 اجرا و تست شده |
+| SQL | Identity: `Database/02..07` (روی دیتابیس واقعی اجرا نشده)؛ Facility: EF Migration (`InitialFacilityPanel`، `SeedNeginMisaghScheme`) + اسکریپت `facilityservice/Database/facility_panel_migrations.sql`؛ روی SQL Server 2022 اجرا و تست شده |
 
 ⚠ فرض‌هایی که باید با کد اصلی تطبیق داده شود: قالب `BaseMessageResponse` و `FacilityBaseMessageResponse`،
 نام کوکی توکن، `FacilityBaseQuery` (اگر نیست، Queryها از `FacilityBaseCommand`)، تاریخ میلادی در API، کلید `InternalApi:Key` در هر دو سرویس.

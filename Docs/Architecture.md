@@ -8,7 +8,7 @@
 
 | لایه | identityservice (واقعی) | Facility در این ریپو |
 |---|---|---|
-| Api | `IdentityService.Api/Controllers/V2/...` | `FacilityPanel.Api/Controllers/V2/<Context>/` + `Base/` + `Authorization/` + `Attributes/` + `Swagger/` |
+| Api | `IdentityService.Api/Controllers/V2/...` | `facilityservice/src/FacilityService.Api/Controllers/V2/<Context>/` + `Base/` + `Authorization/` + `Attributes/` + `Swagger/` |
 | Application | `Handler/<Context>/Commands/<Name>/<Name>Command(.Handler).cs`، `Queries/...`، `Services/` | `Handler/<Context>/Commands\|Queries/<Name>/` ، `Handler/<Context>/Shared/` ، `Handler/Shared/` ، `Authorization/` |
 | Contracts | `<Context>/CommandResponses`، `ReadModels`، `Repositories` | `<Context>/CommandResponses`، `ReadModels` + `Common/` + `Persistence/` (پورت‌های داده) |
 | Domain | `Entity/<Context>`، `IRepositories`، `Models` | `Entity/<Context>`، `Enums`، `Rules`، `Helpers`، `Exceptions` |
@@ -18,7 +18,7 @@
 ### جهت وابستگی (فقط به سمت داخل)
 
 ```
-FacilityPanel.Api ──► Application ──► Contracts ──► Domain
+FacilityService.Api ──► Application ──► Contracts ──► Domain
         │                                  ▲
         └────► IoC ──► Infrastructure ─────┘        (Infrastructure فقط Contracts + Domain را می‌شناسد)
 ```
@@ -41,32 +41,41 @@ Application و Infrastructure همدیگر را نمی‌شناسند؛ اتصا
 
 > نام Context «Employees» عمداً با «Personnel» فرق دارد: Entity `Personnel` و Namespace هم‌نام در C# با هم تداخل می‌کنند.
 
-## ۳. نقشه‌ی پوشه‌ها
+## ۳. نقشهٔ پوشه‌ها
+
+Facility یک سرویس جداست و پوشهٔ خودش را دارد (مثل ریپوی identityservice: `src/` + `test/` + سولوشن مستقل):
 
 ```
-src/
-├── FacilityService.Domain/
-│   ├── Entity/{Common,BasicInfo,Companies,Employees,Loans,ChangeLogs}/   ← یک فایل برای هر Entity
-│   ├── Enums/  Rules/ (CreditRules، فرمول اعتبار)  Helpers/ (Jalali، PersianText، FacilityClock)  Exceptions/
-├── FacilityService.Contracts/
-│   ├── <Context>/ReadModels/            ← DTOهای خروجی Queryها
-│   ├── <Context>/CommandResponses/      ← DTOهای خروجی Commandها
-│   ├── Common/  (FileUpload، StoredFileDto، FacilityPagedResponse، RegistrarDto، FileRules، …)
-│   └── Persistence/  (IFacilityPanelDbContext، IFacilityFileStorage)
-├── FacilityService.Application/
-│   ├── Handler/<Context>/Commands/<Name>/{<Name>Command.cs, <Name>CommandHandler.cs}
-│   ├── Handler/<Context>/Queries/<Name>/{<Name>Query.cs,   <Name>QueryHandler.cs}
-│   ├── Handler/<Context>/Shared/<Source>HandlerBase.cs   ← عضوهای مشترک Handlerهای همان بخش
-│   ├── Handler/Shared/  (FacilityPanelHandlerBase، FacilityPagedQuery، Behaviors/، Csv، PersonnelSheetReader)
-│   └── Authorization/   (کلیدهای مجوز، PanelPermissions، IFacilityCurrentUser)
-├── FacilityService.Infrastructure/
-│   ├── DBContext/  (FacilityPanelDbContext، FacilityPanelModel، FacilityPanelComments)
-│   ├── Configuration/<Context>/<Entity>Configuration.cs  ← IEntityTypeConfiguration
-│   ├── Migrations/  Services/Storage/ (Minio، محلی)  Seed/ (دادهٔ اولیه و نمونه)
-└── FacilityService.IoC/DependencyContainer.cs
-FacilityPanel.Api/
-├── Controllers/V2/<Context>/  Base/  Authorization/ (کلاینت Identity)  Attributes/  Swagger/
+facilityservice/
+├── FacilityService.sln
+├── src/
+│   ├── FacilityService.Domain/
+│   │   ├── Entity/{Common,BasicInfo,Companies,Employees,Loans,ChangeLogs}/   ← یک فایل برای هر Entity
+│   │   └── Enums/  Rules/ (CreditRules، فرمول اعتبار)  Helpers/ (Jalali، PersianText، FacilityClock)  Exceptions/
+│   ├── FacilityService.Contracts/
+│   │   ├── <Context>/ReadModels/            ← DTOهای خروجی Queryها
+│   │   ├── <Context>/CommandResponses/      ← DTOهای خروجی Commandها
+│   │   ├── Common/  (FileUpload، StoredFileDto، FacilityPagedResponse، RegistrarDto، FileRules، …)
+│   │   └── Persistence/  (IFacilityPanelDbContext، IFacilityFileStorage)
+│   ├── FacilityService.Application/
+│   │   ├── Handler/<Context>/Commands/<Name>/{<Name>Command.cs, <Name>CommandHandler.cs}
+│   │   ├── Handler/<Context>/Queries/<Name>/{<Name>Query.cs,   <Name>QueryHandler.cs}
+│   │   ├── Handler/<Context>/Shared/<Source>HandlerBase.cs   ← عضوهای مشترک Handlerهای همان بخش
+│   │   ├── Handler/Shared/  (FacilityPanelHandlerBase، FacilityPagedQuery، Behaviors/، Csv، PersonnelSheetReader)
+│   │   └── Authorization/   (کلیدهای مجوز، PanelPermissions، IFacilityCurrentUser)
+│   ├── FacilityService.Infrastructure/
+│   │   ├── DBContext/  (FacilityPanelDbContext، FacilityPanelModel، FacilityPanelComments)
+│   │   ├── Configuration/<Context>/<Entity>Configuration.cs  ← IEntityTypeConfiguration
+│   │   └── Migrations/  Services/Storage/ (Minio، محلی)  Seed/ (دادهٔ اولیه و نمونه)
+│   ├── FacilityService.IoC/DependencyContainer.cs
+│   └── FacilityService.Api/  Controllers/V2/<Context>/  Base/  Authorization/ (کلاینت Identity)  Attributes/  Swagger/
+├── test/FacilityService.Tests/
+├── tools/FacilityErDoc/          ← سند ER از مدل EF
+├── Database/facility_panel_migrations.sql
+└── docs/  (Facility-ER.md / .html، Facility-Flows.md)
 ```
+
+سولوشن ریشهٔ ریپو (`AdminPanel.sln`) هر دو سرویس را با هم دارد؛ `facilityservice/FacilityService.sln` فقط Facility را (به‌علاوهٔ `IdentityService.Domain` برای تست هم‌خوانی کلیدهای مجوز).
 
 ## ۴. اضافه کردن یک Endpoint جدید
 
@@ -75,7 +84,7 @@ FacilityPanel.Api/
    Handler از `<Source>HandlerBase` (یا `FacilityPanelHandlerBase`) ارث می‌برد و دامنه را با `ScopedCompanies/CompanyInScopeAsync` اعمال می‌کند.
 3. **Api:** یک اکشن در Controller همان Context با `[RequireFacilityPermission(...)]`.
 4. **مجوز:** کلید در `Authorization/FacilityPermissionKeys.cs` و در Identity (`Database/05_seed_facility_permissions.sql`).
-5. **تست:** در `tests/FacilityService.Tests/Handlers` + `python3 tools/generate-api-catalog.py --write`.
+5. **تست:** در `facilityservice/test/FacilityService.Tests/Handlers` + `python3 tools/generate-api-catalog.py --write`.
 
 Namespaceها از روی پوشه ساخته شده‌اند (مثلاً `FacilityService.Application.Handler.Companies.Commands.CreateCompany`)؛
 `using`ها در csproj هر پروژه به‌صورت Global ثبت شده‌اند (مثل ImplicitUsings).

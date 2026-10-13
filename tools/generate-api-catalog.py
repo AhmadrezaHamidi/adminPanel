@@ -3,7 +3,7 @@
 import re, glob, sys
 
 KEYS = {}
-for f in ['src/IdentityService.Domain/Authorization/AdminPermissionKeys.cs', 'src/FacilityService.Application/Authorization/FacilityPermissionKeys.cs']:
+for f in ['src/IdentityService.Domain/Authorization/AdminPermissionKeys.cs', 'facilityservice/src/FacilityService.Application/Authorization/FacilityPermissionKeys.cs']:
     for name, val in re.findall(r'public const string (\w+) = "([^"]+)"', open(f, encoding='utf-8').read()):
         KEYS.setdefault(name, val)
 
@@ -62,7 +62,7 @@ START, END = '<!-- generated:endpoints:start -->', '<!-- generated:endpoints:end
 
 def render():
     parts = []
-    for title, pattern in [('Admin.Api (IdentityService)', 'Admin.Api/Controllers/*.cs'), ('FacilityPanel.Api', 'FacilityPanel.Api/Controllers/**/*Controller.cs')]:
+    for title, pattern in [('Admin.Api (IdentityService)', 'Admin.Api/Controllers/*.cs'), ('FacilityPanel.Api', 'facilityservice/src/FacilityService.Api/Controllers/**/*Controller.cs')]:
         t, n = table(pattern)
         parts.append(f'### {title} — {n} Endpoint\n\n{t}\n')
     return '\n'.join(parts)
