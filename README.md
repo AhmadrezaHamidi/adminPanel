@@ -22,6 +22,7 @@ cd frontend && npm install && npm run dev   # پنل React روی http://localho
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
 python3 tools/build-db-doc.py                   # Docs/Database-Tables.md (Facility از مدل EF، Identity از دیتابیس زندهٔ IdentityDev؛ نیاز به sqlcmd)
+python3 tools/build-pdfs.py                     # همهٔ *.md ← pdf/ (راست‌به‌چپ؛ در Flowها آدرس کامل Routeها + ترتیب فراخوانی؛ نیاز: pip install markdown و Edge/Chrome)
 python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
 dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسانی facilityservice/docs/Facility-ER.md و .html از روی مدل EF
 dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/FacilityService.sln   # فقط سرویس Facility
@@ -49,7 +50,8 @@ dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/
 ├── Database/                          ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
 ├── Docs/                              ← API-Catalog.md (هر دو سرویس)، AdminPanel-*.md، Architecture.md، UserStory-Tests.md، Panel-Assessment.md
 ├── frontend/                          ← پنل React (راهنما: frontend/README.md و DESIGN.md)
-├── tools/                             ← generate-api-catalog.py، build-api-guide.py، fix-structure.ps1
+├── pdf/                               ← PDF همهٔ سندها (ساختهٔ tools/build-pdfs.py؛ همان ساختار پوشهٔ md ها)
+├── tools/                             ← generate-api-catalog.py، build-api-guide.py، build-db-doc.py، build-pdfs.py، fix-structure.ps1
 ├── IdentityMerge/                     ← پچ ادغام روی identityservice واقعی
 └── Stubs/ و پوشه‌های _stubs/          ← ⚠ فقط برای کامپایل این ریپو؛ به پروژهٔ اصلی کپی نشوند
 ```

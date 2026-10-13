@@ -64,7 +64,7 @@ def flow_tables(text, own):
                 if hit:
                     svc, full, req, access, _ = hit
                     url = SERVICES[svc]['base'] + full
-                    rows.append(f"| {n} | `{v}` | `{url}` | {('`' + req + '`') if req else '—'} | {access or '—'} |")
+                    rows.append(f"| {n} | `{v}` | `{url}` | {('`' + req + '`') if req and req not in ('string', 'int', 'long', 'bool', 'Guid') else '—'} | {access or '—'} |")
                 else:   # مسیر خارج از کنترلرها (مثل Internal) یا ناشناخته: علامت بزن
                     rows.append(f"| {n} | `{v}` | `{path}` | — | ⚠ در کنترلرها پیدا نشد |")
             sec = sec.rstrip('\n') + '\n' + '\n'.join(rows) + '\n\n'
@@ -87,14 +87,16 @@ table{width:100%;border-collapse:collapse;margin:10px 0;font-size:11.5px;page-br
 tr{page-break-inside:avoid}th,td{border:1px solid #d5dce6;padding:5px 8px;text-align:right;vertical-align:top}
 thead th{background:#12304f;color:#fff;font-weight:700}tbody tr:nth-child(even){background:#f6f8fb}
 td code,th code{white-space:normal;word-break:break-all}
+table.calls{table-layout:fixed}table.calls th:nth-child(1){width:26px}table.calls th:nth-child(2){width:50px}table.calls th:nth-child(3){width:36%}table.calls td:nth-child(2) code{white-space:nowrap;word-break:normal}
 blockquote{margin:8px 0;padding:6px 14px;border-right:4px solid #c99a2e;background:#fdf6e3;color:#4a3a10}
 ul,ol{padding-right:22px;padding-left:0;margin:6px 0}li{margin:3px 0}
 hr{border:0;border-top:1px solid #d5dce6;margin:16px 0}
 .m{display:inline-block;min-width:46px;text-align:center;border-radius:5px;padding:0 7px;font:700 10.5px Consolas,monospace;direction:ltr;margin-left:5px;vertical-align:1px;color:#fff}
 .m.get{background:#0e7c4a}.m.post{background:#1d4f91}.m.put,.m.patch{background:#a35a07}.m.delete{background:#b91c1c}
 code.route{background:#eef2f7;border:1px solid #d5dce6;font-weight:600}
-.mermaid{direction:ltr;text-align:center;margin:12px 0;page-break-inside:avoid}
-.mermaid svg{max-width:100%;height:auto}
+@page diagram{size:A3 landscape;margin:10mm}
+pre.mermaid,.mermaid{page:diagram;direction:ltr;text-align:center;margin:0;background:#fff;color:#0f172a;border:0;padding:0;overflow:visible;page-break-before:always;page-break-after:always}
+.mermaid svg{width:100%!important;max-width:none!important;height:auto}
 .foot{margin-top:28px;border-top:1px solid #d5dce6;padding-top:6px;color:#64748b;font-size:10px;direction:ltr;text-align:left}
 """
 
@@ -110,6 +112,7 @@ def to_html(path, text, title):
     text = re.sub(r'(?m)^```mermaid\n(.*?)\n```', lambda m: '<pre class="mermaid">' + html.escape(m.group(1)) + '</pre>', text, flags=re.S)
     body = markdown.markdown(text, extensions=['tables', 'fenced_code', 'sane_lists', 'attr_list'])
     body = badge_routes(body)
+    body = re.sub(r'<table>(\s*<thead>\s*<tr>\s*<th>#</th>\s*<th>متد</th>)', lambda m: '<table class="calls">' + m.group(1), body)
     has_mermaid = 'class="mermaid"' in body
     script = ('<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>'
               '<script>mermaid.initialize({startOnLoad:true,securityLevel:"loose",theme:"neutral",er:{useMaxWidth:true}});</script>') if has_mermaid else ''
