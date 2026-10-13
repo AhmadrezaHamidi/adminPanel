@@ -1,5 +1,5 @@
-import { useMemo, useRef } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useMemo, useRef } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ApiProvider } from './api/ApiContext';
 import type { PanelApi } from './api/PanelApi';
 import { AuthProvider, useAuth } from './auth/AuthContext';
@@ -23,6 +23,17 @@ export function App({ api }: { api: PanelApi }) {
 
 function Shell() {
   const { me, menu, loading } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const sawLogin = useRef(false);
+  useEffect(() => { if (!me && !loading) sawLogin.current = true; }, [me, loading]);
+  // ورود از صفحهٔ ورود: اگر آدرس فعلی (مثلاً آدرس نشست قبلی) در منوی این کاربر نیست، به اولین تب خودش برود.
+  // «دسترسی ندارید» فقط برای دستکاری آدرس داخل نشست می‌ماند.
+  useEffect(() => {
+    if (!me || !sawLogin.current) return;
+    sawLogin.current = false;
+    if (!menu.some((m) => m.url === pathname)) navigate('/', { replace: true });
+  }, [me]); // eslint-disable-line react-hooks/exhaustive-deps
   if (loading && !me) return <p className="center">در حال بارگذاری…</p>;
   if (!me) return <LoginPage />;
   const first = menu[0]?.url ?? '/no-access';

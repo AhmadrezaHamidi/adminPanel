@@ -4,6 +4,17 @@ import type { Captcha } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Field } from '../components/ui';
 
+/** کاربران نمونهٔ توسعه (رمز = نام کاربری). فقط وقتی سرور مقدار کپچا را بدهد (توسعه) نمایش داده می‌شوند. */
+const DEV_USERS = [
+  { username: 'admin', title: 'ادمین (مدیر سامانه)', scope: 'سراسری' },
+  { username: 'digital', title: 'شعبهٔ دیجیتال', scope: 'سراسری، فقط مشاهده' },
+  { username: 'branch', title: 'کاربر شعبه', scope: 'شعبهٔ ۱۵۰۰۰۲' },
+  { username: 'branch2', title: 'کاربر شعبه', scope: 'شعبهٔ ۱۵۰۰۰۳' },
+  { username: 'manager', title: 'مدیر شرکت', scope: 'شرکت آلفا' },
+  { username: 'manager3', title: 'مدیر شرکت', scope: 'شرکت گاما' },
+  { username: 'hr.alfa', title: 'منابع انسانی شرکت', scope: 'شرکت آلفا' },
+];
+
 /** R1 — ورود با نام کاربری، رمز و کپچا (جدول ورودی‌ها: نام کاربری ۴ تا ۳۰ حرف لاتین). */
 export function LoginPage() {
   const api = useApi();
@@ -36,6 +47,22 @@ export function LoginPage() {
     }
   };
 
+  /** ورود سریع توسعه: کپچای تازه می‌گیرد و با مقدار آن (devValue) وارد می‌شود. */
+  const quickLogin = async (u: string) => {
+    setError(null);
+    setBusy(true);
+    try {
+      const c = await api.auth.captcha();
+      await api.auth.login({ username: u, password: u, captchaToken: c.token, captchaValue: c.devValue ?? '' });
+      await refresh();
+    } catch (err) {
+      setError((err as Error).message);
+      void newCaptcha();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="login-screen">
       <form className="login-box" onSubmit={submit} aria-label="ورود به پنل">
@@ -56,6 +83,20 @@ export function LoginPage() {
         <Alert>{error}</Alert>
         <button type="submit" className="btn wide" disabled={busy}>ورود</button>
       </form>
+      {captcha?.devValue && (
+        <section className="dev-login" aria-label="ورود سریع (فقط توسعه)">
+          <h3>ورود سریع <span className="muted">(فقط توسعه)</span></h3>
+          <div className="dev-login-grid">
+            {DEV_USERS.map((u) => (
+              <button key={u.username} type="button" className="btn light dev-user" disabled={busy} onClick={() => void quickLogin(u.username)}>
+                <strong>{u.title}</strong>
+                <span className="muted">{u.scope}</span>
+                <code dir="ltr">{u.username}</code>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

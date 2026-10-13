@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { createSeed } from '../mock/state';
-import { apiAs, openPanelAs, openTab, TODAY, USERS, visibleTabs } from '../test/utils';
+import { apiAs, openPanelAs, openTab, TODAY, USERS, visibleTabs, visit } from '../test/utils';
 
 // معیارهای پذیرش «دسترسی و شخصی‌سازی داده‌ها» (بخش ۵ سند)
 
@@ -27,9 +27,21 @@ describe('معیار ۳ — شعبهٔ دیجیتال همه بخش‌ها جز 
 });
 
 describe('معیار ۴ — دستکاری URL دادهٔ دیگران را بارگذاری نمی‌کند', () => {
-  it('کاربر شعبه با رفتن به آدرس «اطلاعات پایه» پیام «دسترسی ندارید» می‌بیند', async () => {
-    await openPanelAs(USERS.branch, { path: '/basic-info' });
+  it('کاربر شعبه با رفتن به آدرس «اطلاعات پایه» داخل نشست پیام «دسترسی ندارید» می‌بیند', async () => {
+    await openPanelAs(USERS.branch);
+    await visit('/basic-info');
     expect(await screen.findByRole('heading', { name: 'دسترسی ندارید' })).toBeInTheDocument();
+  });
+
+  it('ورود از آدرسی که در منوی کاربر نیست، او را به اولین تب خودش می‌برد (نه «دسترسی ندارید»)', async () => {
+    await openPanelAs(USERS.hr, { path: '/basic-info' });
+    expect(screen.queryByRole('heading', { name: 'دسترسی ندارید' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^پرسنل شرکت/ })).toHaveClass('active');
+  });
+
+  it('ورود از آدرسی که در منوی کاربر هست، همان‌جا می‌ماند', async () => {
+    await openPanelAs(USERS.admin, { path: '/companies' });
+    expect(screen.getByRole('link', { name: /^مدیریت شرکت‌ها/ })).toHaveClass('active');
   });
 
   it('منابع انسانی شرکت آلفا پرسنل شرکت گاما را با شناسه هم نمی‌گیرد (۴۰۴، نه ۴۰۳)', async () => {
