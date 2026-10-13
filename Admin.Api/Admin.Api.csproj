@@ -6,6 +6,6 @@
     <ProjectReference Include="../src/IdentityService.Infrastructure/IdentityService.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Swagger/AdminPanel-Flows.md" />
+    <EmbeddedResource Include="Swagger/guide.html" />
   </ItemGroup>
 </Project>

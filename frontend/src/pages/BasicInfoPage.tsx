@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import { ReasonType, type BasicInfo, type Reason } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Can, Field, useSubmit } from '../components/ui';
+import { Alert, Can, Field, Loading, useSubmit } from '../components/ui';
 import { faDigits } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -26,7 +26,7 @@ export function BasicInfoPage() {
   const s = useSubmit();
   useEffect(() => { if (data) setForm(data); }, [data]);
   if (error) return <Alert>{error}</Alert>;
-  if (!form) return <p>در حال بارگذاری…</p>;
+  if (!form) return <Loading />;
 
   const set = (patch: Partial<BasicInfo>) => setForm({ ...form, ...patch });
   const usable = (term: number, type: 1 | 2, rate: number) => form.usableTable.find((u) => u.termMonths === term && u.contractType === type && u.rate === rate);

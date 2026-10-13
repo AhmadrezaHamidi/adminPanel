@@ -213,7 +213,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         state.captchas[t] = value;
         lastCaptcha = value;
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#eef"/><text x="20" y="28" font-size="22" font-family="monospace" fill="#1C4A73">${value}</text></svg>`;
-        return { token: t, image: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` };
+        return { token: t, image: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`, devValue: value };
       }),
       login: (input) => run(() => {
         const expected = state.captchas[input.captchaToken];

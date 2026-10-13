@@ -14,7 +14,8 @@ export const Decision = { Approve: 1, Reject: 2 } as const;
 
 // ── احراز هویت (Admin) ──
 export interface LoginInput { username: string; password: string; captchaToken: string; captchaValue: string }
-export interface Captcha { token: string; image: string }
+/** devValue فقط در توسعه (کپچای DevelopmentHost و Mock) برای «ورود سریع» برمی‌گردد؛ سرویس اصلی آن را نمی‌دهد. */
+export interface Captcha { token: string; image: string; devValue?: string }
 export interface MeScope { scopeType: ScopeType; scopeId?: string | null }
 export interface MePermission { key: string; scopes: MeScope[] }
 export interface Me {

@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { App } from '../App';
 import { createMockBackend, type MockBackend } from '../mock/MockPanelApi';
 import type { MockState } from '../mock/state';
@@ -12,13 +12,18 @@ export const USERS = {
   admin: 'admin', digital: 'digital', branch: 'branch', branch2: 'branch2', manager: 'manager', hr: 'hr.alfa', manager3: 'manager3',
 } as const;
 
+/** رفتن به آدرس دلخواه داخل نشست (مثل تایپ آدرس در مرورگر). */
+let goTo: NavigateFunction | null = null;
+function NavGrab() { goTo = useNavigate(); return null; }
+export function visit(path: string) { return act(async () => { goTo!(path); }); }
+
 export interface Session { backend: MockBackend; user: ReturnType<typeof userEvent.setup> }
 
 /** پنل را با بک‌اند شبیه‌سازی‌شده بالا می‌آورد و از راه فرم ورود وارد می‌شود. */
 export async function openPanelAs(userName: string, opts: { state?: MockState; path?: string } = {}): Promise<Session> {
   const backend = createMockBackend({ today: TODAY, state: opts.state });
   const user = userEvent.setup();
-  render(<MemoryRouter initialEntries={[opts.path ?? '/']}><App api={backend.api} /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[opts.path ?? '/']}><NavGrab /><App api={backend.api} /></MemoryRouter>);
   await login(backend, user, userName);
   return { backend, user };
 }

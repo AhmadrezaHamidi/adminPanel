@@ -189,7 +189,7 @@ public sealed class DevGenerateCaptchaHandler(IRedisCacheManager cache) : IReque
         cache.Write(string.Format(CacheKey.AdminCaptcha, token), value, ECacheTime.FiveMinutes);
         var svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"40\"><rect width=\"120\" height=\"40\" fill=\"#eef\"/><text x=\"20\" y=\"28\" font-size=\"22\" font-family=\"monospace\" fill=\"#1C4A73\">{value}</text></svg>";
         return Task.FromResult(MessageResponse.GenerateMessageResponse<object>(EResponseStatusCode.DoneSuccessfully,
-            new { token, image = "data:image/svg+xml;utf8," + Uri.EscapeDataString(svg) }));
+            new { token, image = "data:image/svg+xml;utf8," + Uri.EscapeDataString(svg), devValue = value }));
     }
 }
 

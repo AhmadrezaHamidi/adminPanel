@@ -4,7 +4,7 @@
 - **UI** = `frontend/src/stories/*.test.tsx` (Vitest + Testing Library): پنل React با کلیک و تایپ واقعی روی بک‌اند شبیه‌سازی‌شده
 - **E2E** = `frontend/e2e/panel.spec.ts` (Playwright، Chromium واقعی)
 - **.NET** = `tests/*` (xUnit): Handlerها و قواعد سرور
-- **Facility** = `tests/FacilityService.Tests/Handlers/*` (xUnit): Handlerهای واقعی Facility با MediatR و EF روی SQLite، با همان دادهٔ نمونهٔ فرانت؛
+- **Facility** = `facilityservice/test/FacilityService.Tests/Handlers/*` (xUnit): Handlerهای واقعی Facility با MediatR و EF روی SQLite، با همان دادهٔ نمونهٔ فرانت؛
   `HttpPipelineTests` همین جریان را از HTTP (کنترلر، فیلتر مجوز، فرم multipart) تا دیتابیس اجرا می‌کند.
 
 > بک‌اند شبیه‌سازی‌شدهٔ فرانت (`frontend/src/mock`) و Handlerهای Facility یک مجموعه قاعده را اجرا می‌کنند؛

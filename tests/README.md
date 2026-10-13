@@ -11,7 +11,7 @@
 ```bash
 dotnet test tests/IdentityService.Domain.Tests
 dotnet test tests/IdentityService.Application.Tests
-dotnet test tests/FacilityService.Tests
+dotnet test facilityservice/test/FacilityService.Tests
 ```
 
 ## قبل از اجرا در پروژهٔ خودت
