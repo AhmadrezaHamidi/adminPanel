@@ -5,6 +5,7 @@ import type { PanelApi } from './api/PanelApi';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { withAuthGuard } from './auth/guard';
 import { Layout } from './components/Layout';
+import { Loading } from './components/ui';
 import { panelRoutes } from './pages/routes';
 import { LoginPage } from './pages/LoginPage';
 
@@ -34,7 +35,7 @@ function Shell() {
     sawLogin.current = false;
     if (!menu.some((m) => m.url === pathname)) navigate('/', { replace: true });
   }, [me]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (loading && !me) return <p className="center">در حال بارگذاری…</p>;
+  if (loading && !me) return <div className="center"><Loading /></div>;
   if (!me) return <LoginPage />;
   const first = menu[0]?.url ?? '/no-access';
   return (

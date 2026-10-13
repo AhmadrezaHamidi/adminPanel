@@ -1,9 +1,10 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useApi } from '../api/ApiContext';
 import type { CompanyStatus, DownloadedFile, LoanStatus, LookupItem, PersonnelStatus, Reason, ReasonType } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import type { Resource } from '../auth/permissions';
 import { fmt, isoToJalali, jalaliToIso, parseAmount, tomanWords, toman } from '../lib/format';
+import { IconClose, IconInbox } from './icons';
 
 /** فقط اگر کاربر مجوز دارد نمایش بده (دکمه‌ها برای «فقط مشاهده» مخفی‌اند، نه غیرفعال). */
 export function Can({ perm, resource, children }: { perm: string; resource?: Resource; children: ReactNode }) {
@@ -28,17 +29,41 @@ export function Alert({ kind = 'error', children }: { kind?: 'error' | 'success'
 }
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); previous?.focus?.(); };
   }, [onClose]);
   return (
     <div className="modal-backdrop">
-      <div role="dialog" aria-modal="true" aria-label={title} className="modal">
-        <div className="modal-head"><h3>{title}</h3><button type="button" className="btn ghost" onClick={onClose} aria-label="بستن">×</button></div>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="modal">
+        <div className="modal-head"><h3>{title}</h3><button type="button" className="icon-btn" onClick={onClose} aria-label="بستن"><IconClose size={18} /></button></div>
         {children}
       </div>
+    </div>
+  );
+}
+
+/** وضعیت بارگذاری (اسکلت)؛ برای صفحه‌خوان «در حال بارگذاری…» اعلام می‌شود. */
+export function Loading({ label = 'در حال بارگذاری…' }: { label?: string }) {
+  return (
+    <div className="loading" role="status" aria-live="polite">
+      <span className="skeleton line w60" /><span className="skeleton line" /><span className="skeleton line w80" /><span className="skeleton block" />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+/** حالت خالی: پیام راهنما به‌جای فضای سفید. */
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <IconInbox size={28} />
+      <strong>{title}</strong>
+      {children && <span className="muted">{children}</span>}
     </div>
   );
 }
@@ -79,9 +104,9 @@ const LOAN_STATUS: Record<LoanStatus, [string, string]> = {
 };
 const COMPANY_STATUS: Record<CompanyStatus, [string, string]> = { 1: ['فعال', 'approved'], 2: ['لغوشده', 'rejected'], 3: ['منقضی', 'pending'], 4: ['حذف‌شده', 'rejected'] };
 
-export const PersonnelChip = ({ status }: { status: PersonnelStatus }) => <span className={`chip ${PERSONNEL_STATUS[status][1]}`}>{PERSONNEL_STATUS[status][0]}</span>;
-export const LoanChip = ({ status }: { status: LoanStatus }) => <span className={`chip ${LOAN_STATUS[status][1]}`}>{LOAN_STATUS[status][0]}</span>;
-export const CompanyChip = ({ status }: { status: CompanyStatus }) => <span className={`chip ${COMPANY_STATUS[status][1]}`}>{COMPANY_STATUS[status][0]}</span>;
+export const PersonnelChip = ({ status }: { status: PersonnelStatus }) => <span className={`chip ${PERSONNEL_STATUS[status][1]}`}><i className="dot" aria-hidden="true" />{PERSONNEL_STATUS[status][0]}</span>;
+export const LoanChip = ({ status }: { status: LoanStatus }) => <span className={`chip ${LOAN_STATUS[status][1]}`}><i className="dot" aria-hidden="true" />{LOAN_STATUS[status][0]}</span>;
+export const CompanyChip = ({ status }: { status: CompanyStatus }) => <span className={`chip ${COMPANY_STATUS[status][1]}`}><i className="dot" aria-hidden="true" />{COMPANY_STATUS[status][0]}</span>;
 export const loanStatusText = (s: LoanStatus) => LOAN_STATUS[s][0];
 
 /** «انتخاب شرکت» — فقط شرکت‌های دامنهٔ کاربر؛ اگر یکی است خودکار و قفل (نقش شرکت). */
