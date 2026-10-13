@@ -9,15 +9,6 @@ namespace FacilityService.Application.AdminPanel.Contracts.Personnel;
 // دامنه: شرکت هر پرسنل؛ منابع انسانی و مدیر فقط شرکت خودشان.
 // پرسنل در انتظار/ردشده فقط برای ادمین، منابع انسانی و مدیر همان شرکت؛ تأییدشده برای همهٔ نقش‌های دارای دسترسی.
 
-public enum PersonnelStatus : byte
-{
-    /// <summary>در انتظار تأیید مدیر شرکت</summary>
-    PendingManager = 1,
-    Approved = 2,
-    Rejected = 3,
-    Deleted = 4,
-}
-
 public sealed record SearchPersonnelQuery : FacilityPagedQuery<FacilityBaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>>
 {
     [JsonIgnore, BindNever] public long CompanyId { get; init; }

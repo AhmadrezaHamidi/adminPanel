@@ -4,5 +4,12 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="MediatR" Version="12.2.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.10" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FacilityService.Domain/FacilityService.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="FacilityService.Domain.AdminPanel" />
   </ItemGroup>
 </Project>

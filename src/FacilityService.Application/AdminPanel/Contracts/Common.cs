@@ -39,23 +39,6 @@ public sealed record RegistrarDto(int PanelUserId, string UserName, string? User
 /// <summary>تصمیم تأیید/رد گروهی یا تکی.</summary>
 public enum DecisionType : byte { Approve = 1, Reject = 2 }
 
-/// <summary>انواع فهرست‌های داینامیک اطلاعات پایه.</summary>
-public enum ReasonType : byte
-{
-    /// <summary>دلایل لغو قرارداد شرکت</summary>
-    ContractCancel = 1,
-    /// <summary>دلایل رد درخواست وام (تأیید اعتبارات و مدیر شرکت)</summary>
-    LoanReject = 2,
-    /// <summary>دلایل عدم اعطای تسهیلات غیرحضوری (مرحلهٔ پس از تأیید)</summary>
-    RemoteGrantDenied = 3,
-    /// <summary>دلایل لغو درخواست وام (قاعدهٔ فرایندی ۸)</summary>
-    LoanCancel = 4,
-    /// <summary>دلایل رد پرسنل معرفی‌شده</summary>
-    PersonnelReject = 5,
-    /// <summary>نوع مستند میانگین موجودی (فیلد ۲۶۱: تصویر بنکو، نامه، ...)</summary>
-    DocumentType = 6,
-}
-
 public static class FileRules
 {
     public const long FiveMb = 5 * 1024 * 1024;
@@ -68,12 +51,13 @@ public static class FileRules
     public static readonly string[] PersonnelImportExtensions = [".xlsx", ".xls", ".csv"];                     // فیلد ۲۴۰
 
     /// <summary>null یعنی معتبر.</summary>
-    public static string? Validate(FileUpload? file, string[] extensions, long max, bool required)
+    /// <param name="minSize">کمترین حجم؛ پیش‌فرض ۱ کیلوبایت برای مستندات. فایل CSV چندردیفی کمتر از ۱ کیلوبایت است ← برای بارگذاری پرسنل ۱ بایت.</param>
+    public static string? Validate(FileUpload? file, string[] extensions, long max, bool required, long minSize = OneKb)
     {
         if (file is null) return required ? "الصاق فایل الزامی است." : null;
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!extensions.Contains(ext)) return $"فرمت فایل مجاز نیست. مجاز: {string.Join("، ", extensions)}";
-        if (file.Length < OneKb) return "فایل خالی یا خیلی کوچک است.";
+        if (file.Length < Math.Max(1, minSize)) return "فایل خالی یا خیلی کوچک است.";
         if (file.Length > max) return $"حجم فایل نباید بیشتر از {max / (1024 * 1024)} مگابایت باشد.";
         return null;
     }

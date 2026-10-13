@@ -9,8 +9,6 @@ namespace FacilityService.Application.AdminPanel.Contracts.Approvals;
 // ══ تب‌های «تأیید مدیر شرکت»، «تأیید اعتبارات» و مرحلهٔ «تأیید شعبهٔ دیجیتال» ══
 // همهٔ تصمیم‌های گروهی در یک تراکنش (قاعدهٔ ۳)؛ رد گروهی: یک دلیل و توضیح برای همه (قاعدهٔ ۷).
 
-public enum ApprovalStage : byte { Manager = 1, Credit = 2, Digital = 3 }
-
 /// <summary>صف هر مرحله. CompanyId اختیاری (فیلتر «همهٔ شرکت‌ها» فیلد ۲۵۰)؛ دامنهٔ کاربر همیشه اعمال می‌شود.</summary>
 public sealed record GetApprovalQueueQuery : FacilityPagedQuery<FacilityBaseMessageResponse<FacilityPagedResponse<LoanRequestListItemDto>>>
 {
@@ -27,7 +25,8 @@ public sealed record DecideLoanRequestsCommand : FacilityBaseCommand<FacilityBas
     [JsonIgnore, BindNever] public ApprovalStage Stage { get; init; }
 
     /// <summary>فیلد ۱۷۴: انتخاب تکی یا همگانی</summary>
-    [Required, MinLength(1), MaxLength(500)] public IReadOnlyList<long> RequestIds { get; init; } = [];
+    // = new List — نه [] : آرایهٔ ثابت‌اندازه جلوی Model Binding فرم (multipart) را می‌گیرد و مقدار خالی می‌ماند.
+    [Required, MinLength(1), MaxLength(500)] public IReadOnlyList<long> RequestIds { get; init; } = new List<long>();
 
     [Required] public DecisionType Decision { get; init; }
 

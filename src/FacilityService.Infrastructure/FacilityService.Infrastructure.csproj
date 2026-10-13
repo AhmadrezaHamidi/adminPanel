@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- زیرساخت پنل Facility. در پروژهٔ اصلی پوشهٔ AdminPanel را به FacilityService.Infrastructure اضافه کن. -->
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><RootNamespace>FacilityService.Infrastructure</RootNamespace></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.10" />
+    <!-- فقط برای اجرای محلی بدون SQL Server (FacilityPanel:Provider = Sqlite) -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FacilityService.Application/FacilityService.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="FacilityService.Domain.AdminPanel" />
+  </ItemGroup>
+</Project>

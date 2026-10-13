@@ -15,6 +15,7 @@ public sealed record SchemeDto(int Id, string Code, string Title, bool IsActive)
 public sealed record GetBasicInfoQuery(int SchemeId) : FacilityBaseQuery<FacilityBaseMessageResponse<BasicInfoDto>>;
 
 /// <param name="UsableTable">جدول درصد قابل استفاده از میانگین: هر ردیف یک مدت، هر ستون یک نرخ.</param>
+/// <remarks>نرخ‌ها و درصدها «درصد» هستند (۴ یعنی ۴٪)، مثل نمونهٔ پنل.</remarks>
 public sealed record BasicInfoDto(
     int SchemeId,
     IReadOnlyList<ContractType> ContractTypes,
@@ -29,9 +30,8 @@ public sealed record BasicInfoDto(
     int PersonnelIntroductionDelayMonths,
     int WaitingPeriodDays,
     IReadOnlyList<UsablePercentDto> UsableTable,
-    string RowVersion);
-
-public enum ContractType : byte { QardHasan = 1, Murabaha = 2 }
+    string RowVersion,
+    bool DigitalApprovalEnabled = false);
 
 public sealed record UsablePercentDto(int TermMonths, ContractType ContractType, decimal Rate, decimal UsablePercent);
 
@@ -41,16 +41,16 @@ public sealed record UpdateBasicInfoCommand : FacilityBaseCommand<FacilityBaseMe
     [JsonIgnore, BindNever] public int SchemeId { get; init; }
 
     /// <summary>فیلد ۲۲: حداقل ۱، حداکثر ۲ (قرض‌الحسنه، مرابحه)</summary>
-    [MinLength(1), MaxLength(2)] public IReadOnlyList<ContractType> ContractTypes { get; init; } = [];
+    [MinLength(1), MaxLength(2)] public IReadOnlyList<ContractType>? ContractTypes { get; init; }
 
-    /// <summary>فیلد ۲۳۲: نرخ قرض‌الحسنه، ۰ تا ۰٫۰۴ (کسر)</summary>
-    [Range(0, 0.04)] public decimal? QardHasanRate { get; init; }
+    /// <summary>فیلد ۲۳۲: نرخ قرض‌الحسنه، ۰ تا ۴ درصد</summary>
+    [Range(0, 4)] public decimal? QardHasanRate { get; init; }
 
-    /// <summary>فیلد ۳۰: نرخ‌های مرابحه، هرکدام ۰ تا ۰٫۲۳؛ نمونهٔ پنل ۵ نرخ</summary>
-    [MaxLength(5)] public IReadOnlyList<decimal> MurabahaRates { get; init; } = [];
+    /// <summary>فیلد ۳۰: نرخ‌های مرابحه (درصد)، هرکدام ۰ تا ۲۳؛ نمونهٔ پنل ۵ نرخ. null = تغییر نکند</summary>
+    [MaxLength(5)] public IReadOnlyList<decimal>? MurabahaRates { get; init; }
 
     /// <summary>فیلد ۱۹۶: مدت‌های بازپرداخت، مضرب ۳ از ۳ تا ۶۰ ماه</summary>
-    [MaxLength(20)] public IReadOnlyList<int> RepaymentTermsMonths { get; init; } = [];
+    [MaxLength(20)] public IReadOnlyList<int>? RepaymentTermsMonths { get; init; }
 
     /// <summary>فیلد ۲۳۰: ضریب حقوق از سپه (بله)، ۰٫۰۱ تا ۱۰ با دو رقم اعشار</summary>
     [Range(0.01, 10)] public decimal? SalaryFromSepahMultiplierYes { get; init; }
@@ -72,8 +72,11 @@ public sealed record UpdateBasicInfoCommand : FacilityBaseCommand<FacilityBaseMe
     /// <summary>فیلد ۲۲۷: دورهٔ انتظار معرفی به بانک ۰ تا ۱۸۰ روز</summary>
     [Range(0, 180)] public int? WaitingPeriodDays { get; init; }
 
-    /// <summary>فیلد ۱۹۷: درصد قابل استفاده ۰٫۱٪ تا ۱۰۰٪ با دو رقم اعشار</summary>
-    public IReadOnlyList<UsablePercentDto> UsableTable { get; init; } = [];
+    /// <summary>مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات ⚠ Q</summary>
+    public bool? DigitalApprovalEnabled { get; init; }
+
+    /// <summary>فیلد ۱۹۷: درصد قابل استفاده ۰٫۱ تا ۱۰۰ با دو رقم اعشار. هر ردیف یک طرح؛ ردیف حذف‌شده غیرفعال می‌شود. null = تغییر نکند</summary>
+    public IReadOnlyList<UsablePercentDto>? UsableTable { get; init; }
 
     [Required] public string RowVersion { get; init; } = null!;
 }
@@ -85,14 +88,14 @@ public sealed record PlanDto(int Id, ContractType ContractType, decimal Rate, in
 
 // ── فهرست‌های داینامیک (دلایل لغو، رد، عدم اعطای غیرحضوری، نوع مستند) ──
 
-public sealed record GetReasonsQuery(Contracts.ReasonType Type, bool IncludeInactive = false)
+public sealed record GetReasonsQuery(ReasonType Type, bool IncludeInactive = false)
     : FacilityBaseQuery<FacilityBaseMessageResponse<IReadOnlyList<ReasonDto>>>;
 
-public sealed record ReasonDto(int Id, Contracts.ReasonType Type, string Title, bool IsActive, int SortOrder);
+public sealed record ReasonDto(int Id, ReasonType Type, string Title, bool IsActive, int SortOrder);
 
 public sealed record CreateReasonCommand : FacilityBaseCommand<FacilityBaseMessageResponse<ReasonDto>>
 {
-    [Required] public Contracts.ReasonType Type { get; init; }
+    [Required] public ReasonType Type { get; init; }
 
     /// <summary>فیلد ۴۶: ۳ تا ۱۰۰ حرف فارسی</summary>
     [Required, StringLength(100, MinimumLength = 3)] public string Title { get; init; } = null!;

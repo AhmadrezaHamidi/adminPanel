@@ -12,10 +12,8 @@ public sealed record FacilityPanelUser(
     PanelPermissions Permissions)
 {
     /// <summary>«ثبت‌کننده» که روی شرکت/درخواست ذخیره می‌شود (نمونهٔ پنل: نام و کد کاربر + نام و کد شعبه).</summary>
-    public RegistrarSnapshot ToRegistrar() => new(PanelUserId, FullName ?? UserName, UserCode, BranchName, BranchCode);
+    public Registrar ToRegistrar() => new(PanelUserId, FullName ?? UserName, UserCode, BranchName, BranchCode);
 }
-
-public sealed record RegistrarSnapshot(int PanelUserId, string UserName, string? UserCode, string? BranchName, string? BranchCode);
 
 public interface IFacilityCurrentUser
 {

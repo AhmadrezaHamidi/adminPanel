@@ -8,8 +8,6 @@ namespace FacilityService.Application.AdminPanel.Contracts.ChangeLogs;
 // هر ثبت، ویرایش، لغو، حذف و تصمیم با کاربر، زمان و جزئیات (مقدار قبلی و جدید).
 // دستهٔ «کاربران» از Identity می‌آید (GET UserManagement/SecurityAudit)؛ بقیه از Facility.
 
-public enum ChangeLogCategory : byte { Company = 1, Personnel = 2, Loan = 3, User = 4 }
-
 public sealed record SearchChangeLogsQuery : FacilityPagedQuery<FacilityBaseMessageResponse<FacilityPagedResponse<ChangeLogItemDto>>>
 {
     public ChangeLogCategory? Category { get; init; }

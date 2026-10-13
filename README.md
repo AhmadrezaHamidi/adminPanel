@@ -3,8 +3,10 @@
 پنل طرح «نگین میثاق» در دو سرویس:
 - **Admin.Api + IdentityService** (کامل): ورود، منو، کاربران پنل، نقش‌ها، مجوزهای دامنه‌دار (سراسری / شعبه / شرکت)،
   استثنای مجوز به‌ازای کاربر، ابطال فوری نشست بعد از تغییر دسترسی، لاگ امنیتی، Endpoint داخلی احراز مجوز برای Facility.
-- **FacilityPanel.Api + FacilityService.Application** (قرارداد): همهٔ Command/Query/DTO و کنترلرهای ۸ تب دیگر
-  با چک مجوز از Identity. Handlerها منتظر Entityهای Facility‌اند.
+- **FacilityPanel.Api + FacilityService.*** (کامل، با Entity پیشنهادی): Command/Query/DTO و کنترلرهای ۸ تب دیگر با چک مجوز از Identity،
+  Entityها و قواعد طرح (`FacilityService.Domain`)، Handler همهٔ ۵۴ Endpoint (`Application/AdminPanel/Handlers`)،
+  DbContext و اسکریپت SQL Server (`FacilityService.Infrastructure`، `Database/Facility`).
+  ⚠ Entityها پیشنهاد من‌اند (Entity واقعی Facility را ندیده‌ام)؛ قواعد همان نمونهٔ پنل و بک‌اند شبیه‌سازی‌شدهٔ فرانت است.
 
 - **frontend/** (React + TypeScript): همهٔ ۹ تب نمونهٔ پنل، با بک‌اند شبیه‌سازی‌شده یا اتصال به سرویس‌ها — [`frontend/README.md`](frontend/README.md)
 
@@ -13,7 +15,7 @@
 
 ```bash
 dotnet build AdminPanel.sln     # 0 Error
-dotnet test  AdminPanel.sln     # 123 تست (Identity Domain: 37، Identity Application: 73، Facility: 13)
+dotnet test  AdminPanel.sln     # 159 تست (Identity Domain: 37، Identity Application: 73، Facility: 49 — Handlerها روی SQLite و یک جریان کامل HTTP)
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
@@ -30,12 +32,15 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 │   ├── AdminPanel-Endpoints.md        ← ۳۷ Endpoint، مجوز هر کدام
 │   ├── AdminPanel-Requirements-Spec.md← R1..R11
 │   └── AdminPanel-Tasks.md, adminpanel-analysis.md, facility-admin-tasks-v2.md
-├── Database/                          ← به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
+├── Database/                          ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
+│   └── Facility/                      ← 01 جداول پنل (اسکیمای panel، تولید از مدل EF) → 02 دادهٔ اولیه
 ├── src/
 │   ├── IdentityService.Domain/        ← Authorization/ (AccessScope، EffectivePermissions، کلیدهای Admin و Facility)، Entity/، IRepositories/
 │   ├── IdentityService.Application/   ← Authorization/، Common/، Contracts/، Handler/Admin/...
 │   ├── IdentityService.Infrastructure/← Configurations/، Repositories/، AdminPanelServiceRegistration.cs
-│   └── FacilityService.Application/   ← AdminPanel/Contracts/ (Command/Query/DTO هر تب)، Authorization/ (مجوز در Facility)
+│   ├── FacilityService.Domain/        ← AdminPanel/: Company، Personnel، LoanBatch/LoanRequest، SchemeSettings، CreditRules، Jalali
+│   ├── FacilityService.Application/   ← AdminPanel/Contracts/ (Command/Query/DTO)، Handlers/ (هر تب یک کلاس)، Data/، Authorization/
+│   └── FacilityService.Infrastructure/← AdminPanel/: FacilityPanelDbContext (+ مدل EF)، Seed، ذخیرهٔ فایل، ثبت سرویس‌ها
 ├── Admin.Api/                         ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
 ├── FacilityPanel.Api/                 ← Attributes/، Authorization/ (کلاینت Identity)، Controllers/، Swagger/، Program.Facility.cs
 ├── tests/                             ← xUnit + Moq
@@ -51,10 +56,16 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 
 ### کپی به پروژهٔ Facility
 
-- `src/FacilityService.Application/AdminPanel/` و `Authorization/` ← لایهٔ Application سرویس Facility
+- `src/FacilityService.Domain/AdminPanel/` ← لایهٔ Domain؛ `src/FacilityService.Application/AdminPanel/` و `Authorization/` ← Application؛
+  `src/FacilityService.Infrastructure/AdminPanel/` ← Infrastructure (یا DbSetها را به DbContext فعلی اضافه کن و `FacilityPanelModel.Configure(modelBuilder)` را صدا بزن)
 - `FacilityPanel.Api/Attributes`، `Authorization`، `Controllers`، `Swagger`، `FacilityPanelServiceRegistration.cs` ← پروژهٔ API
-- به‌جز `_stubs/` و csprojها. Program: `AddFacilityPanelAuthorization(configuration)` و `AddFacilitySwagger()`.
-- تنظیمات: `Identity:BaseUrl` و `InternalApi:Key` (همان کلید در Admin.Api).
+- به‌جز `_stubs/` و csprojها. Program (نمونه: `FacilityPanel.Api/Program.Facility.cs`):
+  `AddFacilityPanelAuthorization(configuration)`، `AddFacilityPanelApplication()`، `AddFacilityPanelData(configuration)`، `AddFacilitySwagger()`.
+  پکیج‌ها: `Microsoft.EntityFrameworkCore.SqlServer` 8.x؛ اگر MediatR از قبل ثبت شده، فقط `FacilityExceptionBehavior<,>` را اضافه کن.
+- دیتابیس: `Database/Facility/01` ← `02`. تنظیمات: `ConnectionStrings:FacilityPanel`، `Identity:BaseUrl`، `InternalApi:Key` (همان کلید در Admin.Api).
+- ⚠ `IFacilityFileStorage` را با Minio پروژه پیاده کن (`LocalFacilityFileStorage` فقط برای توسعه است).
+- اجرای محلی بدون SQL Server: `ASPNETCORE_ENVIRONMENT=Development dotnet run --project FacilityPanel.Api --urls http://localhost:5089`
+  (SQLite در `facility-panel.db`، جداول و دادهٔ اولیه خودکار؛ برای ورود، Admin.Api روی 5079 لازم است).
 - `BulkUserImport/UploadExel` را بردار (بدون چک مجوز بود)؛ جایگزین `POST Companies/{companyId}/Personnel/Import`.
 
 ## ترتیب استقرار
@@ -105,7 +116,10 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 
 ## هنوز انجام نشده
 
-- **Handlerهای Facility**: قرارداد، کنترلر و احراز مجوز آماده است؛ Handlerها به Entityهای Facility
-  (شرکت، پرسنل، درخواست وام، …) نیاز دارند که هنوز دیده نشده‌اند. قواعدشان: `Docs/API-Catalog.md` بخش ۶.
+- **Entityهای واقعی Facility**: Entityهای این ریپو پیشنهادی‌اند. اگر Facility جدول شرکت/پرسنل/وام دارد، Handlerها فقط به
+  `IFacilityPanelDbContext` وابسته‌اند؛ نگاشت EF (`FacilityPanelModel`) را به جداول موجود تطبیق بده.
+- فرمول اعتبار (`CreditRules`) همان نمونهٔ پنل است و در سند صریح نیامده (⚠ Q)؛ همین‌طور فهرست عملیات قابل بازگردانی (Q16).
+- خواندن xls قدیمی (باینری) پشتیبانی نمی‌شود؛ xlsx و csv بله.
+- EF Core 8 فیلتر `Contains` روی فهرست را با `OPENJSON` می‌سازد (SQL Server 2016 به بعد)؛ روی نسخهٔ قدیمی‌تر در `UseSqlServer` مقدار `UseCompatibilityLevel(120)` بده.
 - Worker صف Outbox.
 - SQLها روی دیتابیس واقعی اجرا نشده‌اند؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.

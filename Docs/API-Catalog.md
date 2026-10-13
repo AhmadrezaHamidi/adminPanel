@@ -9,7 +9,7 @@
 |---|---|---|
 | مسئولیت | ورود، منو، کاربران پنل، نقش‌ها، مجوزها، لاگ امنیتی | اطلاعات پایه، شرکت‌ها، پرسنل، وام، تأییدها، داشبورد، گزارش تغییرات |
 | تب‌های پنل | مدیریت کاربران | ۸ تب دیگر |
-| کد این ریپو | **کامل**: Command/Query + Handler + Repository + Controller + تست | **قرارداد**: Command/Query + DTO + Controller + احراز مجوز + تست؛ Handlerها نیستند |
+| کد این ریپو | **کامل**: Command/Query + Handler + Repository + Controller + تست | **کامل با Entity پیشنهادی**: Domain + Command/Query + Handler + DbContext + Controller + احراز مجوز + تست |
 | Swagger | `Admin.Api` (راهنما: `AdminPanel-Flows.md`) | `FacilityPanel.Api` (راهنما: `Facility-Flows.md`) |
 
 **احراز مجوز در Facility:**
@@ -178,7 +178,9 @@
 - در نمونه تغییر دسترسی کاربر را خارج نمی‌کند؛ اینجا نشست باطل می‌شود (معیار پذیرش ۶).
 - نمونه کاربر را حذف می‌کند؛ اینجا غیرفعال می‌شود (سند: «غیرفعال‌سازی»).
 
-## ۶. قواعدی که Handlerهای Facility باید رعایت کنند
+## ۶. قواعدی که Handlerهای Facility رعایت می‌کنند
+
+پیاده‌سازی: `src/FacilityService.Application/AdminPanel/Handlers/` (پایهٔ مشترک: `FacilityPanelHandlerBase`)؛ هر قاعده تست دارد (`tests/FacilityService.Tests/Handlers`).
 
 1. **دامنه در هر Query لیست:** `ScopeFor(key).Apply(query, x => x.BranchCode, x => x.CompanyId)` قبل از Count و Skip/Take.
 2. **دامنه در هر Command و Get تکی:** منبع را بخوان، بعد `CanOn(key, branchCode, companyId)`؛ اگر نه ← «پیدا نشد» (نه 403، تا وجود رکورد لو نرود).
@@ -195,9 +197,9 @@
 | بخش | وضعیت |
 |---|---|
 | Admin.Api | کامپایل، ۷۰ تست Application + ۳۷ تست Domain، Swagger با ۳۹ Endpoint |
-| FacilityPanel.Api | کامپایل، Swagger با ۵۴ Endpoint و راهنمای Flowها، ۱۳ تست (مجوز، فیلتر دامنه، فایل، کلاینت Identity، هم‌خوانی کلیدها) |
-| Handlerهای Facility | **نوشته نشده‌اند**؛ Entityهای Facility (شرکت، پرسنل، درخواست وام، …) هنوز دیده نشده‌اند |
-| SQL | روی دیتابیس واقعی اجرا نشده |
+| FacilityPanel.Api | کامپایل، Swagger با ۵۴ Endpoint و راهنمای Flowها؛ اجرای محلی با SQLite |
+| Handlerهای Facility | **همهٔ ۵۴ Endpoint**؛ ۴۹ تست (Handlerها روی SQLite با دادهٔ نمونهٔ فرانت، یک جریان کامل HTTP، قواعد دامنه، هم‌خوانی اسکریپت SQL) ⚠ Entityها پیشنهادی‌اند |
+| SQL | Identity: `Database/02..07`؛ Facility: `Database/Facility/01..02` (تولید از مدل EF). روی دیتابیس واقعی اجرا نشده |
 
 ⚠ فرض‌هایی که باید با کد اصلی تطبیق داده شود: قالب `BaseMessageResponse` و `FacilityBaseMessageResponse`،
 نام کوکی توکن، `FacilityBaseQuery` (اگر نیست، Queryها از `FacilityBaseCommand`)، تاریخ میلادی در API، کلید `InternalApi:Key` در هر دو سرویس.

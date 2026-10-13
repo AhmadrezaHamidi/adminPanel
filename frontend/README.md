@@ -41,4 +41,7 @@ e2e/            Playwright
 - قالب پاسخ پایه فرض شده `{ isSuccess, statusCode, message, data }` (`HttpPanelApi.unwrap`).
 - خروجی کپچا فرض شده `{ token, image }`.
 - `Me` واقعی فقط مجوزهای Allow را برمی‌گرداند؛ Deny دامنه‌دار فقط سمت سرور اعمال می‌شود (دکمه ممکن است دیده شود و سرور 403 بدهد).
-- Handlerهای Facility هنوز نوشته نشده‌اند؛ تا آن موقع حالت شبیه‌سازی را استفاده کن.
+- Handlerهای Facility نوشته شده‌اند و Facility محلی با SQLite بالا می‌آید
+  (`ASPNETCORE_ENVIRONMENT=Development dotnet run --project FacilityPanel.Api --urls http://localhost:5089`)؛
+  برای ورود، Admin.Api روی 5079 (با دیتابیس Identity) لازم است.
+- صف‌ها و فهرست پرسنل با `pageSize=100` (سقف قرارداد) خوانده می‌شوند.

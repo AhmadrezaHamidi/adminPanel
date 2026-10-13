@@ -9,47 +9,6 @@ namespace FacilityService.Application.AdminPanel.Contracts.Loans;
 // هر درخواست به‌ازای یک نفر است؛ یک «ثبت» (Batch) چند درخواست هم‌طرح را با هم می‌سازد.
 // جریان: ثبت ← در انتظار تأیید مدیر شرکت ← (تأیید) ← در انتظار تأیید اعتبارات ← [تأیید شعبهٔ دیجیتال اگر فعال است] ← تأییدشده ← مرحلهٔ پس از تأیید
 
-public enum LoanRequestStatus : byte
-{
-    PendingManager = 1,
-    RejectedByManager = 2,
-    PendingCredit = 3,
-    RejectedByCredit = 4,
-    PendingDigital = 5,
-    RejectedByDigital = 6,
-    Approved = 7,
-    Cancelled = 8,
-}
-
-/// <summary>مرحلهٔ پس از تأیید (نمونهٔ پنل؛ در سند نیست ⚠ Q17).</summary>
-public enum PostApprovalStage : byte
-{
-    FileOpenedAtBranch = 1,      // تشکیل پرونده در شعبه
-    ReceivedFromOmidBank = 2,    // دریافت تسهیلات از امید بانک
-    ReceivedAtBranch = 3,        // دریافت تسهیلات در شعبه
-    RemoteGrantDenied = 4,       // عدم اعطای تسهیلات غیرحضوری (دلیل الزامی)
-}
-
-public enum AllocationMode : byte
-{
-    /// <summary>مبلغ یکسان برای همه (فیلد ۱۵۱: single)</summary>
-    Single = 1,
-    /// <summary>مبلغ جدا برای هر نفر (variable)</summary>
-    Variable = 2,
-}
-
-public enum EligibilityStatus : byte
-{
-    /// <summary>هنوز به مهلت معرفی پرسنل نرسیده</summary>
-    IntroductionNotYetAllowed = 1,
-    /// <summary>امروز روز مجاز انتقال اعتبار نیست (روز افتتاح حساب)</summary>
-    NotTransferDay = 2,
-    /// <summary>شرکت مجاز به ثبت درخواست وام در این ماه است</summary>
-    Allowed = 3,
-    /// <summary>قرارداد لغو یا منقضی شده</summary>
-    ContractInactive = 4,
-}
-
 /// <summary>اعتبار و بنر وضعیت شرکت (US-E4، D2). BaseDate پیش‌فرض امروز.</summary>
 public sealed record GetCompanyCreditQuery(long CompanyId, DateOnly? BaseDate)
     : FacilityBaseQuery<FacilityBaseMessageResponse<CompanyCreditDto>>;
@@ -86,8 +45,6 @@ public sealed record PreviewLoanRequestQuery : FacilityBaseQuery<FacilityBaseMes
 public sealed record LoanRequestPreviewDto(
     int SelectedCount, long Total, long RemainingCredit, bool IsAllowed, int? MaxCoverablePeople,
     long? SuggestedMaxAmount, IReadOnlyList<HintDto> Messages);
-
-public enum HintLevel : byte { Info = 1, Success = 2, Warning = 3, Error = 4 }
 
 public sealed record HintDto(HintLevel Level, string Text);
 

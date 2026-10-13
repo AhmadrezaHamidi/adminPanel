@@ -8,13 +8,17 @@
     <PackageReference Include="xunit" Version="2.8.1" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.1" />
     <PackageReference Include="Moq" Version="4.20.70" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.10" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="FacilityService.Domain.AdminPanel" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FacilityService.Application/FacilityService.Application.csproj" />
     <ProjectReference Include="../../FacilityPanel.Api/FacilityPanel.Api.csproj" />
+    <ProjectReference Include="../../src/FacilityService.Infrastructure/FacilityService.Infrastructure.csproj" />
     <!-- فقط برای تست هم‌خوانی کلیدها با Identity -->
     <ProjectReference Include="../../src/IdentityService.Domain/IdentityService.Domain.csproj" />
   </ItemGroup>

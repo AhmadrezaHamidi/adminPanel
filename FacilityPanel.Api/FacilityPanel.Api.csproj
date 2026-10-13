@@ -11,6 +11,10 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../src/FacilityService.Application/FacilityService.Application.csproj" />
+    <ProjectReference Include="../src/FacilityService.Infrastructure/FacilityService.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="FacilityService.Domain.AdminPanel" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Swagger/Facility-Flows.md" />

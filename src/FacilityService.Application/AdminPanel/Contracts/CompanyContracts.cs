@@ -8,8 +8,6 @@ namespace FacilityService.Application.AdminPanel.Contracts.Companies;
 // ══ تب «مدیریت شرکت‌ها» — US-B1..B6، US-A5 ══
 // دامنه: کاربر شعبه فقط شرکت‌های شعبهٔ خود (BranchCode شرکت)، شرکت فقط خودش (Id)، ادمین/دیجیتال همه.
 
-public enum CompanyStatus : byte { Active = 1, Cancelled = 2, Expired = 3, Deleted = 4 }
-
 public sealed record SearchCompaniesQuery : FacilityPagedQuery<FacilityBaseMessageResponse<CompanySearchResultDto>>
 {
     public CompanyStatus? Status { get; init; }
@@ -70,7 +68,8 @@ public record CreateCompanyCommand : FacilityBaseCommand<FacilityBaseMessageResp
     public bool SalaryFromSepah { get; init; }
 
     /// <summary>طرح‌های مندرج در تفاهم‌نامه؛ حداقل ۱ و حداکثر سقف اطلاعات پایه</summary>
-    [Required, MinLength(1)] public IReadOnlyList<int> PlanIds { get; init; } = [];
+    // = new List — نه [] : آرایهٔ ثابت‌اندازه جلوی Model Binding فرم (multipart) را می‌گیرد و مقدار خالی می‌ماند.
+    [Required, MinLength(1)] public IReadOnlyList<int> PlanIds { get; init; } = new List<int>();
 
     /// <summary>فقط ادمین/دیجیتال؛ برای کاربر شعبه از پروفایل خودش پر می‌شود.</summary>
     [StringLength(50)] public string? BranchCode { get; init; }
@@ -95,7 +94,8 @@ public sealed record UpdateCompanyCommand : FacilityBaseCommand<FacilityBaseMess
     [Required] public DateOnly ContractDate { get; init; }
     [Required] public DateOnly AccountOpeningDate { get; init; }
     public bool SalaryFromSepah { get; init; }
-    [Required, MinLength(1)] public IReadOnlyList<int> PlanIds { get; init; } = [];
+    // = new List — نه [] : آرایهٔ ثابت‌اندازه جلوی Model Binding فرم (multipart) را می‌گیرد و مقدار خالی می‌ماند.
+    [Required, MinLength(1)] public IReadOnlyList<int> PlanIds { get; init; } = new List<int>();
     [JsonIgnore, BindNever] public FileUpload? AgreementFile { get; init; }
     [Required] public string RowVersion { get; init; } = null!;
 }

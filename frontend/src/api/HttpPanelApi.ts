@@ -9,6 +9,8 @@ import type * as T from './types';
  */
 const ADMIN = '/api/admin';
 const FAC = '/api/facility';
+/** سقف PageSize در قرارداد Facility؛ صف‌ها و فهرست پرسنل یکجا نمایش داده می‌شوند. */
+const MAX_PAGE = 100;
 
 type Query = Record<string, string | number | boolean | null | undefined>;
 
@@ -108,7 +110,7 @@ export function createHttpPanelApi(): PanelApi {
       deleteDocument: (id, docId) => call('DELETE', `${FAC}/Companies/${id}/Balances/Documents/${docId}`),
     },
     personnel: {
-      search: ({ companyId, ...q }) => call('GET', `${FAC}/Companies/${companyId}/Personnel${qs(q)}`),
+      search: ({ companyId, ...q }) => call('GET', `${FAC}/Companies/${companyId}/Personnel${qs({ pageSize: MAX_PAGE, ...q })}`),
       get: (id) => call('GET', `${FAC}/Personnel/${id}`),
       create: (companyId, input) => call('POST', `${FAC}/Companies/${companyId}/Personnel`, input),
       update: (id, input) => call('PUT', `${FAC}/Personnel/${id}`, input),
@@ -121,15 +123,15 @@ export function createHttpPanelApi(): PanelApi {
       credit: (companyId, baseDate) => call('GET', `${FAC}/Companies/${companyId}/Credit${qs({ baseDate })}`),
       preview: (companyId, input) => call('POST', `${FAC}/Companies/${companyId}/LoanRequests/Preview`, input),
       create: (companyId, input) => call('POST', `${FAC}/Companies/${companyId}/LoanRequests`, input),
-      search: (q) => call('GET', `${FAC}/LoanRequests${qs(q as Query)}`),
+      search: (q) => call('GET', `${FAC}/LoanRequests${qs({ pageSize: MAX_PAGE, ...q } as Query)}`),
       addMember: (batchId, item) => call('POST', `${FAC}/LoanBatches/${batchId}/Members`, { item }),
       removeMember: (batchId, requestId) => call('DELETE', `${FAC}/LoanBatches/${batchId}/Members/${requestId}`),
       cancel: (id, reasonId, description) => call('POST', `${FAC}/LoanRequests/${id}/Cancel`, { reasonId, description }),
     },
     approvals: {
-      managerQueue: (q) => call('GET', `${FAC}/ManagerApprovals${qs(q)}`),
+      managerQueue: (q) => call('GET', `${FAC}/ManagerApprovals${qs({ pageSize: MAX_PAGE, ...q })}`),
       managerDecide: (input) => call('POST', `${FAC}/ManagerApprovals/Decisions`, input),
-      creditQueue: (q) => call('GET', `${FAC}/CreditApprovals${qs(q)}`),
+      creditQueue: (q) => call('GET', `${FAC}/CreditApprovals${qs({ pageSize: MAX_PAGE, ...q })}`),
       creditDecide: ({ attachment, ...rest }) => call('POST', `${FAC}/CreditApprovals/Decisions`, form({ ...rest, attachment })),
       setPostStage: (id, stage, reasonId, description) => call('PUT', `${FAC}/CreditApprovals/${id}/PostApprovalStage`, { stage, reasonId, description }),
       pendingCounts: () => call('GET', `${FAC}/Approvals/PendingCounts`),
