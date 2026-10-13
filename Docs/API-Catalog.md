@@ -180,7 +180,7 @@
 
 ## ۶. قواعدی که Handlerهای Facility رعایت می‌کنند
 
-پیاده‌سازی: `src/FacilityService.Application/AdminPanel/Handlers/` (پایهٔ مشترک: `FacilityPanelHandlerBase`)؛ هر قاعده تست دارد (`tests/FacilityService.Tests/Handlers`).
+پیاده‌سازی: `src/FacilityService.Application/Handler/<Context>/Commands|Queries/<Name>/` (پایهٔ مشترک: `FacilityPanelHandlerBase`، پایهٔ هر بخش: `Handler/<Context>/Shared`)؛ هر قاعده تست دارد (`tests/FacilityService.Tests/Handlers`).
 
 1. **دامنه در هر Query لیست:** `ScopeFor(key).Apply(query, x => x.BranchCode, x => x.CompanyId)` قبل از Count و Skip/Take.
 2. **دامنه در هر Command و Get تکی:** منبع را بخوان، بعد `CanOn(key, branchCode, companyId)`؛ اگر نه ← «پیدا نشد» (نه 403، تا وجود رکورد لو نرود).

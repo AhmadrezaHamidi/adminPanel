@@ -53,7 +53,7 @@ def ordered(files):
 
 def table(pattern):
     out = ['| متد | مسیر | Command / Query | مجوز | شرح |', '|---|---|---|---|---|']
-    for f in ordered(glob.glob(pattern)):
+    for f in ordered(glob.glob(pattern, recursive=True)):
         for r in parse(f):
             out.append('| {} | `{}` | `{}` | {} | {} |'.format(r[0], r[1], r[2] or '—', r[3] or '—', r[4]))
     return '\n'.join(out), len(out) - 2
@@ -62,7 +62,7 @@ START, END = '<!-- generated:endpoints:start -->', '<!-- generated:endpoints:end
 
 def render():
     parts = []
-    for title, pattern in [('Admin.Api (IdentityService)', 'Admin.Api/Controllers/*.cs'), ('FacilityPanel.Api', 'FacilityPanel.Api/Controllers/*Controller.cs')]:
+    for title, pattern in [('Admin.Api (IdentityService)', 'Admin.Api/Controllers/*.cs'), ('FacilityPanel.Api', 'FacilityPanel.Api/Controllers/**/*Controller.cs')]:
         t, n = table(pattern)
         parts.append(f'### {title} — {n} Endpoint\n\n{t}\n')
     return '\n'.join(parts)

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- زیرساخت پنل Facility. در پروژهٔ اصلی پوشهٔ AdminPanel را به FacilityService.Infrastructure اضافه کن. -->
+  <!-- زیرساخت پنل Facility. ساختار مثل identityservice: DBContext، Configuration/<Context>، Migrations، Services/Storage، Seed. -->
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><RootNamespace>FacilityService.Infrastructure</RootNamespace></PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -27,5 +27,8 @@
     <Using Include="FacilityService.Domain.Helpers" />
     <Using Include="FacilityService.Domain.Rules" />
     <Using Include="FacilityService.Contracts.Persistence" />
+    <Using Include="FacilityService.Infrastructure.DBContext" />
+    <Using Include="FacilityService.Infrastructure.Seed" />
+    <Using Include="FacilityService.Infrastructure.Services.Storage" />
   </ItemGroup>
 </Project>

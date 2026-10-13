@@ -3,7 +3,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 using FacilityPanel.Api;
 using FacilityPanel.Api.Swagger;
-using FacilityService.Infrastructure.AdminPanel;
+using FacilityService.Infrastructure;
+using FacilityService.Infrastructure.DBContext;
+using FacilityService.Infrastructure.Seed;
+using FacilityService.Infrastructure.Services.Storage;
 using FacilityService.IoC;
 
 var builder = WebApplication.CreateBuilder(args);

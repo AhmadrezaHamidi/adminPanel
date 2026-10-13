@@ -21,6 +21,7 @@
     <EmbeddedResource Include="Swagger/Facility-Flows.md" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="FacilityPanel.Api.Base" />
     <Using Include="FacilityService.Domain.Entity.BasicInfo" />
     <Using Include="FacilityService.Domain.Entity.ChangeLogs" />
     <Using Include="FacilityService.Domain.Entity.Common" />

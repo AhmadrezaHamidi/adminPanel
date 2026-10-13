@@ -1,5 +1,8 @@
 using FacilityService.Contracts.Persistence;
-using FacilityService.Infrastructure.AdminPanel;
+using FacilityService.Infrastructure;
+using FacilityService.Infrastructure.DBContext;
+using FacilityService.Infrastructure.Seed;
+using FacilityService.Infrastructure.Services.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

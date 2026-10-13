@@ -1,5 +1,8 @@
 using FacilityErDoc;
-using FacilityService.Infrastructure.AdminPanel;
+using FacilityService.Infrastructure;
+using FacilityService.Infrastructure.DBContext;
+using FacilityService.Infrastructure.Seed;
+using FacilityService.Infrastructure.Services.Storage;
 
 namespace FacilityService.Tests.Handlers;
 

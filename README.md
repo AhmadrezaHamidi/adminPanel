@@ -4,7 +4,7 @@
 - **Admin.Api + IdentityService** (کامل): ورود، منو، کاربران پنل، نقش‌ها، مجوزهای دامنه‌دار (سراسری / شعبه / شرکت)،
   استثنای مجوز به‌ازای کاربر، ابطال فوری نشست بعد از تغییر دسترسی، لاگ امنیتی، Endpoint داخلی احراز مجوز برای Facility.
 - **FacilityPanel.Api + FacilityService.*** (کامل، با Entity پیشنهادی): Command/Query/DTO و کنترلرهای ۸ تب دیگر با چک مجوز از Identity،
-  Entityها و قواعد طرح (`FacilityService.Domain`)، Handler همهٔ ۵۴ Endpoint (`Application/AdminPanel/Handlers`)،
+  Entityها و قواعد طرح (`FacilityService.Domain`)، Handler همهٔ ۵۴ Endpoint (`Application/Handler/<Context>/Commands|Queries/<Name>`)،
   DbContext و EF Migration با اسکریپت SQL Server (`FacilityService.Infrastructure`، `Database/Facility`).
   ⚠ Entityها پیشنهاد من‌اند (Entity واقعی Facility را ندیده‌ام)؛ قواعد همان نمونهٔ پنل و بک‌اند شبیه‌سازی‌شدهٔ فرانت است.
 
@@ -41,11 +41,13 @@ dotnet run --project tools/FacilityErDoc         # به‌روزرسانی Docs/
 │   ├── IdentityService.Domain/        ← Authorization/ (AccessScope، EffectivePermissions، کلیدهای Admin و Facility)، Entity/، IRepositories/
 │   ├── IdentityService.Application/   ← Authorization/، Common/، Contracts/، Handler/Admin/...
 │   ├── IdentityService.Infrastructure/← Configurations/، Repositories/، AdminPanelServiceRegistration.cs
-│   ├── FacilityService.Domain/        ← AdminPanel/: Company، Personnel، LoanBatch/LoanRequest، SchemeSettings، CreditRules، Jalali
-│   ├── FacilityService.Application/   ← AdminPanel/Contracts/ (Command/Query/DTO)، Handlers/ (هر تب یک کلاس)، Data/، Authorization/
-│   └── FacilityService.Infrastructure/← AdminPanel/: FacilityPanelDbContext (+ مدل EF)، Migrations/، Seed، Minio، ثبت سرویس‌ها
+│   ├── FacilityService.Domain/        ← Entity/<Context> (Companies، Employees، Loans، BasicInfo، ChangeLogs، Common)، Enums، Rules (CreditRules)، Helpers (Jalali، PersianText)، Exceptions
+│   ├── FacilityService.Contracts/     ← <Context>/ReadModels و CommandResponses (DTO)، Common، Persistence (IFacilityPanelDbContext، IFacilityFileStorage)
+│   ├── FacilityService.Application/   ← Handler/<Context>/Commands|Queries/<Name>/ (Command + Handler کنار هم)، Handler/<Context>/Shared، Handler/Shared، Authorization/
+│   ├── FacilityService.Infrastructure/← DBContext/، Configuration/<Context>/ (یک کلاس EF برای هر Entity)، Migrations/، Services/Storage (Minio/محلی)، Seed/
+│   └── FacilityService.IoC/           ← DependencyContainer.AddFacilityPanelServices
 ├── Admin.Api/                         ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
-├── FacilityPanel.Api/                 ← Attributes/، Authorization/ (کلاینت Identity)، Controllers/، Swagger/، Program.Facility.cs
+├── FacilityPanel.Api/                 ← Attributes/، Authorization/ (کلاینت Identity)، Base/، Controllers/V2/<Context>/، Swagger/، Program.Facility.cs
 ├── tests/                             ← xUnit + Moq
 ├── tools/                             ← FacilityErDoc/ (سند Entityها از مدل EF)، fix-structure.ps1، generate-api-catalog.py
 └── Stubs/ و پوشه‌های _stubs/          ← ⚠ فقط برای کامپایل این ریپو؛ به پروژهٔ اصلی کپی نشوند
@@ -59,19 +61,19 @@ dotnet run --project tools/FacilityErDoc         # به‌روزرسانی Docs/
 
 ### کپی به پروژهٔ Facility
 
-- `src/FacilityService.Domain/AdminPanel/` ← لایهٔ Domain؛ `src/FacilityService.Application/AdminPanel/` و `Authorization/` ← Application؛
-  `src/FacilityService.Infrastructure/AdminPanel/` ← Infrastructure (یا DbSetها را به DbContext فعلی اضافه کن و `FacilityPanelModel.Configure(modelBuilder)` را صدا بزن)
+- ساختار لایه‌ها مثل identityservice است ([`Docs/Architecture.md`](Docs/Architecture.md)): پروژه‌های `FacilityService.Domain`، `.Contracts`، `.Application`، `.Infrastructure`، `.IoC` را کپی کن؛
+  `FacilityService.Infrastructure` (یا DbSetها را به DbContext فعلی اضافه کن و `FacilityPanelModel.Configure(modelBuilder)` را صدا بزن)
 - `FacilityPanel.Api/Attributes`، `Authorization`، `Controllers`، `Swagger`، `FacilityPanelServiceRegistration.cs` ← پروژهٔ API
 - به‌جز `_stubs/` و csprojها. Program (نمونه: `FacilityPanel.Api/Program.Facility.cs`):
-  `AddFacilityPanelAuthorization(configuration)`، `AddFacilityPanelApplication()`، `AddFacilityPanelData(configuration)`، `AddFacilitySwagger()`.
+  `AddFacilityPanelAuthorization(configuration)`، `AddFacilityPanelServices(configuration)` (از FacilityService.IoC)، `AddFacilitySwagger()`.
   پکیج‌ها: `Microsoft.EntityFrameworkCore.SqlServer` 8.x؛ اگر MediatR از قبل ثبت شده، فقط `FacilityExceptionBehavior<,>` را اضافه کن.
-- دیتابیس با **EF Core Migration** (`src/FacilityService.Infrastructure/AdminPanel/Migrations`): `InitialFacilityPanel` (۱۸ جدول در اسکیمای `panel`)
+- دیتابیس با **EF Core Migration** (`src/FacilityService.Infrastructure/Migrations`): `InitialFacilityPanel` (۱۸ جدول در اسکیمای `panel`)
   و `SeedNeginMisaghScheme` (دادهٔ صفحهٔ اول نمونهٔ پنل: طرح نگین میثاق، ۳۰ طرح، دلایل). سه راه اعمال:
   1. خودکار هنگام شروع: `FacilityPanel:ApplyMigrationsOnStartup = true` (در Development همیشه)
   2. ابزار: `dotnet tool restore` و بعد
      `FACILITY_PANEL_CONNECTION="..." dotnet ef database update -p src/FacilityService.Infrastructure -s src/FacilityService.Infrastructure`
   3. اسکریپت DBA (idempotent، اجرای دوباره بی‌اثر): `Database/Facility/facility_panel_migrations.sql`
-  Migration جدید بعد از تغییر مدل: `dotnet ef migrations add <Name> -p src/FacilityService.Infrastructure -s src/FacilityService.Infrastructure -o AdminPanel/Migrations`
+  Migration جدید بعد از تغییر مدل: `dotnet ef migrations add <Name> -p src/FacilityService.Infrastructure -s src/FacilityService.Infrastructure -o Migrations`
   و بعد `UPDATE_SQL=1 dotnet test --filter SqlScriptTests` (تست، مدلِ بدون Migration و اسکریپت کهنه را رد می‌کند).
 - تنظیمات: `ConnectionStrings:FacilityPanel`، `Identity:BaseUrl`، `InternalApi:Key` (همان کلید در Admin.Api).
 - فایل‌ها: با `FacilityPanel:Minio` (`Endpoint`، `AccessKey`، `SecretKey`، `Bucket`، `UseSsl`، `Region`) در Minio ذخیره می‌شوند

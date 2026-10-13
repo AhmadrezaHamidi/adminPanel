@@ -1,7 +1,10 @@
 #nullable enable
 using FacilityService.Contracts.Persistence;
 using FacilityService.Application.Authorization;
-using FacilityService.Infrastructure.AdminPanel;
+using FacilityService.Infrastructure;
+using FacilityService.Infrastructure.DBContext;
+using FacilityService.Infrastructure.Seed;
+using FacilityService.Infrastructure.Services.Storage;
 using MediatR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
