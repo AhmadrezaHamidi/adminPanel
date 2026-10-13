@@ -20,6 +20,7 @@ dotnet test  AdminPanel.sln     # 166 تست (Identity Domain: 37، Identity App
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
+python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
 dotnet run --project tools/FacilityErDoc         # به‌روزرسانی Docs/Facility-ER.md و .html از روی مدل EF
 ```
 
@@ -29,8 +30,8 @@ dotnet run --project tools/FacilityErDoc         # به‌روزرسانی Docs/
 ├── Docs/
 │   ├── API-Catalog.md                 ← همهٔ Endpointهای هر دو سرویس + تب‌ها + قواعد Handlerهای Facility
 │   ├── AdminPanel-Matrix-Mapping.md   ← ماتریس سند ← کلید مجوز، منو، Login، تناقض‌های سند (Q1..Q18)
-│   ├── AdminPanel-Flows.md            ← ترتیب صدا زدن Endpointهای Admin (در Swagger Admin هم هست)
-│   ├── Facility-Flows.md              ← ترتیب صدا زدن Endpointهای Facility (در Swagger Facility هم هست)
+│   ├── AdminPanel-Flows.md            ← ترتیب صدا زدن Endpointهای Admin (منبع صفحهٔ /guide)
+│   ├── Facility-Flows.md              ← ترتیب صدا زدن Endpointهای Facility (منبع صفحهٔ /guide)
 │   ├── Facility-ER.md / .html         ← نمودار ER، همهٔ جدول‌ها و فیلدها، کلیدهای خارجی (ساخته از مدل EF با tools/FacilityErDoc)
 │   ├── AdminPanel-Endpoints.md        ← ۳۷ Endpoint، مجوز هر کدام
 │   ├── AdminPanel-Requirements-Spec.md← R1..R11
@@ -94,7 +95,7 @@ dotnet run --project tools/FacilityErDoc         # به‌روزرسانی Docs/
    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
    <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="6.6.2" />
    <PropertyGroup><GenerateDocumentationFile>true</GenerateDocumentationFile><NoWarn>$(NoWarn);1591</NoWarn></PropertyGroup>
-   <ItemGroup><EmbeddedResource Include="Swagger/AdminPanel-Flows.md" /></ItemGroup>
+   <ItemGroup><EmbeddedResource Include="Swagger/guide.html" /></ItemGroup>   <!-- راهنمای /guide؛ ساخت: python3 tools/build-api-guide.py -->
    ```
 5. `Program.cs` (نمونه: `Admin.Api/Program.AdminPanel.cs`):
    ```csharp

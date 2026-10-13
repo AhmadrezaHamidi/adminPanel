@@ -18,7 +18,7 @@
   <ItemGroup>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Swagger/Facility-Flows.md" />
+    <EmbeddedResource Include="Swagger/guide.html" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="FacilityPanel.Api.Base" />

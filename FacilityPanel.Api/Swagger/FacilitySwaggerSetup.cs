@@ -6,7 +6,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 namespace FacilityPanel.Api.Swagger;
 
 /// <summary>
-/// Swagger پنل Facility با راهنمای Flowها (Facility-Flows.md، EmbeddedResource) بالای صفحه.
+/// Swagger پنل Facility: توضیح کوتاه بالای صفحه + راهنمای کامل Flowها و Endpointها روی /guide (guide.html، EmbeddedResource؛ tools/build-api-guide.py).
 /// Program.cs:  builder.Services.AddFacilitySwagger();  …  app.UseFacilitySwagger();
 /// </summary>
 public static class FacilitySwaggerSetup
@@ -22,7 +22,7 @@ public static class FacilitySwaggerSetup
             {
                 Title = "Facility Panel API — تسهیلات سازمانی (نگین میثاق)",
                 Version = DocumentName,
-                Description = LoadFlowsMarkdown(),
+                Description = Summary,
             });
             c.EnableAnnotations();
             c.SupportNonNullableReferenceTypes();
@@ -51,6 +51,7 @@ public static class FacilitySwaggerSetup
 
     public static WebApplication UseFacilitySwagger(this WebApplication app)
     {
+        app.MapGet("/guide", () => Results.Content(LoadGuideHtml(), "text/html; charset=utf-8")).ExcludeFromDescription();
         app.UseSwagger();
         app.UseSwaggerUI(o =>
         {
@@ -74,11 +75,21 @@ public static class FacilitySwaggerSetup
         return string.IsNullOrEmpty(area) ? Name(type) : $"{area}.{Name(type)}";
     }
 
-    private static string LoadFlowsMarkdown()
+    /// <summary>توضیح کوتاه بالای Swagger؛ شرح کامل Flowها در /guide است.</summary>
+    private const string Summary = """
+        تسهیلات سازمانی — طرح نگین میثاق: شرکت‌ها، پرسنل، درخواست وام، تأییدها، داشبورد و گزارش تغییرات.
+
+        **[راهنمای کامل: Flowها، ترتیب صدا زدن و فهرست Endpointها ←](/guide)**
+
+        - ورود و منو از Admin.Api است؛ همان کوکی اینجا هم کار می‌کند.
+        - `401` ← صفحهٔ ورود · `403` ← دکمه نباید نمایش داده شود · منبع خارج از دامنه ← `404`.
+        """;
+
+    private static string LoadGuideHtml()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        var name = assembly.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("Facility-Flows.md", StringComparison.OrdinalIgnoreCase));
-        if (name is null) return "راهنمای Flowها پیدا نشد (Swagger/Facility-Flows.md باید EmbeddedResource باشد).";
+        var name = assembly.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("guide.html", StringComparison.OrdinalIgnoreCase));
+        if (name is null) return "<p>راهنما پیدا نشد (Swagger/guide.html باید EmbeddedResource باشد؛ python3 tools/build-api-guide.py).</p>";
         using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
         return reader.ReadToEnd();
     }

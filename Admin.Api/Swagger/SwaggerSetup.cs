@@ -7,7 +7,7 @@ namespace Admin.Api.Swagger;
 
 /// <summary>
 /// Swagger پنل مدیریت:
-///   - راهنمای Flowها (AdminPanel-Flows.md، Embedded Resource) بالای صفحهٔ Swagger
+///   - توضیح کوتاه بالای Swagger + راهنمای کامل Flowها و Endpointها روی /guide (guide.html، Embedded Resource؛ ساخته‌شده با tools/build-api-guide.py)
 ///   - Annotationها (SwaggerOperation / SwaggerResponse / SwaggerTag)
 ///   - احراز هویت با کوکی
 ///   - SchemaId کامل تا کلاس‌های هم‌نام (قرارداد قدیمی و جدید) تداخل نکنند
@@ -26,7 +26,7 @@ public static class SwaggerSetup
             {
                 Title = "Admin Panel API — مدیریت کاربران و دسترسی",
                 Version = DocumentName,
-                Description = LoadFlowsMarkdown(),
+                Description = Summary,
             });
 
             c.EnableAnnotations();
@@ -57,6 +57,7 @@ public static class SwaggerSetup
 
     public static WebApplication UseAdminSwagger(this WebApplication app)
     {
+        app.MapGet("/guide", () => Results.Content(LoadGuideHtml(), "text/html; charset=utf-8")).ExcludeFromDescription();
         app.UseSwagger();
         app.UseSwaggerUI(o =>
         {
@@ -82,11 +83,21 @@ public static class SwaggerSetup
         return string.IsNullOrEmpty(area) ? Name(type) : $"{area}.{Name(type)}";
     }
 
-    private static string LoadFlowsMarkdown()
+    /// <summary>توضیح کوتاه بالای Swagger؛ شرح کامل Flowها در /guide است.</summary>
+    private const string Summary = """
+        مدیریت کاربران پنل، نقش‌ها و دسترسی‌ها (Identity).
+
+        **[راهنمای کامل: Flowها، ترتیب صدا زدن و فهرست Endpointها ←](/guide)**
+
+        - احراز هویت با کوکی HttpOnly (در فرانت `credentials: 'include'`)؛ توکن در بدنه نیست.
+        - `401` ← صفحهٔ ورود · `403` ← دکمه نباید نمایش داده شود · `RowVersion` قدیمی ← دوباره GET.
+        """;
+
+    private static string LoadGuideHtml()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        var name = assembly.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("AdminPanel-Flows.md", StringComparison.OrdinalIgnoreCase));
-        if (name is null) return "راهنمای Flowها پیدا نشد (Swagger/AdminPanel-Flows.md باید EmbeddedResource باشد).";
+        var name = assembly.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("guide.html", StringComparison.OrdinalIgnoreCase));
+        if (name is null) return "<p>راهنما پیدا نشد (Swagger/guide.html باید EmbeddedResource باشد؛ python3 tools/build-api-guide.py).</p>";
         using var stream = assembly.GetManifestResourceStream(name)!;
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
