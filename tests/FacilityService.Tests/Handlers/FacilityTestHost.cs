@@ -150,73 +150,10 @@ public sealed class FacilityTestHost : IAsyncDisposable
 
     private async Task SeedCompaniesAsync(FacilityPanelDbContext db)
     {
-        var now = Time.GetUtcNow().UtcDateTime;
-        var settings = await db.SchemeSettings.Include(s => s.Plans).SingleAsync();
-        var qard12 = settings.Plans.Single(p => p.ContractType == ContractType.QardHasan && p.TermMonths == 12).Id;
-        var murabaha12 = settings.Plans.Single(p => p.ContractType == ContractType.Murabaha && p.TermMonths == 12 && p.Rate == 5).Id;
-        var branchUser = new Registrar(3, "کارشناس شعبه بازار", "399", "شعبه بازار تهران", "150002");
-        var branch2User = new Registrar(4, "کارشناس شعبه ونک", "402", "شعبه ونک", "150003");
-        var hr = new Registrar(6, "منابع انسانی آلفا", "502", "شعبه بازار تهران", "150002");
-        var manager = new Registrar(5, "مدیر شرکت آلفا", "501", "شعبه بازار تهران", "150002");
-
-        // قرارداد ۳ ماه پیش؛ روز افتتاح آلفا و بتا = روز امروز ← «مجاز»، گاما روز دیگر ← «روز انتقال نیست»
-        var contract = Jalali.AddMonths(Today, -3);
-        var (cy, cm, cd) = Jalali.Of(contract);
-        var otherDay = Jalali.ToDate(cy, cm, cd % 28 + 1);
-        var months = Jalali.ContractMonths(contract);
-
-        Company NewCompany(string name, string nid, string branch, DateOnly opening, Registrar by, int[] plans, bool sepah, long[] averages)
-        {
-            var c = Company.Create(settings.SchemeId, nid, branch,
-                new CompanyData(name, $"NM-{nid[..3]}", $"0100{nid[..6]}", contract, opening, sepah, plans), settings.MaxPlansPerCompany, by, now, null);
-            c.SetBalances(averages.Select((a, i) => (months[i], (long?)a)).ToList(), by, now);
-            db.Companies.Add(c);
-            return c;
-        }
-
-        var alfa = NewCompany("شرکت آلفا", "10101010101", "150002", contract, branchUser, [qard12, murabaha12], true, [5_000_000_000, 6_000_000_000, 7_000_000_000]);
-        var beta = NewCompany("شرکت بتا", "20202020202", "150002", contract, branchUser, [qard12], false, [1_000_000_000]);
-        var gamma = NewCompany("شرکت گاما", "30303030303", "150003", otherDay, branch2User, [qard12], true, [3_000_000_000, 3_000_000_000]);
-        await db.SaveChangesAsync();
-        (Alfa, Beta, Gamma) = (alfa.Id, beta.Id, gamma.Id);
-
-        var n = 100;
-        Personnel Person(Company c, string name, string code, PersonnelStatus status, int priority, Registrar by)
-        {
-            n++;
-            var p = Personnel.Create(c.Id, new PersonnelData(name, $"00{n}12345", $"0912{n}0000", code, new DateOnly(2023, 4, 10), priority).Normalize(Today), by, now);
-            if (status != PersonnelStatus.PendingManager) p.TryDecide(status == PersonnelStatus.Approved, status == PersonnelStatus.Rejected ? "اطلاعات نادرست" : null, null, manager, now);
-            db.Personnel.Add(p);
-            People[name] = 0;
-            return p;
-        }
-        var list = new[]
-        {
-            Person(alfa, "علی محمدی", "P101", PersonnelStatus.Approved, 1, hr),
-            Person(alfa, "زهرا احمدی", "P102", PersonnelStatus.Approved, 2, hr),
-            Person(alfa, "رضا کریمی", "P103", PersonnelStatus.Approved, 3, hr),
-            Person(alfa, "مریم حسینی", "P104", PersonnelStatus.Approved, 4, hr),
-            Person(alfa, "حسین رضایی", "P105", PersonnelStatus.PendingManager, 5, hr),
-            Person(alfa, "نرگس موسوی", "P106", PersonnelStatus.Rejected, 6, hr),
-            Person(gamma, "امیر نوری", "G201", PersonnelStatus.Approved, 1, branch2User),
-            Person(gamma, "سارا جعفری", "G202", PersonnelStatus.Approved, 2, branch2User),
-        };
-        await db.SaveChangesAsync();
-        foreach (var p in list) People[p.FullName] = p.Id;
-
-        // درخواست‌ها: علی در انتظار مدیر؛ زهرا و امیر در انتظار اعتبارات
-        LoanBatch Batch(Company c, Personnel p, long amount, bool managerApproved)
-        {
-            var b = new LoanBatch(c.Id, c.BranchCode, qard12, AllocationMode.Single, Today, null, hr, now);
-            var r = b.Add(p.Id, amount, 1, hr, now);
-            if (managerApproved) r.TryDecide(ApprovalStage.Manager, true, false, null, null, manager, now);
-            db.LoanBatches.Add(b);
-            return b;
-        }
-        Batch(alfa, list[0], 50_000_000, false);
-        Batch(alfa, list[1], 40_000_000, true);
-        Batch(gamma, list[6], 30_000_000, true);
-        await db.SaveChangesAsync();
+        // همان دادهٔ نمونهٔ اجرای محلی (FacilityPanelSampleData)
+        var ids = await FacilityPanelSampleData.SeedAsync(db, Today, Time.GetUtcNow().UtcDateTime);
+        (Alfa, Beta, Gamma) = (ids.Alfa, ids.Beta, ids.Gamma);
+        foreach (var (name, id) in ids.People) People[name] = id;
     }
 
     public async ValueTask DisposeAsync()

@@ -7,5 +7,5 @@ namespace FacilityService.Application.AdminPanel.Contracts.Internal;
 /// سرویس‌به‌سرویس (Identity ← Facility): Lookup شرکت‌ها برای انتساب نقش مدیر شرکت و منابع انسانی.
 /// Identity این را از FacilityCompanyDirectory با هدر X-Api-Key صدا می‌زند. بدون دامنهٔ کاربر (همهٔ شرکت‌ها).
 /// </summary>
-public sealed record InternalCompanyLookupQuery([property: StringLength(50)] string? Term)
+public sealed record InternalCompanyLookupQuery(string? Term)
     : FacilityBaseQuery<FacilityBaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>>;

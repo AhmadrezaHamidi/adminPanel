@@ -11,7 +11,7 @@ const CATEGORY = ['', 'شرکت', 'پرسنل', 'وام', 'کاربر'];
 export function ChangeLogPage() {
   const api = useApi();
   const [category, setCategory] = useState<ChangeLogCategory | 0>(0);
-  const { data, error, reload } = useLoad(() => api.changeLogs.search({ category: category || undefined, pageSize: 200 }), [category]);
+  const { data, error, reload } = useLoad(() => api.changeLogs.search({ category: category || undefined, pageSize: 100 }), [category]);
   const s = useSubmit();
   return (
     <section className="card">

@@ -19,8 +19,18 @@ namespace OmidBank.Common.Attribute.V2 { public static class Placeholder { } }
 
 namespace Admin.Api.Presentation.Attributes
 {
+    /// <summary>stub توسعه: توکن کوکی را در RequestInfo می‌گذارد (همان کار Attribute واقعی پروژه).</summary>
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
-    public sealed class AuthenticationUserAdminByCookieAttribute : Attribute, IFilterMetadata { }
+    public sealed class AuthenticationUserAdminByCookieAttribute : Attribute, IActionFilter
+    {
+        public void OnActionExecuting(ActionExecutingContext context)
+        {
+            if (context.Controller is Admin.Api.BaseIdentityApplicationApi api)
+                api.CurrentRequest.RequestInfo.Token = context.HttpContext.Request.Cookies[OmidBank.Common.Cookie.CookieKey.Token];
+        }
+
+        public void OnActionExecuted(ActionExecutedContext context) { }
+    }
 }
 
 namespace Admin.Api
@@ -31,6 +41,7 @@ namespace Admin.Api
     {
         protected IMediator _mediator => HttpContext.RequestServices.GetService(typeof(IMediator)) as IMediator;
         protected BaseRequest _baseRequest { get; } = new();
+        public BaseRequest CurrentRequest => _baseRequest;
         protected IActionResult BaseResult<T>(BaseMessageResponse<T> response) => Ok(response);
     }
 }

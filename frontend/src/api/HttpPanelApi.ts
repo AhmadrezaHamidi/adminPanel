@@ -22,14 +22,36 @@ function qs(q?: Query): string {
   return s ? `?${s}` : '';
 }
 
-async function unwrap<R>(res: Response): Promise<R> {
+/** پیام کدهای وضعیت پاسخ پایهٔ Identity (EResponseStatusCode) وقتی پیام فارسی همراهش نیست. */
+const STATUS_MESSAGES: Record<string, string> = {
+  InvalidPassword: 'نام کاربری یا رمز عبور نادرست است.',
+  BadRequest: 'درخواست نامعتبر است.',
+  Unauthorized: 'نشست نامعتبر است؛ دوباره وارد شوید.',
+  ItemIsNotFound: 'مورد یافت نشد.',
+  WrongParameters: 'مقادیر ورودی نامعتبر است.',
+  Failed: 'عملیات انجام نشد.',
+  InternalServerError: 'خطای سرور',
+};
+
+/** پیام خطا از پاسخ: پیام سرویس، خطاهای اعتبارسنجی ASP.NET (ProblemDetails.errors) یا متن کد وضعیت. */
+export function errorMessage(body: unknown): string {
+  const b = (body ?? {}) as { message?: unknown; errors?: Record<string, unknown>; title?: unknown };
+  if (b.errors && typeof b.errors === 'object') {
+    const messages = Object.values(b.errors).flat().filter((m): m is string => typeof m === 'string');
+    if (messages.length) return messages.join(' ');
+  }
+  if (typeof b.message === 'string' && b.message) return STATUS_MESSAGES[b.message] ?? b.message;
+  return 'خطای سرور';
+}
+
+export async function unwrap<R>(res: Response): Promise<R> {
   if (res.status === 401) throw new ApiError('نشست نامعتبر است؛ دوباره وارد شوید.', 401);
   if (res.status === 403) throw new ApiError('به این بخش دسترسی ندارید.', 403);
   const body = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
   const ok = res.ok && (body?.isSuccess ?? true);
   if (!ok) {
     const status = res.ok ? (body?.statusCode >= 400 ? body.statusCode : 400) : res.status;
-    throw new ApiError(body?.message ?? 'خطای سرور', status);
+    throw new ApiError(errorMessage(body), status);
   }
   return (body?.data ?? body) as R;
 }

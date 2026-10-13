@@ -19,6 +19,9 @@ const PAGES: Record<string, () => JSX.Element> = {
   '/dashboard': DashboardPage,
   '/users': UsersPage,
   '/change-log': ChangeLogPage,
+  // آدرس منوها در دیتابیس Identity (اسکریپت ۰۵، @menuMap) — همان صفحه‌ها
+  '/loan-allocation': LoansPage,
+  '/user-management': UsersPage,
 };
 
 /** فقط مسیرهای منوی کاربر ثبت می‌شوند؛ بقیه به «دسترسی ندارید» می‌رسند. */

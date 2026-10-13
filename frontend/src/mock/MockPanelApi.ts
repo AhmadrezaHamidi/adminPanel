@@ -93,7 +93,11 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       before: before === undefined ? null : JSON.stringify(before), after: after === undefined ? null : JSON.stringify(after) });
   }
 
-  const page = <X,>(items: X[], p = 1, size = 20): T.Paged<X> => ({ items: items.slice((p - 1) * size, p * size), totalCount: items.length, page: p, pageSize: size });
+  /** مثل قرارداد سرور: PageSize بین ۱ تا ۱۰۰ ([Range(1, 100)] در FacilityPagedQuery)؛ بیشتر ← 400. */
+  const page = <X,>(items: X[], p = 1, size = 20): T.Paged<X> => {
+    if (size < 1 || size > 100) fail(400, 'The field PageSize must be between 1 and 100.');
+    return { items: items.slice((p - 1) * size, p * size), totalCount: items.length, page: p, pageSize: size };
+  };
   const done = <R,>(value: R): Promise<R> => { save(); return Promise.resolve(structuredCloneSafe(value)); };
   const run = <R,>(fn: () => R): Promise<R> => { try { return done(fn()); } catch (e) { return Promise.reject(e); } };
 
@@ -705,14 +709,14 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       managerQueue: (q) => run(() => {
         const cx = ctx(); need(cx, 'facility.manager-approval.view');
         const list = state.loans.filter((l) => canOn(cx, 'facility.manager-approval.view', companyOf(l.companyId)) && (!q.companyId || l.companyId === q.companyId) && l.status === (q.status ?? 1));
-        return page(list.map((l) => loanItem(l, cx)), 1, 500);
+        return page(list.map((l) => loanItem(l, cx)), 1, 100);
       }),
       managerDecide: (input) => run(() => decide(ctx(), 'manager', input)),
       creditQueue: (q) => run(() => {
         const cx = ctx(); need(cx, 'facility.credit-approval.view');
         const statuses: T.LoanStatus[] = q.status ? [q.status] : [3, 4, 7];
         const list = state.loans.filter((l) => canOn(cx, 'facility.credit-approval.view', companyOf(l.companyId)) && (!q.companyId || l.companyId === q.companyId) && statuses.includes(l.status));
-        return page(list.sort((a, b) => a.status - b.status || b.id - a.id).map((l) => loanItem(l, cx)), 1, 500);
+        return page(list.sort((a, b) => a.status - b.status || b.id - a.id).map((l) => loanItem(l, cx)), 1, 100);
       }),
       creditDecide: (input) => run(() => decide(ctx(), 'credit', input)),
       setPostStage: (requestId, stage, reasonId, description) => run(() => {
