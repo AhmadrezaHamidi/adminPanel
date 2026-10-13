@@ -1,4 +1,4 @@
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using FacilityService.Infrastructure.AdminPanel;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

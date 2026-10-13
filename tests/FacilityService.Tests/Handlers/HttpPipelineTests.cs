@@ -4,7 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FacilityPanel.Api.Authorization;
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using FacilityService.Application.Authorization;
 using FacilityService.Infrastructure.AdminPanel;
 using Microsoft.AspNetCore.Hosting;

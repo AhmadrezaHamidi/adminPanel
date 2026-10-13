@@ -12,7 +12,8 @@ public class RecordValidationTests
     [Fact]
     public void Positional_records_have_no_validation_attributes()
     {
-        var offenders = typeof(FacilityService.Application.AdminPanel.Contracts.FileUpload).Assembly.GetTypes()
+        var offenders = new[] { typeof(FacilityService.Contracts.Common.FileUpload).Assembly, typeof(FacilityService.Application.Handler.Shared.FacilityPanelHandlerBase).Assembly }
+            .SelectMany(a => a.GetTypes())
             .Where(t => t.GetMethod("<Clone>$") != null)
             .SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters())
                 .Select(p => (Type: t, Parameter: p, Property: t.GetProperty(p.Name!, BindingFlags.Public | BindingFlags.Instance)))

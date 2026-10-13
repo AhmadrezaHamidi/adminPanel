@@ -1,5 +1,4 @@
 using FacilityService.Api.Common;
-using FacilityService.Application.AdminPanel.Contracts;
 using FacilityService.Application.Authorization;
 using FacilityService.Application.Common;
 using Microsoft.AspNetCore.Mvc;

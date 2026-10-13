@@ -1,4 +1,4 @@
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using Minio;
 using Minio.DataModel.Args;
 using Minio.Exceptions;

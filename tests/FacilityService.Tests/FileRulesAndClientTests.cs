@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using FacilityPanel.Api.Authorization;
-using FacilityService.Application.AdminPanel.Contracts;
 using FacilityService.Application.Authorization;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;

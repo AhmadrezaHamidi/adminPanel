@@ -1,4 +1,4 @@
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Infrastructure.AdminPanel;

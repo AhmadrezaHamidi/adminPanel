@@ -1,7 +1,5 @@
 using FacilityPanel.Api.Attributes;
 using FacilityService.Api.Attribute;
-using FacilityService.Application.AdminPanel.Contracts;
-using FacilityService.Application.AdminPanel.Contracts.Internal;
 using FacilityService.Application.Common;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;

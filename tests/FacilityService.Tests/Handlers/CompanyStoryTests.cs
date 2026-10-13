@@ -1,4 +1,3 @@
-using FacilityService.Application.AdminPanel.Contracts.Companies;
 using FacilityService.Application.Authorization;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 

@@ -1,10 +1,4 @@
 using System.Text;
-using FacilityService.Application.AdminPanel.Contracts;
-using FacilityService.Application.AdminPanel.Contracts.BasicInfo;
-using FacilityService.Application.AdminPanel.Contracts.ChangeLogs;
-using FacilityService.Application.AdminPanel.Contracts.Companies;
-using FacilityService.Application.AdminPanel.Contracts.Dashboard;
-using FacilityService.Application.AdminPanel.Contracts.Internal;
 
 namespace FacilityService.Tests.Handlers;
 

@@ -1,4 +1,4 @@
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,7 +77,7 @@ public static class FacilityPanelInfrastructureRegistration
         var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
         if (await db.Companies.AnyAsync(ct)) return;
         var time = scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
-        await FacilityPanelSampleData.SeedAsync(db, FacilityService.Application.AdminPanel.Handlers.FacilityClock.Today(time), time.GetUtcNow().UtcDateTime,
+        await FacilityPanelSampleData.SeedAsync(db, FacilityClock.Today(time), time.GetUtcNow().UtcDateTime,
             scope.ServiceProvider.GetRequiredService<IFacilityFileStorage>(), ct);
     }
 }

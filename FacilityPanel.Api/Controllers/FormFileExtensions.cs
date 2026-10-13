@@ -1,4 +1,3 @@
-using FacilityService.Application.AdminPanel.Contracts;
 
 namespace FacilityPanel.Api.Controllers;
 

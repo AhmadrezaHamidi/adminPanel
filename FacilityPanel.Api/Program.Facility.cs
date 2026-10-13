@@ -3,8 +3,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 using FacilityPanel.Api;
 using FacilityPanel.Api.Swagger;
-using FacilityService.Application.AdminPanel;
 using FacilityService.Infrastructure.AdminPanel;
+using FacilityService.IoC;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,8 +12,7 @@ builder.Services.AddControllers();
 // … تنظیمات فعلی پروژه: DbContext، MediatR، Minio، ApiVersioning …
 
 builder.Services.AddFacilityPanelAuthorization(builder.Configuration);   // [Facility] مجوز از Identity
-builder.Services.AddFacilityPanelApplication();                           // [Facility] Handlerها + تبدیل خطای قاعده به پاسخ
-builder.Services.AddFacilityPanelData(builder.Configuration);             // [Facility] DbContext پنل و فایل‌ها (اسکریپت: Database/Facility)
+builder.Services.AddFacilityPanelServices(builder.Configuration);         // [Facility] IoC: Handlerها + تبدیل خطای قاعده + DbContext و فایل‌ها (اسکریپت: Database/Facility)
 builder.Services.AddFacilitySwagger();                                    // [Facility] Swagger + راهنمای Flowها
 
 var app = builder.Build();

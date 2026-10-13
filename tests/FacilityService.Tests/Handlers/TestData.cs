@@ -1,5 +1,4 @@
 #nullable enable
-using FacilityService.Application.AdminPanel.Contracts;
 using FacilityService.Application.Common;
 
 namespace FacilityService.Tests.Handlers;

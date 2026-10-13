@@ -1,6 +1,3 @@
-using FacilityService.Application.AdminPanel.Contracts;
-using FacilityService.Application.AdminPanel.Contracts.ChangeLogs;
-using FacilityService.Application.AdminPanel.Contracts.Personnel;
 
 namespace FacilityService.Tests.Handlers;
 

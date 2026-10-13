@@ -1,5 +1,5 @@
 using System.Text.Json;
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

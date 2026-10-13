@@ -1,6 +1,5 @@
 #nullable enable
-using FacilityService.Application.AdminPanel;
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using FacilityService.Application.Authorization;
 using FacilityService.Infrastructure.AdminPanel;
 using MediatR;

@@ -1,7 +1,3 @@
-using FacilityService.Application.AdminPanel.Contracts;
-using FacilityService.Application.AdminPanel.Contracts.Approvals;
-using FacilityService.Application.AdminPanel.Contracts.BasicInfo;
-using FacilityService.Application.AdminPanel.Contracts.Loans;
 
 namespace FacilityService.Tests.Handlers;
 
