@@ -11,6 +11,7 @@
 - **frontend/** (React + TypeScript): همهٔ ۹ تب نمونهٔ پنل، با بک‌اند شبیه‌سازی‌شده یا اتصال به سرویس‌ها — [`frontend/README.md`](frontend/README.md)
 
 **فهرست همهٔ Endpointها، Commandها و Queryها: [`Docs/API-Catalog.md`](Docs/API-Catalog.md)**
+**همهٔ جدول‌های دیتابیس (دلیل ایجاد، فیلدها، آدرس سولوشن): [`Docs/Database-Tables.md`](Docs/Database-Tables.md)**
 **داستان‌های کاربری ← تست‌ها: [`Docs/UserStory-Tests.md`](Docs/UserStory-Tests.md)**
 **Entityها، فیلدها و رابطه‌های Facility (نمودار ER): [`facilityservice/docs/Facility-ER.md`](facilityservice/docs/Facility-ER.md)** — نسخهٔ HTML: `facilityservice/docs/Facility-ER.html`
 
@@ -20,6 +21,7 @@ dotnet test  AdminPanel.sln     # 166 تست (Identity Domain: 37، Identity App
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
+python3 tools/build-db-doc.py                   # Docs/Database-Tables.md (Facility از مدل EF، Identity از دیتابیس زندهٔ IdentityDev؛ نیاز به sqlcmd)
 python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
 dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسانی facilityservice/docs/Facility-ER.md و .html از روی مدل EF
 dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/FacilityService.sln   # فقط سرویس Facility
