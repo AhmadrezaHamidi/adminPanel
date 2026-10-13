@@ -1,0 +1,43 @@
+import { useMemo, useRef } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ApiProvider } from './api/ApiContext';
+import type { PanelApi } from './api/PanelApi';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { withAuthGuard } from './auth/guard';
+import { Layout } from './components/Layout';
+import { panelRoutes } from './pages/routes';
+import { LoginPage } from './pages/LoginPage';
+
+/** api: HttpPanelApi (سرویس واقعی) یا MockPanelApi (شبیه‌سازی). */
+export function App({ api }: { api: PanelApi }) {
+  const expireRef = useRef<(() => void) | null>(null);
+  const guarded = useMemo(() => withAuthGuard(api, () => expireRef.current?.()), [api]);
+  return (
+    <ApiProvider api={guarded}>
+      <AuthProvider api={guarded} onExpireRef={expireRef}>
+        <Shell />
+      </AuthProvider>
+    </ApiProvider>
+  );
+}
+
+function Shell() {
+  const { me, menu, loading } = useAuth();
+  if (loading && !me) return <p className="center">در حال بارگذاری…</p>;
+  if (!me) return <LoginPage />;
+  const first = menu[0]?.url ?? '/no-access';
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        {panelRoutes(menu)}
+        <Route index element={<Navigate to={first} replace />} />
+        <Route path="*" element={<Forbidden />} />
+      </Route>
+    </Routes>
+  );
+}
+
+/** مسیری که در منوی کاربر نیست (حتی با دستکاری URL) — معیار پذیرش ۱ و ۴. */
+function Forbidden() {
+  return <section className="card" role="alert"><h2>دسترسی ندارید</h2><p>این بخش برای نقش شما فعال نیست.</p></section>;
+}

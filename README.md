@@ -6,11 +6,16 @@
 - **FacilityPanel.Api + FacilityService.Application** (قرارداد): همهٔ Command/Query/DTO و کنترلرهای ۸ تب دیگر
   با چک مجوز از Identity. Handlerها منتظر Entityهای Facility‌اند.
 
+- **frontend/** (React + TypeScript): همهٔ ۹ تب نمونهٔ پنل، با بک‌اند شبیه‌سازی‌شده یا اتصال به سرویس‌ها — [`frontend/README.md`](frontend/README.md)
+
 **فهرست همهٔ Endpointها، Commandها و Queryها: [`Docs/API-Catalog.md`](Docs/API-Catalog.md)**
+**داستان‌های کاربری ← تست‌ها: [`Docs/UserStory-Tests.md`](Docs/UserStory-Tests.md)**
 
 ```bash
 dotnet build AdminPanel.sln     # 0 Error
-dotnet test  AdminPanel.sln     # 120 تست (Identity Domain: 37، Identity Application: 70، Facility: 13)
+dotnet test  AdminPanel.sln     # 123 تست (Identity Domain: 37، Identity Application: 73، Facility: 13)
+cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
+npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
 ```
 

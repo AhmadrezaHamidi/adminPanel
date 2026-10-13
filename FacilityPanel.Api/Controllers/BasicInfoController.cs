@@ -21,7 +21,7 @@ public class BasicInfoController(ILogger<BasicInfoController> logger) : Facility
     public async Task<IActionResult> Schemes(CancellationToken ct) => HandleResult(await _mediator.Send(new GetSchemesQuery(), ct));
 
     [HttpGet("{schemeId:int}")]
-    [RequireFacilityPermission(K.BasicInfoView)]
+    [RequireFacilityPermission(K.BasicInfoView, K.CompaniesCreate, K.CompaniesEdit, K.LoansCreditView)]
     [SwaggerOperation(OperationId = "BasicInfo_Get", Summary = "تنظیمات یک طرح (نرخ‌ها، مدت‌ها، ضرایب، جدول درصد قابل استفاده)")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<BasicInfoDto>))]
     public async Task<IActionResult> Get(int schemeId, CancellationToken ct) => HandleResult(await _mediator.Send(new GetBasicInfoQuery(schemeId), ct));

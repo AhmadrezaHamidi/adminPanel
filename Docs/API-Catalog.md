@@ -97,7 +97,7 @@
 | متد | مسیر | Command / Query | مجوز | شرح |
 |---|---|---|---|---|
 | GET | `/BasicInfo/Schemes` | `GetSchemesQuery` | `facility.basic-info.view`, `facility.companies.view`, `facility.loans.credit.view` | طرح‌های کلان (نگین میثاق، شجره طیبه، ...) |
-| GET | `/BasicInfo/{schemeId}` | `GetBasicInfoQuery` | `facility.basic-info.view` | تنظیمات یک طرح (نرخ‌ها، مدت‌ها، ضرایب، جدول درصد قابل استفاده) |
+| GET | `/BasicInfo/{schemeId}` | `GetBasicInfoQuery` | `facility.basic-info.view`, `facility.companies.create`, `facility.companies.edit`, `facility.loans.credit.view` | تنظیمات یک طرح (نرخ‌ها، مدت‌ها، ضرایب، جدول درصد قابل استفاده) |
 | PUT | `/BasicInfo/{schemeId}` | `UpdateBasicInfoCommand` | `facility.basic-info.edit` | ذخیرهٔ تنظیمات پایه |
 | GET | `/BasicInfo/{schemeId}/Plans` | `GetPlansQuery` | `facility.basic-info.view`, `facility.companies.view`, `facility.loans.credit.view` | طرح‌های قابل انتخاب (عقد × نرخ × مدت) |
 | GET | `/BasicInfo/Reasons` | `ReasonType` | `facility.basic-info.view`, `facility.companies.contract.cancel`, `facility.companies.documents.upload`, `facility.loans.cancel`, `facility.manager-approval.reject`, `facility.credit-approval.reject`, `facility.credit-approval.stage`, `facility.personnel.approve` | فهرست‌های داینامیک |
