@@ -15,12 +15,18 @@ namespace FacilityService.Tests.Handlers;
 /// میزبان تست Handlerها: SQLite در حافظه با همان مدل EF، MediatR واقعی با FacilityExceptionBehavior و
 /// همان دادهٔ نمونهٔ بک‌اند شبیه‌سازی‌شدهٔ فرانت (frontend/src/mock/state.ts) تا هر دو یک رفتار را تست کنند.
 /// «امروز» = ۱۴۰۵/۰۷/۲۰ (2026-10-12) مثل تست‌های فرانت.
+/// با متغیر محیطی FACILITY_TEST_SQLSERVER (رشتهٔ اتصال به master) همین تست‌ها روی SQL Server واقعی اجرا می‌شوند؛
+/// هر میزبان یک دیتابیس موقت می‌سازد و در پایان حذف می‌کند.
 /// </summary>
 public sealed class FacilityTestHost : IAsyncDisposable
 {
     public static readonly DateOnly Today = new(2026, 10, 12);
 
-    private readonly SqliteConnection _connection;
+    private readonly SqliteConnection? _connection;
+    private readonly string? _sqlServer;
+
+    /// <summary>رشتهٔ اتصال SQL Server برای اجرای تست‌ها روی دیتابیس واقعی؛ null یعنی SQLite.</summary>
+    public static string? SqlServerMaster => Environment.GetEnvironmentVariable("FACILITY_TEST_SQLSERVER");
     private readonly ServiceProvider _provider;
     public FixedTime Time { get; } = new(new DateTimeOffset(2026, 10, 12, 6, 0, 0, TimeSpan.Zero));
     public InMemoryFileStorage Files { get; } = new();
@@ -34,13 +40,22 @@ public sealed class FacilityTestHost : IAsyncDisposable
 
     private FacilityTestHost()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
+        if (SqlServerMaster is { } master)
+            _sqlServer = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(master) { InitialCatalog = "FacilityTest_" + Guid.NewGuid().ToString("N")[..12] }.ConnectionString;
+        else
+        {
+            _connection = new SqliteConnection("DataSource=:memory:");
+            _connection.Open();
+        }
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddFacilityPanelApplication();
         services.AddSingleton<TimeProvider>(Time);
-        services.AddDbContext<FacilityPanelDbContext>(o => o.UseSqlite(_connection));
+        services.AddDbContext<FacilityPanelDbContext>(o =>
+        {
+            if (_sqlServer != null) o.UseSqlServer(_sqlServer, sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+            else o.UseSqlite(_connection!);
+        });
         services.AddScoped<IFacilityPanelDbContext>(sp => sp.GetRequiredService<FacilityPanelDbContext>());
         services.AddSingleton<IFacilityFileStorage>(Files);
         services.AddScoped<TestCurrentUser>();
@@ -206,8 +221,13 @@ public sealed class FacilityTestHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_sqlServer != null)
+        {
+            await using var scope = _provider.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>().Database.EnsureDeletedAsync();
+        }
         await _provider.DisposeAsync();
-        await _connection.DisposeAsync();
+        if (_connection != null) await _connection.DisposeAsync();
     }
 }
 

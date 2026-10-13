@@ -48,7 +48,7 @@
 | داستان | تست | کجا |
 |---|---|---|
 | US-E1 فقط پرسنل شرکت خود | `hr › US-E1` ، `acceptance › معیار ۴` ، `PersonnelStoryTests.US_E1_…` | UI، Facility |
-| US-E2 معرفی دستی و اکسل با خطای هر ردیف | `hr › US-E2` (۳ تست)، `PersonnelStoryTests.US_E2_…` (CSV و XLSX) | UI، Facility |
+| US-E2 معرفی دستی و اکسل با خطای هر ردیف | `hr › US-E2` (۳ تست)، `PersonnelStoryTests.US_E2_…` (CSV، XLSX و XLS قدیمی) | UI، Facility |
 | US-E3 وضعیت و علت رد، اصلاح و ارسال دوباره، قفل بعد از وام | `hr › US-E3` (۲ تست)، `PersonnelStoryTests.US_E3_…` | UI، Facility |
 | US-E4 بنر وضعیت و اعتبار؛ روز غیرمجاز | `hr › US-E4` (۲ تست)، `LoanWorkflowTests.US_E4_…` ، `CreditRulesTests` | UI، Facility |
 | US-E5 هینت زنده (به حروف، مجاز/غیرمجاز، تعداد) | `hr › US-E5` ، `LoanWorkflowTests.US_E5_and_D6_…` | UI، Facility |
@@ -80,5 +80,5 @@
 cd frontend && npm install
 npm test                                    # ۵۹ تست UI
 CHROMIUM_PATH=/path/to/chrome npm run e2e   # ۶ تست مرورگر
-cd .. && dotnet test AdminPanel.sln         # ۱۵۹ تست .NET (Facility: ۴۹)
+cd .. && dotnet test AdminPanel.sln         # ۱۶۲ تست .NET (Facility: ۵۲؛ تست Minio بدون سرور Skip می‌شود)
 ```

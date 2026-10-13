@@ -76,6 +76,26 @@ public class PersonnelStoryTests
     }
 
     [Fact]
+    public async Task US_E2_legacy_xls_import_reads_text_numbers_and_excel_dates()
+    {
+        await using var host = await FacilityTestHost.CreateAsync();
+        // Fixtures/personnel.xls با xlwt ساخته شده (BIFF8): متن فارسی، کد ملی عددی، تاریخ اکسل، یک ردیف با موبایل نامعتبر
+        var xls = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "personnel.xls"));
+        var result = (await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = new(xls, "personnel.xls", "application/vnd.ms-excel") })).Ok();
+        Assert.Equal(3, result.TotalRows);
+        Assert.Equal(2, result.Accepted);
+        Assert.Equal(4, Assert.Single(result.Errors).Row);
+
+        var bahram = (await host.As("hr.alfa", new SearchPersonnelQuery { CompanyId = host.Alfa, Term = "بهرام" })).Ok().Items.Single();
+        Assert.Equal("9876543210", bahram.NationalCode);
+        Assert.Equal(new DateOnly(2023, 5, 1), bahram.HireDate);
+        Assert.Equal(4, bahram.Priority);
+        Assert.Equal(Jalali.ToDate(1402, 11, 1), (await host.As("hr.alfa", new SearchPersonnelQuery { CompanyId = host.Alfa, Term = "لیلا" })).Ok().Items.Single().HireDate);
+
+        (await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = new(new byte[2048], "broken.xls", "application/vnd.ms-excel") })).Fails(400, "معتبر نیست");
+    }
+
+    [Fact]
     public async Task US_E3_rejected_person_is_fixed_and_resubmitted_and_locked_after_loan()
     {
         await using var host = await FacilityTestHost.CreateAsync();

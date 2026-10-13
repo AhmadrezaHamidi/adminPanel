@@ -15,7 +15,7 @@
 
 ```bash
 dotnet build AdminPanel.sln     # 0 Error
-dotnet test  AdminPanel.sln     # 159 تست (Identity Domain: 37، Identity Application: 73، Facility: 49 — Handlerها روی SQLite و یک جریان کامل HTTP)
+dotnet test  AdminPanel.sln     # 162 تست (Identity Domain: 37، Identity Application: 73، Facility: 52 — Handlerها روی SQLite و یک جریان کامل HTTP؛ تست Minio بدون سرور Skip می‌شود)
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
@@ -63,7 +63,8 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
   `AddFacilityPanelAuthorization(configuration)`، `AddFacilityPanelApplication()`، `AddFacilityPanelData(configuration)`، `AddFacilitySwagger()`.
   پکیج‌ها: `Microsoft.EntityFrameworkCore.SqlServer` 8.x؛ اگر MediatR از قبل ثبت شده، فقط `FacilityExceptionBehavior<,>` را اضافه کن.
 - دیتابیس: `Database/Facility/01` ← `02`. تنظیمات: `ConnectionStrings:FacilityPanel`، `Identity:BaseUrl`، `InternalApi:Key` (همان کلید در Admin.Api).
-- ⚠ `IFacilityFileStorage` را با Minio پروژه پیاده کن (`LocalFacilityFileStorage` فقط برای توسعه است).
+- فایل‌ها: با `FacilityPanel:Minio` (`Endpoint`، `AccessKey`، `SecretKey`، `Bucket`، `UseSsl`، `Region`) در Minio ذخیره می‌شوند
+  (`MinioFacilityFileStorage`، کلید `facility-panel/yyyy/MM/...`)؛ بدون آن روی دیسک (`LocalFacilityFileStorage`، فقط توسعه).
 - اجرای محلی بدون SQL Server: `ASPNETCORE_ENVIRONMENT=Development dotnet run --project FacilityPanel.Api --urls http://localhost:5089`
   (SQLite در `facility-panel.db`، جداول و دادهٔ اولیه خودکار؛ برای ورود، Admin.Api روی 5079 لازم است).
 - `BulkUserImport/UploadExel` را بردار (بدون چک مجوز بود)؛ جایگزین `POST Companies/{companyId}/Personnel/Import`.
@@ -119,7 +120,17 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 - **Entityهای واقعی Facility**: Entityهای این ریپو پیشنهادی‌اند. اگر Facility جدول شرکت/پرسنل/وام دارد، Handlerها فقط به
   `IFacilityPanelDbContext` وابسته‌اند؛ نگاشت EF (`FacilityPanelModel`) را به جداول موجود تطبیق بده.
 - فرمول اعتبار (`CreditRules`) همان نمونهٔ پنل است و در سند صریح نیامده (⚠ Q)؛ همین‌طور فهرست عملیات قابل بازگردانی (Q16).
-- خواندن xls قدیمی (باینری) پشتیبانی نمی‌شود؛ xlsx و csv بله.
 - EF Core 8 فیلتر `Contains` روی فهرست را با `OPENJSON` می‌سازد (SQL Server 2016 به بعد)؛ روی نسخهٔ قدیمی‌تر در `UseSqlServer` مقدار `UseCompatibilityLevel(120)` بده.
 - Worker صف Outbox.
-- SQLها روی دیتابیس واقعی اجرا نشده‌اند؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.
+- اسکریپت‌های Identity (`Database/02..07`) روی دیتابیس واقعی اجرا نشده‌اند (به جداول فعلی Identity وابسته‌اند)؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.
+  اسکریپت‌های Facility (`Database/Facility/01..02`) روی SQL Server 2022 اجرا شده‌اند و تست‌های Handler روی SQL Server هم پاس می‌شوند (پایین).
+
+## تست روی سرویس‌های واقعی (اختیاری)
+
+```bash
+# همهٔ تست‌های Handler روی SQL Server (هر تست یک دیتابیس موقت می‌سازد و پاک می‌کند)
+FACILITY_TEST_SQLSERVER="Server=localhost,1433;Database=master;User Id=sa;Password=...;TrustServerCertificate=True" \
+  dotnet test tests/FacilityService.Tests --filter "FullyQualifiedName~Handlers&FullyQualifiedName!~HttpPipeline&FullyQualifiedName!~SqlScript"
+# ذخیرهٔ فایل در Minio (بدون این متغیر Skip می‌شود)
+FACILITY_TEST_S3=localhost:9000 FACILITY_TEST_S3_KEY=... FACILITY_TEST_S3_SECRET=... dotnet test tests/FacilityService.Tests --filter MinioStorageTests
+```

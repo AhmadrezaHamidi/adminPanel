@@ -2,6 +2,7 @@ using FacilityService.Application.AdminPanel.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Minio;
 
 namespace FacilityService.Infrastructure.AdminPanel;
 
@@ -10,7 +11,8 @@ namespace FacilityService.Infrastructure.AdminPanel;
 /// تنظیمات:
 ///   ConnectionStrings:FacilityPanel (یا Default)
 ///   FacilityPanel:Provider   = SqlServer (پیش‌فرض) | Sqlite (فقط اجرای محلی؛ مثلاً "Data Source=facility-panel.db")
-///   FacilityPanel:FileRoot   = پوشهٔ فایل‌ها تا وقتی Minio وصل نشده
+///   FacilityPanel:Minio      = { Endpoint: "minio:9000", AccessKey, SecretKey, Bucket: "facility-panel", UseSsl: false, Region }
+///                              اگر Endpoint خالی باشد، فایل‌ها روی دیسک (FacilityPanel:FileRoot) — فقط برای توسعه
 /// </summary>
 public static class FacilityPanelInfrastructureRegistration
 {
@@ -25,8 +27,24 @@ public static class FacilityPanelInfrastructureRegistration
             else o.UseSqlServer(connection, sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
         });
         services.AddScoped<IFacilityPanelDbContext>(sp => sp.GetRequiredService<FacilityPanelDbContext>());
-        var root = configuration["FacilityPanel:FileRoot"] ?? Path.Combine(AppContext.BaseDirectory, "App_Data", "facility-files");
-        services.AddSingleton<IFacilityFileStorage>(new LocalFacilityFileStorage(root));
+        var minio = configuration.GetSection("FacilityPanel:Minio");
+        if (!string.IsNullOrWhiteSpace(minio["Endpoint"]))
+        {
+            services.AddSingleton<IFacilityFileStorage>(_ =>
+            {
+                IMinioClient client = new MinioClient()
+                    .WithEndpoint(minio["Endpoint"])
+                    .WithCredentials(minio["AccessKey"], minio["SecretKey"])
+                    .WithSSL(bool.TryParse(minio["UseSsl"], out var ssl) && ssl);
+                if (!string.IsNullOrWhiteSpace(minio["Region"])) client = client.WithRegion(minio["Region"]);
+                return new MinioFacilityFileStorage(client.Build(), minio["Bucket"] ?? "facility-panel");
+            });
+        }
+        else
+        {
+            var root = configuration["FacilityPanel:FileRoot"] ?? Path.Combine(AppContext.BaseDirectory, "App_Data", "facility-files");
+            services.AddSingleton<IFacilityFileStorage>(new LocalFacilityFileStorage(root));
+        }
         return services;
     }
 

@@ -4,6 +4,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.10" />
+    <PackageReference Include="Minio" Version="6.0.3" />
     <!-- فقط برای اجرای محلی بدون SQL Server (FacilityPanel:Provider = Sqlite) -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
   </ItemGroup>

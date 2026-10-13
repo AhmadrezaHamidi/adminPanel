@@ -198,8 +198,8 @@
 |---|---|
 | Admin.Api | کامپایل، ۷۰ تست Application + ۳۷ تست Domain، Swagger با ۳۹ Endpoint |
 | FacilityPanel.Api | کامپایل، Swagger با ۵۴ Endpoint و راهنمای Flowها؛ اجرای محلی با SQLite |
-| Handlerهای Facility | **همهٔ ۵۴ Endpoint**؛ ۴۹ تست (Handlerها روی SQLite با دادهٔ نمونهٔ فرانت، یک جریان کامل HTTP، قواعد دامنه، هم‌خوانی اسکریپت SQL) ⚠ Entityها پیشنهادی‌اند |
-| SQL | Identity: `Database/02..07`؛ Facility: `Database/Facility/01..02` (تولید از مدل EF). روی دیتابیس واقعی اجرا نشده |
+| Handlerهای Facility | **همهٔ ۵۴ Endpoint**؛ ۵۲ تست (Handlerها روی SQLite و SQL Server با دادهٔ نمونهٔ فرانت، یک جریان کامل HTTP، قواعد دامنه، هم‌خوانی اسکریپت SQL) ⚠ Entityها پیشنهادی‌اند |
+| SQL | Identity: `Database/02..07` (روی دیتابیس واقعی اجرا نشده)؛ Facility: `Database/Facility/01..02` (تولید از مدل EF؛ روی SQL Server 2022 اجرا و تست شده) |
 
 ⚠ فرض‌هایی که باید با کد اصلی تطبیق داده شود: قالب `BaseMessageResponse` و `FacilityBaseMessageResponse`،
 نام کوکی توکن، `FacilityBaseQuery` (اگر نیست، Queryها از `FacilityBaseCommand`)، تاریخ میلادی در API، کلید `InternalApi:Key` در هر دو سرویس.

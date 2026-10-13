@@ -6,8 +6,7 @@ using FacilityService.Application.AdminPanel.Contracts;
 namespace FacilityService.Application.AdminPanel.Handlers;
 
 /// <summary>
-/// خواندن فایل بارگذاری گروهی پرسنل (US-E2) بدون کتابخانهٔ جانبی: CSV (UTF-8) و XLSX (اولین شیت).
-/// ⚠ xls قدیمی (باینری) پشتیبانی نمی‌شود؛ اگر پروژهٔ Facility خواننده‌ای دارد (BulkUserImport) آن را جایگزین کن.
+/// خواندن فایل بارگذاری گروهی پرسنل (US-E2): CSV (UTF-8) و XLSX (اولین شیت) بدون کتابخانه، XLS قدیمی با ExcelDataReader.
 /// </summary>
 public static class PersonnelSheetReader
 {
@@ -21,7 +20,8 @@ public static class PersonnelSheetReader
         {
             ".csv" => ReadCsv(file.Content),
             ".xlsx" => ReadXlsx(file.Content),
-            _ => throw new FacilityDomainException("فایل xls قدیمی پشتیبانی نمی‌شود؛ فایل را با فرمت xlsx یا csv ذخیره کنید."),
+            ".xls" => ReadXls(file.Content),
+            _ => throw new FacilityDomainException("فرمت فایل باید xlsx، xls یا csv باشد."),
         };
         return rows.Select((cells, i) => (Row: i + 1, Cells: cells))
             .Skip(1)
@@ -104,6 +104,35 @@ public static class PersonnelSheetReader
         catch (InvalidDataException)
         {
             throw new FacilityDomainException("فایل اکسل معتبر نیست.");
+        }
+    }
+
+    private static List<string[]> ReadXls(byte[] content)
+    {
+        // فایل‌های BIFF قدیمی کدپیج ویندوز دارند (فارسی: 1256)
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        try
+        {
+            using var reader = ExcelDataReader.ExcelReaderFactory.CreateBinaryReader(new MemoryStream(content));
+            var rows = new List<string[]>();
+            while (reader.Read())
+            {
+                var cells = new string[Header.Length];
+                for (var i = 0; i < cells.Length && i < reader.FieldCount; i++)
+                    cells[i] = reader.GetValue(i) switch
+                    {
+                        null => "",
+                        DateTime d => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                        double n => n.ToString("0.##########", System.Globalization.CultureInfo.InvariantCulture),
+                        var v => (Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "").Trim(),
+                    };
+                rows.Add(cells.Select(x => x ?? "").ToArray());
+            }
+            return rows;
+        }
+        catch (Exception ex) when (ex is ExcelDataReader.Exceptions.ExcelReaderException or InvalidDataException or NotSupportedException)
+        {
+            throw new FacilityDomainException("فایل اکسل (xls) معتبر نیست.");
         }
     }
 
