@@ -51,6 +51,15 @@ public sealed record CreatePanelUserCommand : BaseQuery<BaseMessageResponse<Pane
     [RegularExpression(@"^[a-zA-Z0-9]+$")]
     public string UserCode { get; init; } = null!;
 
+    /// <summary>کد شعبهٔ کاربر: ۲ تا ۵۰ حرف/عدد (جدول ورودی‌ها، فیلد ۲۵۷)</summary>
+    [Required, StringLength(50, MinimumLength = 2)]
+    [RegularExpression(@"^[a-zA-Z0-9۰-۹]+$", ErrorMessage = "کد شعبه فقط حرف و عدد")]
+    public string BranchCode { get; init; } = null!;
+
+    /// <summary>نام شعبهٔ کاربر: ۲ تا ۱۰۰ حرف (مثلاً «شعبه بازار تهران»)</summary>
+    [Required, StringLength(100, MinimumLength = 2)]
+    public string BranchName { get; init; } = null!;
+
     [EmailAddress, StringLength(256)]
     public string? Email { get; init; }
 
@@ -71,6 +80,15 @@ public sealed record UpdatePanelUserCommand : BaseQuery<BaseMessageResponse<Pane
     [Required, StringLength(20, MinimumLength = 3)]
     [RegularExpression(@"^[a-zA-Z0-9]+$")]
     public string UserCode { get; init; } = null!;
+
+    /// <summary>کد شعبهٔ کاربر: ۲ تا ۵۰ حرف/عدد (جدول ورودی‌ها، فیلد ۲۵۷)</summary>
+    [Required, StringLength(50, MinimumLength = 2)]
+    [RegularExpression(@"^[a-zA-Z0-9۰-۹]+$", ErrorMessage = "کد شعبه فقط حرف و عدد")]
+    public string BranchCode { get; init; } = null!;
+
+    /// <summary>نام شعبهٔ کاربر: ۲ تا ۱۰۰ حرف (مثلاً «شعبه بازار تهران»)</summary>
+    [Required, StringLength(100, MinimumLength = 2)]
+    public string BranchName { get; init; } = null!;
 
     [EmailAddress, StringLength(256)]
     public string? Email { get; init; }
@@ -153,12 +171,12 @@ public sealed record RevokePanelUserSessionsCommand(int Id) : BaseQuery<BaseMess
 // ── خروجی‌ها (بدون رمز و هش) ────────────────────────────────────────────────
 
 public sealed record PanelUserListItemDto(
-    int Id, string UserName, string? FullName, string? UserCode, bool IsActive,
+    int Id, string UserName, string? FullName, string? UserCode, string? BranchCode, string? BranchName, bool IsActive,
     DateTime CreationTime, DateTime? LastLoginAt, IReadOnlyList<RoleAssignmentDto> Roles);
 
 public sealed record PanelUserDetailsDto(
-    int Id, string UserName, string? FullName, string? UserCode, string? Email, bool IsActive,
-    DateTime CreationTime, DateTime? LastLoginAt, DateTime? LastPermissionChangeAt,
+    int Id, string UserName, string? FullName, string? UserCode, string? BranchCode, string? BranchName,
+    string? Email, bool IsActive, DateTime CreationTime, DateTime? LastLoginAt, DateTime? LastPermissionChangeAt,
     IReadOnlyList<RoleAssignmentDto> Roles,
     IReadOnlyList<PermissionOverrideDto> Overrides,
     string RowVersion);

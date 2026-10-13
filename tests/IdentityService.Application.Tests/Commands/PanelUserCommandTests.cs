@@ -353,3 +353,26 @@ public class ResetAndRevokeTests
         Assert.Equal(version + 1, target.PermissionVersion);
     }
 }
+
+public class PanelUserBranchTests
+{
+    [Fact]
+    public async Task Create_and_update_store_branch_profile_without_bumping_version()
+    {
+        var target = User(2);
+        var version = target.PermissionVersion;
+        var m = new Mocks().As(Actor(1, Keys.UsersWrite)).WithUser(target);
+        var handler = new UpdatePanelUserCommandHandler(m.Users.Object, m.Read.Object, m.Current.Object, m.Audit.Object, m.UnitOfWork.Object, m.Clock);
+
+        var result = await handler.Handle(new UpdatePanelUserCommand
+        {
+            Id = 2, FullName = "نام", UserCode = "U2", BranchCode = " 150002 ", BranchName = "شعبه بازار تهران",
+            RowVersion = Token(target.RowVersion),
+        }, default);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("150002", target.BranchCode);
+        Assert.Equal("شعبه بازار تهران", target.BranchName);
+        Assert.Equal(version, target.PermissionVersion);   // پروفایل است، نه دسترسی
+    }
+}

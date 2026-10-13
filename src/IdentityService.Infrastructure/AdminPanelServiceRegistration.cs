@@ -24,12 +24,14 @@ public static class AdminPanelServiceRegistration
         services.AddScoped<ICurrentPanelUser, CurrentPanelUserAccessor>();
         services.AddScoped<IPanelSessionStore, RedisPanelSessionStore>();
         services.AddScoped<ILoginAttemptLimiter, RedisLoginAttemptLimiter>();
+        services.AddScoped<PanelSessionResolver>();
 
         // سرویس‌های Application
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<ISecurityAudit, SecurityAudit>();
         services.AddScoped<AssignmentResolver>();
         services.AddScoped<LastAdminGuard>();
+        services.AddScoped<RolePermissionsUpdater>();
         services.AddScoped<IPanelUserPersonFactory, DefaultPanelUserPersonFactory>();
 
         // Repositoryها

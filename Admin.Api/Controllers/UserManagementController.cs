@@ -125,6 +125,15 @@ public class UserManagementController : BaseIdentityApplicationApi
     public async Task<IActionResult> GetAccessMatrix([FromQuery] GetAccessMatrixQuery query, CancellationToken ct)
         => BaseResult(await _mediator.Send(query, ct));
 
+    [HttpPut("AccessMatrix")]
+    [RequirePermission(AdminPermissionKeys.RolesWrite)]
+    [SwaggerOperation(OperationId = "Roles_AccessMatrixSave", Summary = "ذخیرهٔ گروهی ماتریس نقش × مجوز",
+        Description = "دکمهٔ «ذخیرهٔ دسترسی نقش‌ها». فقط نقش‌های تغییرکرده را با فهرست کامل مجوزها و RowVersion بفرست. " +
+                      "همه یا هیچ؛ کاربران نقش‌های تغییرکرده در درخواست بعدی 401 می‌گیرند.", Tags = new[] { TagRoles })]
+    [SwaggerResponse(StatusCodes.Status200OK, null, typeof(BaseMessageResponse<AccessMatrixDto>))]
+    public async Task<IActionResult> SaveAccessMatrix([FromBody] UpdateAccessMatrixCommand command, CancellationToken ct)
+        => BaseResult(await _mediator.Send(command with { Kind = PanelRoleKind.Role }, ct));
+
     // ════════════════════════ تب ۳: گروه‌ها ════════════════════════
     // ⚠ تصمیم D1 (معنای گروه) باز است؛ فعلاً دقیقاً مثل نقش.
 

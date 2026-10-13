@@ -36,22 +36,31 @@ PanelMenu.RequiredPermission ──► تب فقط وقتی دیده می‌شو
 | ویرایش پارامترها، نرخ‌ها، دلایل لغو | `facility.basic-info.edit` | ✓ | — | — | — | — |
 | مدیریت شرکت‌ها: جستجو و مشاهده | `facility.companies.view` | ✓ | ✓ | ✓ | — | — |
 | ثبت شرکت جدید | `facility.companies.create` | ✓ | — | ✓ | — | — |
+| ویرایش شرکت (نمونهٔ پنل) | `facility.companies.edit` | ✓ | — | ✓ | — | — |
+| حذف شرکت (نمونهٔ پنل) | `facility.companies.delete` | ✓ | — | — | — | — |
 | ثبت دستی میانگین موجودی | `facility.companies.balance.edit` | ✓ | — | ✓ | — | — |
 | مستندات میانگین: مشاهده/دانلود | `facility.companies.documents.view` | ✓ | ✓ | ✓ | — | — |
 | مستندات میانگین: الصاق | `facility.companies.documents.upload` | ✓ | — | ✓ | — | — |
 | مستندات میانگین: حذف (معیار ۳) | `facility.companies.documents.delete` | ✓ | — | — | — | — |
 | لغو قرارداد | `facility.companies.contract.cancel` | ✓ | — | ✓ | — | — |
 | پرسنل: مشاهدهٔ لیست و وضعیت | `facility.personnel.view` | ✓ | ✓ | — ⚠Q4 | ✓ | ✓ |
-| پرسنل: معرفی، ویرایش، حذف، اکسل | `facility.personnel.manage` | ✓ | — | — | ✓ ⚠Q3 | ✓ |
+| پرسنل: افزودن | `facility.personnel.create` | ✓ | — | — | ✓ ⚠Q3 | ✓ |
+| پرسنل: ویرایش و ارسال دوباره | `facility.personnel.edit` | ✓ | — | — | ✓ | ✓ |
+| پرسنل: حذف (با دلیل و فایل) | `facility.personnel.delete` | ✓ | — | — | ✓ | ✓ |
+| پرسنل: بارگذاری گروهی اکسل | `facility.personnel.upload` | ✓ | — | — | ✓ | ✓ |
 | پرسنل: تأیید/رد افراد | `facility.personnel.approve` | ✓ | — | — | ✓ | — |
 | تخصیص وام: مشاهدهٔ لیست درخواست | `facility.loans.view` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | تخصیص وام: مشاهدهٔ اعتبار طرح‌ها | `facility.loans.credit.view` | ✓ | ✓ | ✓ | ✓ | ✓ ⚠Q5 |
 | ثبت درخواست وام | `facility.loans.create` | ✓ | — | — | ✓ | ✓ |
 | افزودن/حذف فرد | `facility.loans.members.edit` | ✓ | — | — | ✓ | ✓ |
 | لغو درخواست قبل از تأیید اعتبارات | `facility.loans.cancel` | ✓ | — | — | ✓ | — ⚠Q6 |
-| تأیید/رد درخواست توسط مدیر شرکت | `facility.loans.manager-approve` | ✓ | — | — | ✓ | — ⚠Q7 |
+| تب تأیید مدیر شرکت: مشاهده | `facility.manager-approval.view` | ✓ | ✓ | — | ✓ | — ⚠Q7 |
+| تأیید مدیر شرکت: تأیید | `facility.manager-approval.approve` | ✓ | — | — | ✓ | — |
+| تأیید مدیر شرکت: رد | `facility.manager-approval.reject` | ✓ | — | — | ✓ | — |
 | تأیید اعتبارات: مشاهدهٔ صف | `facility.credit-approval.view` | ✓ | ✓ | ✓ | — | — |
-| تأیید اعتبارات: تأیید/رد | `facility.credit-approval.decide` | ✓ | — ⚠Q8 | ✓ | — | — |
+| تأیید اعتبارات: تأیید | `facility.credit-approval.approve` | ✓ | — ⚠Q8 | ✓ | — | — |
+| تأیید اعتبارات: رد | `facility.credit-approval.reject` | ✓ | — | ✓ | — | — |
+| تغییر مرحلهٔ پس از تأیید (نمونهٔ پنل) | `facility.credit-approval.stage` | ✓ | — | ✓ ⚠Q17 | — | — |
 | تأیید شعبهٔ دیجیتال | `facility.digital-approval.decide` | ✓ | ✓ | ✓ ⚠Q9 | — | — |
 | داشبورد: مشاهده | `facility.dashboard.view` | ✓ | ✓ | ✓ | ✓ | — |
 | داشبورد: خروجی CSV | `facility.dashboard.export` | ✓ | ✓ | ✓ | ✓ | — |
@@ -71,6 +80,7 @@ PanelMenu.RequiredPermission ──► تب فقط وقتی دیده می‌شو
 | مدیریت شرکت‌ها | `facility.companies.view` | ادمین، دیجیتال، شعبه |
 | پرسنل شرکت | `facility.personnel.view` | ادمین، دیجیتال، مدیر شرکت، منابع انسانی |
 | تخصیص وام | `facility.loans.view` | همه |
+| تأیید مدیر شرکت | `facility.manager-approval.view` | ادمین، دیجیتال، مدیر شرکت |
 | تأیید اعتبارات | `facility.credit-approval.view` | ادمین، دیجیتال، شعبه |
 | داشبورد مدیریتی | `facility.dashboard.view` | ادمین، دیجیتال، شعبه، مدیر شرکت |
 | مدیریت کاربران | `admin.users.read` | ادمین، دیجیتال |
@@ -107,6 +117,8 @@ PanelMenu.RequiredPermission ──► تب فقط وقتی دیده می‌شو
 | Q14 | «تأیید شعبهٔ دیجیتال» مرحله‌ای اختیاری است که «ادمین در پنل» فعالش می‌کند. این **تنظیم فرایند** است، نه مجوز. | تنظیم در اطلاعات پایه طرح (Facility)؛ کلید مجوز فقط «چه کسی تصمیم می‌گیرد» |
 | Q15 | مدیر شرکت «مشاهدهٔ لیست درخواست: ✓ (فقط **خودش**)»؛ منظور درخواست‌های شرکت خودش است یا فقط ثبت‌شده‌های خودش؟ | شرکت خودش |
 | Q16 | «گزارش تغییرات» سند (لاگ عملیات شرکت/پرسنل/وام/کاربر) و «بازگردانی»: لاگ کاربر در Identity (`PanelSecurityAuditLog`) است و بقیه در Facility. یک تب از دو سرویس می‌خواند. بازگردانی فقط برای کدام عملیات‌ها ممکن است؟ | فیلتر «کاربر» از Identity (`GET UserManagement/SecurityAudit`)؛ بقیه در Facility؛ بازگردانی باید فهرست شود |
+| Q17 | «مرحلهٔ پس از تأیید» (تشکیل پرونده در شعبه، دریافت تسهیلات از امید بانک، دریافت تسهیلات در شعبه، عدم اعطای تسهیلات غیرحضوری) و «دلایل عدم اعطای غیرحضوری» فقط در نمونهٔ پنل هست، نه در سند. | کلید و Endpoint ساخته شد؛ به کاربر شعبه و ادمین داده شد |
+| Q18 | نقش‌های نمونهٔ پنل (۷ نقش سلسله‌مراتب بانک) با ۵ نقش سند و جدول ورودی‌ها (فیلد ۲۵۸) فرق دارد. | ۵ نقش سند سیستمی‌اند؛ ۷ نقش نمونه با `07_optional_prototype_roles.sql` ساخته می‌شوند |
 
 ## ۶. چیزی که Facility باید انجام دهد (هنوز انجام نشده)
 
@@ -120,7 +132,7 @@ PanelMenu.RequiredPermission ──► تب فقط وقتی دیده می‌شو
    `POST Internal/Authorization/Resolve` ← `{ token }` → `{ panelUserId, permissionVersion, grants[] }`
    با همان منطق فیلتر Admin.Api (نشست، نسخه، فعال بودن). Facility نتیجه را حداکثر چند ثانیه کش می‌کند.
    جایگزین: Facility مستقیم از Redis مشترک بخواند (`panel:session:*` و `panel:perm:{id}:v{n}`)؛ سریع‌تر ولی به ساختار کلید وابسته است.
-5. `BulkUserImport/UploadExel`: `[FacilityAnonymous]` برداشته و `facility.personnel.manage` با دامنهٔ شرکت مقصد چک شود؛ `CompanyId` از ورودی/کاربر گرفته شود.
+5. `BulkUserImport/UploadExel`: `[FacilityAnonymous]` برداشته و `facility.personnel.upload` با دامنهٔ شرکت مقصد چک شود؛ `CompanyId` از ورودی/کاربر گرفته شود.
 6. قواعد مرحله‌ای (لغو فقط قبل از تأیید اعتبارات، ویرایش پرسنل فقط قبل از تأیید مدیر، …) **مجوز نیستند**؛ در Domain خود Facility روی وضعیت درخواست چک می‌شوند.
 
 ⚠ Entityهای Facility (شرکت، پرسنل، درخواست وام، …) هنوز برای من فرستاده نشده‌اند؛ فقط `BulkUserImport` و `ExcelHistoryLogEntity` را دیده‌ام. برای بررسی دقیق نگاشت دامنه‌ها آن‌ها را بفرست.
@@ -136,7 +148,7 @@ PanelMenu.RequiredPermission ──► تب فقط وقتی دیده می‌شو
 
 | فایل | تغییر |
 |---|---|
-| `Domain/Authorization/FacilityPermissionKeys.cs` | جدید — ۲۶ کلید |
+| `Domain/Authorization/FacilityPermissionKeys.cs` | جدید — ۳۵ کلید (ماتریس سند + سرویس‌های نمونهٔ پنل) |
 | `Database/05_seed_facility_permissions.sql` | جدید — کاتالوگ، ماتریس پیش‌فرض، اتصال منو، +۱ نسخهٔ کاربران نقش‌های سیستمی |
 | `Application/Contracts/Authentication/MenuContracts.cs` | جدید — `GetPanelMenuQuery`، `PanelMenuItemDto` |
 | `Application/Common/PanelMenuBuilder.cs` | جدید — ساخت درخت منو با پیش‌فرض بسته |

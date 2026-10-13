@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- دامنهٔ پنل Facility (طرح نگین میثاق). در پروژهٔ اصلی، پوشهٔ AdminPanel را به FacilityService.Domain اضافه کن. -->
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><RootNamespace>FacilityService.Domain</RootNamespace></PropertyGroup>
+</Project>

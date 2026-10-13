@@ -15,6 +15,7 @@ public sealed class HideIgnoredParametersFilter : IOperationFilter
 {
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
+        HideIgnoredFormFields(operation, context);
         if (operation.Parameters is null || operation.Parameters.Count == 0) return;
 
         var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -34,6 +35,35 @@ public sealed class HideIgnoredParametersFilter : IOperationFilter
 
         foreach (var parameter in operation.Parameters.Where(x => hidden.Contains(x.Name)).ToList())
             operation.Parameters.Remove(parameter);
+    }
+
+    /// <summary>همین قاعده برای بدنه‌های multipart/form-data ([FromForm]): Id مسیر و فایل‌هایی که کنترلر پر می‌کند.</summary>
+    private static void HideIgnoredFormFields(OpenApiOperation operation, OperationFilterContext context)
+    {
+        if (operation.RequestBody?.Content is null) return;
+
+        // نام خاصیت‌های Ignore در مدل‌های [FromForm] اکشن (مستقیم از نوع پارامتر، مستقل از نام‌گذاری ApiExplorer)
+        var ignored = context.MethodInfo.GetParameters()
+            .Where(p => p.IsDefined(typeof(Microsoft.AspNetCore.Mvc.FromFormAttribute), false))
+            .SelectMany(p => p.ParameterType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            .Where(prop => prop.IsDefined(typeof(JsonIgnoreAttribute), true) || prop.IsDefined(typeof(BindNeverAttribute), true))
+            .Select(prop => prop.Name)
+            .ToList();
+        if (ignored.Count == 0) return;
+
+        foreach (var media in operation.RequestBody.Content.Values)
+        {
+            if (media.Schema?.Properties is null) continue;
+            var remove = media.Schema.Properties.Keys
+                .Where(k => ignored.Any(i => string.Equals(k, i, StringComparison.Ordinal) ||
+                                             k.StartsWith(i + ".", StringComparison.Ordinal)))
+                .ToList();
+            foreach (var key in remove)
+            {
+                media.Schema.Properties.Remove(key);
+                media.Encoding?.Remove(key);
+            }
+        }
     }
 
     private static bool IsIgnored(Type? type, string[] path)

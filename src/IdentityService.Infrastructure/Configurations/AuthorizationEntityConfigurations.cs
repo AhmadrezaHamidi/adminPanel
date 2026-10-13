@@ -14,6 +14,8 @@ public sealed class PanelUserConfiguration : IEntityTypeConfiguration<PanelUserE
         b.Property(x => x.Email).HasMaxLength(256).IsRequired(false);
         b.Property(x => x.FullName).HasMaxLength(60);
         b.Property(x => x.UserCode).HasMaxLength(20).IsUnicode(false);
+        b.Property(x => x.BranchCode).HasMaxLength(50);
+        b.Property(x => x.BranchName).HasMaxLength(100);
         b.Property(x => x.PermissionVersion).HasDefaultValue(1);
         b.Property(x => x.RowVersion).IsRowVersion();
         b.HasIndex(x => x.UserName).IsUnique();
