@@ -22,6 +22,8 @@ if (!app.Environment.IsProduction())
     app.UseFacilitySwagger();                                             // [Facility]
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("FacilityPanel:ApplyMigrationsOnStartup"))
     await app.Services.MigrateFacilityPanelDatabaseAsync();               // [Facility] Migrationها (SQL Server) / ساخت جداول (SQLite محلی)
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("FacilityPanel:SeedSampleData"))
+    await app.Services.SeedFacilityPanelSampleDataAsync();                // فقط توسعه: دادهٔ نمونهٔ فرانت (۳ شرکت، ۸ پرسنل، ۳ درخواست)
 
 app.UseRouting();
 app.MapControllers();

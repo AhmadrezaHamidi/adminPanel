@@ -126,7 +126,7 @@ public sealed record CancelCompanyContractCommand : FacilityBaseCommand<Facility
 }
 
 /// <summary>Dropdown «انتخاب شرکت» در همهٔ تب‌ها؛ فقط شرکت‌های دامنهٔ کاربر (فیلد ۲۲۴ و ۲۵۰).</summary>
-public sealed record GetCompanyLookupQuery([property: StringLength(50)] string? Term, bool ActiveOnly = true)
+public sealed record GetCompanyLookupQuery(string? Term, bool ActiveOnly = true)
     : FacilityBaseQuery<FacilityBaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>>;
 
 // ── میانگین موجودی حساب جاری (US-B4) و مستندات (US-B5) ──

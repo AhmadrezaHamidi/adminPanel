@@ -53,9 +53,9 @@ dotnet run --project tools/FacilityErDoc         # به‌روزرسانی Docs/
 
 ### کپی به پروژهٔ اصلی (identityservice)
 
-همهٔ فایل‌های `src/IdentityService.*`، `Admin.Api/` و `tests/IdentityService.*` را در همان مسیر کپی کن، **به‌جز**:
-- `Stubs/` و هر پوشهٔ `_stubs/` (جایگزین ساختگی OmidBank.Common، DbContext و کلاس‌های موجود تو)
-- فایل‌های `*.csproj` داخل `src/` و `Admin.Api/` (فقط برای این ریپو؛ پکیج‌های لازم در بخش بعد)
+پروژهٔ واقعی identityservice دریافت و بیزینس پنل روی ساختار آن ادغام شد: پچ آمادهٔ اعمال در
+[`IdentityMerge/`](IdentityMerge/README.md) (`patch -p1 < IdentityMerge/identityservice-business.patch`).
+پوشه‌های `src/IdentityService.*` و `Admin.Api/` این ریپو همچنان نسخهٔ مستقل (با stub برای OmidBank.Common) برای اجرا و تست محلی‌اند.
 
 ### کپی به پروژهٔ Facility
 

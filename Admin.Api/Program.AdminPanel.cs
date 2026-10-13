@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 using Admin.Api.Swagger;
 using IdentityService.Infrastructure;
+using Admin.Api.Development;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,11 +14,18 @@ builder.Services.AddControllers();
 
 builder.Services.AddAdminPanelUserManagement(builder.Configuration);   // [AdminPanel] سرویس‌ها، Repositoryها، فیلتر مجوز
 builder.Services.AddAdminSwagger();                                    // [AdminPanel] Swagger + راهنمای Flowها
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddAdminDevelopmentHost(builder.Configuration);    // فقط این ریپو: Redis/JWT/DbContext توسعه (_stubs)
 
 var app = builder.Build();
 
 if (!app.Environment.IsProduction())   // ⚠ اگر Swagger در Production هم لازم است، این شرط را بردار
     app.UseAdminSwagger();                                             // [AdminPanel]
+
+if (app.Environment.IsDevelopment())                                   // فقط این ریپو: دیتابیس + اسکریپت‌های 02..06 + کاربران نمونه
+    await app.Services.InitializeAdminDevelopmentDatabaseAsync(
+        Path.Combine(app.Environment.ContentRootPath, "..", "Database"),
+        new Dictionary<string, string> { ["Alfa"] = app.Configuration["DevSeed:AlfaCompanyId"] ?? "1", ["Gamma"] = app.Configuration["DevSeed:GammaCompanyId"] ?? "3" });
 
 app.UseRouting();
 // app.UseCors(...)   ← اگر فرانت روی دامنهٔ دیگر است: AllowCredentials() لازم است چون احراز هویت با کوکی است

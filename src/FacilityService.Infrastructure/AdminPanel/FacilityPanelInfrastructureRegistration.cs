@@ -66,4 +66,18 @@ public static class FacilityPanelInfrastructureRegistration
         }
         await db.Database.MigrateAsync(ct);
     }
+
+    /// <summary>
+    /// فقط توسعه: اگر شرکتی ثبت نشده، دادهٔ نمونهٔ فرانت را می‌سازد (FacilityPanelSampleData) و فایل‌های تفاهم‌نامه را در ذخیره‌ساز (Minio) می‌گذارد.
+    /// Program با تنظیم FacilityPanel:SeedSampleData = true صدا می‌زند.
+    /// </summary>
+    public static async Task SeedFacilityPanelSampleDataAsync(this IServiceProvider services, CancellationToken ct = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
+        if (await db.Companies.AnyAsync(ct)) return;
+        var time = scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
+        await FacilityPanelSampleData.SeedAsync(db, FacilityService.Application.AdminPanel.Handlers.FacilityClock.Today(time), time.GetUtcNow().UtcDateTime,
+            scope.ServiceProvider.GetRequiredService<IFacilityFileStorage>(), ct);
+    }
 }

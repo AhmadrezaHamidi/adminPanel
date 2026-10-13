@@ -138,12 +138,24 @@ public sealed class LoginHandler(
     }
 }
 
-public sealed record LoginQuery(
-    [property: Required, StringLength(30, MinimumLength = 4), RegularExpression(@"^[a-zA-Z0-9_.-]+$")] string Username,
-    [property: Required, StringLength(50, MinimumLength = 1)] string Password,
-    [property: Required] Guid CaptchaToken,
-    [property: Required, StringLength(10, MinimumLength = 1)] string CaptchaValue)
-    : BaseQuery<BaseMessageResponse<LoginResponse>>;
+/// <remarks>
+/// عمداً record با init property (نه record موقعیتی): ASP.NET Core برای record موقعیتیِ دارای Attribute اعتبارسنجی
+/// که از بدنهٔ درخواست Bind می‌شود خطای 500 می‌دهد و ورود به پنل از کار می‌افتاد (در اجرای واقعی پیدا شد).
+/// </remarks>
+public sealed record LoginQuery : BaseQuery<BaseMessageResponse<LoginResponse>>
+{
+    [Required, StringLength(30, MinimumLength = 4), RegularExpression(@"^[a-zA-Z0-9_.-]+$")]
+    public string Username { get; init; } = null!;
+
+    [Required, StringLength(50, MinimumLength = 1)]
+    public string Password { get; init; } = null!;
+
+    [Required]
+    public Guid CaptchaToken { get; init; }
+
+    [Required, StringLength(10, MinimumLength = 1)]
+    public string CaptchaValue { get; init; } = null!;
+}
 
 public sealed class LoginResponse
 {

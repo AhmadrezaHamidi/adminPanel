@@ -38,7 +38,7 @@ public class LoginHandlerTests
     private LoginHandler Handler() => new(_userRepo.Object, _m.Users.Object, _jwt.Object, new HttpContextAccessor { HttpContext = _http },
         _redis, _activeTokens.Object, _sessions.Object, _limiter.Object, _m.Hasher.Object, _m.Audit.Object, _m.UnitOfWork.Object, _m.Clock);
 
-    private LoginQuery Query(string password = "Aa@12345", string captcha = "ab12") => new("admin", password, _captchaToken, captcha);
+    private LoginQuery Query(string password = "Aa@12345", string captcha = "ab12") => new() { Username = "admin", Password = password, CaptchaToken = _captchaToken, CaptchaValue = captcha };
 
     [Fact]
     public async Task Success_saves_session_with_permission_version_and_sets_httponly_cookie()
@@ -102,7 +102,7 @@ public class LoginHandlerTests
     [Fact]
     public async Task Unknown_user_gets_same_error()
     {
-        var result = await Handler().Handle(new LoginQuery("nobody", "x", _captchaToken, "AB12"), default);
+        var result = await Handler().Handle(new LoginQuery { Username = "nobody", Password = "x", CaptchaToken = _captchaToken, CaptchaValue = "AB12" }, default);
         Assert.Equal(EResponseStatusCode.InvalidPassword, result.StatusCode);
     }
 }
