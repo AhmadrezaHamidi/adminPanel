@@ -12,6 +12,7 @@
 
 **فهرست همهٔ Endpointها، Commandها و Queryها: [`Docs/API-Catalog.md`](Docs/API-Catalog.md)**
 **داستان‌های کاربری ← تست‌ها: [`Docs/UserStory-Tests.md`](Docs/UserStory-Tests.md)**
+**Entityها، فیلدها و رابطه‌های Facility (نمودار ER): [`Docs/Facility-ER.md`](Docs/Facility-ER.md)** — نسخهٔ HTML: `Docs/Facility-ER.html`
 
 ```bash
 dotnet build AdminPanel.sln     # 0 Error
@@ -29,6 +30,7 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 │   ├── AdminPanel-Matrix-Mapping.md   ← ماتریس سند ← کلید مجوز، منو، Login، تناقض‌های سند (Q1..Q18)
 │   ├── AdminPanel-Flows.md            ← ترتیب صدا زدن Endpointهای Admin (در Swagger Admin هم هست)
 │   ├── Facility-Flows.md              ← ترتیب صدا زدن Endpointهای Facility (در Swagger Facility هم هست)
+│   ├── Facility-ER.md / .html         ← نمودار ER، همهٔ جدول‌ها و فیلدها، کلیدهای خارجی (tools/generate-facility-er.py)
 │   ├── AdminPanel-Endpoints.md        ← ۳۷ Endpoint، مجوز هر کدام
 │   ├── AdminPanel-Requirements-Spec.md← R1..R11
 │   └── AdminPanel-Tasks.md, adminpanel-analysis.md, facility-admin-tasks-v2.md
