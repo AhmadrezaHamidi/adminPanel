@@ -10,8 +10,10 @@
 
 - ورود سریع توسعه (۷ کاربر نمونه روی صفحهٔ ورود) و ریدایرکت بعد از ورود به اولین تب مجاز
 
+- بازچینی Facility مثل identityservice: پروژه‌های Contracts و IoC، پوشهٔ Command/Query/Handler برای هر Endpoint، Configuration/<Context> در Infrastructure، Controllers/V2/<Context> (شاخهٔ `refactor/facility-structure`؛ تست‌ها سبز) — `Docs/Architecture.md`
+
 ## Next task
-تصمیم بیزنس برای Q1، Q2، Q8، Q9، Q16 و کنترل صفحه‌بندی در UI (موارد ۲ و ۳ سند ارزیابی)
+بازچینی بخش Identity (Contracts و IoC جدا، Handler/<Context>) مثل ریپوی واقعی؛ بعد ادغام شاخهٔ `refactor/facility-structure`
 
 ## Backlog
 - داشبورد با Query تجمیعی در دیتابیس
@@ -21,4 +23,4 @@
 - پاک کردن کاربر آزمایشی `uitest` از IdentityDev
 - (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به SQLEXPRESS
 
-Last updated: 2026-10-13 13:40
+Last updated: 2026-10-13 15:10
