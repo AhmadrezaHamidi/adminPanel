@@ -5,7 +5,7 @@
   استثنای مجوز به‌ازای کاربر، ابطال فوری نشست بعد از تغییر دسترسی، لاگ امنیتی، Endpoint داخلی احراز مجوز برای Facility.
 - **FacilityPanel.Api + FacilityService.*** (کامل، با Entity پیشنهادی): Command/Query/DTO و کنترلرهای ۸ تب دیگر با چک مجوز از Identity،
   Entityها و قواعد طرح (`FacilityService.Domain`)، Handler همهٔ ۵۴ Endpoint (`Application/AdminPanel/Handlers`)،
-  DbContext و اسکریپت SQL Server (`FacilityService.Infrastructure`، `Database/Facility`).
+  DbContext و EF Migration با اسکریپت SQL Server (`FacilityService.Infrastructure`، `Database/Facility`).
   ⚠ Entityها پیشنهاد من‌اند (Entity واقعی Facility را ندیده‌ام)؛ قواعد همان نمونهٔ پنل و بک‌اند شبیه‌سازی‌شدهٔ فرانت است.
 
 - **frontend/** (React + TypeScript): همهٔ ۹ تب نمونهٔ پنل، با بک‌اند شبیه‌سازی‌شده یا اتصال به سرویس‌ها — [`frontend/README.md`](frontend/README.md)
@@ -15,7 +15,7 @@
 
 ```bash
 dotnet build AdminPanel.sln     # 0 Error
-dotnet test  AdminPanel.sln     # 162 تست (Identity Domain: 37، Identity Application: 73، Facility: 52 — Handlerها روی SQLite و یک جریان کامل HTTP؛ تست Minio بدون سرور Skip می‌شود)
+dotnet test  AdminPanel.sln     # 164 تست (Identity Domain: 37، Identity Application: 73، Facility: 54 — Handlerها روی SQLite، یک جریان کامل HTTP، هم‌خوانی Migration با مدل؛ تست Minio بدون سرور Skip می‌شود)
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
@@ -33,14 +33,14 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 │   ├── AdminPanel-Requirements-Spec.md← R1..R11
 │   └── AdminPanel-Tasks.md, adminpanel-analysis.md, facility-admin-tasks-v2.md
 ├── Database/                          ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
-│   └── Facility/                      ← 01 جداول پنل (اسکیمای panel، تولید از مدل EF) → 02 دادهٔ اولیه
+│   └── Facility/                      ← facility_panel_migrations.sql (اسکریپت idempotent همهٔ Migrationهای Facility)
 ├── src/
 │   ├── IdentityService.Domain/        ← Authorization/ (AccessScope، EffectivePermissions، کلیدهای Admin و Facility)، Entity/، IRepositories/
 │   ├── IdentityService.Application/   ← Authorization/، Common/، Contracts/، Handler/Admin/...
 │   ├── IdentityService.Infrastructure/← Configurations/، Repositories/، AdminPanelServiceRegistration.cs
 │   ├── FacilityService.Domain/        ← AdminPanel/: Company، Personnel، LoanBatch/LoanRequest، SchemeSettings، CreditRules، Jalali
 │   ├── FacilityService.Application/   ← AdminPanel/Contracts/ (Command/Query/DTO)، Handlers/ (هر تب یک کلاس)، Data/، Authorization/
-│   └── FacilityService.Infrastructure/← AdminPanel/: FacilityPanelDbContext (+ مدل EF)، Seed، ذخیرهٔ فایل، ثبت سرویس‌ها
+│   └── FacilityService.Infrastructure/← AdminPanel/: FacilityPanelDbContext (+ مدل EF)، Migrations/، Seed، Minio، ثبت سرویس‌ها
 ├── Admin.Api/                         ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
 ├── FacilityPanel.Api/                 ← Attributes/، Authorization/ (کلاینت Identity)، Controllers/، Swagger/، Program.Facility.cs
 ├── tests/                             ← xUnit + Moq
@@ -62,7 +62,15 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 - به‌جز `_stubs/` و csprojها. Program (نمونه: `FacilityPanel.Api/Program.Facility.cs`):
   `AddFacilityPanelAuthorization(configuration)`، `AddFacilityPanelApplication()`، `AddFacilityPanelData(configuration)`، `AddFacilitySwagger()`.
   پکیج‌ها: `Microsoft.EntityFrameworkCore.SqlServer` 8.x؛ اگر MediatR از قبل ثبت شده، فقط `FacilityExceptionBehavior<,>` را اضافه کن.
-- دیتابیس: `Database/Facility/01` ← `02`. تنظیمات: `ConnectionStrings:FacilityPanel`، `Identity:BaseUrl`، `InternalApi:Key` (همان کلید در Admin.Api).
+- دیتابیس با **EF Core Migration** (`src/FacilityService.Infrastructure/AdminPanel/Migrations`): `InitialFacilityPanel` (۱۸ جدول در اسکیمای `panel`)
+  و `SeedNeginMisaghScheme` (دادهٔ صفحهٔ اول نمونهٔ پنل: طرح نگین میثاق، ۳۰ طرح، دلایل). سه راه اعمال:
+  1. خودکار هنگام شروع: `FacilityPanel:ApplyMigrationsOnStartup = true` (در Development همیشه)
+  2. ابزار: `dotnet tool restore` و بعد
+     `FACILITY_PANEL_CONNECTION="..." dotnet ef database update -p src/FacilityService.Infrastructure -s src/FacilityService.Infrastructure`
+  3. اسکریپت DBA (idempotent، اجرای دوباره بی‌اثر): `Database/Facility/facility_panel_migrations.sql`
+  Migration جدید بعد از تغییر مدل: `dotnet ef migrations add <Name> -p src/FacilityService.Infrastructure -s src/FacilityService.Infrastructure -o AdminPanel/Migrations`
+  و بعد `UPDATE_SQL=1 dotnet test --filter SqlScriptTests` (تست، مدلِ بدون Migration و اسکریپت کهنه را رد می‌کند).
+- تنظیمات: `ConnectionStrings:FacilityPanel`، `Identity:BaseUrl`، `InternalApi:Key` (همان کلید در Admin.Api).
 - فایل‌ها: با `FacilityPanel:Minio` (`Endpoint`، `AccessKey`، `SecretKey`، `Bucket`، `UseSsl`، `Region`) در Minio ذخیره می‌شوند
   (`MinioFacilityFileStorage`، کلید `facility-panel/yyyy/MM/...`)؛ بدون آن روی دیسک (`LocalFacilityFileStorage`، فقط توسعه).
 - اجرای محلی بدون SQL Server: `ASPNETCORE_ENVIRONMENT=Development dotnet run --project FacilityPanel.Api --urls http://localhost:5089`
@@ -123,7 +131,8 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 - EF Core 8 فیلتر `Contains` روی فهرست را با `OPENJSON` می‌سازد (SQL Server 2016 به بعد)؛ روی نسخهٔ قدیمی‌تر در `UseSqlServer` مقدار `UseCompatibilityLevel(120)` بده.
 - Worker صف Outbox.
 - اسکریپت‌های Identity (`Database/02..07`) روی دیتابیس واقعی اجرا نشده‌اند (به جداول فعلی Identity وابسته‌اند)؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.
-  اسکریپت‌های Facility (`Database/Facility/01..02`) روی SQL Server 2022 اجرا شده‌اند و تست‌های Handler روی SQL Server هم پاس می‌شوند (پایین).
+  Migrationهای Facility روی SQL Server 2022 از هر سه راه (اسکریپت دو بار، `dotnet ef database update`، شروع برنامه) اعمال شده‌اند و
+  تست‌های Handler روی دیتابیسی که همین Migrationها ساخته‌اند پاس می‌شوند (پایین).
 
 ## تست روی سرویس‌های واقعی (اختیاری)
 

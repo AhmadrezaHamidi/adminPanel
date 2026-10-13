@@ -34,6 +34,29 @@ public class DashboardAndBasicInfoTests
     }
 
     [Fact]
+    public async Task Qard_hasan_rate_from_first_page_applies_to_every_qard_plan_like_the_prototype()
+    {
+        await using var host = await FacilityTestHost.CreateAsync();
+        var info = (await host.As("admin", new GetBasicInfoQuery(1))).Ok();
+        var qard12 = await host.PlanIdAsync(ContractType.QardHasan, 4, 12);
+
+        var saved = (await host.As("admin", new UpdateBasicInfoCommand { SchemeId = 1, QardHasanRate = 3, RowVersion = info.RowVersion })).Ok();
+        Assert.All(saved.UsableTable.Where(u => u.ContractType == ContractType.QardHasan), u => Assert.Equal(3, u.Rate));
+        Assert.Equal(qard12, await host.PlanIdAsync(ContractType.QardHasan, 3, 12));   // همان طرح، شرکت‌ها و درخواست‌ها دست‌نخورده
+
+        // ردیف قرض‌الحسنهٔ جدول با هر نرخی که بیاید، نرخ ثابت اطلاعات پایه را می‌گیرد
+        var table = saved.UsableTable.Select(u => u.ContractType == ContractType.QardHasan ? u with { Rate = 1 } : u).ToList();
+        var again = (await host.As("admin", new UpdateBasicInfoCommand { SchemeId = 1, UsableTable = table, RowVersion = saved.RowVersion })).Ok();
+        Assert.All(again.UsableTable.Where(u => u.ContractType == ContractType.QardHasan), u => Assert.Equal(3, u.Rate));
+        Assert.Equal(30, again.UsableTable.Count);
+
+        // ترتیب طرح‌ها مثل buildPlanMatrix نمونه: قرض‌الحسنه، بعد هر نرخ مرابحه با همهٔ مدت‌ها
+        var plans = (await host.As("admin", new GetPlansQuery(1))).Ok();
+        Assert.Equal(await host.PlanIdAsync(ContractType.Murabaha, 5, 12) + 1, await host.PlanIdAsync(ContractType.Murabaha, 5, 24));
+        Assert.Equal(30, plans.Count);
+    }
+
+    [Fact]
     public async Task Reasons_are_soft_deleted_and_hidden_from_dropdowns()
     {
         await using var host = await FacilityTestHost.CreateAsync();

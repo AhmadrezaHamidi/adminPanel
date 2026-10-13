@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FacilityService.Infrastructure.AdminPanel;
 
 /// <summary>
-/// جداول پنل Facility در اسکیمای «panel». اسکریپت SQL Server همین مدل: Database/Facility/01_facility_panel_schema.sql
+/// جداول پنل Facility در اسکیمای «panel». Migrationها: AdminPanel/Migrations؛ اسکریپت DBA: Database/Facility/facility_panel_migrations.sql
 /// اگر DbContext فعلی پروژه را ترجیح می‌دهی: DbSetها را اضافه کن و FacilityPanelModel.Configure(modelBuilder) را صدا بزن.
 /// </summary>
 public class FacilityPanelDbContext(DbContextOptions<FacilityPanelDbContext> options) : DbContext(options), IFacilityPanelDbContext
@@ -32,6 +32,11 @@ public class FacilityPanelDbContext(DbContextOptions<FacilityPanelDbContext> opt
 public static class FacilityPanelModel
 {
     public const string Schema = "panel";
+
+    /// <summary>تنظیم مشترک SQL Server (برنامه، dotnet ef و تست‌ها): جدول تاریخچهٔ Migrationها در همان اسکیمای panel.</summary>
+    public static void SqlServer(Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder sql) => sql
+        .MigrationsHistoryTable("__EFMigrationsHistory", Schema)
+        .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

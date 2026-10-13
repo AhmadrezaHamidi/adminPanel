@@ -53,7 +53,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
         services.AddSingleton<TimeProvider>(Time);
         services.AddDbContext<FacilityPanelDbContext>(o =>
         {
-            if (_sqlServer != null) o.UseSqlServer(_sqlServer, sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+            if (_sqlServer != null) o.UseSqlServer(_sqlServer, FacilityPanelModel.SqlServer);
             else o.UseSqlite(_connection!);
         });
         services.AddScoped<IFacilityPanelDbContext>(sp => sp.GetRequiredService<FacilityPanelDbContext>());
@@ -68,8 +68,8 @@ public sealed class FacilityTestHost : IAsyncDisposable
         var host = new FacilityTestHost();
         await using var scope = host._provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
-        await db.Database.EnsureCreatedAsync();
-        await FacilityPanelSeed.EnsureSeedAsync(db);
+        // SQL Server: همان Migrationهای تولید (جداول + دادهٔ اولیه)؛ SQLite: ساخت از مدل + همان دادهٔ اولیه
+        await scope.ServiceProvider.MigrateFacilityPanelDatabaseAsync();
         if (seedCompanies) await host.SeedCompaniesAsync(db);
         return host;
     }

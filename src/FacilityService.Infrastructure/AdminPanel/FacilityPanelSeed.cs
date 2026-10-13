@@ -5,7 +5,7 @@ namespace FacilityService.Infrastructure.AdminPanel;
 
 /// <summary>
 /// دادهٔ اولیه: طرح «نگین میثاق» با تنظیمات و جدول درصد قابل استفادهٔ نمونهٔ پنل و فهرست‌های داینامیک.
-/// همان دادهٔ Database/Facility/02_facility_panel_seed.sql؛ برای محیط توسعه و تست.
+/// همان دادهٔ Migration «SeedNeginMisaghScheme»؛ برای SQLite محلی و تست (روی SQL Server خود Migration این را می‌سازد).
 /// </summary>
 public static class FacilityPanelSeed
 {
@@ -15,12 +15,13 @@ public static class FacilityPanelSeed
     [
         .. new (int Term, decimal Usable)[] { (12, 8), (24, 6), (36, 5), (48, 4), (60, 3) }
             .Select(x => new UsablePercentRow(x.Term, ContractType.QardHasan, 4, x.Usable)),
-        .. new (int Term, decimal[] Usable)[]
+        // ترتیب نمونهٔ پنل (buildPlanMatrix): برای هر نرخ مرابحه، همهٔ مدت‌ها
+        .. MurabahaRates.SelectMany((rate, i) => new (int Term, decimal[] Usable)[]
             {
                 (12, [10, 15, 25, 35, 45]), (24, [8, 10, 15, 20, 25]), (36, [6, 8, 10, 15, 20]),
                 (48, [4, 6, 8, 10, 15]), (60, [3, 5, 6, 8, 10]),
             }
-            .SelectMany(x => x.Usable.Select((u, i) => new UsablePercentRow(x.Term, ContractType.Murabaha, MurabahaRates[i], u))),
+            .Select(x => new UsablePercentRow(x.Term, ContractType.Murabaha, rate, x.Usable[i]))),
     ];
 
     public static readonly (ReasonType Type, string[] Titles)[] Reasons =

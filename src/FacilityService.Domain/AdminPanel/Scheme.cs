@@ -64,6 +64,8 @@ public class SchemeSettings : VersionedEntity
         {
             if (qardHasanRate is < 0 or > 4) throw new FacilityDomainException("نرخ قرض‌الحسنه باید بین ۰ تا ۴ درصد باشد.");
             QardHasanRate = qardHasanRate.Value;
+            // مثل نمونهٔ پنل: نرخ همهٔ طرح‌های قرض‌الحسنه همین یک نرخ است
+            foreach (var plan in Plans.Where(p => p.ContractType == ContractType.QardHasan)) plan.ChangeRate(QardHasanRate);
         }
         if (murabahaRates != null)
         {
@@ -101,6 +103,8 @@ public class SchemeSettings : VersionedEntity
             if (r.TermMonths % 3 != 0 || r.TermMonths is < 3 or > 60) throw new FacilityDomainException("مدت طرح باید مضرب ۳ و بین ۳ تا ۶۰ ماه باشد.");
             if (r.Rate is < 0 or > 23) throw new FacilityDomainException("نرخ طرح باید بین ۰ تا ۲۳ درصد باشد.");
         }
+        // ردیف قرض‌الحسنه نرخ جدا ندارد؛ همیشه نرخ ثابت اطلاعات پایه (نمونهٔ پنل: usable[term].qarz)
+        rows = rows.Select(r => r.ContractType == ContractType.QardHasan ? r with { Rate = QardHasanRate } : r).ToList();
         if (rows.GroupBy(r => (r.ContractType, r.Rate, r.TermMonths)).Any(g => g.Count() > 1))
             throw new FacilityDomainException("در جدول درصد قابل استفاده ردیف تکراری وجود دارد.");
 
@@ -152,6 +156,9 @@ public class SchemePlan
     }
 
     public void Deactivate() => IsActive = false;
+
+    /// <summary>فقط طرح قرض‌الحسنه، وقتی نرخ ثابت اطلاعات پایه عوض می‌شود.</summary>
+    internal void ChangeRate(decimal rate) => Rate = rate;
 
     public string ContractTitle => ContractType == ContractType.QardHasan ? "قرض‌الحسنه" : "مرابحه";
 

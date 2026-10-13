@@ -20,8 +20,8 @@ var app = builder.Build();
 
 if (!app.Environment.IsProduction())
     app.UseFacilitySwagger();                                             // [Facility]
-if (app.Environment.IsDevelopment())
-    await app.Services.InitializeFacilityPanelDevDatabaseAsync();         // [Facility] فقط SQLite محلی
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("FacilityPanel:ApplyMigrationsOnStartup"))
+    await app.Services.MigrateFacilityPanelDatabaseAsync();               // [Facility] Migrationها (SQL Server) / ساخت جداول (SQLite محلی)
 
 app.UseRouting();
 app.MapControllers();

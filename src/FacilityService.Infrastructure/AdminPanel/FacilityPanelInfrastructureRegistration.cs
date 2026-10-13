@@ -24,7 +24,7 @@ public static class FacilityPanelInfrastructureRegistration
         services.AddDbContext<FacilityPanelDbContext>(o =>
         {
             if (sqlite) o.UseSqlite(connection);
-            else o.UseSqlServer(connection, sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+            else o.UseSqlServer(connection, FacilityPanelModel.SqlServer);
         });
         services.AddScoped<IFacilityPanelDbContext>(sp => sp.GetRequiredService<FacilityPanelDbContext>());
         var minio = configuration.GetSection("FacilityPanel:Minio");
@@ -49,14 +49,21 @@ public static class FacilityPanelInfrastructureRegistration
     }
 
     /// <summary>
-    /// فقط اجرای محلی با SQLite: ساخت جداول و دادهٔ اولیه. روی SQL Server اسکریپت‌های Database/Facility را اجرا کن.
+    /// به‌روزرسانی دیتابیس هنگام شروع برنامه:
+    ///   SQL Server ← اعمال Migrationهای باقی‌مانده (جداول + دادهٔ اولیهٔ طرح نگین میثاق)
+    ///   SQLite (فقط اجرای محلی) ← ساخت جداول از مدل و دادهٔ اولیه
+    /// اسکریپت همین Migrationها برای DBA: Database/Facility/facility_panel_migrations.sql
     /// </summary>
-    public static async Task InitializeFacilityPanelDevDatabaseAsync(this IServiceProvider services)
+    public static async Task MigrateFacilityPanelDatabaseAsync(this IServiceProvider services, CancellationToken ct = default)
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
-        if (!db.Database.IsSqlite()) return;
-        await db.Database.EnsureCreatedAsync();
-        await FacilityPanelSeed.EnsureSeedAsync(db);
+        if (db.Database.IsSqlite())
+        {
+            await db.Database.EnsureCreatedAsync(ct);
+            await FacilityPanelSeed.EnsureSeedAsync(db, ct);
+            return;
+        }
+        await db.Database.MigrateAsync(ct);
     }
 }
