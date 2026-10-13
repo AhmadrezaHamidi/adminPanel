@@ -16,10 +16,11 @@
 
 ```bash
 dotnet build AdminPanel.sln     # 0 Error
-dotnet test  AdminPanel.sln     # 164 تست (Identity Domain: 37، Identity Application: 73، Facility: 54 — Handlerها روی SQLite، یک جریان کامل HTTP، هم‌خوانی Migration با مدل؛ تست Minio بدون سرور Skip می‌شود)
+dotnet test  AdminPanel.sln     # 166 تست (Identity Domain: 37، Identity Application: 73، Facility: 56 — Handlerها روی SQLite، یک جریان کامل HTTP، هم‌خوانی Migration با مدل؛ تست Minio بدون سرور Skip می‌شود)
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
+dotnet run --project tools/FacilityErDoc         # به‌روزرسانی Docs/Facility-ER.md و .html از روی مدل EF
 ```
 
 ## ساختار
@@ -30,7 +31,7 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 │   ├── AdminPanel-Matrix-Mapping.md   ← ماتریس سند ← کلید مجوز، منو، Login، تناقض‌های سند (Q1..Q18)
 │   ├── AdminPanel-Flows.md            ← ترتیب صدا زدن Endpointهای Admin (در Swagger Admin هم هست)
 │   ├── Facility-Flows.md              ← ترتیب صدا زدن Endpointهای Facility (در Swagger Facility هم هست)
-│   ├── Facility-ER.md / .html         ← نمودار ER، همهٔ جدول‌ها و فیلدها، کلیدهای خارجی (tools/generate-facility-er.py)
+│   ├── Facility-ER.md / .html         ← نمودار ER، همهٔ جدول‌ها و فیلدها، کلیدهای خارجی (ساخته از مدل EF با tools/FacilityErDoc)
 │   ├── AdminPanel-Endpoints.md        ← ۳۷ Endpoint، مجوز هر کدام
 │   ├── AdminPanel-Requirements-Spec.md← R1..R11
 │   └── AdminPanel-Tasks.md, adminpanel-analysis.md, facility-admin-tasks-v2.md
@@ -46,7 +47,7 @@ python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدو
 ├── Admin.Api/                         ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
 ├── FacilityPanel.Api/                 ← Attributes/، Authorization/ (کلاینت Identity)، Controllers/، Swagger/، Program.Facility.cs
 ├── tests/                             ← xUnit + Moq
-├── tools/                             ← fix-structure.ps1، generate-api-catalog.py
+├── tools/                             ← FacilityErDoc/ (سند Entityها از مدل EF)، fix-structure.ps1، generate-api-catalog.py
 └── Stubs/ و پوشه‌های _stubs/          ← ⚠ فقط برای کامپایل این ریپو؛ به پروژهٔ اصلی کپی نشوند
 ```
 

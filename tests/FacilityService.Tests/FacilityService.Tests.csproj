@@ -22,6 +22,7 @@
     <ProjectReference Include="../../src/FacilityService.Application/FacilityService.Application.csproj" />
     <ProjectReference Include="../../FacilityPanel.Api/FacilityPanel.Api.csproj" />
     <ProjectReference Include="../../src/FacilityService.Infrastructure/FacilityService.Infrastructure.csproj" />
+    <ProjectReference Include="../../tools/FacilityErDoc/FacilityErDoc.csproj" />
     <!-- فقط برای تست هم‌خوانی کلیدها با Identity -->
     <ProjectReference Include="../../src/IdentityService.Domain/IdentityService.Domain.csproj" />
   </ItemGroup>

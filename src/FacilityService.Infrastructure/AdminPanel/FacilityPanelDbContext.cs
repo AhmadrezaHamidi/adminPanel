@@ -250,6 +250,8 @@ public static class FacilityPanelModel
             e.HasIndex(x => x.At);
             e.Ignore(x => x.CanRestore);
         });
+
+        FacilityPanelComments.Apply(b);
     }
 
     private static void Versioned<T>(EntityTypeBuilder<T> e) where T : VersionedEntity

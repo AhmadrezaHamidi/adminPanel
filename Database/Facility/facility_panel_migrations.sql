@@ -785,3 +785,1966 @@ GO
 
 COMMIT;
 GO
+
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'اطلاعات پایهٔ طرح — همان فرم صفحهٔ اول نمونه (دکمهٔ «ذخیره تنظیمات پایه»)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح کلان — نگین میثاق، شجره طیبه، هم‌پیمان، …';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Schemes';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح قابل انتخاب — هر ردیف «جدول درصد قابل استفاده»؛ ۳۰ طرح در نمونه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فهرست‌های داینامیک — دلایل و انواع مستند؛ حذف نرم';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Reasons';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'بارگذاری گروهی پرسنل — نتیجهٔ هر فایل اکسل/CSV (US-E2)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'تاریخچهٔ وضعیت پرسنل — US-E3: وضعیت‌ها با تاریخ و ساعت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'پرسنل — افراد معرفی‌شدهٔ شرکت؛ قفل پس از استفاده در وام';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'میانگین موجودی ماهانه — ۱۲ ماه سال جاری قرارداد (US-B4)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'MonthlyBalances';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'درخواست وام — درخواست یک نفر؛ جریان تأیید چندمرحله‌ای';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'تاریخچهٔ تصمیم‌ها — قاعدهٔ ۵: تاریخ، تصمیم‌گیرنده، وضعیت قبلی و جدید';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'پیوست تصمیم — مصوبه/سند پیوست تصمیم اعتبارات';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestDocuments';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ثبت تخصیص وام — چند درخواست هم‌طرح که با هم ثبت شدند (US-D3)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فایل — متادیتای فایل؛ محتوا در Minio';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح‌های تفاهم‌نامه — جدول واسط شرکت ↔ طرح (چند به چند)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyPlans';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'لغو قرارداد — مدال لغو (US-B6)؛ حداکثر یکی برای هر شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت — شرکت طرف تفاهم‌نامه؛ حذف نرم';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'گزارش تغییرات — US-A4: هر ثبت، ویرایش، لغو، حذف و تصمیم';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مستند میانگین موجودی — US-B5؛ حذف فقط ادمین';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'BalanceDocuments';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'دورهٔ انتظار معرفی به بانک (روز)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'WaitingPeriodDays';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نسخهٔ همزمانی؛ با هر تغییر +۱ (در API: rowVersion)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'Version';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ضریب دریافت حقوق از سپه — بله (۱٫۱)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'SalaryFromSepahMultiplierYes';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ضریب دریافت حقوق از سپه — خیر (۱)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'SalaryFromSepahMultiplierNo';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مدت‌های بازپرداخت (ماه)، JSON';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'RepaymentTermsMonths';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نرخ قرض‌الحسنه (درصد) — bQarz؛ روی همهٔ طرح‌های قرض‌الحسنه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'QardHasanRate';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مهلت مجاز شدن معرفی پرسنل پس از انعقاد (ماه)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'PersonnelIntroductionDelayMonths';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نرخ‌های مرابحه، JSON: [5,10,15,20,23]';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'MurabahaRates';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'حداکثر طرح قابل انتخاب برای هر شرکت (۱ تا ۱۰)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'MaxPlansPerCompany';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مهلت استفاده از مانده پس از انقضا (ماه)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'GraceMonthsAfterExpiry';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مرحلهٔ تأیید شعبهٔ دیجیتال فعال است؟';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'DigitalApprovalEnabled';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'انواع عقد مجاز، JSON: [1,2]';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'ContractTypes';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مدت قرارداد (ماه، ۱ تا ۱۲۰)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'ContractDurationMonths';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسهٔ طرح (۱ به ۱ با Schemes)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemeSettings', 'COLUMN', N'SchemeId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نام طرح';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Schemes', 'COLUMN', N'Title';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فعال/غیرفعال';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Schemes', 'COLUMN', N'IsActive';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'کد یکتا؛ مثلاً NEGIN';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Schemes', 'COLUMN', N'Code';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسهٔ طرح (Identity)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Schemes', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'درصد قابل استفاده از مجموع میانگین';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans', 'COLUMN', N'UsablePercent';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مدت بازپرداخت (ماه)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans', 'COLUMN', N'TermMonths';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح کلان';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans', 'COLUMN', N'SchemeId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نرخ (درصد)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans', 'COLUMN', N'Rate';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ردیف حذف‌شده از جدول غیرفعال می‌شود، نه پاک';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans', 'COLUMN', N'IsActive';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'۱ قرض‌الحسنه، ۲ مرابحه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans', 'COLUMN', N'ContractType';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسهٔ طرح؛ بعد از ویرایش اطلاعات پایه ثابت می‌ماند';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'SchemePlans', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'۱ لغو قرارداد، ۲ رد وام، ۳ عدم اعطای غیرحضوری، ۴ لغو درخواست، ۵ رد پرسنل، ۶ نوع مستند';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Reasons', 'COLUMN', N'Type';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عنوان';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Reasons', 'COLUMN', N'Title';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ترتیب نمایش';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Reasons', 'COLUMN', N'SortOrder';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فعال';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Reasons', 'COLUMN', N'IsActive';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Reasons', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'تعداد ردیف';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'TotalRows';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ردشده';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'Rejected';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'Registrar';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نام فایل';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'FileName';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'خطای هر ردیف: [{row, column, message}]';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'ErrorsJson';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'CreatedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ثبت‌شده';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'Accepted';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelImports', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'وضعیت جدید';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'To';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'دلیل';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'Reason';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'پرسنل';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'PersonnelId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'وضعیت قبلی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'From';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'توضیح';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'Description';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'By';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'At';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'PersonnelHistory', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نسخهٔ همزمانی؛ با هر تغییر +۱ (در API: rowVersion)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'Version';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'۱ در انتظار مدیر، ۲ تأییدشده، ۳ ردشده، ۴ حذف‌شده';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'Status';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'علت رد';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'RejectReason';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'Registrar';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'اولویت تخصیص (۱ تا ۹۹۹)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'Priority';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'کد پرسنلی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'PersonnelCode';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'کد ملی؛ در هر شرکت یکتا';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'NationalCode';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'موبایل (۰۹…)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'Mobile';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'اگر از فایل اکسل آمده';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'ImportBatchId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'تاریخ استخدام (آینده ممنوع)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'HireDate';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نام و نام خانوادگی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'FullName';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فایل مستند حذف';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'DeleteFileId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'توضیح حذف';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'DeleteDescription';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان تصمیم مدیر';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'DecidedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان معرفی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'CreatedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Personnel', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'MonthlyBalances', 'COLUMN', N'EditedBy';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان ثبت/ویرایش';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'MonthlyBalances', 'COLUMN', N'EditedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'میانگین موجودی (ریال)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'MonthlyBalances', 'COLUMN', N'Amount';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ماه شمسی، مثل 1405/07';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'MonthlyBalances', 'COLUMN', N'Month';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'MonthlyBalances', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نسخهٔ همزمانی؛ با هر تغییر +۱ (در API: rowVersion)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'Version';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'۱ انتظار مدیر، ۲ رد مدیر، ۳ انتظار اعتبارات، ۴ رد اعتبارات، ۵ انتظار دیجیتال، ۶ رد دیجیتال، ۷ تأییدشده، ۸ لغوشده';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'Status';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'Registrar';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'پس از تأیید: ۱ تشکیل پرونده، ۲ دریافت از امید بانک، ۳ دریافت در شعبه، ۴ عدم اعطای غیرحضوری';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'PostStage';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح (کپی از ثبت)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'PlanId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'پرسنل';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'PersonnelId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ترتیب پرداخت (پیش‌فرض اولویت پرسنل)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'PaymentOrder';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'دلیل و توضیح رد/لغو';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'Description';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان آخرین تصمیم';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'DecidedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان ثبت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'CreatedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت (کپی از ثبت)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'کپی شعبهٔ شرکت، برای فیلتر دامنه بدون Join';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'BranchCode';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ثبت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'BatchId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مبلغ (۱۰ میلیون تا ۴ میلیارد ریال)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'Amount';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسهٔ درخواست';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequests', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'وضعیت جدید';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'To';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مرحلهٔ پس از تأیید (اگر تغییر مرحله بوده)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'Stage';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'درخواست';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'RequestId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'دلیل';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'Reason';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'وضعیت قبلی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'From';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'توضیح';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'Description';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'By';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'At';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestHistory', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فایل (یک فایل می‌تواند پیوست چند درخواست گروهی باشد)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestDocuments', 'COLUMN', N'FileId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'درخواست';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanRequestDocuments', 'COLUMN', N'RequestId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'Registrar';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'PlanId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'۱ مبلغ یکسان، ۲ مبلغ جدا برای هر نفر';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'Mode';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'توضیح';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'Description';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان ثبت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'CreatedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'کپی شعبهٔ شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'BranchCode';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'تاریخ مبنا (فقط یک ماه گذشته)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'BaseDate';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسهٔ ثبت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'بارگذارکننده';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files', 'COLUMN', N'UploadedBy';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان بارگذاری';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files', 'COLUMN', N'UploadedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'کلید Minio: facility-panel/yyyy/MM/…';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files', 'COLUMN', N'StorageKey';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'حجم (بایت)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files', 'COLUMN', N'Size';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نام اصلی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files', 'COLUMN', N'FileName';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نوع فایل';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files', 'COLUMN', N'ContentType';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Files', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyPlans', 'COLUMN', N'PlanId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyPlans', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عنوان دلیل در لحظهٔ لغو';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'ReasonTitle';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'دلیل از فهرست (نوع ۱)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'ReasonId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فایل نامهٔ لغو (الزامی)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'LetterFileId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'توضیح (۵ تا ۱۰۰۰)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'Description';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'CancelledBy';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان ثبت لغو';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'CancelledAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'تاریخ لغو (۱۴۰۵/۰۱/۰۱ تا امروز)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'CancelDate';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت (۱ به ۰..۱)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'CompanyCancellations', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نسخهٔ همزمانی؛ با هر تغییر +۱ (در API: rowVersion)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'Version';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'۱ فعال، ۲ لغو قرارداد، ۳ منقضی، ۴ حذف‌شده';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'Status';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'طرح کلان';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'SchemeId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'حقوق پرسنل از بانک سپه؟';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'SalaryFromSepah';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'Registrar';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسهٔ ملی ۱۱ رقمی؛ بین شرکت‌های حذف‌نشده یکتا';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'NationalId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نام شرکت (فارسی، ۳ تا ۱۰۰)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'Name';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان حذف نرم';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'DeletedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'توضیح حذف';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'DeleteDescription';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان ثبت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'CreatedAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'تاریخ انعقاد قرارداد';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'ContractDate';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شعبهٔ شرکت (دامنهٔ کاربر شعبه)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'BranchCode';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نسخهٔ جدای جدول میانگین‌ها';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'BalancesVersion';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شمارهٔ تفاهم‌نامه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'AgreementNumber';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فایل تفاهم‌نامه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'AgreementFileId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'افتتاح حساب سپرده؛ روزِ ماهش = روز مجاز انتقال اعتبار';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'AccountOpeningDate';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شمارهٔ حساب جاری (۸ تا ۲۴ رقم)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'AccountNumber';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسهٔ شرکت (در Identity = ScopeId دامنهٔ شرکت)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'Companies', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'کاربر پنل در Identity (بدون FK؛ سرویس دیگر)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'UserId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'User';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان بازگردانی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'RestoredAt';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'دادهٔ لازم برای بازگردانی';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'RestorePayload';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'balances یا personnel-delete';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'RestoreKind';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'جزئیات';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'Details';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت؛ null = تغییر اطلاعات پایه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'۱ شرکت، ۲ پرسنل، ۳ وام، ۴ کاربر';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'Category';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شعبهٔ شرکت (فیلتر دامنه)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'BranchCode';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مقدار قبلی (JSON)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'Before';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'زمان';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'At';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'مقدار جدید (JSON)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'After';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'عملیات';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'Action';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'ChangeLogs', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'ماه مربوط (اختیاری)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'BalanceDocuments', 'COLUMN', N'Month';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'فایل';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'BalanceDocuments', 'COLUMN', N'FileId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'نوع مستند (دلیل نوع ۶: بنکو، نامه، …)';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'BalanceDocuments', 'COLUMN', N'DocumentTypeId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'توضیح';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'BalanceDocuments', 'COLUMN', N'Description';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شرکت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'BalanceDocuments', 'COLUMN', N'CompanyId';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    DECLARE @description AS sql_variant;
+    SET @description = N'شناسه';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'BalanceDocuments', 'COLUMN', N'Id';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261013050730_AddSchemaComments'
+)
+BEGIN
+    INSERT INTO [panel].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261013050730_AddSchemaComments', N'8.0.10');
+END;
+GO
+
+COMMIT;
+GO

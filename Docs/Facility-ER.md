@@ -1,41 +1,41 @@
 # نقشهٔ دادهٔ پنل نگین میثاق (Facility)
 
-همهٔ 18 جدول سرویس Facility (اسکیمای `panel`) با 159 فیلد و 28 کلید خارجی؛ برگرفته از مدل EF و Migration `InitialFacilityPanel`.
-نسخهٔ HTML همین سند: [`Facility-ER.html`](Facility-ER.html). تولید دوباره: `python3 tools/generate-facility-er.py`.
+همهٔ 18 جدول سرویس Facility (اسکیمای `panel`) با 159 فیلد و 28 کلید خارجی؛ ساخته‌شده مستقیم از مدل EF.
+نسخهٔ HTML همین سند: [`Facility-ER.html`](Facility-ER.html). تولید دوباره: `dotnet run --project tools/FacilityErDoc` (تست `FacilityErDocumentTests` کهنه بودنش را می‌گیرد).
 
-**قراردادها:** مبلغ‌ها ریال؛ تاریخ‌ها میلادی ذخیره و شمسی نمایش؛ نرخ و درصد به درصد (۴ یعنی ۴٪). ستون‌های Registrar / By / EditedBy عکس فوری کاربر در لحظهٔ عملیات‌اند (JSON).
+**قراردادها:** مبلغ‌ها ریال؛ تاریخ‌ها میلادی ذخیره و شمسی نمایش؛ نرخ و درصد به درصد (۴ یعنی ۴٪). ستون‌های Registrar / By / EditedBy عکس فوری کاربر در لحظهٔ عملیات‌اند (JSON). توضیح هر جدول و ستون در SQL Server هم ثبت شده است (MS_Description).
 
 ## نمودار کامل (ER)
 
 ```mermaid
 erDiagram
-  Schemes ||--|| SchemeSettings : "SchemeId"
+  Schemes ||--o| SchemeSettings : "SchemeId"
   SchemeSettings ||--o{ SchemePlans : "SchemeId"
-  Schemes ||--o{ Companies : "SchemeId"
   Files |o--o{ Companies : "AgreementFileId"
-  Companies ||--|{ CompanyPlans : "CompanyId"
+  Schemes ||--o{ Companies : "SchemeId"
+  Companies ||--o{ CompanyPlans : "CompanyId"
   SchemePlans ||--o{ CompanyPlans : "PlanId"
   Companies ||--o{ MonthlyBalances : "CompanyId"
   Companies ||--o| CompanyCancellations : "CompanyId"
-  Reasons ||--o{ CompanyCancellations : "ReasonId"
   Files ||--o{ CompanyCancellations : "LetterFileId"
+  Reasons ||--o{ CompanyCancellations : "ReasonId"
   Companies ||--o{ BalanceDocuments : "CompanyId"
   Reasons ||--o{ BalanceDocuments : "DocumentTypeId"
   Files ||--o{ BalanceDocuments : "FileId"
   Companies ||--o{ Personnel : "CompanyId"
-  PersonnelImports |o--o{ Personnel : "ImportBatchId"
   Files |o--o{ Personnel : "DeleteFileId"
-  Personnel ||--|{ PersonnelHistory : "PersonnelId"
+  PersonnelImports |o--o{ Personnel : "ImportBatchId"
+  Personnel ||--o{ PersonnelHistory : "PersonnelId"
   Companies ||--o{ PersonnelImports : "CompanyId"
   Companies ||--o{ LoanBatches : "CompanyId"
   SchemePlans ||--o{ LoanBatches : "PlanId"
-  LoanBatches ||--|{ LoanRequests : "BatchId"
-  Personnel ||--o{ LoanRequests : "PersonnelId"
+  LoanBatches ||--o{ LoanRequests : "BatchId"
   Companies ||--o{ LoanRequests : "CompanyId"
+  Personnel ||--o{ LoanRequests : "PersonnelId"
   SchemePlans ||--o{ LoanRequests : "PlanId"
-  LoanRequests ||--|{ LoanRequestHistory : "RequestId"
-  LoanRequests ||--o{ LoanRequestDocuments : "RequestId"
+  LoanRequests ||--o{ LoanRequestHistory : "RequestId"
   Files ||--o{ LoanRequestDocuments : "FileId"
+  LoanRequests ||--o{ LoanRequestDocuments : "RequestId"
   Companies |o--o{ ChangeLogs : "CompanyId"
   Schemes {
     int Id PK "شناسهٔ طرح (Identity)"
@@ -160,13 +160,13 @@ erDiagram
   LoanBatches {
     long Id PK "شناسهٔ ثبت"
     long CompanyId FK "شرکت"
-    string BranchCode "کپی شعبهٔ شرکت"
     int PlanId FK "طرح"
     byte Mode "۱ مبلغ یکسان، ۲ مبلغ جدا برای هر نفر"
     date BaseDate "تاریخ مبنا (فقط یک ماه گذشته)"
     string Description "توضیح"
     string Registrar "عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، ن…"
     datetime CreatedAt "زمان ثبت"
+    string BranchCode "کپی شعبهٔ شرکت"
   }
   LoanRequests {
     long Id PK "شناسهٔ درخواست"
@@ -283,10 +283,10 @@ erDiagram
 | فیلد | نوع SQL | کلید | Null | توضیح |
 |---|---|---|---|---|
 | `Id` | `int` | PK |  | شناسهٔ طرح؛ بعد از ویرایش اطلاعات پایه ثابت می‌ماند |
-| `SchemeId` | `int` | FK, UK¹ |  | طرح کلان |
-| `ContractType` | `tinyint` | UK¹ |  | ۱ قرض‌الحسنه، ۲ مرابحه |
-| `Rate` | `decimal(5,2)` | UK¹ |  | نرخ (درصد) |
-| `TermMonths` | `int` | UK¹ |  | مدت بازپرداخت (ماه) |
+| `SchemeId` | `int` | FK, UK |  | طرح کلان |
+| `ContractType` | `tinyint` | UK |  | ۱ قرض‌الحسنه، ۲ مرابحه |
+| `Rate` | `decimal(5,2)` | UK |  | نرخ (درصد) |
+| `TermMonths` | `int` | UK |  | مدت بازپرداخت (ماه) |
 | `UsablePercent` | `decimal(5,2)` |  |  | درصد قابل استفاده از مجموع میانگین |
 | `IsActive` | `bit` |  |  | ردیف حذف‌شده از جدول غیرفعال می‌شود، نه پاک |
 
@@ -323,7 +323,7 @@ erDiagram
 | `BalancesVersion` | `int` |  |  | نسخهٔ جدای جدول میانگین‌ها |
 | `Version` | `int` |  |  | نسخهٔ همزمانی؛ با هر تغییر +۱ (در API: rowVersion) |
 
-**مرجع:** `SchemeId` → `Schemes`، `AgreementFileId` → `Files`
+**مرجع:** `AgreementFileId` → `Files`، `SchemeId` → `Schemes`
 
 **ارجاع‌دهنده:** `CompanyPlans`، `MonthlyBalances`، `CompanyCancellations`، `BalanceDocuments`، `Personnel`، `PersonnelImports`، `LoanBatches`، `LoanRequests`، `ChangeLogs`
 
@@ -367,7 +367,7 @@ erDiagram
 | `CancelledBy` | `nvarchar(400)` |  |  | عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه |
 | `CancelledAt` | `datetime2` |  |  | زمان ثبت لغو |
 
-**مرجع:** `CompanyId` → `Companies`، `ReasonId` → `Reasons`، `LetterFileId` → `Files`
+**مرجع:** `CompanyId` → `Companies`، `LetterFileId` → `Files`، `ReasonId` → `Reasons`
 
 ### `BalanceDocuments` — مستند میانگین موجودی
 
@@ -377,7 +377,7 @@ US-B5؛ حذف فقط ادمین
 |---|---|---|---|---|
 | `Id` | `bigint` | PK |  | شناسه |
 | `CompanyId` | `bigint` | FK |  | شرکت |
-| `Month` | `varchar(7)` |  | ✓ | ماه مربوط (اختیاری) |
+| `Month` | `varchar(7)` | IX | ✓ | ماه مربوط (اختیاری) |
 | `DocumentTypeId` | `int` | FK |  | نوع مستند (دلیل نوع ۶: بنکو، نامه، …) |
 | `Description` | `nvarchar(500)` |  | ✓ | توضیح |
 | `FileId` | `bigint` | FK |  | فایل |
@@ -396,13 +396,13 @@ US-B5؛ حذف فقط ادمین
 |---|---|---|---|---|
 | `Id` | `bigint` | PK |  | شناسه |
 | `CompanyId` | `bigint` | FK |  | شرکت |
-| `Priority` | `int` |  |  | اولویت تخصیص (۱ تا ۹۹۹) |
+| `Priority` | `int` | IX |  | اولویت تخصیص (۱ تا ۹۹۹) |
 | `FullName` | `nvarchar(60)` |  |  | نام و نام خانوادگی |
 | `NationalCode` | `varchar(10)` | IX |  | کد ملی؛ در هر شرکت یکتا |
 | `Mobile` | `varchar(11)` |  |  | موبایل (۰۹…) |
 | `PersonnelCode` | `varchar(20)` |  |  | کد پرسنلی |
 | `HireDate` | `date` |  |  | تاریخ استخدام (آینده ممنوع) |
-| `Status` | `tinyint` |  |  | ۱ در انتظار مدیر، ۲ تأییدشده، ۳ ردشده، ۴ حذف‌شده |
+| `Status` | `tinyint` | IX |  | ۱ در انتظار مدیر، ۲ تأییدشده، ۳ ردشده، ۴ حذف‌شده |
 | `RejectReason` | `nvarchar(200)` |  | ✓ | علت رد |
 | `CreatedAt` | `datetime2` |  |  | زمان معرفی |
 | `DecidedAt` | `datetime2` |  | ✓ | زمان تصمیم مدیر |
@@ -412,7 +412,7 @@ US-B5؛ حذف فقط ادمین
 | `DeleteFileId` | `bigint` | FK | ✓ | فایل مستند حذف |
 | `Version` | `int` |  |  | نسخهٔ همزمانی؛ با هر تغییر +۱ (در API: rowVersion) |
 
-**مرجع:** `CompanyId` → `Companies`، `ImportBatchId` → `PersonnelImports`، `DeleteFileId` → `Files`
+**مرجع:** `CompanyId` → `Companies`، `DeleteFileId` → `Files`، `ImportBatchId` → `PersonnelImports`
 
 **ارجاع‌دهنده:** `PersonnelHistory`، `LoanRequests`
 
@@ -465,13 +465,13 @@ US-E3: وضعیت‌ها با تاریخ و ساعت
 |---|---|---|---|---|
 | `Id` | `bigint` | PK |  | شناسهٔ ثبت |
 | `CompanyId` | `bigint` | FK |  | شرکت |
-| `BranchCode` | `varchar(50)` |  |  | کپی شعبهٔ شرکت |
 | `PlanId` | `int` | FK |  | طرح |
 | `Mode` | `tinyint` |  |  | ۱ مبلغ یکسان، ۲ مبلغ جدا برای هر نفر |
 | `BaseDate` | `date` |  |  | تاریخ مبنا (فقط یک ماه گذشته) |
 | `Description` | `nvarchar(1000)` |  | ✓ | توضیح |
 | `Registrar` | `nvarchar(400)` |  |  | عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه |
 | `CreatedAt` | `datetime2` |  |  | زمان ثبت |
+| `BranchCode` | `varchar(50)` |  |  | کپی شعبهٔ شرکت |
 
 **مرجع:** `CompanyId` → `Companies`، `PlanId` → `SchemePlans`
 
@@ -499,7 +499,7 @@ US-E3: وضعیت‌ها با تاریخ و ساعت
 | `Registrar` | `nvarchar(400)` |  |  | عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه |
 | `Version` | `int` |  |  | نسخهٔ همزمانی؛ با هر تغییر +۱ (در API: rowVersion) |
 
-**مرجع:** `BatchId` → `LoanBatches`، `PersonnelId` → `Personnel`، `CompanyId` → `Companies`، `PlanId` → `SchemePlans`
+**مرجع:** `BatchId` → `LoanBatches`، `CompanyId` → `Companies`، `PersonnelId` → `Personnel`، `PlanId` → `SchemePlans`
 
 **ارجاع‌دهنده:** `LoanRequestHistory`، `LoanRequestDocuments`
 
@@ -530,7 +530,7 @@ US-E3: وضعیت‌ها با تاریخ و ساعت
 | `RequestId` | `bigint` | PK, FK |  | درخواست |
 | `FileId` | `bigint` | PK, FK |  | فایل (یک فایل می‌تواند پیوست چند درخواست گروهی باشد) |
 
-**مرجع:** `RequestId` → `LoanRequests`، `FileId` → `Files`
+**مرجع:** `FileId` → `Files`، `RequestId` → `LoanRequests`
 
 ## مشترک
 
@@ -545,8 +545,8 @@ US-E3: وضعیت‌ها با تاریخ و ساعت
 | `Id` | `int` | PK |  | شناسه |
 | `Type` | `tinyint` | IX |  | ۱ لغو قرارداد، ۲ رد وام، ۳ عدم اعطای غیرحضوری، ۴ لغو درخواست، ۵ رد پرسنل، ۶ نوع مستند |
 | `Title` | `nvarchar(100)` |  |  | عنوان |
-| `IsActive` | `bit` |  |  | فعال |
-| `SortOrder` | `int` |  |  | ترتیب نمایش |
+| `IsActive` | `bit` | IX |  | فعال |
+| `SortOrder` | `int` | IX |  | ترتیب نمایش |
 
 **ارجاع‌دهنده:** `CompanyCancellations`، `BalanceDocuments`
 
@@ -595,33 +595,33 @@ US-A4: هر ثبت، ویرایش، لغو، حذف و تصمیم
 
 | ستون فرزند | جدول والد | نسبت | اجباری | حذف | معنی |
 |---|---|---|---|---|---|
-| `SchemeSettings.SchemeId` | `Schemes` | ۱ : ۱ | ✓ | Cascade | هر طرح یک فرم اطلاعات پایه |
+| `SchemeSettings.SchemeId` | `Schemes` | ۱ : ۰..۱ | ✓ | Cascade | هر طرح یک فرم اطلاعات پایه |
 | `SchemePlans.SchemeId` | `SchemeSettings` | ۱ : N | ✓ | Cascade | طرح‌های جدول درصد قابل استفاده |
-| `Companies.SchemeId` | `Schemes` | ۱ : N | ✓ | Restrict | شرکت عضو یک طرح کلان است |
 | `Companies.AgreementFileId` | `Files` | ۰..۱ : N | — | Restrict | فایل تفاهم‌نامه |
+| `Companies.SchemeId` | `Schemes` | ۱ : N | ✓ | Restrict | شرکت عضو یک طرح کلان است |
 | `CompanyPlans.CompanyId` | `Companies` | ۱ : N | ✓ | Cascade | طرح‌های تفاهم‌نامهٔ شرکت (۱ تا سقف) |
 | `CompanyPlans.PlanId` | `SchemePlans` | ۱ : N | ✓ | Restrict | شرکت ↔ طرح: چند به چند |
 | `MonthlyBalances.CompanyId` | `Companies` | ۱ : N | ✓ | Cascade | یک ردیف برای هر ماه |
 | `CompanyCancellations.CompanyId` | `Companies` | ۱ : ۰..۱ | ✓ | Cascade | لغو قرارداد |
-| `CompanyCancellations.ReasonId` | `Reasons` | ۱ : N | ✓ | Restrict | دلیل لغو (نوع ۱) |
 | `CompanyCancellations.LetterFileId` | `Files` | ۱ : N | ✓ | Restrict | نامهٔ لغو |
+| `CompanyCancellations.ReasonId` | `Reasons` | ۱ : N | ✓ | Restrict | دلیل لغو (نوع ۱) |
 | `BalanceDocuments.CompanyId` | `Companies` | ۱ : N | ✓ | Restrict | مستندات میانگین |
 | `BalanceDocuments.DocumentTypeId` | `Reasons` | ۱ : N | ✓ | Restrict | نوع مستند (نوع ۶) |
 | `BalanceDocuments.FileId` | `Files` | ۱ : N | ✓ | Restrict | فایل مستند |
 | `Personnel.CompanyId` | `Companies` | ۱ : N | ✓ | Restrict | پرسنل شرکت |
-| `Personnel.ImportBatchId` | `PersonnelImports` | ۰..۱ : N | — | Restrict | فردی که از فایل اکسل آمده |
 | `Personnel.DeleteFileId` | `Files` | ۰..۱ : N | — | Restrict | فایل مستند حذف |
+| `Personnel.ImportBatchId` | `PersonnelImports` | ۰..۱ : N | — | Restrict | فردی که از فایل اکسل آمده |
 | `PersonnelHistory.PersonnelId` | `Personnel` | ۱ : N | ✓ | Cascade | تاریخچهٔ وضعیت |
 | `PersonnelImports.CompanyId` | `Companies` | ۱ : N | ✓ | Restrict | بارگذاری‌های گروهی |
 | `LoanBatches.CompanyId` | `Companies` | ۱ : N | ✓ | Restrict | ثبت‌های تخصیص شرکت |
 | `LoanBatches.PlanId` | `SchemePlans` | ۱ : N | ✓ | Restrict | هر ثبت یک طرح |
 | `LoanRequests.BatchId` | `LoanBatches` | ۱ : N | ✓ | Cascade | یک درخواست برای هر نفر |
-| `LoanRequests.PersonnelId` | `Personnel` | ۱ : N | ✓ | Restrict | وام‌های یک نفر (حداکثر یک درخواست باز) |
 | `LoanRequests.CompanyId` | `Companies` | ۱ : N | ✓ | Restrict | کپی شرکت ثبت |
+| `LoanRequests.PersonnelId` | `Personnel` | ۱ : N | ✓ | Restrict | وام‌های یک نفر (حداکثر یک درخواست باز) |
 | `LoanRequests.PlanId` | `SchemePlans` | ۱ : N | ✓ | Restrict | کپی طرح ثبت |
 | `LoanRequestHistory.RequestId` | `LoanRequests` | ۱ : N | ✓ | Cascade | تاریخچهٔ تصمیم‌ها |
-| `LoanRequestDocuments.RequestId` | `LoanRequests` | ۱ : N | ✓ | Cascade | پیوست‌های تصمیم |
 | `LoanRequestDocuments.FileId` | `Files` | ۱ : N | ✓ | Restrict | یک فایل برای چند درخواست گروهی |
+| `LoanRequestDocuments.RequestId` | `LoanRequests` | ۱ : N | ✓ | Cascade | پیوست‌های تصمیم |
 | `ChangeLogs.CompanyId` | `Companies` | ۰..۱ : N | — | Restrict | گزارش تغییرات شرکت |
 
 ## رابطه‌های بدون کلید خارجی
