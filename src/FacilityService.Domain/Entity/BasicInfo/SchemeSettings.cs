@@ -1,24 +1,4 @@
-namespace FacilityService.Domain.AdminPanel;
-
-/// <summary>طرح کلان (نگین میثاق، شجره طیبه، هم‌پیمان، ...) — فیلد ۲۰۶.</summary>
-public class Scheme
-{
-    public int Id { get; private set; }
-    public string Code { get; private set; } = null!;
-    public string Title { get; private set; } = null!;
-    public bool IsActive { get; private set; } = true;
-
-    private Scheme() { }
-
-    public Scheme(string code, string title)
-    {
-        Code = code;
-        Title = title;
-    }
-}
-
-/// <summary>یک ردیف جدول «درصد قابل استفاده از میانگین» = یک طرح قابل انتخاب (نوع عقد × نرخ × مدت).</summary>
-public sealed record UsablePercentRow(int TermMonths, ContractType ContractType, decimal Rate, decimal UsablePercent);
+namespace FacilityService.Domain.Entity.BasicInfo;
 
 /// <summary>
 /// تنظیمات اطلاعات پایهٔ هر طرح (US-A2). نرخ‌ها و درصدها به «درصد» هستند (۴ یعنی ۴٪) — مثل نمونهٔ پنل و فرانت.
@@ -124,43 +104,4 @@ public class SchemeSettings : VersionedEntity
         v >= min && v <= max ? v : throw new FacilityDomainException(message);
 
     public decimal MultiplierFor(bool salaryFromSepah) => salaryFromSepah ? SalaryFromSepahMultiplierYes : SalaryFromSepahMultiplierNo;
-}
-
-public class SchemePlan
-{
-    public int Id { get; private set; }
-    public int SchemeId { get; private set; }
-    public ContractType ContractType { get; private set; }
-    public decimal Rate { get; private set; }
-    public int TermMonths { get; private set; }
-    public decimal UsablePercent { get; private set; }
-    public bool IsActive { get; private set; } = true;
-
-    private SchemePlan() { }
-
-    public SchemePlan(int schemeId, ContractType contractType, decimal rate, int termMonths, decimal usablePercent)
-    {
-        SchemeId = schemeId;
-        ContractType = contractType;
-        Rate = rate;
-        TermMonths = termMonths;
-        UsablePercent = usablePercent;
-    }
-
-    public bool Matches(ContractType type, decimal rate, int term) => ContractType == type && Rate == rate && TermMonths == term;
-
-    public void Activate(decimal usablePercent)
-    {
-        UsablePercent = usablePercent;
-        IsActive = true;
-    }
-
-    public void Deactivate() => IsActive = false;
-
-    /// <summary>فقط طرح قرض‌الحسنه، وقتی نرخ ثابت اطلاعات پایه عوض می‌شود.</summary>
-    internal void ChangeRate(decimal rate) => Rate = rate;
-
-    public string ContractTitle => ContractType == ContractType.QardHasan ? "قرض‌الحسنه" : "مرابحه";
-
-    public string Title => $"{ContractTitle} {PersianText.Digits(Rate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))}٪ — {PersianText.Number(TermMonths)} ماهه";
 }

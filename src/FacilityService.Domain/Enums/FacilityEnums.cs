@@ -1,6 +1,4 @@
-namespace FacilityService.Domain.AdminPanel;
-
-// مقادیر عددی همان قرارداد API و فرانت است؛ ترتیب را عوض نکن.
+namespace FacilityService.Domain.Enums;
 
 public enum ContractType : byte { QardHasan = 1, Murabaha = 2 }
 

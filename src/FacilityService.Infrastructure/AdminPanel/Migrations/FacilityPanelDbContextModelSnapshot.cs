@@ -22,7 +22,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.BalanceDocument", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.BalanceDocument", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -68,7 +68,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.ChangeLog", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.ChangeLogs.ChangeLog", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -153,7 +153,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Company", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.Company", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -264,7 +264,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.CompanyCancellation", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.CompanyCancellation", b =>
                 {
                     b.Property<long>("CompanyId")
                         .HasColumnType("bigint")
@@ -316,7 +316,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.CompanyPlan", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.CompanyPlan", b =>
                 {
                     b.Property<long>("CompanyId")
                         .HasColumnType("bigint")
@@ -336,7 +336,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanBatch", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanBatch", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -395,7 +395,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanRequest", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanRequest", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -485,7 +485,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanRequestDocument", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanRequestDocument", b =>
                 {
                     b.Property<long>("RequestId")
                         .HasColumnType("bigint")
@@ -505,7 +505,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanRequestHistory", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanRequestHistory", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -560,7 +560,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.MonthlyBalance", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.MonthlyBalance", b =>
                 {
                     b.Property<long>("CompanyId")
                         .HasColumnType("bigint")
@@ -594,7 +594,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Personnel", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Employees.Personnel", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -699,7 +699,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.PersonnelHistory", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Employees.PersonnelHistory", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -750,7 +750,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.PersonnelImportBatch", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Employees.PersonnelImportBatch", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -806,7 +806,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Reason", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.BasicInfo.Reason", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -843,7 +843,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Scheme", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.BasicInfo.Scheme", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -879,7 +879,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.SchemePlan", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.BasicInfo.SchemePlan", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -925,7 +925,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.SchemeSettings", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.BasicInfo.SchemeSettings", b =>
                 {
                     b.Property<int>("SchemeId")
                         .HasColumnType("int")
@@ -1004,7 +1004,7 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.StoredFile", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Common.StoredFile", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -1053,21 +1053,21 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                         });
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.BalanceDocument", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.BalanceDocument", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.Reason", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.Reason", null)
                         .WithMany()
                         .HasForeignKey("DocumentTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.StoredFile", "File")
+                    b.HasOne("FacilityService.Domain.Entity.Common.StoredFile", "File")
                         .WithMany()
                         .HasForeignKey("FileId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1076,9 +1076,9 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                     b.Navigation("File");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.ChangeLog", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.ChangeLogs.ChangeLog", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", "Company")
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1086,14 +1086,14 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                     b.Navigation("Company");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Company", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.Company", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.StoredFile", "AgreementFile")
+                    b.HasOne("FacilityService.Domain.Entity.Common.StoredFile", "AgreementFile")
                         .WithMany()
                         .HasForeignKey("AgreementFileId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.Scheme", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.Scheme", null)
                         .WithMany()
                         .HasForeignKey("SchemeId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1102,21 +1102,21 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                     b.Navigation("AgreementFile");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.CompanyCancellation", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.CompanyCancellation", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithOne("Cancellation")
-                        .HasForeignKey("FacilityService.Domain.AdminPanel.CompanyCancellation", "CompanyId")
+                        .HasForeignKey("FacilityService.Domain.Entity.Companies.CompanyCancellation", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.StoredFile", "LetterFile")
+                    b.HasOne("FacilityService.Domain.Entity.Common.StoredFile", "LetterFile")
                         .WithMany()
                         .HasForeignKey("LetterFileId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.Reason", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.Reason", null)
                         .WithMany()
                         .HasForeignKey("ReasonId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1125,72 +1125,72 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                     b.Navigation("LetterFile");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.CompanyPlan", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.CompanyPlan", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithMany("Plans")
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.SchemePlan", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.SchemePlan", null)
                         .WithMany()
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanBatch", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanBatch", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.SchemePlan", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.SchemePlan", null)
                         .WithMany()
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanRequest", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanRequest", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.LoanBatch", null)
+                    b.HasOne("FacilityService.Domain.Entity.Loans.LoanBatch", null)
                         .WithMany("Requests")
                         .HasForeignKey("BatchId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.Personnel", null)
+                    b.HasOne("FacilityService.Domain.Entity.Employees.Personnel", null)
                         .WithMany()
                         .HasForeignKey("PersonnelId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.SchemePlan", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.SchemePlan", null)
                         .WithMany()
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanRequestDocument", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanRequestDocument", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.StoredFile", "File")
+                    b.HasOne("FacilityService.Domain.Entity.Common.StoredFile", "File")
                         .WithMany()
                         .HasForeignKey("FileId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.LoanRequest", null)
+                    b.HasOne("FacilityService.Domain.Entity.Loans.LoanRequest", null)
                         .WithMany("Documents")
                         .HasForeignKey("RequestId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1199,38 +1199,38 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                     b.Navigation("File");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanRequestHistory", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanRequestHistory", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.LoanRequest", null)
+                    b.HasOne("FacilityService.Domain.Entity.Loans.LoanRequest", null)
                         .WithMany("History")
                         .HasForeignKey("RequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.MonthlyBalance", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.MonthlyBalance", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithMany("Balances")
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Personnel", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Employees.Personnel", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.StoredFile", "DeleteFile")
+                    b.HasOne("FacilityService.Domain.Entity.Common.StoredFile", "DeleteFile")
                         .WithMany()
                         .HasForeignKey("DeleteFileId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("FacilityService.Domain.AdminPanel.PersonnelImportBatch", null)
+                    b.HasOne("FacilityService.Domain.Entity.Employees.PersonnelImportBatch", null)
                         .WithMany()
                         .HasForeignKey("ImportBatchId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -1238,43 +1238,43 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                     b.Navigation("DeleteFile");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.PersonnelHistory", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Employees.PersonnelHistory", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Personnel", null)
+                    b.HasOne("FacilityService.Domain.Entity.Employees.Personnel", null)
                         .WithMany("History")
                         .HasForeignKey("PersonnelId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.PersonnelImportBatch", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Employees.PersonnelImportBatch", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Company", null)
+                    b.HasOne("FacilityService.Domain.Entity.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.SchemePlan", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.BasicInfo.SchemePlan", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.SchemeSettings", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.SchemeSettings", null)
                         .WithMany("Plans")
                         .HasForeignKey("SchemeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.SchemeSettings", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.BasicInfo.SchemeSettings", b =>
                 {
-                    b.HasOne("FacilityService.Domain.AdminPanel.Scheme", null)
+                    b.HasOne("FacilityService.Domain.Entity.BasicInfo.Scheme", null)
                         .WithOne()
-                        .HasForeignKey("FacilityService.Domain.AdminPanel.SchemeSettings", "SchemeId")
+                        .HasForeignKey("FacilityService.Domain.Entity.BasicInfo.SchemeSettings", "SchemeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Company", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Companies.Company", b =>
                 {
                     b.Navigation("Balances");
 
@@ -1283,24 +1283,24 @@ namespace FacilityService.Infrastructure.AdminPanel.Migrations
                     b.Navigation("Plans");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanBatch", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanBatch", b =>
                 {
                     b.Navigation("Requests");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.LoanRequest", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Loans.LoanRequest", b =>
                 {
                     b.Navigation("Documents");
 
                     b.Navigation("History");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.Personnel", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.Employees.Personnel", b =>
                 {
                     b.Navigation("History");
                 });
 
-            modelBuilder.Entity("FacilityService.Domain.AdminPanel.SchemeSettings", b =>
+            modelBuilder.Entity("FacilityService.Domain.Entity.BasicInfo.SchemeSettings", b =>
                 {
                     b.Navigation("Plans");
                 });

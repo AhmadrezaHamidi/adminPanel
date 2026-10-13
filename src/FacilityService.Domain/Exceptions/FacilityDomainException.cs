@@ -1,4 +1,4 @@
-namespace FacilityService.Domain.AdminPanel;
+namespace FacilityService.Domain.Exceptions;
 
 /// <summary>نقض قاعدهٔ کسب‌وکار. پیام فارسی مستقیم به کاربر نشان داده می‌شود.</summary>
 public class FacilityDomainException(string message, int statusCode = 400) : Exception(message)

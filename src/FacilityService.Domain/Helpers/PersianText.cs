@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace FacilityService.Domain.AdminPanel;
+namespace FacilityService.Domain.Helpers;
 
 /// <summary>متن هینت‌ها مثل نمونهٔ پنل: ارقام فارسی، جداکنندهٔ هزارگان، تومان به حروف.</summary>
 public static class PersianText

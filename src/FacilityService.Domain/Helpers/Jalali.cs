@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace FacilityService.Domain.AdminPanel;
+namespace FacilityService.Domain.Helpers;
 
 /// <summary>تاریخ شمسی برای قواعد طرح (ماه قرارداد، روز انتقال اعتبار، ماه‌های میانگین). ذخیره همیشه میلادی است.</summary>
 public static class Jalali

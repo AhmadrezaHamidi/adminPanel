@@ -1,31 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace FacilityService.Domain.AdminPanel;
-
-/// <summary>مشخصات پرسنل (فیلدهای ۲۴۱ تا ۲۴۶) — هم فرم و هم هر ردیف فایل اکسل.</summary>
-public sealed record PersonnelData(string FullName, string NationalCode, string Mobile, string PersonnelCode, DateOnly HireDate, int Priority)
-{
-    public static readonly DateOnly MinHireDate = Jalali.ToDate(1350, 1, 1);
-
-    public PersonnelData Normalize(DateOnly today)
-    {
-        var d = this with
-        {
-            FullName = (FullName ?? "").Trim(),
-            NationalCode = (NationalCode ?? "").Trim(),
-            Mobile = (Mobile ?? "").Trim(),
-            PersonnelCode = (PersonnelCode ?? "").Trim(),
-        };
-        if (!Regex.IsMatch(d.FullName, @"^[؀-ۿ‌\s]{3,60}$")) throw new FacilityDomainException("نام و نام خانوادگی: ۳ تا ۶۰ حرف فارسی.");
-        if (!Regex.IsMatch(d.NationalCode, @"^\d{10}$")) throw new FacilityDomainException("کد ملی باید ۱۰ رقم باشد.");
-        if (!Regex.IsMatch(d.Mobile, @"^09\d{9}$")) throw new FacilityDomainException("شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.");
-        if (!Regex.IsMatch(d.PersonnelCode, @"^[a-zA-Z0-9\-_]{1,20}$")) throw new FacilityDomainException("کد پرسنلی: ۱ تا ۲۰ حرف لاتین، عدد، - و _.");
-        if (d.HireDate > today) throw new FacilityDomainException("تاریخ استخدام نمی‌تواند در آینده باشد.");
-        if (d.HireDate < MinHireDate) throw new FacilityDomainException("تاریخ استخدام باید بعد از ۱۳۵۰/۰۱/۰۱ باشد.");
-        if (d.Priority is < 1 or > 999) throw new FacilityDomainException("اولویت تخصیص باید بین ۱ تا ۹۹۹ باشد.");
-        return d;
-    }
-}
+namespace FacilityService.Domain.Entity.Employees;
 
 /// <summary>پرسنل معرفی‌شدهٔ شرکت. جریان: در انتظار تأیید مدیر شرکت ← تأیید/رد؛ ردشده با «اصلاح و ارسال دوباره» برمی‌گردد.</summary>
 public class Personnel : VersionedEntity
@@ -128,64 +103,5 @@ public class Personnel : VersionedEntity
     private void EnsureNotDeleted()
     {
         if (Status == PersonnelStatus.Deleted) throw FacilityDomainException.NotFound("پرسنل یافت نشد.");
-    }
-}
-
-public class PersonnelHistory
-{
-    public long Id { get; private set; }
-    public long PersonnelId { get; private set; }
-    public PersonnelStatus? From { get; private set; }
-    public PersonnelStatus To { get; private set; }
-    public string? Reason { get; private set; }
-    public string? Description { get; private set; }
-    public Registrar By { get; private set; } = null!;
-    public DateTime At { get; private set; }
-
-    private PersonnelHistory() { }
-
-    public PersonnelHistory(PersonnelStatus? from, PersonnelStatus to, string? reason, string? description, Registrar by, DateTime at)
-    {
-        From = from;
-        To = to;
-        Reason = reason;
-        Description = description;
-        By = by;
-        At = at;
-    }
-}
-
-/// <summary>نتیجهٔ بارگذاری گروهی (US-E2) برای GET Personnel/Imports/{id}.</summary>
-public class PersonnelImportBatch
-{
-    public long Id { get; private set; }
-    public long CompanyId { get; private set; }
-    public string FileName { get; private set; } = null!;
-    public int TotalRows { get; private set; }
-    public int Accepted { get; private set; }
-    public int Rejected { get; private set; }
-
-    /// <summary>خطاها به‌صورت JSON: [{row, column, message}]</summary>
-    public string ErrorsJson { get; private set; } = "[]";
-
-    public Registrar Registrar { get; private set; } = null!;
-    public DateTime CreatedAt { get; private set; }
-
-    private PersonnelImportBatch() { }
-
-    public PersonnelImportBatch(long companyId, string fileName, Registrar by, DateTime at)
-    {
-        CompanyId = companyId;
-        FileName = fileName;
-        Registrar = by;
-        CreatedAt = at;
-    }
-
-    public void Complete(int total, int accepted, string errorsJson)
-    {
-        TotalRows = total;
-        Accepted = accepted;
-        Rejected = total - accepted;
-        ErrorsJson = errorsJson;
     }
 }

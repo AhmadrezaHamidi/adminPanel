@@ -1,18 +1,4 @@
-namespace FacilityService.Domain.AdminPanel;
-
-public sealed record EligibilityBanner(EligibilityStatus Status, string Message, int? AllowedDayOfMonth);
-
-public sealed record PlanCredit(
-    SchemePlan Plan, long ShareOfAverage, long CreatedCredit, long Allocated, long RemainingThisMonth);
-
-public sealed record CompanyCredit(
-    DateOnly BaseDate, EligibilityBanner Banner, long MonthRemainingCredit, long TotalAverageBase, long? CurrentMonthAverage,
-    IReadOnlyList<PlanCredit> Plans);
-
-public sealed record Hint(HintLevel Level, string Text);
-
-public sealed record LoanPreview(int SelectedCount, long Total, long RemainingCredit, bool IsAllowed, int? MaxCoverablePeople,
-    long? SuggestedMaxAmount, IReadOnlyList<Hint> Messages);
+namespace FacilityService.Domain.Rules;
 
 /// <summary>
 /// قواعد اعتبار طرح — همان فرمول‌های نمونهٔ پنل (planCreatedCumulative، eligibilityInfo، updateReqSuggestion) و بک‌اند شبیه‌سازی‌شدهٔ فرانت:

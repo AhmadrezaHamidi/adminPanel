@@ -14,6 +14,15 @@
     <ProjectReference Include="../FacilityService.Application/FacilityService.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="FacilityService.Domain.AdminPanel" />
+    <Using Include="FacilityService.Domain.Entity.BasicInfo" />
+<Using Include="FacilityService.Domain.Entity.ChangeLogs" />
+<Using Include="FacilityService.Domain.Entity.Common" />
+<Using Include="FacilityService.Domain.Entity.Companies" />
+<Using Include="FacilityService.Domain.Entity.Employees" />
+<Using Include="FacilityService.Domain.Entity.Loans" />
+<Using Include="FacilityService.Domain.Enums" />
+<Using Include="FacilityService.Domain.Exceptions" />
+<Using Include="FacilityService.Domain.Helpers" />
+<Using Include="FacilityService.Domain.Rules" />
   </ItemGroup>
 </Project>

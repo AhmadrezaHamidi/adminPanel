@@ -1,11 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace FacilityService.Domain.AdminPanel;
-
-/// <summary>مشخصات قابل ویرایش شرکت (فرم ثبت و ویرایش، فیلدهای ۲۱۷ تا ۲۳۱).</summary>
-public sealed record CompanyData(
-    string Name, string AgreementNumber, string AccountNumber, DateOnly ContractDate, DateOnly AccountOpeningDate,
-    bool SalaryFromSepah, IReadOnlyList<int> PlanIds);
+namespace FacilityService.Domain.Entity.Companies;
 
 /// <summary>شرکت طرف تفاهم‌نامه. دامنهٔ دسترسی: BranchCode (کاربر شعبه) و Id (مدیر و منابع انسانی شرکت).</summary>
 public class Company : VersionedEntity
@@ -167,91 +162,5 @@ public class Company : VersionedEntity
     private void EnsureNotDeleted()
     {
         if (IsDeleted) throw FacilityDomainException.NotFound("شرکت یافت نشد.");
-    }
-}
-
-public class CompanyPlan
-{
-    public long CompanyId { get; private set; }
-    public int PlanId { get; private set; }
-
-    private CompanyPlan() { }
-
-    public CompanyPlan(int planId) => PlanId = planId;
-}
-
-public class MonthlyBalance
-{
-    public long CompanyId { get; private set; }
-
-    /// <summary>ماه شمسی «1405/07»</summary>
-    public string Month { get; private set; } = null!;
-
-    public long Amount { get; private set; }
-    public Registrar EditedBy { get; private set; } = null!;
-    public DateTime EditedAt { get; private set; }
-
-    private MonthlyBalance() { }
-
-    public MonthlyBalance(string month, long amount, Registrar by, DateTime at)
-    {
-        Month = month;
-        Set(amount, by, at);
-    }
-
-    public void Set(long amount, Registrar by, DateTime at)
-    {
-        Amount = amount;
-        EditedBy = by;
-        EditedAt = at;
-    }
-}
-
-public class CompanyCancellation
-{
-    public long CompanyId { get; private set; }
-    public DateOnly CancelDate { get; private set; }
-    public int ReasonId { get; private set; }
-    public string ReasonTitle { get; private set; } = null!;
-    public string Description { get; private set; } = null!;
-    public long LetterFileId { get; private set; }
-    public StoredFile LetterFile { get; private set; } = null!;
-    public Registrar CancelledBy { get; private set; } = null!;
-    public DateTime CancelledAt { get; private set; }
-
-    private CompanyCancellation() { }
-
-    public CompanyCancellation(DateOnly cancelDate, int reasonId, string reasonTitle, string description, StoredFile letterFile, Registrar by, DateTime at)
-    {
-        CancelDate = cancelDate;
-        ReasonId = reasonId;
-        ReasonTitle = reasonTitle;
-        Description = description;
-        LetterFile = letterFile;
-        CancelledBy = by;
-        CancelledAt = at;
-    }
-}
-
-/// <summary>مستند میانگین موجودی (US-B5).</summary>
-public class BalanceDocument
-{
-    public long Id { get; private set; }
-    public long CompanyId { get; private set; }
-    public string? Month { get; private set; }
-    public int DocumentTypeId { get; private set; }
-    public string? Description { get; private set; }
-    public long FileId { get; private set; }
-    public StoredFile File { get; private set; } = null!;
-
-    private BalanceDocument() { }
-
-    public BalanceDocument(long companyId, string? month, int documentTypeId, string? description, StoredFile file)
-    {
-        CompanyId = companyId;
-        Month = month;
-        DocumentTypeId = documentTypeId;
-        Description = description;
-        File = file;
     }
 }
