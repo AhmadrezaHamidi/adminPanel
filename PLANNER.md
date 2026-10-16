@@ -20,6 +20,8 @@
 - رفع باگ خروج: `IPanelSessionStore.Remove` ← `Revoke` (علامت «revoked» در Redis به‌جای حذف)، تا توکن بعد از خروج رد شود؛ تست `Token_is_rejected_after_logout`؛ پچ `IdentityMerge/` هم به‌روز شد (2026-10-16). ⚠ اگر Redis پاک شود، توکن‌های خارج‌شده تا انقضا دوباره معتبرند.
 - جداکردن Facility در `facilityservice/` با نام‌های `FacilityService.Api|Application|Contracts|Domain|Infrastructure|IoC`
 
+- تصمیم‌های بیزنس (2026-10-16): شعبهٔ دیجیتال فقط مشاهده (Q1/Q2/Q8)، حذف «تأیید شعبهٔ دیجیتال» از کاربر شعبه (Q9 — seed، mock، تست، و IdentityDev محلی)، داشبورد فقط شعبه (Q13)، بازگردانی فعلاً ساخته نمی‌شود؛ بعداً فقط ویرایش شرکت/پرسنل و تنظیمات طرح (Q16)
+
 ## Next task
 بازچینی بخش Identity با همان سبک (پروژهٔ `Contracts` و `IoC` جدا، `Handler/<Context>`، پوشهٔ `identityservice/` مثل `facilityservice/`)، بعد ساخت PR و ادغام شاخه.
 
@@ -47,7 +49,7 @@
 - [ ] جایگزینی کلیدها و کش توسعه برای پروداکشن (`DevJwtService`، Redis درون‌حافظه، `InternalApi:Key`)
 
 ### تصمیم‌های بیزنس (نیاز به پاسخ تو)
-- [ ] Q1، Q2، Q8، Q9، Q14 (نقش شعبهٔ دیجیتال)، Q16 (فهرست عملیات قابل بازگردانی)، Q13 (دامنهٔ «منطقه»)، Q18 (۷ نقش نمونه): `Docs/AdminPanel-Matrix-Mapping.md`
+- [ ] Q14 (تنظیم مرحلهٔ دیجیتال در اطلاعات پایه طرح)، Q18 (۷ نقش نمونه)، و بقیهٔ Qها با پیش‌فرض فعلی: `Docs/AdminPanel-Matrix-Mapping.md`
 
 ### فرانت
 - [ ] کنترل صفحه‌بندی در UI (الان سقف ۱۰۰ ردیف)
@@ -64,4 +66,4 @@
 - [ ] ساخت Pull Request برای `refactor/facility-structure`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-16 15:30
+Last updated: 2026-10-16 15:50
