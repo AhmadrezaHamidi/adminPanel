@@ -1,0 +1,6 @@
+{
+  "BaseUrl": "http://localhost:5173",
+  "FacilityDatabase": "../facilityservice/src/FacilityService.Api/facility-panel.db",
+  "IdentityConnectionString": "Server=.\\SQLEXPRESS;Database=IdentityDev;Integrated Security=True;TrustServerCertificate=True",
+  "ReportDirectory": "out"
+}

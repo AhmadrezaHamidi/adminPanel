@@ -30,9 +30,11 @@
 
 - Seed کامل برای اجرای محلی (2026-10-16): `FacilityPanel:SeedSampleData` در `appsettings.Development.json` روشن شد؛ `FacilityPanelSampleData.SeedShowcaseAsync` (فقط اجرای محلی، نه تست‌های قدیمی) پرسنل بتا، درخواست تأییدشده با مرحلهٔ پس از تأیید، ردشده توسط مدیر و اعتبارات، لغوشده و ۹ لاگ تغییرات را اضافه می‌کند ← ۱۴ پرسنل، ۸ درخواست؛ تست `SampleDataTests`. بررسی همهٔ GETهای دو سرویس با ۷ کاربر نمونه: 200/403/404 مطابق ماتریس و دامنهٔ شعبه/شرکت. Facility 56 + 1 Skip.
 - تستر E2E API (2026-10-16): `tools/e2e/api_tester.py` (`--direct` بدون Vite) — ۷ کاربر، ماتریس همهٔ GETها و خروجی‌ها، و ۲۳ جریان نوشتنی (اطلاعات پایه، شرکت، میانگین و مستند، پرسنل، وام تا تأیید دیجیتال و مرحلهٔ پس از تأیید، کاربر، لغو و حذف شرکت، خروج) با snapshot و diff ردیف‌به‌ردیف SQLite و `IdentityDev`؛ گزارش در `tools/e2e/out/E2E-Report.md` ← ۳۵۹/۳۵۹. باگ پیدا و رفع شد: کد ملی پرسنل رقم کنترل نداشت (F-0.4.2) ← `Domain/Helpers/NationalCode.cs` در `PersonnelData.Normalize` (فرم، ویرایش، اکسل)؛ Seed و تست‌ها و `Fixtures/personnel.xls` با کد معتبر. Facility 56 + 1 Skip.
+- سناریوهای E2E به تفکیک Actor (2026-10-16): پروژهٔ `e2e/AdminPanel.E2E` (xUnit، طراحی Screenplay: Actor/Ability/Task/Question + Value Object و Builderهای دامنه، `TracedTask` با snapshot/diff دیتابیس، گزارش Observer) — ۲۱ سناریو برای ادمین، شعبهٔ دیجیتال، کاربر شعبه، مدیر شرکت، منابع انسانی و سفر کامل وام ← ۲۱/۲۱، صفر 5xx؛ گزارش `e2e/out/E2E-Report.md`؛ راهنما `e2e/README.md`. اجرا: `dotnet test e2e/AdminPanel.E2E` (بدون سرویس‌ها Skip).
+- مرور Business Storyها با سه گروه بک‌اند/فرانت/تست (2026-10-16): `Docs/Story-Gap-Report.md` — ۲ مورد خلاف تصمیم (Q12: شعبه درخواست‌های «در انتظار مدیر» را می‌بیند؛ Q16: بازگردانی فعال است)، ۱۲ کمبود بک، ۱۲ کمبود فرانت، ۱۲ Story با تست ضعیف/بدون تست.
 
 ## Next task
-مرور business storyهایی که کاربر در Docs و چت‌های قبلی داده و تطبیق پیاده‌سازی با آن‌ها (منبع: `Docs/UserStory-Tests.md`، `Docs/Panel-Assessment.md`، `Docs/facility-admin-tasks-v2.md`).
+رفع دو مورد خلاف تصمیم از `Docs/Story-Gap-Report.md` بخش ۱: فیلتر وضعیت وام برای کاربر شعبه (Q12) و غیرفعال کردن Restore در بک + پنهان کردن دکمه در فرانت (Q16)، با تست منفی برای هر دو.
 
 ## Backlog (کارهای مانده)
 
@@ -45,6 +47,7 @@
 - [ ] اعمال پچ `IdentityMerge/` روی ریپوی واقعی identityservice و اجرای اسکریپت‌های `identityservice/Database/02..07` روی دیتابیس واقعی
 
 ### امنیت (یافته‌های بازبینی 2026-10-16)
+- [ ] Stub محلی `OmidBank.Common` (`identityservice/Stubs/Stubs.cs`) رمز را برگشت‌پذیر ذخیره می‌کند (`"H:" + password`)؛ در IdentityDev رمز کاربران خوانا است. فقط توسعه — پکیج واقعی Nexus هش می‌کند؛ اگر دیتابیس توسعه جایی به اشتراک گذاشته می‌شود، stub را PBKDF2 کن (یافتهٔ E2E 2026-10-16)
 - [ ] **CSRF:** کوکی روی HTTPS با `SameSite=None` و Endpointهای `[FromForm]` در Facility (تصمیم وام، حذف پرسنل، لغو قرارداد) بدون Antiforgery ← فرم بین‌سایتی بدون preflight اجرا می‌شود. Antiforgery یا هدر سفارشی اجباری اضافه کن.
 - [ ] قفل ورود فقط با نام کاربری ← هر کسی با ۵ تلاش (با کپچای درست) می‌تواند حساب دیگری را یک ساعت قفل کند.
 
@@ -64,6 +67,7 @@
 - [ ] لغو درخواست وام `Description` اصلی درخواست را با «دلیل — توضیح» جایگزین می‌کند (متن اولیه فقط در History نمی‌ماند، از خود درخواست پاک می‌شود) — عمدی است یا فیلد جدا؟
 
 ### فرانت
+- [ ] **صف و تصمیم «تأیید شعبهٔ دیجیتال» در UI نیست:** بک‌اند `GET DigitalApprovals` و `POST DigitalApprovals/Decisions` (multipart) دارد ولی `HttpPanelApi`/صفحه‌ها هیچ‌کدام را صدا نمی‌زنند؛ کاربر دیجیتال از پنل نمی‌تواند مرحلهٔ خودش را انجام دهد (یافتهٔ E2E 2026-10-16)
 - [ ] کنترل صفحه‌بندی در UI (الان سقف ۱۰۰ ردیف)
 - [ ] بازطراحی عمیق صفحه‌های فرم‌محور (ثبت شرکت، پرسنل، تخصیص وام، تأییدها) و حالت خالی/اسکلت برای همه
 - [ ] صفحهٔ ساخت/ویرایش نقش و گروه‌بندی ماتریس نقش
@@ -79,4 +83,4 @@
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-16 20:35
+Last updated: 2026-10-16 21:10
