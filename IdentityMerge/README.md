@@ -11,7 +11,7 @@ patch -p1 < /path/to/identityservice-business.patch
 ```
 
 سپس به ترتیب:
-1. `Database/01b_drop_legacy_indexes.sql` (ایندکس‌های یکتای قدیمی که با طراحی جدید تناقض دارند) ← `02` ← `03` ← `04` ← `05` ← `06`
+1. `identityservice/Database/01b_drop_legacy_indexes.sql` (این ریپو) (ایندکس‌های یکتای قدیمی که با طراحی جدید تناقض دارند) ← `02` ← `03` ← `04` ← `05` ← `06`
 2. Build. ⚠ این پچ بدون `OmidBank.Common` (نوگت خصوصی) ساخته/تست نشده؛ فقط با خواندن کد واقعی تطبیق داده شده است.
 
 ## تطبیق با کد واقعی (نسبت به نسخهٔ stub)

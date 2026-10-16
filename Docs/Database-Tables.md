@@ -8,11 +8,11 @@
 
 | | Identity (کاربر، نقش، دسترسی) | Facility (شرکت، پرسنل، وام) |
 |---|---|---|
-| **سولوشن** | [`AdminPanel.sln`](../AdminPanel.sln) (ریشه؛ هر دو سرویس) | [`facilityservice/FacilityService.sln`](../facilityservice/FacilityService.sln) (فقط Facility) — و `AdminPanel.sln` |
-| پروژهٔ API | `Admin.Api/Admin.Api.csproj` | `facilityservice/src/FacilityService.Api/FacilityService.Api.csproj` |
-| لایهٔ داده | `src/IdentityService.Domain` ، `src/IdentityService.Infrastructure` (Configurations) | `facilityservice/src/FacilityService.Domain` ، `FacilityService.Infrastructure` (`Configuration/<Context>`) |
-| ساخت جدول‌ها | اسکریپت‌های `Database/02` → `03` → `04` → `05` → `06` (`01` در صورت نیاز، `07` اختیاری) | EF Migration: `facilityservice/src/FacilityService.Infrastructure/Migrations` |
-| اسکریپت DBA | `Database/*.sql` (idempotent) | `facilityservice/Database/facility_panel_migrations.sql` (idempotent) |
+| **سولوشن** | [`identityservice/IdentityService.sln`](../identityservice/IdentityService.sln) (فقط Identity) — و `AdminPanel.sln` | [`facilityservice/FacilityService.sln`](../facilityservice/FacilityService.sln) (فقط Facility) — و `AdminPanel.sln` |
+| پروژهٔ API | `identityservice/Admin.Api/Admin.Api.csproj` | `facilityservice/src/FacilityService.Api/FacilityService.Api.csproj` |
+| لایهٔ داده | `identityservice/src/IdentityService.Domain` ، `identityservice/src/IdentityService.Infrastructure` (Configurations) | `facilityservice/src/FacilityService.Domain` ، `FacilityService.Infrastructure` (`Configuration/<Context>`) |
+| ساخت جدول‌ها | اسکریپت‌های `identityservice/Database/02` → `03` → `04` → `05` → `06` (`01` در صورت نیاز، `07` اختیاری) | EF Migration: `facilityservice/src/FacilityService.Infrastructure/Migrations` |
+| اسکریپت DBA | `identityservice/Database/*.sql` (idempotent) | `facilityservice/Database/facility_panel_migrations.sql` (idempotent) |
 | دیتابیس محلی | SQL Server Express `.\SQLEXPRESS` ← `IdentityDev` | SQLite `facility-panel.db` کنار API (یا SQL Server با `ConnectionStrings:FacilityPanel`) |
 | سند ER از مدل | — | [`facilityservice/docs/Facility-ER.md`](../facilityservice/docs/Facility-ER.md) و `.html` |
 

@@ -75,7 +75,7 @@ facilityservice/
 └── docs/  (Facility-ER.md / .html، Facility-Flows.md)
 ```
 
-سولوشن ریشهٔ ریپو (`AdminPanel.sln`) هر دو سرویس را با هم دارد؛ `facilityservice/FacilityService.sln` فقط Facility را (به‌علاوهٔ `IdentityService.Domain` برای تست هم‌خوانی کلیدهای مجوز).
+سولوشن ریشهٔ ریپو (`AdminPanel.sln`) هر دو سرویس را با هم دارد؛ `identityservice/IdentityService.sln` فقط Identity را (`Admin.Api`، `src/IdentityService.*`، `test/`، `Stubs`، `Database/`)؛ `facilityservice/FacilityService.sln` فقط Facility را (به‌علاوهٔ `IdentityService.Domain` برای تست هم‌خوانی کلیدهای مجوز).
 
 ## ۴. اضافه کردن یک Endpoint جدید
 
@@ -83,7 +83,7 @@ facilityservice/
 2. **Application:** پوشهٔ `Handler/<Context>/Queries/<Name>/` (یا `Commands/`) با دو فایل `<Name>Query.cs` و `<Name>QueryHandler.cs`.
    Handler از `<Source>HandlerBase` (یا `FacilityPanelHandlerBase`) ارث می‌برد و دامنه را با `ScopedCompanies/CompanyInScopeAsync` اعمال می‌کند.
 3. **Api:** یک اکشن در Controller همان Context با `[RequireFacilityPermission(...)]`.
-4. **مجوز:** کلید در `Authorization/FacilityPermissionKeys.cs` و در Identity (`Database/05_seed_facility_permissions.sql`).
+4. **مجوز:** کلید در `Authorization/FacilityPermissionKeys.cs` و در Identity (`identityservice/Database/05_seed_facility_permissions.sql`).
 5. **تست:** در `facilityservice/test/FacilityService.Tests/Handlers` + `python3 tools/generate-api-catalog.py --write`.
 
 Namespaceها از روی پوشه ساخته شده‌اند (مثلاً `FacilityService.Application.Handler.Companies.Commands.CreateCompany`)؛
@@ -107,6 +107,6 @@ Namespaceها از روی پوشه ساخته شده‌اند (مثلاً `Facil
 
 ## ۷. Identity (Admin.Api) — هنوز انجام نشده
 
-بخش Identity در این ریپو (`src/IdentityService.*`، `Admin.Api`) هنوز به این شکل بازچینی نشده: `Handler/Admin` دارد ولی قراردادها داخل
+بخش Identity در این ریپو (`identityservice/src/IdentityService.*`، `identityservice/Admin.Api`) هنوز به این شکل بازچینی نشده: `Handler/Admin` دارد ولی قراردادها داخل
 `Application/Contracts` است و پروژهٔ `Contracts`/`IoC` جدا ندارد. ساختار واقعی (Contracts، IoC، Services) در پچ
 [`IdentityMerge/`](../IdentityMerge/README.md) آمده که روی ریپوی واقعی `identityservice` اعمال می‌شود.

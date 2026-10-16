@@ -23,7 +23,7 @@ catalog = importlib.util.module_from_spec(spec); spec.loader.exec_module(catalog
 
 VERBS = 'GET|POST|PUT|DELETE|PATCH'
 SERVICES = {  # آدرس پایه و کنترلرها
-    'Identity': dict(base='http://localhost:5079', pattern='Admin.Api/Controllers/*.cs'),
+    'Identity': dict(base='http://localhost:5079', pattern='identityservice/Admin.Api/Controllers/*.cs'),
     'Facility': dict(base='http://localhost:5089', pattern='facilityservice/src/FacilityService.Api/Controllers/**/*Controller.cs'),
 }
 FLOW_DOCS = {'Docs/AdminPanel-Flows.md': 'Identity', 'facilityservice/docs/Facility-Flows.md': 'Facility'}

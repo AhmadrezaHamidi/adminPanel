@@ -1,12 +1,13 @@
 # PLANNER
 
 ## Current status
-- شاخهٔ کاری: `refactor/facility-structure` (هنوز با `main` ادغام نشده؛ PR ساخته نشده).
-- پشتهٔ محلی: فرانت `:5173`، Identity (`Admin.Api`) `:5079` روی SQL Server Express محلی (`IdentityDev`)، Facility `:5089` با SQLite و دادهٔ نمونه.
+- شاخهٔ کاری: `main` (`refactor/facility-structure` ادغام شد).
+- ریپوهای واقعی OmidBank روی این کامپیوتر نیستند (`D:` وجود ندارد)؛ مسیر محلی ریپوی مرجع را کاربر می‌دهد.
+- پشتهٔ محلی: فرانت `:5173`، Identity (`identityservice/Admin.Api`) `:5079` روی SQL Server Express محلی (`IdentityDev`)، Facility `:5089` با SQLite و دادهٔ نمونه.
   اجرای Facility: `dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089` (با `FacilityPanel__SeedSampleData=true`).
-- Facility الان یک سرویس جدا در `facilityservice/` است (سولوشن، src، test، tools، Database، docs)؛ سولوشن ریشه هر دو را دارد.
-- تست‌ها: .NET سبز (Identity 37 + 74، Facility 56 + 1 Skip)، فرانت 65 تست.
-- ⚠ Visual Studio باز: بعد از جابه‌جایی پوشه‌ها `AdminPanel.sln` یا `facilityservice/FacilityService.sln` را دوباره باز کن.
+- دو سرویس در دو پوشه: `identityservice/` (Admin.Api، src، test، Database، Stubs، `IdentityService.sln`) و `facilityservice/` (src، test، tools، Database، docs، `FacilityService.sln`)؛ `AdminPanel.sln` ریشه هر دو را دارد.
+- تست‌ها: .NET سبز (Identity 37 + 75، Facility 56 + 1 Skip)، فرانت 65 تست.
+- ⚠ Visual Studio باز: بعد از جابه‌جایی پوشه‌ها سولوشن را ببند و `identityservice/IdentityService.sln` یا `facilityservice/FacilityService.sln` یا `AdminPanel.sln` را دوباره باز کن.
 
 ## Done
 - اجرای کامل پشته روی SQLEXPRESS و تأیید هم‌خوانی UI با DB برای ۵ نقش
@@ -22,18 +23,22 @@
 
 - تصمیم‌های بیزنس (2026-10-16): شعبهٔ دیجیتال فقط مشاهده (Q1/Q2/Q8)، حذف «تأیید شعبهٔ دیجیتال» از کاربر شعبه (Q9 — seed، mock، تست، و IdentityDev محلی)، داشبورد فقط شعبه (Q13)، بازگردانی فعلاً ساخته نمی‌شود؛ بعداً فقط ویرایش شرکت/پرسنل و تنظیمات طرح (Q16)
 
+- تصمیم‌های بیزنس (2026-10-16، دوم): Q3 مدیر شرکت مشاهده + مدیریت پرسنل، Q4 کاربر شعبه تب پرسنل را نمی‌بیند، Q6 لغو فقط مدیر شرکت و ادمین، Q12 درخواست منابع انسانی برای مدیر شرکت هم دیده می‌شود، Q14 مرحلهٔ دیجیتال در اطلاعات پایه طرح، Q18 ۷ نقش نمونه اختیاری — همه با پیش‌فرض فعلی کد یکی است؛ در `Docs/AdminPanel-Matrix-Mapping.md` ثبت شد
+
+- انتقال Identity به `identityservice/` با سولوشن خودش (`IdentityService.sln`)، مثل `facilityservice/`؛ کد و ProjectReferenceهای داخل Identity دست نخورد (فاصلهٔ نسبی `Admin.Api` ↔ `src` ↔ `Database` حفظ شد). اصلاح مسیر در `AdminPanel.sln`، `FacilityService.sln`، تست Facility (`PanelPermissionsTests` و csproj)، `tools/*.py`، `.claude/launch.json` و سندها؛ پوشه‌های خالی باقی‌مانده (`src/FacilityService.*`، `FacilityPanel.Api/`، `bin/`، `obj/`) پاک شد. تست: Identity 37 + 75، Facility 56 + 1 Skip، build ریشه 0 خطا (2026-10-16)
+
 ## Next task
-بازچینی بخش Identity با همان سبک (پروژهٔ `Contracts` و `IoC` جدا، `Handler/<Context>`، پوشهٔ `identityservice/` مثل `facilityservice/`)، بعد ساخت PR و ادغام شاخه.
+مرور business storyهایی که کاربر در Docs و چت‌های قبلی داده و تطبیق پیاده‌سازی با آن‌ها (منبع: `Docs/UserStory-Tests.md`، `Docs/Panel-Assessment.md`، `Docs/facility-admin-tasks-v2.md`).
 
 ## Backlog (کارهای مانده)
 
 ### بک‌اند — ساختار (همان دست‌خط identityservice)
 - [ ] **Repository واقعی:** `IRepositories` در Domain و `Repositories/<Context>` در Infrastructure برای Facility؛ الان Handlerها مستقیم از `IFacilityPanelDbContext` می‌خوانند (دلیل در `Docs/Architecture.md` بخش ۶)
 - [ ] بازچینی Identity: `Contracts/Admin/{CommandResponses,ReadModels}`، `IoC`، `Handler/<Context>/Commands|Queries/<Name>/` (الان `Handler/Admin` و قراردادها داخل Application)
-- [ ] انتقال Identity به پوشهٔ `identityservice/` (تقارن با `facilityservice/`) و به‌روزرسانی مسیرها
+- [ ] بعد از جابه‌جایی: `python3 tools/build-pdfs.py` و `build-api-guide.py` اجرا شوند (مسیرها در اسکریپت‌ها اصلاح شد، ولی PDFها با مسیر قدیم ساخته شده‌اند؛ Python روی این کامپیوتر در PATH نیست)
 - [ ] پروژهٔ `Services` (اگر سرویس بیرونی مشترک لازم شد)؛ نام stub `FacilityPanel.Api.Attribute` را با کد واقعی هماهنگ کن
 - [ ] Worker صف Outbox (Identity)
-- [ ] اعمال پچ `IdentityMerge/` روی ریپوی واقعی identityservice و اجرای اسکریپت‌های `Database/02..07` روی دیتابیس واقعی
+- [ ] اعمال پچ `IdentityMerge/` روی ریپوی واقعی identityservice و اجرای اسکریپت‌های `identityservice/Database/02..07` روی دیتابیس واقعی
 
 ### امنیت (یافته‌های بازبینی 2026-10-16)
 - [ ] **CSRF:** کوکی روی HTTPS با `SameSite=None` و Endpointهای `[FromForm]` در Facility (تصمیم وام، حذف پرسنل، لغو قرارداد) بدون Antiforgery ← فرم بین‌سایتی بدون preflight اجرا می‌شود. Antiforgery یا هدر سفارشی اجباری اضافه کن.
@@ -48,8 +53,9 @@
 - [ ] Deny دامنه‌دار در `Me` (الان فقط سمت سرور اعمال می‌شود)
 - [ ] جایگزینی کلیدها و کش توسعه برای پروداکشن (`DevJwtService`، Redis درون‌حافظه، `InternalApi:Key`)
 
-### تصمیم‌های بیزنس (نیاز به پاسخ تو)
-- [ ] Q14 (تنظیم مرحلهٔ دیجیتال در اطلاعات پایه طرح)، Q18 (۷ نقش نمونه)، و بقیهٔ Qها با پیش‌فرض فعلی: `Docs/AdminPanel-Matrix-Mapping.md`
+### تصمیم‌های بیزنس
+- [ ] Q5، Q7، Q10، Q11، Q15، Q17 هنوز با پیش‌فرض فعلی و بدون تأیید صریح: `Docs/AdminPanel-Matrix-Mapping.md`
+- [ ] فرانت: سوییچ «مرحلهٔ تأیید شعبهٔ دیجیتال» در صفحهٔ اطلاعات پایه (بک‌اند `DigitalApprovalEnabled` را دارد، UI ندارد) — Q14
 
 ### فرانت
 - [ ] کنترل صفحه‌بندی در UI (الان سقف ۱۰۰ ردیف)
@@ -63,7 +69,6 @@
 - [ ] بعد از هر تغییر در md ها: `python3 tools/build-pdfs.py` (PDFها دستی به‌روز نمی‌شوند)
 - [ ] پاک‌کردن کاربر آزمایشی `uitest` از `IdentityDev`
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
-- [ ] ساخت Pull Request برای `refactor/facility-structure`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-16 15:50
+Last updated: 2026-10-16 16:45

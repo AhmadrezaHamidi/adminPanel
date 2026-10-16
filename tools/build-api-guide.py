@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 راهنمای API (صفحهٔ /guide هر دو سرویس) را از روی Docs/*-Flows.md و کنترلرها می‌سازد.
-خروجی: Admin.Api/Swagger/guide.html و FacilityPanel.Api/Swagger/guide.html (EmbeddedResource؛ سرویس آن را روی /guide می‌دهد).
+خروجی: identityservice/Admin.Api/Swagger/guide.html و FacilityPanel.Api/Swagger/guide.html (EmbeddedResource؛ سرویس آن را روی /guide می‌دهد).
 اجرا از ریشهٔ ریپو:  python3 tools/build-api-guide.py
 """
 import glob, html, importlib.util, os, re
@@ -44,7 +44,7 @@ LOAN_STATUS_PATH = [
 
 SERVICES = [
     dict(key='admin', title='Admin Panel API', subtitle='مدیریت کاربران، نقش‌ها و دسترسی (Identity)', flows='Docs/AdminPanel-Flows.md',
-         controllers='Admin.Api/Controllers/*.cs', out='Admin.Api/Swagger/guide.html', journey=ADMIN_JOURNEY, other=('Facility', ':5089')),
+         controllers='identityservice/Admin.Api/Controllers/*.cs', out='identityservice/Admin.Api/Swagger/guide.html', journey=ADMIN_JOURNEY, other=('Facility', ':5089')),
     dict(key='facility', title='Facility Panel API', subtitle='تسهیلات سازمانی — طرح نگین میثاق', flows='facilityservice/docs/Facility-Flows.md',
          controllers='facilityservice/src/FacilityService.Api/Controllers/**/*Controller.cs', out='facilityservice/src/FacilityService.Api/Swagger/guide.html', journey=FACILITY_JOURNEY, other=('Identity', ':5079')),
 ]

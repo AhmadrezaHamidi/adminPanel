@@ -26,6 +26,7 @@ python3 tools/build-pdfs.py                     # همهٔ *.md ← pdf/ (راس
 python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
 dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسانی facilityservice/docs/Facility-ER.md و .html از روی مدل EF
 dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/FacilityService.sln   # فقط سرویس Facility
+dotnet build identityservice/IdentityService.sln && dotnet test identityservice/IdentityService.sln   # فقط سرویس Identity
 ```
 
 ## ساختار
@@ -44,23 +45,25 @@ dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/
 │   ├── facilityservice/tools/FacilityErDoc/               ← سند Entityها از مدل EF
 │   ├── Database/facility_panel_migrations.sql ← اسکریپت idempotent همهٔ Migrationهای Facility
 │   └── docs/                              ← Facility-ER.md / .html، Facility-Flows.md
-├── Admin.Api/                         ← سرویس Identity پنل: Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
-├── src/IdentityService.{Domain,Application,Infrastructure}/  ← Authorization/، Entity/، Handler/Admin/...، Configurations/، Repositories/
-├── tests/                             ← xUnit تست‌های Identity (IdentityService.Domain.Tests و Application.Tests)
-├── Database/                          ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
+├── identityservice/                   ← سرویس Identity (کاربر، نقش، مجوز، ورود): IdentityService.sln
+│   ├── Admin.Api/                     ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
+│   ├── src/IdentityService.{Domain,Application,Infrastructure}/  ← Authorization/، Entity/، Handler/Admin/...، Configurations/، Repositories/
+│   ├── test/                          ← xUnit تست‌های Identity (IdentityService.Domain.Tests و Application.Tests)
+│   ├── Database/                      ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
+│   └── Stubs/                         ← ⚠ فقط برای کامپایل این ریپو
 ├── Docs/                              ← API-Catalog.md (هر دو سرویس)، AdminPanel-*.md، Architecture.md، UserStory-Tests.md، Panel-Assessment.md
 ├── frontend/                          ← پنل React (راهنما: frontend/README.md و DESIGN.md)
 ├── pdf/                               ← PDF همهٔ سندها (ساختهٔ tools/build-pdfs.py؛ همان ساختار پوشهٔ md ها)
 ├── tools/                             ← generate-api-catalog.py، build-api-guide.py، build-db-doc.py، build-pdfs.py، fix-structure.ps1
 ├── IdentityMerge/                     ← پچ ادغام روی identityservice واقعی
-└── Stubs/ و پوشه‌های _stubs/          ← ⚠ فقط برای کامپایل این ریپو؛ به پروژهٔ اصلی کپی نشوند
+└── AdminPanel.sln                     ← هر دو سرویس با هم (Stubs/ و پوشه‌های _stubs/ به پروژهٔ اصلی کپی نشوند)
 ```
 
 ### کپی به پروژهٔ اصلی (identityservice)
 
 پروژهٔ واقعی identityservice دریافت و بیزینس پنل روی ساختار آن ادغام شد: پچ آمادهٔ اعمال در
 [`IdentityMerge/`](IdentityMerge/README.md) (`patch -p1 < IdentityMerge/identityservice-business.patch`).
-پوشه‌های `src/IdentityService.*` و `Admin.Api/` این ریپو همچنان نسخهٔ مستقل (با stub برای OmidBank.Common) برای اجرا و تست محلی‌اند.
+پوشه‌های `identityservice/src/IdentityService.*` و `identityservice/Admin.Api/` این ریپو همچنان نسخهٔ مستقل (با stub برای OmidBank.Common) برای اجرا و تست محلی‌اند.
 
 ### کپی به پروژهٔ Facility
 
@@ -88,10 +91,10 @@ dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/
 ## ترتیب استقرار
 
 1. `src/` را کپی کن و build بگیر.
-2. `Database/02` ← `03` ← `04` ← `05` ← `06` روی دیتابیس **توسعه** (`07` فقط اگر ۷ نقش نمونهٔ پنل لازم است).
+2. `identityservice/Database/02` ← `03` ← `04` ← `05` ← `06` روی دیتابیس **توسعه** (`07` فقط اگر ۷ نقش نمونهٔ پنل لازم است).
    - قبل از ۰۵، آدرس واقعی منوها (`PanelMenu.Url`) را در `@menuMap` بگذار.
    - تناقض‌های سند در ۰۵ با `⚠ Qn` علامت خورده‌اند (توضیح: `Docs/AdminPanel-Matrix-Mapping.md` بخش ۵).
-3. `Admin.Api/` را کپی کن (بعد از ۰۴، وگرنه همه 403 می‌گیرند).
+3. `identityservice/Admin.Api/` را کپی کن (بعد از ۰۴، وگرنه همه 403 می‌گیرند).
 4. پکیج‌ها در `Admin.Api.csproj`:
    ```xml
    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
@@ -99,7 +102,7 @@ dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/
    <PropertyGroup><GenerateDocumentationFile>true</GenerateDocumentationFile><NoWarn>$(NoWarn);1591</NoWarn></PropertyGroup>
    <ItemGroup><EmbeddedResource Include="Swagger/guide.html" /></ItemGroup>   <!-- راهنمای /guide؛ ساخت: python3 tools/build-api-guide.py -->
    ```
-5. `Program.cs` (نمونه: `Admin.Api/Program.AdminPanel.cs`):
+5. `Program.cs` (نمونه: `identityservice/Admin.Api/Program.AdminPanel.cs`):
    ```csharp
    builder.Services.AddAdminPanelUserManagement(builder.Configuration);
    builder.Services.AddAdminSwagger();
@@ -138,7 +141,7 @@ dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/
 - فرمول اعتبار (`CreditRules`) همان نمونهٔ پنل است و در سند صریح نیامده (⚠ Q)؛ همین‌طور فهرست عملیات قابل بازگردانی (Q16).
 - EF Core 8 فیلتر `Contains` روی فهرست را با `OPENJSON` می‌سازد (SQL Server 2016 به بعد)؛ روی نسخهٔ قدیمی‌تر در `UseSqlServer` مقدار `UseCompatibilityLevel(120)` بده.
 - Worker صف Outbox.
-- اسکریپت‌های Identity (`Database/02..07`) روی دیتابیس واقعی اجرا نشده‌اند (به جداول فعلی Identity وابسته‌اند)؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.
+- اسکریپت‌های Identity (`identityservice/Database/02..07`) روی دیتابیس واقعی اجرا نشده‌اند (به جداول فعلی Identity وابسته‌اند)؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.
   Migrationهای Facility روی SQL Server 2022 از هر سه راه (اسکریپت دو بار، `dotnet ef database update`، شروع برنامه) اعمال شده‌اند و
   تست‌های Handler روی دیتابیسی که همین Migrationها ساخته‌اند پاس می‌شوند (پایین).
 

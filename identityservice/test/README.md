@@ -9,8 +9,8 @@
 
 اجرا:
 ```bash
-dotnet test tests/IdentityService.Domain.Tests
-dotnet test tests/IdentityService.Application.Tests
+dotnet test test/IdentityService.Domain.Tests
+dotnet test test/IdentityService.Application.Tests
 dotnet test facilityservice/test/FacilityService.Tests
 ```
 

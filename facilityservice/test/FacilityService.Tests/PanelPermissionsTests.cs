@@ -100,11 +100,11 @@ public class FacilityPermissionKeysParityTests
     [Fact]
     public void Every_key_is_seeded_in_sql_05()
     {
-        // ریشهٔ ریپو (AdminPanel.sln): اسکریپت‌های Identity در Database/ ریشه‌اند، نه Database/ این سرویس
+        // ریشهٔ ریپو (AdminPanel.sln): اسکریپت‌های Identity در identityservice/Database/ هستند، نه Database/ این سرویس
         var root = AppContext.BaseDirectory;
         while (root != null && !File.Exists(Path.Combine(root, "AdminPanel.sln"))) root = Path.GetDirectoryName(root);
         Assert.NotNull(root);
-        var sql = File.ReadAllText(Path.Combine(root, "Database", "05_seed_facility_permissions.sql"));
+        var sql = File.ReadAllText(Path.Combine(root, "identityservice", "Database", "05_seed_facility_permissions.sql"));
         foreach (var key in Keys(typeof(FacilityPermissionKeys)))
             Assert.True(sql.Split('\n').Count(l => l.Contains($"'{key}'")) >= 2, $"{key} باید هم در کاتالوگ و هم در ماتریس ۰۵ باشد");
     }

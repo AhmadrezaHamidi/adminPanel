@@ -103,6 +103,6 @@
     <ProjectReference Include="../../src/FacilityService.IoC/FacilityService.IoC.csproj" />
     <ProjectReference Include="../../tools/FacilityErDoc/FacilityErDoc.csproj" />
     <!-- فقط برای تست هم‌خوانی کلیدها با Identity -->
-    <ProjectReference Include="../../../src/IdentityService.Domain/IdentityService.Domain.csproj" />
+    <ProjectReference Include="../../../identityservice/src/IdentityService.Domain/IdentityService.Domain.csproj" />
   </ItemGroup>
 </Project>

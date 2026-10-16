@@ -1,5 +1,5 @@
 // انواع داده‌ها، هم‌نام قراردادهای C# (JSON با camelCase).
-// Admin: src/IdentityService.Application/Contracts — Facility: src/FacilityService.Application/AdminPanel/Contracts
+// Admin: identityservice/src/IdentityService.Application/Contracts — Facility: facilityservice/src/FacilityService.Contracts
 
 // ── مشترک ──
 export type ScopeType = 0 | 1 | 2; // سراسری، شعبه، شرکت
