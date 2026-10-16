@@ -96,6 +96,92 @@ public static class FacilityPanelSampleData
         return new FacilityPanelSampleIds(alfa.Id, beta.Id, gamma.Id, people.ToDictionary(p => p.FullName, p => p.Id));
     }
 
+    /// <summary>
+    /// فقط اجرای محلی (تست‌ها صدا نمی‌زنند): بقیهٔ وضعیت‌ها تا هر صفحه داده داشته باشد —
+    /// پرسنل شرکت بتا، و درخواست‌های تأییدشده (با مرحلهٔ پس از تأیید)، ردشده توسط مدیر، ردشده توسط اعتبارات و لغوشده.
+    /// روی همان کارکنان تازه ثبت می‌شود تا با درخواست‌های SeedAsync تداخل نداشته باشد.
+    /// </summary>
+    public static async Task SeedShowcaseAsync(FacilityPanelDbContext db, FacilityPanelSampleIds ids, DateOnly today, DateTime now,
+        CancellationToken ct = default)
+    {
+        var settings = await db.SchemeSettings.Include(s => s.Plans).SingleAsync(ct);
+        var qard12 = settings.Plans.Single(p => p.ContractType == ContractType.QardHasan && p.TermMonths == 12).Id;
+        var reasons = await db.Reasons.Where(r => r.IsActive).ToListAsync(ct);
+        Reason ReasonOf(ReasonType type) => reasons.First(r => r.Type == type);
+
+        var admin = new Registrar(1, "مدیر سامانه", "001", "ستاد مرکزی", "150000");
+        var branchUser = new Registrar(3, "کارشناس شعبه بازار", "399", "شعبه بازار تهران", "150002");
+        var branch2User = new Registrar(4, "کارشناس شعبه ونک", "402", "شعبه ونک", "150003");
+        var manager = new Registrar(5, "مدیر شرکت آلفا", "501", "شعبه بازار تهران", "150002");
+        var hr = new Registrar(6, "منابع انسانی آلفا", "502", "شعبه بازار تهران", "150002");
+        var manager3 = new Registrar(7, "مدیر شرکت گاما", "503", "شعبه ونک", "150003");
+
+        var n = 200;
+        Personnel Person(long companyId, string name, string code, int priority, Registrar by, Registrar decider, bool? approve = true)
+        {
+            n++;
+            var p = Personnel.Create(companyId, new PersonnelData(name, $"00{n}12345", $"0912{n}0000", code, new DateOnly(2022, 9, 1), priority).Normalize(today), by, now);
+            if (approve != null) p.TryDecide(approve.Value, approve.Value ? null : "اطلاعات نادرست", null, decider, now);
+            db.Personnel.Add(p);
+            return p;
+        }
+
+        var kian = Person(ids.Alfa, "کیان صادقی", "P107", 7, hr, manager);
+        var neda = Person(ids.Alfa, "ندا شریفی", "P108", 8, hr, manager);
+        var bahar = Person(ids.Beta, "بهار عباسی", "B301", 1, branchUser, admin);
+        var omid = Person(ids.Beta, "امید فرهادی", "B302", 2, branchUser, admin);
+        Person(ids.Beta, "پویا رحیمی", "B303", 3, branchUser, admin, approve: null);
+        var hamed = Person(ids.Gamma, "حامد قاسمی", "G203", 3, branch2User, manager3);
+        await db.SaveChangesAsync(ct);
+
+        LoanRequest Request(long companyId, string branchCode, Personnel p, long amount, Registrar by)
+        {
+            var b = new LoanBatch(companyId, branchCode, qard12, AllocationMode.Single, today, null, by, now);
+            db.LoanBatches.Add(b);
+            return b.Add(p.Id, amount, 1, by, now);
+        }
+
+        // آلفا: تأییدشده با مرحلهٔ «تشکیل پرونده در شعبه»؛ لغوشده توسط مدیر شرکت
+        var approved = Request(ids.Alfa, "150002", kian, 35_000_000, hr);
+        approved.TryDecide(ApprovalStage.Manager, true, false, null, null, manager, now);
+        approved.TryDecide(ApprovalStage.Credit, true, false, null, null, branchUser, now);
+        approved.SetPostStage(PostApprovalStage.FileOpenedAtBranch, null, null, branchUser, now);
+        Request(ids.Alfa, "150002", neda, 20_000_000, hr)
+            .Cancel(ReasonOf(ReasonType.LoanCancel), "انصراف کارمند از دریافت وام", manager, now);
+
+        // بتا: تأییدشده (منتظر مرحلهٔ پس از تأیید) و ردشده توسط اعتبارات
+        var betaApproved = Request(ids.Beta, "150002", bahar, 25_000_000, admin);
+        betaApproved.TryDecide(ApprovalStage.Manager, true, false, null, null, admin, now);
+        betaApproved.TryDecide(ApprovalStage.Credit, true, false, null, null, branchUser, now);
+        var betaRejected = Request(ids.Beta, "150002", omid, 45_000_000, admin);
+        betaRejected.TryDecide(ApprovalStage.Manager, true, false, null, null, admin, now);
+        betaRejected.TryDecide(ApprovalStage.Credit, false, false, ReasonOf(ReasonType.LoanReject).Title, "سقف اعتبار شرکت کافی نیست", branchUser, now);
+
+        // گاما: ردشده توسط مدیر شرکت
+        Request(ids.Gamma, "150003", hamed, 15_000_000, manager3)
+            .TryDecide(ApprovalStage.Manager, false, false, ReasonOf(ReasonType.LoanReject).Title, "سابقهٔ کار کافی نیست", manager3, now);
+
+        // گزارش تغییرات (Seed از Handlerها رد نمی‌شود، پس چند ردیف نمونه با همان عنوان‌های Handlerها)
+        var companies = await db.Companies.ToDictionaryAsync(c => c.Id, ct);
+        (Registrar By, ChangeLogCategory Category, string Action, string Details, long CompanyId)[] logs =
+        [
+            (branchUser, ChangeLogCategory.Company, "ثبت شرکت", "شرکت آلفا", ids.Alfa),
+            (branchUser, ChangeLogCategory.Company, "ثبت شرکت", "شرکت بتا", ids.Beta),
+            (branch2User, ChangeLogCategory.Company, "ثبت شرکت", "شرکت گاما", ids.Gamma),
+            (branchUser, ChangeLogCategory.Company, "ثبت میانگین موجودی", "شرکت آلفا — ۳ ماه", ids.Alfa),
+            (hr, ChangeLogCategory.Personnel, "معرفی پرسنل", "کیان صادقی (P107)", ids.Alfa),
+            (branchUser, ChangeLogCategory.Personnel, "معرفی پرسنل", "پویا رحیمی (B303)", ids.Beta),
+            (hr, ChangeLogCategory.Loan, "ثبت درخواست وام", "کیان صادقی — ۳۵٬۰۰۰٬۰۰۰ ریال", ids.Alfa),
+            (branchUser, ChangeLogCategory.Loan, "تغییر مرحلهٔ پس از تأیید", "کیان صادقی — تشکیل پرونده در شعبه", ids.Alfa),
+            (manager, ChangeLogCategory.Loan, "لغو درخواست وام", "ندا شریفی — انصراف کارمند از دریافت وام", ids.Alfa),
+        ];
+        for (var i = 0; i < logs.Length; i++)
+            db.ChangeLogs.Add(new ChangeLog(now.AddMinutes(i - logs.Length), logs[i].By, logs[i].Category, logs[i].Action, logs[i].Details,
+                null, null, companies[logs[i].CompanyId]));
+
+        await db.SaveChangesAsync(ct);
+    }
+
     /// <summary>یک PDF یک‌صفحه‌ای معتبر (برای فایل‌های نمونه در Minio).</summary>
     public static byte[] SamplePdf(string text)
     {

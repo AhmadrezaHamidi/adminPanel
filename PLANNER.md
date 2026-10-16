@@ -4,7 +4,7 @@
 - شاخهٔ کاری: `main` (`refactor/facility-structure` ادغام شد).
 - ریپوهای واقعی OmidBank روی این کامپیوتر نیستند (`D:` وجود ندارد)؛ مسیر محلی ریپوی مرجع را کاربر می‌دهد.
 - پشتهٔ محلی: فرانت `:5173`، Identity (`identityservice/Admin.Api`) `:5079` روی SQL Server Express محلی (`IdentityDev`)، Facility `:5089` با SQLite و دادهٔ نمونه.
-  اجرای Facility: `dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089` (با `FacilityPanel__SeedSampleData=true`).
+  اجرای Facility: `dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089` (Seed نمونه در Development خودکار روشن است؛ برای Seed تازه فایل `facility-panel.db` را پاک کن).
 - دو میکروسرویس مستقل در ریشه: `identityservice/` (Admin.Api، src، test، Database، Stubs، `IdentityService.sln`) و `facilityservice/` (src، test، tools، Database، docs، `FacilityService.sln`)؛ سولوشن مشترک در ریشه نیست و بین دو سرویس ProjectReference نیست.
 - تست‌ها: .NET سبز (Identity 37 + 75، Facility 55 + 1 Skip)، فرانت 65 تست.
 - ⚠ Visual Studio باز: سولوشن را ببند و `identityservice/IdentityService.sln` یا `facilityservice/FacilityService.sln` را باز کن.
@@ -27,6 +27,8 @@
 
 - انتقال Identity به `identityservice/` با سولوشن خودش (`IdentityService.sln`)، مثل `facilityservice/`؛ کد و ProjectReferenceهای داخل Identity دست نخورد (فاصلهٔ نسبی `Admin.Api` ↔ `src` ↔ `Database` حفظ شد). اصلاح مسیر در `AdminPanel.sln`، `FacilityService.sln`، تست Facility (`PanelPermissionsTests` و csproj)، `tools/*.py`، `.claude/launch.json` و سندها؛ پوشه‌های خالی باقی‌مانده (`src/FacilityService.*`، `FacilityPanel.Api/`، `bin/`، `obj/`) پاک شد. تست: Identity 37 + 75، Facility 56 + 1 Skip، build ریشه 0 خطا (2026-10-16)
 - دو میکروسرویس کاملاً جدا: `AdminPanel.sln` ریشه حذف شد؛ ارجاع `IdentityService.Domain` از `FacilityService.sln` و تست Facility برداشته شد (تست مقایسهٔ نوع کلیدها حذف شد؛ هم‌خوانی کلیدها همچنان با `Every_key_is_seeded_in_sql_05` روی اسکریپت ۰۵ Identity چک می‌شود)؛ پیدا کردن ریشهٔ ریپو در تست‌ها و `FacilityErDoc` با `facilityservice/FacilityService.sln`. تست: Identity 112، Facility 55 + 1 Skip (2026-10-16)
+
+- Seed کامل برای اجرای محلی (2026-10-16): `FacilityPanel:SeedSampleData` در `appsettings.Development.json` روشن شد؛ `FacilityPanelSampleData.SeedShowcaseAsync` (فقط اجرای محلی، نه تست‌های قدیمی) پرسنل بتا، درخواست تأییدشده با مرحلهٔ پس از تأیید، ردشده توسط مدیر و اعتبارات، لغوشده و ۹ لاگ تغییرات را اضافه می‌کند ← ۱۴ پرسنل، ۸ درخواست؛ تست `SampleDataTests`. بررسی همهٔ GETهای دو سرویس با ۷ کاربر نمونه: 200/403/404 مطابق ماتریس و دامنهٔ شعبه/شرکت. Facility 56 + 1 Skip.
 
 ## Next task
 مرور business storyهایی که کاربر در Docs و چت‌های قبلی داده و تطبیق پیاده‌سازی با آن‌ها (منبع: `Docs/UserStory-Tests.md`، `Docs/Panel-Assessment.md`، `Docs/facility-admin-tasks-v2.md`).
@@ -72,4 +74,4 @@
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-16 19:20
+Last updated: 2026-10-16 20:10
