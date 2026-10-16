@@ -29,6 +29,7 @@
 - دو میکروسرویس کاملاً جدا: `AdminPanel.sln` ریشه حذف شد؛ ارجاع `IdentityService.Domain` از `FacilityService.sln` و تست Facility برداشته شد (تست مقایسهٔ نوع کلیدها حذف شد؛ هم‌خوانی کلیدها همچنان با `Every_key_is_seeded_in_sql_05` روی اسکریپت ۰۵ Identity چک می‌شود)؛ پیدا کردن ریشهٔ ریپو در تست‌ها و `FacilityErDoc` با `facilityservice/FacilityService.sln`. تست: Identity 112، Facility 55 + 1 Skip (2026-10-16)
 
 - Seed کامل برای اجرای محلی (2026-10-16): `FacilityPanel:SeedSampleData` در `appsettings.Development.json` روشن شد؛ `FacilityPanelSampleData.SeedShowcaseAsync` (فقط اجرای محلی، نه تست‌های قدیمی) پرسنل بتا، درخواست تأییدشده با مرحلهٔ پس از تأیید، ردشده توسط مدیر و اعتبارات، لغوشده و ۹ لاگ تغییرات را اضافه می‌کند ← ۱۴ پرسنل، ۸ درخواست؛ تست `SampleDataTests`. بررسی همهٔ GETهای دو سرویس با ۷ کاربر نمونه: 200/403/404 مطابق ماتریس و دامنهٔ شعبه/شرکت. Facility 56 + 1 Skip.
+- تستر E2E API (2026-10-16): `tools/e2e/api_tester.py` (`--direct` بدون Vite) — ۷ کاربر، ماتریس همهٔ GETها و خروجی‌ها، و ۲۳ جریان نوشتنی (اطلاعات پایه، شرکت، میانگین و مستند، پرسنل، وام تا تأیید دیجیتال و مرحلهٔ پس از تأیید، کاربر، لغو و حذف شرکت، خروج) با snapshot و diff ردیف‌به‌ردیف SQLite و `IdentityDev`؛ گزارش در `tools/e2e/out/E2E-Report.md` ← ۳۵۹/۳۵۹. باگ پیدا و رفع شد: کد ملی پرسنل رقم کنترل نداشت (F-0.4.2) ← `Domain/Helpers/NationalCode.cs` در `PersonnelData.Normalize` (فرم، ویرایش، اکسل)؛ Seed و تست‌ها و `Fixtures/personnel.xls` با کد معتبر. Facility 56 + 1 Skip.
 
 ## Next task
 مرور business storyهایی که کاربر در Docs و چت‌های قبلی داده و تطبیق پیاده‌سازی با آن‌ها (منبع: `Docs/UserStory-Tests.md`، `Docs/Panel-Assessment.md`، `Docs/facility-admin-tasks-v2.md`).
@@ -59,6 +60,8 @@
 ### تصمیم‌های بیزنس
 - [ ] Q5، Q7، Q10، Q11، Q15، Q17 هنوز با پیش‌فرض فعلی و بدون تأیید صریح: `Docs/AdminPanel-Matrix-Mapping.md`
 - [ ] فرانت: سوییچ «مرحلهٔ تأیید شعبهٔ دیجیتال» در صفحهٔ اطلاعات پایه (بک‌اند `DigitalApprovalEnabled` را دارد، UI ندارد) — Q14
+- [ ] فرانت: صف و تصمیم «تأیید شعبهٔ دیجیتال» (`GET DigitalApprovals`، `POST DigitalApprovals/Decisions` multipart) در UI نیست ← اگر مرحله روشن شود درخواست‌ها در PendingDigital می‌مانند (یافتهٔ E2E 2026-10-16)
+- [ ] لغو درخواست وام `Description` اصلی درخواست را با «دلیل — توضیح» جایگزین می‌کند (متن اولیه فقط در History نمی‌ماند، از خود درخواست پاک می‌شود) — عمدی است یا فیلد جدا؟
 
 ### فرانت
 - [ ] کنترل صفحه‌بندی در UI (الان سقف ۱۰۰ ردیف)
@@ -71,7 +74,9 @@
 - [ ] ۵ پیشنهاد Dependabot (PR های #3 #4 #5 #6 #8: vite، react-router، vitest…) را بررسی و با تست فرانت ادغام کن
 - [ ] بعد از هر تغییر در md ها: `python3 tools/build-pdfs.py` (PDFها دستی به‌روز نمی‌شوند)
 - [ ] پاک‌کردن کاربر آزمایشی `uitest` از `IdentityDev`
+- [ ] دادهٔ آزمایشی E2E (کاربران `e2e*` غیرفعال، شرکت‌های «شرکت تست …» حذف‌شده، پرسنل/وام «پرسنل تست …») در IdentityDev و `facility-panel.db`؛ نسخهٔ پشتیبان قبل از تست: `IdentityDev-before-e2e-20261016.bak` (پوشهٔ Backup خود SQL Server)
+- [ ] ⚠ حافظهٔ commit سیستم نزدیک سقف (۲٫۳ از ۲۵٫۸ گیگ آزاد، ۲۸ پروسهٔ node) ← Facility و Vite وسط کار crash کردند و UI «خطای سرور» (۵۰۰ پروکسی) نشان داد
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-16 20:10
+Last updated: 2026-10-16 20:35

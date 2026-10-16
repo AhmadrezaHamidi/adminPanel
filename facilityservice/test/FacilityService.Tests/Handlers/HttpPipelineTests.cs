@@ -128,7 +128,7 @@ public class HttpPipelineTests : IAsyncLifetime
 
         var person = await Data(await As("hr").PostAsJsonAsync($"Companies/{companyId}/Personnel", new
         {
-            fullName = "علی محمدی", nationalCode = "0012345678", mobile = "09121234567", personnelCode = "P1", hireDate = "2023-04-10", priority = 1,
+            fullName = "علی محمدی", nationalCode = "0012345679", mobile = "09121234567", personnelCode = "P1", hireDate = "2023-04-10", priority = 1,
         }));
         var personId = person.GetProperty("id").GetInt64();
         Assert.Equal(1, person.GetProperty("status").GetInt32());

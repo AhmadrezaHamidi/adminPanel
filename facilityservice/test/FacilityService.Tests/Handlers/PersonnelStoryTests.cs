@@ -4,7 +4,7 @@ namespace FacilityService.Tests.Handlers;
 /// <summary>تب «پرسنل شرکت» — US-E1..E3، US-D1 روی Handlerهای واقعی.</summary>
 public class PersonnelStoryTests
 {
-    private static CreatePersonnelCommand New(long companyId, string nationalCode = "1234567890") => new()
+    private static CreatePersonnelCommand New(long companyId, string nationalCode = "1234567891") => new()
     {
         CompanyId = companyId, FullName = "کاوه یزدانی", NationalCode = nationalCode, Mobile = "09121112233",
         PersonnelCode = "P900", HireDate = new DateOnly(2024, 1, 1), Priority = 7,
@@ -38,10 +38,12 @@ public class PersonnelStoryTests
         Assert.Single(created.History);
 
         (await host.As("hr.alfa", New(host.Alfa))).Fails(400, "کد ملی");
+        (await host.As("hr.alfa", New(host.Alfa, "1234567890"))).Fails(400, "کد ملی معتبر نیست"); // رقم کنترل نادرست (F-0.4.2)
+        (await host.As("hr.alfa", New(host.Alfa, "1111111111"))).Fails(400, "کد ملی معتبر نیست"); // رقم کنترل درست ولی ارقام تکراری
         (await host.As("hr.alfa", New(host.Alfa, "2234567890") with { HireDate = FacilityTestHost.Today.AddDays(1) })).Fails(400, "آینده");
-        (await host.As("hr.alfa", New(host.Alfa, "3234567890") with { FullName = "John" })).Fails(400, "فارسی");
-        (await host.As("hr.alfa", New(host.Gamma, "4234567890"))).Fails(404);
-        (await host.As("branch", New(host.Alfa, "5234567890"))).Fails(404);
+        (await host.As("hr.alfa", New(host.Alfa, "3234567891") with { FullName = "John" })).Fails(400, "فارسی");
+        (await host.As("hr.alfa", New(host.Gamma, "4234567892"))).Fails(404);
+        (await host.As("branch", New(host.Alfa, "5234567893"))).Fails(404);
     }
 
     [Fact]
@@ -49,10 +51,10 @@ public class PersonnelStoryTests
     {
         await using var host = await FacilityTestHost.CreateAsync();
         var csv = "نام و نام خانوادگی,کد ملی,موبایل,کد پرسنلی,تاریخ استخدام,اولویت تخصیص\n" +
-                  "کاوه یزدانی,۱۲۳۴۵۶۷۸۹۰,09121112233,P900,1403/02/15,1\n" +
+                  "کاوه یزدانی,۱۲۳۴۵۶۷۸۹۱,09121112233,P900,1403/02/15,1\n" +
                   "سمیرا رادان,123,09121112234,P901,1403/02/15,2\n" +
                   "پویا مرادی,1234567891,09121112235,P902,1499/99/99,3\n" +
-                  "تکرار کاوه,1234567890,09121112236,P903,1403/02/15,4\n";
+                  "تکرار کاوه,1234567891,09121112236,P903,1403/02/15,4\n";
         var result = (await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = TestData.Csv(csv) })).Ok();
         Assert.Equal(4, result.TotalRows);
         Assert.Equal(1, result.Accepted);
@@ -76,7 +78,7 @@ public class PersonnelStoryTests
     public async Task US_E2_legacy_xls_import_reads_text_numbers_and_excel_dates()
     {
         await using var host = await FacilityTestHost.CreateAsync();
-        // Fixtures/personnel.xls با xlwt ساخته شده (BIFF8): متن فارسی، کد ملی عددی، تاریخ اکسل، یک ردیف با موبایل نامعتبر
+        // Fixtures/personnel.xls با xlwt ساخته شده (BIFF8): متن فارسی، کد ملی عددی، تاریخ اکسل، یک ردیف با موبایل نامعتبر (کد ملی لیلا با رقم کنترل درست شد)
         var xls = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "personnel.xls"));
         var result = (await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = new(xls, "personnel.xls", "application/vnd.ms-excel") })).Ok();
         Assert.Equal(3, result.TotalRows);

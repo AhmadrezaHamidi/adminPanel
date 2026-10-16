@@ -61,7 +61,7 @@ public static class FacilityPanelSampleData
         Personnel Person(Company c, string name, string code, PersonnelStatus status, int priority, Registrar by)
         {
             n++;
-            var p = Personnel.Create(c.Id, new PersonnelData(name, $"00{n}12345", $"0912{n}0000", code, new DateOnly(2023, 4, 10), priority).Normalize(today), by, now);
+            var p = Personnel.Create(c.Id, new PersonnelData(name, SampleNationalCode(n), $"0912{n}0000", code, new DateOnly(2023, 4, 10), priority).Normalize(today), by, now);
             if (status != PersonnelStatus.PendingManager)
                 p.TryDecide(status == PersonnelStatus.Approved, status == PersonnelStatus.Rejected ? "اطلاعات نادرست" : null, null, manager, now);
             db.Personnel.Add(p);
@@ -120,7 +120,7 @@ public static class FacilityPanelSampleData
         Personnel Person(long companyId, string name, string code, int priority, Registrar by, Registrar decider, bool? approve = true)
         {
             n++;
-            var p = Personnel.Create(companyId, new PersonnelData(name, $"00{n}12345", $"0912{n}0000", code, new DateOnly(2022, 9, 1), priority).Normalize(today), by, now);
+            var p = Personnel.Create(companyId, new PersonnelData(name, SampleNationalCode(n), $"0912{n}0000", code, new DateOnly(2022, 9, 1), priority).Normalize(today), by, now);
             if (approve != null) p.TryDecide(approve.Value, approve.Value ? null : "اطلاعات نادرست", null, decider, now);
             db.Personnel.Add(p);
             return p;
@@ -206,5 +206,12 @@ public static class FacilityPanelSampleData
         foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
         sb.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
         return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    /// <summary>کد ملی نمونهٔ معتبر (با رقم کنترل): 00 + n + 1234 + رقم کنترل.</summary>
+    private static string SampleNationalCode(int n)
+    {
+        var firstNine = $"00{n}1234";
+        return firstNine + Domain.Helpers.NationalCode.CheckDigit(firstNine);
     }
 }
