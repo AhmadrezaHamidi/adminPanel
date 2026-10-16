@@ -16,8 +16,8 @@
 **Entityها، فیلدها و رابطه‌های Facility (نمودار ER): [`facilityservice/docs/Facility-ER.md`](facilityservice/docs/Facility-ER.md)** — نسخهٔ HTML: `facilityservice/docs/Facility-ER.html`
 
 ```bash
-dotnet build AdminPanel.sln     # 0 Error
-dotnet test  AdminPanel.sln     # 166 تست (Identity Domain: 37، Identity Application: 73، Facility: 56 — Handlerها روی SQLite، یک جریان کامل HTTP، هم‌خوانی Migration با مدل؛ تست Minio بدون سرور Skip می‌شود)
+dotnet test identityservice/IdentityService.sln   # میکروسرویس Identity: 112 تست (Domain 37، Application 75)
+dotnet test facilityservice/FacilityService.sln   # میکروسرویس Facility: 55 تست (Handlerها روی SQLite، جریان HTTP، هم‌خوانی Migration؛ Minio بدون سرور Skip)
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
@@ -25,16 +25,14 @@ python3 tools/build-db-doc.py                   # Docs/Database-Tables.md (Facil
 python3 tools/build-pdfs.py                     # همهٔ *.md ← pdf/ (راست‌به‌چپ؛ در Flowها آدرس کامل Routeها + ترتیب فراخوانی؛ نیاز: pip install markdown و Edge/Chrome)
 python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
 dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسانی facilityservice/docs/Facility-ER.md و .html از روی مدل EF
-dotnet build facilityservice/FacilityService.sln && dotnet test facilityservice/FacilityService.sln   # فقط سرویس Facility
-dotnet build identityservice/IdentityService.sln && dotnet test identityservice/IdentityService.sln   # فقط سرویس Identity
 ```
 
 ## ساختار
 
-دو سرویس جدا در یک ریپو، هر کدام با ساختار identityservice (`src/` + `test/` + سولوشن خودش) — جزئیات: [`Docs/Architecture.md`](Docs/Architecture.md)
+دو میکروسرویس جدا در یک ریپو، هر کدام با پوشه و سولوشن خودش و بدون ProjectReference به دیگری (ارتباط فقط HTTP داخلی) — جزئیات: [`Docs/Architecture.md`](Docs/Architecture.md)
 
 ```
-├── facilityservice/                   ← سرویس Facility (شرکت، پرسنل، وام، تأییدها): FacilityService.sln
+├── facilityservice/                   ← میکروسرویس Facility (شرکت، پرسنل، وام، تأییدها، داشبورد): FacilityService.sln
 │   ├── facilityservice/src/FacilityService.Domain/        ← Entity/<Context>، Enums، Rules (CreditRules)، Helpers (Jalali، PersianText)، Exceptions
 │   ├── facilityservice/src/FacilityService.Contracts/     ← <Context>/ReadModels و CommandResponses (DTO)، Common، Persistence (IFacilityPanelDbContext، IFacilityFileStorage)
 │   ├── facilityservice/src/FacilityService.Application/   ← Handler/<Context>/Commands|Queries/<Name>/ (Command + Handler)، Handler/<Context>/Shared، Authorization/
@@ -45,18 +43,17 @@ dotnet build identityservice/IdentityService.sln && dotnet test identityservice/
 │   ├── facilityservice/tools/FacilityErDoc/               ← سند Entityها از مدل EF
 │   ├── Database/facility_panel_migrations.sql ← اسکریپت idempotent همهٔ Migrationهای Facility
 │   └── docs/                              ← Facility-ER.md / .html، Facility-Flows.md
-├── identityservice/                   ← سرویس Identity (کاربر، نقش، مجوز، ورود): IdentityService.sln
+├── identityservice/                   ← میکروسرویس Identity (کاربر، نقش، مجوز، ورود): IdentityService.sln
 │   ├── Admin.Api/                     ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
 │   ├── src/IdentityService.{Domain,Application,Infrastructure}/  ← Authorization/، Entity/، Handler/Admin/...، Configurations/، Repositories/
 │   ├── test/                          ← xUnit تست‌های Identity (IdentityService.Domain.Tests و Application.Tests)
 │   ├── Database/                      ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
-│   └── Stubs/                         ← ⚠ فقط برای کامپایل این ریپو
+│   └── Stubs/                         ← ⚠ فقط برای کامپایل این ریپو (با پوشه‌های _stubs/ به پروژهٔ اصلی کپی نشوند)
 ├── Docs/                              ← API-Catalog.md (هر دو سرویس)، AdminPanel-*.md، Architecture.md، UserStory-Tests.md، Panel-Assessment.md
 ├── frontend/                          ← پنل React (راهنما: frontend/README.md و DESIGN.md)
 ├── pdf/                               ← PDF همهٔ سندها (ساختهٔ tools/build-pdfs.py؛ همان ساختار پوشهٔ md ها)
 ├── tools/                             ← generate-api-catalog.py، build-api-guide.py، build-db-doc.py، build-pdfs.py، fix-structure.ps1
-├── IdentityMerge/                     ← پچ ادغام روی identityservice واقعی
-└── AdminPanel.sln                     ← هر دو سرویس با هم (Stubs/ و پوشه‌های _stubs/ به پروژهٔ اصلی کپی نشوند)
+└── IdentityMerge/                     ← پچ ادغام روی identityservice واقعی
 ```
 
 ### کپی به پروژهٔ اصلی (identityservice)

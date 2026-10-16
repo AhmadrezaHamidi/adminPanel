@@ -22,7 +22,7 @@ public class SqlScriptTests
     private static string RepoFile(string relative)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "AdminPanel.sln"))) dir = dir.Parent;
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "facilityservice", "FacilityService.sln"))) dir = dir.Parent;
         return Path.Combine(dir!.FullName, relative);
     }
 

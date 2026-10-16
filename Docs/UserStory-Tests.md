@@ -80,5 +80,6 @@
 cd frontend && npm install
 npm test                                    # ۵۹ تست UI
 CHROMIUM_PATH=/path/to/chrome npm run e2e   # ۶ تست مرورگر
-cd .. && dotnet test AdminPanel.sln         # ۱۶۶ تست .NET (Facility: ۵۶؛ تست Minio بدون سرور Skip می‌شود)
+cd .. && dotnet test identityservice/IdentityService.sln   # ۱۱۲ تست Identity
+dotnet test facilityservice/FacilityService.sln         # ۵۵ تست Facility (تست Minio بدون سرور Skip می‌شود)
 ```

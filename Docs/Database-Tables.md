@@ -8,7 +8,7 @@
 
 | | Identity (کاربر، نقش، دسترسی) | Facility (شرکت، پرسنل، وام) |
 |---|---|---|
-| **سولوشن** | [`identityservice/IdentityService.sln`](../identityservice/IdentityService.sln) (فقط Identity) — و `AdminPanel.sln` | [`facilityservice/FacilityService.sln`](../facilityservice/FacilityService.sln) (فقط Facility) — و `AdminPanel.sln` |
+| **سولوشن** | [`identityservice/IdentityService.sln`](../identityservice/IdentityService.sln) (فقط Identity) | [`facilityservice/FacilityService.sln`](../facilityservice/FacilityService.sln) (فقط Facility) |
 | پروژهٔ API | `identityservice/Admin.Api/Admin.Api.csproj` | `facilityservice/src/FacilityService.Api/FacilityService.Api.csproj` |
 | لایهٔ داده | `identityservice/src/IdentityService.Domain` ، `identityservice/src/IdentityService.Infrastructure` (Configurations) | `facilityservice/src/FacilityService.Domain` ، `FacilityService.Infrastructure` (`Configuration/<Context>`) |
 | ساخت جدول‌ها | اسکریپت‌های `identityservice/Database/02` → `03` → `04` → `05` → `06` (`01` در صورت نیاز، `07` اختیاری) | EF Migration: `facilityservice/src/FacilityService.Infrastructure/Migrations` |

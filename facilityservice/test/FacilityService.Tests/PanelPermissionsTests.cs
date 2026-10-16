@@ -94,15 +94,11 @@ public class FacilityPermissionKeysParityTests
         .Select(f => (string)f.GetRawConstantValue()).OrderBy(x => x).ToArray();
 
     [Fact]
-    public void Facility_keys_match_identity_catalog() =>
-        Assert.Equal(Keys(typeof(IdentityService.Domain.Authorization.FacilityPermissionKeys)), Keys(typeof(FacilityPermissionKeys)));
-
-    [Fact]
     public void Every_key_is_seeded_in_sql_05()
     {
-        // ریشهٔ ریپو (AdminPanel.sln): اسکریپت‌های Identity در identityservice/Database/ هستند، نه Database/ این سرویس
+        // ریشهٔ ریپو (کنار facilityservice/): اسکریپت‌های Identity در identityservice/Database/ هستند، نه Database/ این سرویس
         var root = AppContext.BaseDirectory;
-        while (root != null && !File.Exists(Path.Combine(root, "AdminPanel.sln"))) root = Path.GetDirectoryName(root);
+        while (root != null && !File.Exists(Path.Combine(root, "facilityservice", "FacilityService.sln"))) root = Path.GetDirectoryName(root);
         Assert.NotNull(root);
         var sql = File.ReadAllText(Path.Combine(root, "identityservice", "Database", "05_seed_facility_permissions.sql"));
         foreach (var key in Keys(typeof(FacilityPermissionKeys)))

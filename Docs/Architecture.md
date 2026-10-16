@@ -75,7 +75,7 @@ facilityservice/
 └── docs/  (Facility-ER.md / .html، Facility-Flows.md)
 ```
 
-سولوشن ریشهٔ ریپو (`AdminPanel.sln`) هر دو سرویس را با هم دارد؛ `identityservice/IdentityService.sln` فقط Identity را (`Admin.Api`، `src/IdentityService.*`، `test/`، `Stubs`، `Database/`)؛ `facilityservice/FacilityService.sln` فقط Facility را (به‌علاوهٔ `IdentityService.Domain` برای تست هم‌خوانی کلیدهای مجوز).
+دو میکروسرویس، هر کدام با سولوشن خودش و بدون سولوشن مشترک در ریشه: `identityservice/IdentityService.sln` (`Admin.Api`، `src/IdentityService.*`، `test/`، `Stubs`، `Database/`) و `facilityservice/FacilityService.sln`. هیچ ProjectReference بین دو سرویس نیست؛ هم‌خوانی کلیدهای مجوز Facility با تست `Every_key_is_seeded_in_sql_05` روی `identityservice/Database/05_seed_facility_permissions.sql` چک می‌شود.
 
 ## ۴. اضافه کردن یک Endpoint جدید
 

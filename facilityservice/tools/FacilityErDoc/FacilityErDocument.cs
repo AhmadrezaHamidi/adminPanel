@@ -285,7 +285,7 @@ public sealed record FacilityErDocument(string Markdown, string Html, int TableC
     public static string FindRepoRoot(string start)
     {
         var dir = new DirectoryInfo(start);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "AdminPanel.sln"))) dir = dir.Parent;
-        return dir?.FullName ?? throw new DirectoryNotFoundException("ریشهٔ ریپو (AdminPanel.sln) پیدا نشد.");
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "facilityservice", "FacilityService.sln"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("ریشهٔ ریپو (facilityservice/FacilityService.sln) پیدا نشد.");
     }
 }
