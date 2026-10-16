@@ -21,7 +21,7 @@ patch -p1 < /path/to/identityservice-business.patch
 | Configurationهای واقعی | ایندکس‌های `UK_PanelUser_Email`، `UX_PanelUserRole_PanelUserId_RoleOd`، `UX_Role_Title` حذف شد (نقش در چند دامنه، Email اختیاری، یکتایی `(Kind,Title)`) |
 | `LoginHandler` | `IUserRepository.CheckPanelUserAsync` واقعی (SP `GetPanelUserByUserName` + `Cryptography.Verify`)؛ رمز اشتباه = null |
 | `ActiveTokenModel` | متد `CreateToken(...)` اضافه شد؛ ورود پنل اکنون در Mongo ثبت می‌شود (قبلاً نمی‌شد) |
-| `LogoutHandler` | علاوه بر غیرفعال‌کردن توکن، نشست نسخه‌دار را هم پاک می‌کند؛ `LogoutQuery()` بدون پارامتر مثل کد واقعی |
+| `LogoutHandler` | علاوه بر غیرفعال‌کردن توکن، نشست نسخه‌دار را «باطل» علامت می‌زند (حذف‌کردن آن توکن را دوباره مجاز می‌کرد)؛ `LogoutQuery()` بدون پارامتر مثل کد واقعی |
 | `AuthenticationApi` | جایگزین `Controllers/V2/Membership/AuthenticationApi.cs`؛ `MainMenu` اکنون GET و با `GetPanelMenuQuery` (مبتنی بر مجوز)، `Logout` اکنون POST |
 | `Program.cs` | فقط دو خط: `AddAdminPanelUserManagement(...)` و `HideIgnoredParametersFilter` (Swagger موجود پروژه دست‌نخورده) |
 

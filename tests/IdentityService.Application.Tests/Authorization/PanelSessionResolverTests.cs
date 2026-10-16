@@ -48,6 +48,20 @@ public class PanelSessionResolverTests
     }
 
     [Fact]
+    public async Task Token_is_rejected_after_logout()
+    {
+        // Store واقعی تا مسیر خروج کامل تست شود: قبلاً Remove نشست را پاک می‌کرد و توکن «ثبت‌نشده» دوباره مجاز می‌شد.
+        var store = new RedisPanelSessionStore(new FakeRedis());
+        var resolver = new PanelSessionResolver(_jwt.Object, _provider.Object, store);
+        store.Save("good", 7, _user.Permissions.PermissionVersion);
+        Assert.True((await resolver.ResolveAsync("good", default)).IsValid);
+
+        store.Revoke("good");
+
+        Assert.Equal(PanelSessionFailure.SessionRevoked, (await resolver.ResolveAsync("good", default)).Failure);
+    }
+
+    [Fact]
     public async Task Missing_invalid_token_and_inactive_user_fail()
     {
         Assert.Equal(PanelSessionFailure.MissingToken, (await Resolver.ResolveAsync(null, default)).Failure);
