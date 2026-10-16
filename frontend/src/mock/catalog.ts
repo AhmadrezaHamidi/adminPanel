@@ -97,7 +97,7 @@ const M: Record<string, [0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1]> = {
   'facility.credit-approval.approve': [1, 0, 1, 0, 0],
   'facility.credit-approval.reject': [1, 0, 1, 0, 0],
   'facility.credit-approval.stage': [1, 0, 1, 0, 0],
-  'facility.digital-approval.decide': [1, 1, 1, 0, 0],
+  'facility.digital-approval.decide': [1, 1, 0, 0, 0], // Q9
   'facility.dashboard.view': [1, 1, 1, 1, 0],
   'facility.dashboard.export': [1, 1, 1, 1, 0],
   'facility.audit.view': [1, 1, 1, 1, 0],

@@ -2,7 +2,7 @@ namespace FacilityService.Infrastructure.DBContext;
 
 /// <summary>
 /// توضیح فارسی جدول‌ها و ستون‌ها؛ با HasComment روی مدل EF می‌نشیند، پس در SQL Server هم ثبت می‌شود
-/// (MS_Description، در SSMS دیده می‌شود) و سند Docs/Facility-ER.* از همین ساخته می‌شود.
+/// (MS_Description، در SSMS دیده می‌شود) و سند facilityservice/docs/Facility-ER.* از همین ساخته می‌شود.
 /// ستون یا جدول جدید بدون توضیح ← تست FacilityErDocumentTests شکست می‌خورد.
 /// </summary>
 public static class FacilityPanelComments

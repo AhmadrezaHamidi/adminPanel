@@ -1631,7 +1631,7 @@ diff -ruN a/Admin.Api/Swagger/HideIgnoredParametersFilter.cs b/Admin.Api/Swagger
 diff -ruN a/src/IdentityService.Application/Authorization/IPermissionProvider.cs b/src/IdentityService.Application/Authorization/IPermissionProvider.cs
 --- a/src/IdentityService.Application/Authorization/IPermissionProvider.cs	1970-01-01 00:00:00.000000000 +0000
 +++ b/src/IdentityService.Application/Authorization/IPermissionProvider.cs	2026-10-13 08:50:58.680858328 +0000
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,52 @@
 +using IdentityService.Domain.Authorization;
 +
 +namespace IdentityService.Application.Authorization;
@@ -1668,10 +1668,14 @@ diff -ruN a/src/IdentityService.Application/Authorization/IPermissionProvider.cs
 +    /// <summary>null یعنی نشست در این سیستم ثبت نشده (توکن‌های قبل از استقرار).</summary>
 +    PanelSession? Get(string token);
 +
-+    void Remove(string token);
++    /// <summary>
++    /// خروج: نشست حذف نمی‌شود بلکه «باطل» علامت می‌خورد؛ وگرنه توکن مثل توکن ثبت‌نشده دوباره مجاز می‌شد.
++    /// </summary>
++    void Revoke(string token);
 +}
 +
-+public sealed record PanelSession(int PanelUserId, int PermissionVersion);
++/// <param name="Revoked">true یعنی کاربر با این توکن خارج شده است.</param>
++public sealed record PanelSession(int PanelUserId, int PermissionVersion, bool Revoked = false);
 +
 +/// <summary>شمارش تلاش ناموفق ورود و قفل موقت.</summary>
 +public interface ILoginAttemptLimiter
@@ -1683,7 +1687,7 @@ diff -ruN a/src/IdentityService.Application/Authorization/IPermissionProvider.cs
 diff -ruN a/src/IdentityService.Application/Authorization/PanelSessionResolver.cs b/src/IdentityService.Application/Authorization/PanelSessionResolver.cs
 --- a/src/IdentityService.Application/Authorization/PanelSessionResolver.cs	1970-01-01 00:00:00.000000000 +0000
 +++ b/src/IdentityService.Application/Authorization/PanelSessionResolver.cs	2026-10-13 08:50:58.680886407 +0000
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,43 @@
 +using OmidBank.Common.JwtHelper;
 +
 +namespace IdentityService.Application.Authorization;
@@ -1700,6 +1704,7 @@ diff -ruN a/src/IdentityService.Application/Authorization/PanelSessionResolver.c
 +/// و Endpoint داخلی Internal/Authorization/Resolve که Facility صدا می‌زند.
 +///   - توکن نامعتبر یا کاربر غیرفعال ← رد
 +///   - نشستی که نسخه‌اش از نسخهٔ فعلی کاربر قدیمی‌تر است ← رد (معیار پذیرش ۶)
++///   - نشستی که با خروج باطل شده ← رد
 +///   - نشست ثبت‌نشده (توکن‌های قبل از استقرار) ← مجاز
 +/// </summary>
 +public sealed class PanelSessionResolver(IJwtService jwtService, IPermissionProvider permissionProvider, IPanelSessionStore sessions)
@@ -1720,7 +1725,7 @@ diff -ruN a/src/IdentityService.Application/Authorization/PanelSessionResolver.c
 +
 +        var session = sessions.Get(token);
 +        if (session is not null &&
-+            (session.PanelUserId != panelUserId || session.PermissionVersion < current.Permissions.PermissionVersion))
++            (session.Revoked || session.PanelUserId != panelUserId || session.PermissionVersion < current.Permissions.PermissionVersion))
 +            return new(null, PanelSessionFailure.SessionRevoked);
 +
 +        return new(current, PanelSessionFailure.None);
@@ -1729,7 +1734,7 @@ diff -ruN a/src/IdentityService.Application/Authorization/PanelSessionResolver.c
 diff -ruN a/src/IdentityService.Application/Authorization/PermissionProvider.cs b/src/IdentityService.Application/Authorization/PermissionProvider.cs
 --- a/src/IdentityService.Application/Authorization/PermissionProvider.cs	1970-01-01 00:00:00.000000000 +0000
 +++ b/src/IdentityService.Application/Authorization/PermissionProvider.cs	2026-10-13 08:50:58.680910233 +0000
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,110 @@
 +using System.Security.Cryptography;
 +using System.Text;
 +using System.Text.Json;
@@ -1802,17 +1807,21 @@ diff -ruN a/src/IdentityService.Application/Authorization/PermissionProvider.cs 
 +    public void Save(string token, int panelUserId, int permissionVersion) =>
 +        cache.Write(Key(token), $"{panelUserId}:{permissionVersion}", ECacheTime.OneDay);
 +
++    private const string RevokedMarker = "revoked";
++
 +    public PanelSession? Get(string token)
 +    {
 +        var value = cache.Read(Key(token));
 +        if (string.IsNullOrEmpty(value)) return null;
++        if (value == RevokedMarker) return new PanelSession(0, 0, Revoked: true);
 +        var parts = value.Split(':');
 +        return parts.Length == 2 && int.TryParse(parts[0], out var id) && int.TryParse(parts[1], out var version)
 +            ? new PanelSession(id, version)
 +            : null;
 +    }
 +
-+    public void Remove(string token) => cache.Remove(Key(token));
++    // ⚠ ECacheTime باید برابر یا بیشتر از عمر توکن باشد تا علامت قبل از انقضای توکن پاک نشود.
++    public void Revoke(string token) => cache.Write(Key(token), RevokedMarker, ECacheTime.OneDay);
 +}
 +
 +/// <summary>
@@ -3361,7 +3370,7 @@ diff -ruN a/src/IdentityService.Application/Handler/Admin/LogoutHandler.cs b/src
 +
 +        await _activeTokenRepository.DeActiveTokenAsync(cookieToken, cancellationToken);
 +        _redisCacheManager.Remove(string.Format(CacheKey.TosanUserSessionId, cookieToken));
-+        if (!string.IsNullOrEmpty(cookieToken)) _sessions.Remove(cookieToken);   // نشست نسخه‌دار پنل
++        if (!string.IsNullOrEmpty(cookieToken)) _sessions.Revoke(cookieToken);   // نشست نسخه‌دار پنل
 +
 +        return response;
 +    }

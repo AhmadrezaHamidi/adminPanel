@@ -92,7 +92,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
         [
             K.CompaniesView, K.CompaniesCreate, K.CompaniesEdit, K.CompaniesBalanceEdit, K.CompaniesDocumentsView, K.CompaniesDocumentsUpload,
             K.CompaniesContractCancel, K.LoansView, K.LoansCreditView, K.CreditApprovalView, K.CreditApprovalApprove, K.CreditApprovalReject,
-            K.CreditApprovalStage, K.DigitalApprovalDecide, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
+            K.CreditApprovalStage, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
         ],
         ["manager"] =
         [

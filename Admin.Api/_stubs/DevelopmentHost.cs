@@ -198,7 +198,7 @@ public sealed class DevLogoutHandler(IPanelSessionStore sessions, IHttpContextAc
     public Task<BaseMessageResponse<object>> Handle(LogoutQuery request, CancellationToken cancellationToken)
     {
         var token = request.Token ?? http.HttpContext?.Request.Cookies[OmidBank.Common.Cookie.CookieKey.Token];
-        if (!string.IsNullOrEmpty(token)) sessions.Remove(token);
+        if (!string.IsNullOrEmpty(token)) sessions.Revoke(token);
         http.HttpContext?.Response.Cookies.Delete(OmidBank.Common.Cookie.CookieKey.Token);
         return Task.FromResult(MessageResponse.GenerateMessageResponse<object>(EResponseStatusCode.DoneSuccessfully, true));
     }

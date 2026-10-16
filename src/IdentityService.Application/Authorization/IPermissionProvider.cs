@@ -34,10 +34,14 @@ public interface IPanelSessionStore
     /// <summary>null یعنی نشست در این سیستم ثبت نشده (توکن‌های قبل از استقرار).</summary>
     PanelSession? Get(string token);
 
-    void Remove(string token);
+    /// <summary>
+    /// خروج: نشست حذف نمی‌شود بلکه «باطل» علامت می‌خورد؛ وگرنه توکن مثل توکن ثبت‌نشده دوباره مجاز می‌شد.
+    /// </summary>
+    void Revoke(string token);
 }
 
-public sealed record PanelSession(int PanelUserId, int PermissionVersion);
+/// <param name="Revoked">true یعنی کاربر با این توکن خارج شده است.</param>
+public sealed record PanelSession(int PanelUserId, int PermissionVersion, bool Revoked = false);
 
 /// <summary>شمارش تلاش ناموفق ورود و قفل موقت.</summary>
 public interface ILoginAttemptLimiter

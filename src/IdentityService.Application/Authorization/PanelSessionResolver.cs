@@ -14,6 +14,7 @@ public sealed record PanelSessionResolution(CurrentPanelUser? User, PanelSession
 /// و Endpoint داخلی Internal/Authorization/Resolve که Facility صدا می‌زند.
 ///   - توکن نامعتبر یا کاربر غیرفعال ← رد
 ///   - نشستی که نسخه‌اش از نسخهٔ فعلی کاربر قدیمی‌تر است ← رد (معیار پذیرش ۶)
+///   - نشستی که با خروج باطل شده ← رد
 ///   - نشست ثبت‌نشده (توکن‌های قبل از استقرار) ← مجاز
 /// </summary>
 public sealed class PanelSessionResolver(IJwtService jwtService, IPermissionProvider permissionProvider, IPanelSessionStore sessions)
@@ -34,7 +35,7 @@ public sealed class PanelSessionResolver(IJwtService jwtService, IPermissionProv
 
         var session = sessions.Get(token);
         if (session is not null &&
-            (session.PanelUserId != panelUserId || session.PermissionVersion < current.Permissions.PermissionVersion))
+            (session.Revoked || session.PanelUserId != panelUserId || session.PermissionVersion < current.Permissions.PermissionVersion))
             return new(null, PanelSessionFailure.SessionRevoked);
 
         return new(current, PanelSessionFailure.None);

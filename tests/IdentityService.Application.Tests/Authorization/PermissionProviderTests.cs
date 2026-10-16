@@ -69,8 +69,8 @@ public class SessionStoreAndLimiterTests
         Assert.Equal(new PanelSession(7, 3), store.Get("secret.jwt.value"));
         Assert.DoesNotContain(redis.Store.Keys, k => k.Contains("secret.jwt.value"));
         Assert.Null(store.Get("other"));
-        store.Remove("secret.jwt.value");
-        Assert.Null(store.Get("secret.jwt.value"));
+        store.Revoke("secret.jwt.value");
+        Assert.True(store.Get("secret.jwt.value")!.Revoked);   // باطل، نه حذف (حذف = ثبت‌نشده = مجاز)
     }
 
     [Fact]

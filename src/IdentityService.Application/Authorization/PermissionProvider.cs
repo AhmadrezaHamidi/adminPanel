@@ -70,17 +70,21 @@ public sealed class RedisPanelSessionStore(IRedisCacheManager cache) : IPanelSes
     public void Save(string token, int panelUserId, int permissionVersion) =>
         cache.Write(Key(token), $"{panelUserId}:{permissionVersion}", ECacheTime.OneDay);
 
+    private const string RevokedMarker = "revoked";
+
     public PanelSession? Get(string token)
     {
         var value = cache.Read(Key(token));
         if (string.IsNullOrEmpty(value)) return null;
+        if (value == RevokedMarker) return new PanelSession(0, 0, Revoked: true);
         var parts = value.Split(':');
         return parts.Length == 2 && int.TryParse(parts[0], out var id) && int.TryParse(parts[1], out var version)
             ? new PanelSession(id, version)
             : null;
     }
 
-    public void Remove(string token) => cache.Remove(Key(token));
+    // ⚠ ECacheTime باید برابر یا بیشتر از عمر توکن باشد تا علامت قبل از انقضای توکن پاک نشود.
+    public void Revoke(string token) => cache.Write(Key(token), RevokedMarker, ECacheTime.OneDay);
 }
 
 /// <summary>

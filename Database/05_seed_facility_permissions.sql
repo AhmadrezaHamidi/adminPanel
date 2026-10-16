@@ -134,7 +134,7 @@ INSERT @matrix VALUES
  ('facility.credit-approval.approve',       1, 0, 1, 0, 0),   -- ⚠ Q8: قاعدهٔ فرایندی ۳ تصمیم را برای شعبهٔ دیجیتال هم مجاز می‌داند
  ('facility.credit-approval.reject',        1, 0, 1, 0, 0),
  ('facility.credit-approval.stage',         1, 0, 1, 0, 0),   -- ⚠ Q17: «مرحلهٔ پس از تأیید» فقط در نمونهٔ پنل است، نه در سند
- ('facility.digital-approval.decide',       1, 1, 1, 0, 0),   -- ⚠ Q9: ماتریس برای کاربر شعبه هم ✓ زده
+ ('facility.digital-approval.decide',       1, 1, 0, 0, 0),   -- Q9 (تصمیم 2026-10-16): کاربر شعبه مرحلهٔ کنترلی دیجیتال را خودش تصمیم نمی‌گیرد
 
  ('facility.dashboard.view',                1, 1, 1, 1, 0),
  ('facility.dashboard.export',              1, 1, 1, 1, 0),   -- شعبهٔ دیجیتال: US-C3 خروجی می‌خواهد
@@ -156,6 +156,11 @@ FROM grants g
 JOIN dbo.Role r ON r.Kind = 0 AND r.Title = g.RoleTitle AND r.IsSystem = 1
 JOIN dbo.Permission p ON p.[Key] = g.[Key]
 WHERE NOT EXISTS (SELECT 1 FROM dbo.RolePermission x WHERE x.RoleId = r.Id AND x.PermissionId = p.Id);
+
+-- Q9: دیتابیس‌هایی که قبلاً با ماتریس قدیم پر شده‌اند
+DELETE rp FROM dbo.RolePermission rp
+JOIN dbo.Role r ON r.Id = rp.RoleId AND r.Kind = 0 AND r.Title = N'branch_user' AND r.IsSystem = 1
+JOIN dbo.Permission p ON p.Id = rp.PermissionId AND p.[Key] = 'facility.digital-approval.decide';
 
 -- نقش‌های ادمین قدیمی (SuperAdmin/Admin از 04) هم همهٔ Facility را بگیرند
 INSERT dbo.RolePermission (RoleId, PermissionId, CreatedAt)
