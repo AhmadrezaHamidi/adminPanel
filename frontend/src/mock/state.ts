@@ -137,7 +137,7 @@ export function createSeed(today: string): MockState {
   const basicInfo: T.BasicInfo = {
     schemeId: 1, contractTypes: [1, 2], qardHasanRate: 4, murabahaRates: [5, 10, 15, 20, 23], repaymentTermsMonths: [12, 24, 36, 48, 60],
     salaryFromSepahMultiplierYes: 1.1, salaryFromSepahMultiplierNo: 1, contractDurationMonths: 12, graceMonthsAfterExpiry: 4,
-    maxPlansPerCompany: 5, personnelIntroductionDelayMonths: 1, waitingPeriodDays: 0, rowVersion: '1',
+    maxPlansPerCompany: 5, personnelIntroductionDelayMonths: 1, waitingPeriodDays: 0, digitalApprovalEnabled: false, rowVersion: '1',
     usableTable: [
       ...[[12, 8], [24, 6], [36, 5], [48, 4], [60, 3]].map(([t, u]) => ({ termMonths: t, contractType: 1 as const, rate: 4, usablePercent: u })),
       ...[[12, [10, 15, 25, 35, 45]], [24, [8, 10, 15, 20, 25]], [36, [6, 8, 10, 15, 20]], [48, [4, 6, 8, 10, 15]], [60, [3, 5, 6, 8, 10]]]

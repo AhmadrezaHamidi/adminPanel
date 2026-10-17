@@ -53,6 +53,8 @@ export type ContractType = 1 | 2; // قرض‌الحسنه، مرابحه
 export interface Scheme { id: number; code: string; title: string; isActive: boolean }
 export interface UsablePercent { termMonths: number; contractType: ContractType; rate: number; usablePercent: number }
 export interface BasicInfo {
+  /** مرحلهٔ اختیاری تأیید شعبهٔ دیجیتال پس از تأیید اعتبارات (Q14) */
+  digitalApprovalEnabled: boolean;
   schemeId: number; contractTypes: ContractType[]; qardHasanRate: number; murabahaRates: number[]; repaymentTermsMonths: number[];
   salaryFromSepahMultiplierYes: number; salaryFromSepahMultiplierNo: number; contractDurationMonths: number; graceMonthsAfterExpiry: number;
   maxPlansPerCompany: number; personnelIntroductionDelayMonths: number; waitingPeriodDays: number; usableTable: UsablePercent[]; rowVersion: string;

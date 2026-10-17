@@ -14,6 +14,7 @@ const NUMBER_FIELDS: [keyof BasicInfo, string][] = [
   ['graceMonthsAfterExpiry', 'مهلت استفاده از مانده اعتبار پس از انقضا (ماه)'],
   ['maxPlansPerCompany', 'حداکثر تعداد طرح قابل انتخاب برای هر شرکت'],
   ['personnelIntroductionDelayMonths', 'مهلت مجاز شدن معرفی پرسنل پس از انعقاد قرارداد (ماه)'],
+  ['waitingPeriodDays', 'دورهٔ انتظار معرفی به بانک (روز)'],
 ];
 
 /** US-A2 — اطلاعات پایهٔ طرح (فقط ادمین ویرایش می‌کند). */
@@ -44,6 +45,12 @@ export function BasicInfoPage() {
           </Field>
         ))}
       </div>
+      <label className="check">
+        <input type="checkbox" disabled={!editable} checked={form.digitalApprovalEnabled}
+          onChange={(e) => set({ digitalApprovalEnabled: e.target.checked })} />
+        {' '}مرحلهٔ تأیید شعبهٔ دیجیتال پس از تأیید اعتبارات فعال باشد
+      </label>
+      <p className="muted">با روشن بودن، درخواست‌های تأییدشدهٔ اعتبارات برای تصمیم نهایی به صف «شعبهٔ دیجیتال» (تب تأیید اعتبارات) می‌روند؛ این تنظیم روی درخواست‌های در جریان هم اثر دارد.</p>
       <h3>جدول درصد قابل استفاده از میانگین</h3>
       <div className="table-wrap">
         <table>

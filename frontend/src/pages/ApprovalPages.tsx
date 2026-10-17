@@ -19,7 +19,7 @@ export function ManagerApprovalPage() {
       <p className="muted">فقط درخواست‌هایی که اینجا تأیید شوند، برای بررسی به مرحلهٔ «تأیید اعتبارات» می‌روند.</p>
       <CompanyPicker value={companyId} onChange={setCompanyId} />
       {companyId ? (
-        <Queue key={companyId} approveKey="facility.manager-approval.approve" rejectKey="facility.manager-approval.reject"
+        <Queue key={companyId} actionableStatus={LoanStatus.PendingManager} approveKey="facility.manager-approval.approve" rejectKey="facility.manager-approval.reject"
           load={() => api.approvals.managerQueue({ companyId })} decide={(input) => api.approvals.managerDecide(input)} />
       ) : <p className="muted">ابتدا یک شرکت انتخاب کنید.</p>}
     </section>
@@ -29,21 +29,31 @@ export function ManagerApprovalPage() {
 /** تب «تأیید اعتبارات» — US-B7، B8؛ فیلتر شرکت، گروهی با «انتخاب همه». */
 export function CreditApprovalPage() {
   const api = useApi();
+  const { can } = useAuth();
   const [companyId, setCompanyId] = useState<number | null>(null);
   return (
     <section className="card">
       <h2>درخواست‌های ثبت‌شده</h2>
       <CompanyPicker value={companyId} onChange={setCompanyId} allowAll />
-      <Queue key={companyId ?? 0} approveKey="facility.credit-approval.approve" rejectKey="facility.credit-approval.reject" withAttachment withStage
+      <Queue key={companyId ?? 0} actionableStatus={LoanStatus.PendingCredit} approveKey="facility.credit-approval.approve" rejectKey="facility.credit-approval.reject" withAttachment withStage
         load={() => api.approvals.creditQueue({ companyId: companyId ?? undefined })} decide={(input) => api.approvals.creditDecide(input)} />
+      {can('facility.digital-approval.decide') && (
+        <>
+          <h3>در انتظار تأیید شعبهٔ دیجیتال</h3>
+          <p className="muted">این مرحله فقط وقتی در «اطلاعات پایه» روشن باشد برقرار است؛ درخواست‌های تأییدشدهٔ اعتبارات برای تصمیم نهایی به اینجا می‌آیند.</p>
+          <Queue key={`d${companyId ?? 0}`} actionableStatus={LoanStatus.PendingDigital} tableLabel="صف تأیید شعبهٔ دیجیتال"
+            approveKey="facility.digital-approval.decide" rejectKey="facility.digital-approval.decide" withAttachment
+            load={() => api.approvals.digitalQueue({ companyId: companyId ?? undefined })} decide={(input) => api.approvals.digitalDecide(input)} />
+        </>
+      )}
     </section>
   );
 }
 
-function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage }: {
+function Queue({ load, decide, approveKey, rejectKey, actionableStatus, tableLabel = 'صف تأیید', withAttachment, withStage }: {
   load: () => Promise<{ items: LoanRequestListItem[] }>;
   decide: (input: { requestIds: number[]; decision: Decision; reasonId?: number | null; description?: string | null; attachment?: File | null }) => Promise<{ processed: number; skipped: { requestId: number; reason: string }[] }>;
-  approveKey: string; rejectKey: string; withAttachment?: boolean; withStage?: boolean;
+  approveKey: string; rejectKey: string; actionableStatus: LoanStatus; tableLabel?: string; withAttachment?: boolean; withStage?: boolean;
 }) {
   const { can } = useAuth();
   const { data, error, reload } = useLoad(load, []);
@@ -51,7 +61,7 @@ function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage 
   const [decision, setDecision] = useState<{ decision: Decision; ids: number[] } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const items = data?.items ?? [];
-  const actionable = (r: LoanRequestListItem) => r.status === LoanStatus.PendingManager || r.status === LoanStatus.PendingCredit;
+  const actionable = (r: LoanRequestListItem) => r.status === actionableStatus;
   const res = (r: LoanRequestListItem) => ({ companyId: r.companyId, branchCode: r.branchCode });
   const canApprove = (r: LoanRequestListItem) => can(approveKey, res(r));
   const canReject = (r: LoanRequestListItem) => can(rejectKey, res(r));
@@ -72,7 +82,7 @@ function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage 
       <Alert>{error}</Alert>
       <Alert kind="success">{result}</Alert>
       <div className="table-wrap">
-        <table aria-label="صف تأیید">
+        <table aria-label={tableLabel}>
           <thead><tr><th></th><th>شرکت</th><th>پرسنل</th><th>طرح</th><th>مبلغ</th><th>تاریخ ثبت</th><th>تاریخ تأیید/رد</th><th>توضیحات</th><th>وضعیت</th>{withStage && <th>مرحله پس از تأیید</th>}<th>عملیات</th></tr></thead>
           <tbody>
             {items.map((r) => (

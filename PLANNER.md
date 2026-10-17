@@ -38,9 +38,10 @@
 - مستندسازی ریشهٔ پروژه (2026-10-17، Technical Writer): `README.md` ریشه با ساختار فعلی هم‌خوان شد — مسیرهای تو‌در‌توی اشتباه `facilityservice/facilityservice/...` اصلاح، `e2e/` و `.claude/launch.json` به درخت اضافه، بخش «اجرای محلی» (پورت‌ها، دستورها، Seed، ورود سریع، `/guide`) و جدول «سندها» اضافه، شمارش تست فرانت 59←65 و دستور `e2e` و `tools/e2e/api_tester.py` اضافه شد. PDFها هنوز بازسازی نشده‌اند.
 
 - تأیید Q12/Q16 (2026-10-17): تست Facility سبز (60 پاس + 1 Skip)، فرانت 65 تست سبز.
+- صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14، 2026-10-17): `api.approvals.digitalQueue/digitalDecide` (Http + mock)، بخش «در انتظار تأیید شعبهٔ دیجیتال» داخل تب تأیید اعتبارات (فقط با مجوز `facility.digital-approval.decide`؛ تب جدا ردیف `PanelMenu` در Identity لازم دارد)، چک‌باکس مرحله و فیلد «دورهٔ انتظار» در اطلاعات پایه، هر صف فقط وضعیت مرحلهٔ خودش را قابل‌تصمیم می‌داند؛ ۳ تست جدید `digital-approval.stories.test.tsx` ← فرانت 68 تست سبز، typecheck بدون خطا.
 
 ## Next task
-صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14؛ `Docs/Story-Gap-Report.md` بخش ۳ و ۶)، سپس Idempotency-Key برای ثبت درخواست وام.
+Idempotency-Key برای ثبت درخواست وام (F-R5.10 / F-R8.10؛ `Docs/Story-Gap-Report.md` بخش ۲ و ۶) با تست دوبار ارسال، سپس توضیح+فایل اجباری برای تصمیم ادمین (US-A6).
 
 ## Backlog (کارهای مانده)
 
@@ -89,4 +90,4 @@
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-17 09:30
+Last updated: 2026-10-17 10:45

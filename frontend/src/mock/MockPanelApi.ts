@@ -177,17 +177,21 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
   }
 
   /** تصمیم گروهی: همه در یک «تراکنش»؛ خارج از دامنه یا مرحله در Skipped. */
-  function decide(cx: Ctx, stage: 'manager' | 'credit', input: Omit<T.DecisionInput, 'attachment'>): T.DecisionResult {
+  function decide(cx: Ctx, stage: 'manager' | 'credit' | 'digital', input: Omit<T.DecisionInput, 'attachment'>): T.DecisionResult {
     const isApprove = input.decision === 1;
     const key = stage === 'manager'
       ? (isApprove ? 'facility.manager-approval.approve' : 'facility.manager-approval.reject')
+      : stage === 'digital' ? 'facility.digital-approval.decide'
       : (isApprove ? 'facility.credit-approval.approve' : 'facility.credit-approval.reject');
     need(cx, key);
     if (!input.requestIds.length) fail(400, 'حداقل یک درخواست انتخاب کنید.');
     if (!isApprove && !input.reasonId) fail(400, 'برای رد، انتخاب دلیل الزامی است.');
     if (!isApprove && !(input.description ?? '').trim()) fail(400, 'برای رد، درج توضیحات الزامی است.');
-    const from: T.LoanStatus = stage === 'manager' ? 1 : 3;
-    const to: T.LoanStatus = isApprove ? (stage === 'manager' ? 3 : 7) : (stage === 'manager' ? 2 : 4);
+    const from: T.LoanStatus = stage === 'manager' ? 1 : stage === 'credit' ? 3 : 5;
+    // تأیید اعتبارات: اگر مرحلهٔ دیجیتال روشن باشد درخواست به «در انتظار شعبهٔ دیجیتال» می‌رود (مثل TryDecide بک‌اند)
+    const approveTo: T.LoanStatus = stage === 'manager' ? 3 : stage === 'credit' ? (state.basicInfo.digitalApprovalEnabled ? 5 : 7) : 7;
+    const rejectTo: T.LoanStatus = stage === 'manager' ? 2 : stage === 'credit' ? 4 : 6;
+    const to: T.LoanStatus = isApprove ? approveTo : rejectTo;
     const skipped: T.DecisionResult['skipped'] = [];
     let processed = 0;
     for (const id of input.requestIds) {
@@ -199,7 +203,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       l.decidedAt = nowIso();
       if (!isApprove) l.description = `${state.reasons.find((r) => r.id === input.reasonId)?.title ?? ''} — ${input.description}`;
       processed++;
-      log(cx, 3, isApprove ? 'تأیید درخواست' : 'رد درخواست', `${stage === 'manager' ? 'مدیر شرکت' : 'تأیید اعتبارات'}: درخواست ${id}`, companyOf(l.companyId), { status: before }, { status: to });
+      log(cx, 3, isApprove ? 'تأیید درخواست' : 'رد درخواست', `${stage === 'manager' ? 'مدیر شرکت' : stage === 'digital' ? 'شعبهٔ دیجیتال' : 'تأیید اعتبارات'}: درخواست ${id}`, companyOf(l.companyId), { status: before }, { status: to });
     }
     return { processed, skipped };
   }
@@ -719,6 +723,13 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         return page(list.sort((a, b) => a.status - b.status || b.id - a.id).map((l) => loanItem(l, cx)), 1, 100);
       }),
       creditDecide: (input) => run(() => decide(ctx(), 'credit', input)),
+      digitalQueue: (q) => run(() => {
+        const cx = ctx(); need(cx, 'facility.digital-approval.decide', 'facility.credit-approval.view');
+        const key = hasAnywhere(cx.grants, 'facility.digital-approval.decide') ? 'facility.digital-approval.decide' : 'facility.credit-approval.view';
+        const list = state.loans.filter((l) => canOn(cx, key, companyOf(l.companyId)) && (!q.companyId || l.companyId === q.companyId) && l.status === (q.status ?? 5));
+        return page(list.sort((a, b) => b.id - a.id).map((l) => loanItem(l, cx)), 1, 100);
+      }),
+      digitalDecide: (input) => run(() => decide(ctx(), 'digital', input)),
       setPostStage: (requestId, stage, reasonId, description) => run(() => {
         const cx = ctx(); need(cx, 'facility.credit-approval.stage');
         const l = state.loans.find((x) => x.id === requestId) ?? fail(404, 'درخواست یافت نشد.');
@@ -739,7 +750,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
           managerApproval: count('facility.manager-approval.view', 1),
           creditApproval: count('facility.credit-approval.view', 3),
           personnelApproval: hasAnywhere(cx.grants, 'facility.personnel.approve') ? state.personnel.filter((p) => p.status === 1 && canOn(cx, 'facility.personnel.approve', companyOf(p.companyId))).length : null,
-          digitalApproval: null,
+          digitalApproval: count('facility.digital-approval.decide', 5),
         };
       }),
     },

@@ -155,6 +155,8 @@ export function createHttpPanelApi(): PanelApi {
       managerDecide: (input) => call('POST', `${FAC}/ManagerApprovals/Decisions`, input),
       creditQueue: (q) => call('GET', `${FAC}/CreditApprovals${qs({ pageSize: MAX_PAGE, ...q })}`),
       creditDecide: ({ attachment, ...rest }) => call('POST', `${FAC}/CreditApprovals/Decisions`, form({ ...rest, attachment })),
+      digitalQueue: (q) => call('GET', `${FAC}/DigitalApprovals${qs({ pageSize: MAX_PAGE, ...q })}`),
+      digitalDecide: ({ attachment, ...rest }) => call('POST', `${FAC}/DigitalApprovals/Decisions`, form({ ...rest, attachment })),
       setPostStage: (id, stage, reasonId, description) => call('PUT', `${FAC}/CreditApprovals/${id}/PostApprovalStage`, { stage, reasonId, description }),
       pendingCounts: () => call('GET', `${FAC}/Approvals/PendingCounts`),
     },
