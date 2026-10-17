@@ -43,6 +43,7 @@ def short(v, n=1500):
 class Client:
     def __init__(self, base, user):
         self.base, self.user, self.s = base, user, requests.Session()
+        self.s.headers['X-Panel-Csrf'] = '1'  # هدر ضد CSRF؛ مثل فرانت
         self.me = None
 
     DIRECT = None  # {'/api/admin': 'http://localhost:5079', '/api/facility': 'http://localhost:5089'} when --direct

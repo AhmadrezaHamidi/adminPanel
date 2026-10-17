@@ -2748,3 +2748,61 @@ GO
 
 COMMIT;
 GO
+
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261017062627_AddLoanBatchIdempotency'
+)
+BEGIN
+    DROP INDEX [IX_LoanBatches_CompanyId] ON [panel].[LoanBatches];
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261017062627_AddLoanBatchIdempotency'
+)
+BEGIN
+    ALTER TABLE [panel].[LoanBatches] ADD [IdempotencyHash] char(64) NULL;
+    DECLARE @description AS sql_variant;
+    SET @description = N'SHA-256 محتوای درخواست ثبت؛ برای رد کلید تکراری با محتوای متفاوت';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'IdempotencyHash';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261017062627_AddLoanBatchIdempotency'
+)
+BEGIN
+    ALTER TABLE [panel].[LoanBatches] ADD [IdempotencyKey] varchar(128) NULL;
+    DECLARE @description AS sql_variant;
+    SET @description = N'کلید Idempotency به شکل «شناسهٔ کاربر:کلید» (هدر Idempotency-Key)؛ یکتا در هر شرکت، خالی = بدون کلید';
+    EXEC sp_addextendedproperty 'MS_Description', @description, 'SCHEMA', N'panel', 'TABLE', N'LoanBatches', 'COLUMN', N'IdempotencyKey';
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261017062627_AddLoanBatchIdempotency'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_LoanBatches_CompanyId_IdempotencyKey] ON [panel].[LoanBatches] ([CompanyId], [IdempotencyKey]) WHERE [IdempotencyKey] IS NOT NULL');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261017062627_AddLoanBatchIdempotency'
+)
+BEGIN
+    INSERT INTO [panel].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261017062627_AddLoanBatchIdempotency', N'8.0.10');
+END;
+GO
+
+COMMIT;
+GO

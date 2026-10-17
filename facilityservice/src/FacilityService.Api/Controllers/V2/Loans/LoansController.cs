@@ -32,10 +32,13 @@ public class LoansController(ILogger<LoansController> logger) : FacilityPanelCon
     [RequireFacilityPermission(K.LoansCreate)]
     [SwaggerOperation(OperationId = "Loans_Create", Summary = "ثبت درخواست برای پرسنل انتخاب‌شده (US-D3)",
         Description = "مبلغ یکسان یا متفاوت؛ مجموع ≤ مانده اعتبار طرح؛ تاریخ مبنا در یک ماه گذشته بر اساس روز افتتاح حساب. " +
-                      "درخواست‌ها به صف «تأیید مدیر شرکت» می‌روند.")]
+                      "درخواست‌ها به صف «تأیید مدیر شرکت» می‌روند. هدر اختیاری Idempotency-Key: ارسال دوبارهٔ همان کلید " +
+                      "(مثلاً بعد از قطعی شبکه) همان نتیجه را برمی‌گرداند و ثبت جدید نمی‌سازد؛ همان کلید با محتوای دیگر 409 می‌دهد.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<LoanBatchDto>))]
-    public async Task<IActionResult> Create(long companyId, [FromBody] CreateLoanRequestsCommand command, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command with { CompanyId = companyId }, ct));
+    [SwaggerResponse(409, "کلید Idempotency قبلاً با محتوای دیگری استفاده شده")]
+    public async Task<IActionResult> Create(long companyId, [FromBody] CreateLoanRequestsCommand command,
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, CancellationToken ct)
+        => HandleResult(await _mediator.Send(command with { CompanyId = companyId, IdempotencyKey = idempotencyKey }, ct));
 
     [HttpGet("LoanRequests")]
     [RequireFacilityPermission(K.LoansView)]

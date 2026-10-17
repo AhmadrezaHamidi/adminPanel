@@ -32,6 +32,21 @@ public class LoanBatch
 
     public string BranchCode { get; private set; } = null!;
 
+    /// <summary>
+    /// کلید Idempotency ثبت (هدر Idempotency-Key) به شکل «شناسهٔ کاربر:کلید»؛ تکرار همان کلید در همان شرکت ثبت جدید نمی‌سازد.
+    /// خالی یعنی ثبت بدون کلید (رفتار قبلی).
+    /// </summary>
+    public string? IdempotencyKey { get; private set; }
+
+    /// <summary>اثر انگشت (SHA-256) محتوای درخواستِ ثبت‌شده با کلید؛ برای رد استفادهٔ مجدد کلید با محتوای دیگر.</summary>
+    public string? IdempotencyHash { get; private set; }
+
+    public void UseIdempotency(string key, string hash)
+    {
+        IdempotencyKey = key;
+        IdempotencyHash = hash;
+    }
+
     public LoanRequest Add(long personnelId, long amount, int paymentOrder, Registrar by, DateTime at)
     {
         var r = LoanRequest.Create(this, personnelId, amount, paymentOrder, by, at);

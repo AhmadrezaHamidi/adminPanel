@@ -3,7 +3,7 @@ import { useApi } from '../api/ApiContext';
 import { Decision, LoanStatus, ReasonType, type LoanRequestListItem, type PostStage } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { DecisionModal } from '../components/DecisionModal';
-import { Alert, CompanyPicker, LoanChip, Modal, Money, Field, useReasons, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, LoanChip, Modal, Money, Field, TableState, useReasons, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -88,7 +88,7 @@ function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage 
                 </td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan={11} className="muted">درخواستی وجود ندارد.</td></tr>}
+            <TableState cols={withStage ? 11 : 10} loading={!data && !error} empty={!!data && !items.length} text="درخواستی وجود ندارد." hint="درخواست جدیدی در این صف منتظر تصمیم نیست." />
           </tbody>
         </table>
       </div>

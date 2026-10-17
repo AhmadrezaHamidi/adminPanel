@@ -64,6 +64,30 @@ public class IdentityAuthorizationClientTests
     }
 
     [Fact]
+    public async Task Timeout_or_unreachable_identity_throws_unavailable_and_is_not_cached()
+    {
+        var calls = 0;
+        var handler = new FakeHandler(_ => ++calls == 1
+            ? throw new TaskCanceledException("HttpClient.Timeout", new TimeoutException())
+            : throw new HttpRequestException("connection refused"));
+        var http = new HttpClient(handler) { BaseAddress = new Uri("http://identity/") };
+        var client = new IdentityAuthorizationClient(http, new MemoryCache(new MemoryCacheOptions()), NullLogger<IdentityAuthorizationClient>.Instance);
+
+        await Assert.ThrowsAsync<IdentityUnavailableException>(() => client.ResolveAsync("tok", default));
+        await Assert.ThrowsAsync<IdentityUnavailableException>(() => client.ResolveAsync("tok", default));
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_is_not_reported_as_unavailable()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var (client, _) = Create(HttpStatusCode.OK, Ok);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.ResolveAsync("tok", cts.Token));
+    }
+
+    [Fact]
     public async Task Unauthorized_or_failed_body_returns_null()
     {
         Assert.Null(await Create(HttpStatusCode.Unauthorized, "{}").Client.ResolveAsync("tok", default));

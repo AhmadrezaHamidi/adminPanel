@@ -67,6 +67,7 @@ public class HttpPipelineTests : IAsyncLifetime
     {
         var c = _factory.CreateClient();
         c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        c.DefaultRequestHeaders.Add(FacilityService.Api.Attributes.RequireCsrfHeaderFilter.HeaderName, FacilityService.Api.Attributes.RequireCsrfHeaderFilter.HeaderValue);
         return c;
     }
 
@@ -76,6 +77,63 @@ public class HttpPipelineTests : IAsyncLifetime
         Assert.True(r.StatusCode == expected, $"{(int)r.StatusCode}: {body}");
         using var doc = JsonDocument.Parse(body);
         return doc.RootElement.TryGetProperty("data", out var d) ? d.Clone() : doc.RootElement.Clone();
+    }
+
+    [Fact]
+    public async Task Identity_timeout_returns_503_not_500()
+    {
+        var r = await As("identity-down").GetAsync("Companies");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode);
+        Assert.Contains("سرویس احراز هویت در دسترس نیست", await r.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>کلاینت با توکن معتبر ولی بدون هدر ضد CSRF (مثل فرم HTML بین‌سایتی که کوکی را می‌فرستد).</summary>
+    private HttpClient WithoutCsrfHeader(string token)
+    {
+        var c = _factory.CreateClient();
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return c;
+    }
+
+    [Fact]
+    public async Task Writes_without_csrf_header_are_rejected_before_anything_runs()
+    {
+        _identity.Add("branch", "branch", PanelScopeType.Branch, "150002", "150002");
+        var form = new MultipartFormDataContent { { new StringContent("x"), "Description" } };
+
+        // فرم multipart (درخواست «ساده» بین‌سایتی)، بدنهٔ JSON و حذف؛ همه 403 قبل از Handler (حتی کاربر معتبر)
+        Assert.Equal(HttpStatusCode.Forbidden, (await WithoutCsrfHeader("branch").PostAsync("Companies/1/Cancel", form)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await WithoutCsrfHeader("branch").PostAsJsonAsync("Personnel/Decisions", new { personnelIds = new[] { 1L }, decision = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await WithoutCsrfHeader("branch").DeleteAsync("Companies/1/Balances/Documents/1")).StatusCode);
+
+        // مقدار اشتباه هدر هم قبول نیست
+        var wrong = WithoutCsrfHeader("branch");
+        wrong.DefaultRequestHeaders.Add("X-Panel-Csrf", "0");
+        Assert.Equal(HttpStatusCode.Forbidden, (await wrong.PostAsync("Companies/1/Cancel", form)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cross_site_request_is_rejected_even_with_the_csrf_header()
+    {
+        _identity.Add("branch", "branch", PanelScopeType.Branch, "150002", "150002");
+        var c = As("branch");
+        c.DefaultRequestHeaders.Add("Sec-Fetch-Site", "cross-site");
+        var r = await c.PostAsync("Companies/1/Cancel", new MultipartFormDataContent { { new StringContent("x"), "Description" } });
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+        Assert.Contains("درخواست نامعتبر", await r.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Reads_need_no_csrf_header_and_same_origin_writes_pass_the_guard()
+    {
+        _identity.Add("branch", "branch", PanelScopeType.Branch, "150002", "150002");
+        Assert.Equal(HttpStatusCode.OK, (await WithoutCsrfHeader("branch").GetAsync("Companies")).StatusCode);
+
+        // با هدر و Sec-Fetch-Site=same-origin (مرورگر واقعی پشت پروکسی) از فیلتر رد می‌شود؛ بعدش قاعدهٔ کسب‌وکار/اعتبارسنجی جواب می‌دهد، نه 403
+        var c = As("branch");
+        c.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+        var r = await c.PostAsync("Companies/1/Cancel", new MultipartFormDataContent { { new StringContent("x"), "Description" } });
+        Assert.NotEqual(HttpStatusCode.Forbidden, r.StatusCode);
     }
 
     [Fact]
@@ -186,6 +244,9 @@ public class HttpPipelineTests : IAsyncLifetime
             _users[token] = new FacilityPanelUser(_users.Count + 1, token, token, "U" + token, branch, "شعبه " + branch, 1,
                 new PanelPermissions(FacilityTestHost.RoleKeys[role].Select(k => new PanelGrant(k, PanelPermissionEffect.Allow, scope, scopeId)).ToList()));
 
-        public Task<FacilityPanelUser?> ResolveAsync(string token, CancellationToken ct) => Task.FromResult(_users.GetValueOrDefault(token));
+        /// <summary>توکن «identity-down» یعنی Identity جواب نداد (Timeout یا قطع).</summary>
+        public Task<FacilityPanelUser?> ResolveAsync(string token, CancellationToken ct) => token == "identity-down"
+            ? throw new IdentityUnavailableException(new TaskCanceledException("HttpClient.Timeout"))
+            : Task.FromResult(_users.GetValueOrDefault(token));
     }
 }

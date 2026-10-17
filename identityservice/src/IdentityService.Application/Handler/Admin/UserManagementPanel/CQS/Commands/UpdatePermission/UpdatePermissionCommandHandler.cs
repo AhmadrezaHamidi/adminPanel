@@ -28,12 +28,10 @@ public sealed class UpdatePermissionCommandHandler(
 
         permission.UpdateDisplay(request.Title.Trim(), request.Description, request.SortOrder);
 
-        if (permission.IsActive != request.IsActive)
+        var activationChanged = permission.IsActive != request.IsActive;
+        if (activationChanged)
         {
             if (request.IsActive) permission.Activate(); else permission.Deactivate();
-
-            var affected = await users.GetUserIdsByPermissionAsync(permission.Id, cancellationToken);
-            await users.BumpPermissionVersionAsync(affected, clock.GetUtcNow().UtcDateTime, cancellationToken);
         }
 
         await audit.RecordAsync(
@@ -43,6 +41,14 @@ public sealed class UpdatePermissionCommandHandler(
             cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // بعد از commit: اگر نسخه قبل از commit بالا برود، درخواست هم‌زمان مجوزهای قدیمی را زیر نسخهٔ جدید کش می‌کند.
+        // CancellationToken.None: قطع اتصال کلاینت بعد از commit نباید ابطال نشست‌ها را حذف کند.
+        if (activationChanged)
+        {
+            var affected = await users.GetUserIdsByPermissionAsync(permission.Id, CancellationToken.None);
+            await users.BumpPermissionVersionAsync(affected, clock.GetUtcNow().UtcDateTime, CancellationToken.None);
+        }
 
         return UserManagementResult.Ok((await read.GetPermissionAsync(permission.Id, cancellationToken))!);
     }

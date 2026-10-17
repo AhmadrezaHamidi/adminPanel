@@ -20,6 +20,7 @@
 - PDF همهٔ md ها در `pdf/` (Flowها با Route کامل و ترتیب فراخوانی) — `python3 tools/build-pdfs.py`؛ Routeهای Flowها با کنترلرها تطبیق داده و اصلاح شد
 - رفع باگ خروج: `IPanelSessionStore.Remove` ← `Revoke` (علامت «revoked» در Redis به‌جای حذف)، تا توکن بعد از خروج رد شود؛ تست `Token_is_rejected_after_logout`؛ پچ `IdentityMerge/` هم به‌روز شد (2026-10-16). ⚠ اگر Redis پاک شود، توکن‌های خارج‌شده تا انقضا دوباره معتبرند.
 - جداکردن Facility در `facilityservice/` با نام‌های `FacilityService.Api|Application|Contracts|Domain|Infrastructure|IoC`
+- رفع ترتیب ابطال کش مجوز نقش (2026-10-17): `RolePermissionsUpdater.ApplyAsync` دیگر نسخه را بالا نمی‌برد؛ Handlerهای `UpdateRolePermissions` و `UpdateAccessMatrix` بعد از `SaveChanges` `InvalidateSessionsAsync` را صدا می‌زنند (با `CancellationToken.None`). سه تست ترتیب/شکست ذخیره؛ همان رفع در `UpdatePermissionCommandHandler` (فقط وقتی فعال/غیرفعال عوض شود) و `SetRoleActiveCommandHandler` با ۴ تست ترتیب؛ Identity Application 83، Domain 39.
 
 - تصمیم‌های بیزنس (2026-10-16): شعبهٔ دیجیتال فقط مشاهده (Q1/Q2/Q8)، حذف «تأیید شعبهٔ دیجیتال» از کاربر شعبه (Q9 — seed، mock، تست، و IdentityDev محلی)، داشبورد فقط شعبه (Q13)، بازگردانی فعلاً ساخته نمی‌شود؛ بعداً فقط ویرایش شرکت/پرسنل و تنظیمات طرح (Q16)
 
@@ -35,9 +36,17 @@
 
 - رفع دو مورد خلاف تصمیم (2026-10-17، نوشته شد، **تست .NET اجرا نشد** چون حافظه تمام شد): Q12 — `ViewableLoans`/`CanSeeStage` در `FacilityPanelHandlerBase`، استفاده در `SearchLoanRequests` و `GetLoanRequest` (درخواست مرحلهٔ مدیر فقط برای دارندهٔ `manager-approval.view` یا `loans.create`)؛ تست `Q12_branch_user_does_not_see_requests_still_waiting_for_the_company_manager`. Q16 — `RestoreEnabled = false` در `ChangeLogHandlerBase` (DTO و Handler)، دکمه از `ChangeLogPage.tsx` برداشته شد و mock رد می‌کند؛ تست‌های `DashboardAndBasicInfoTests`/`PersonnelStoryTests` و `admin.stories.test.tsx` عوض شد. فرانت: typecheck و ۶۵ تست سبز.
 
-- مستندسازی ریشهٔ پروژه (2026-10-17، Technical Writer): `README.md` ریشه با ساختار فعلی هم‌خوان شد — مسیرهای تو‌در‌توی اشتباه `facilityservice/facilityservice/...` اصلاح، `e2e/` و `.claude/launch.json` به درخت اضافه، بخش «اجرای محلی» (پورت‌ها، دستورها، Seed، ورود سریع، `/guide`) و جدول «سندها» اضافه، شمارش تست فرانت 59←65 و دستور `e2e` و `tools/e2e/api_tester.py` اضافه شد. PDFها هنوز بازسازی نشده‌اند.
+- مستندسازی ریشهٔ پروژه (2026-10-17، Technical Writer): `README.md` ریشه با ساختار فعلی هم‌خوان شد — مسیرهای تو‌در‌توی اشتباه `facilityservice/facilityservice/...` اصلاح، `e2e/` و `.claude/launch.json` به درخت اضافه، بخش «اجرای محلی» (پورت‌ها، دستورها، Seed، ورود سریع، `/guide`) و جدول «سندها» اضافه، شمارش تست فرانت 59←65 و دستور `e2e` و `tools/e2e/api_tester.py` اضافه شد. PDFها هم بازسازی شدند (26 فایل در `pdf/`؛ `guide.html` هر دو سرویس بدون تغییر).
 
 - تأیید Q12/Q16 (2026-10-17): تست Facility سبز (60 پاس + 1 Skip)، فرانت 65 تست سبز.
+
+- سناریوهای ورود (2026-10-17، Minimal Change Engineer): `e2e/AdminPanel.E2E/Scenarios/LoginScenarios.cs` — ۱۱ سناریو (ورود هر ۷ کاربر نمونه با تطبیق Me ↔ `PanelUser.PermissionVersion`/`LastLoginAt`/لاگ امنیتی/کاتالوگ `Permission` و خروج؛ رمز غلط، کپچای غلط با `Reason=captcha`، کپچای یک‌بارمصرف، بدون نشست). Build سبز؛ **روی سرویس زنده اجرا نشد** (سرویس‌ها بالا نبودند ← ۱۱ Skip).
+- سناریوهای منفی E2E برای Q12/Q16 (2026-10-17): `e2e/AdminPanel.E2E/Scenarios/BusinessDecisionNegativeScenarios.cs` + Task `RestoreChange` در `Tasks/ChangeLogTasks.cs`. Q12: درخواست «در انتظار مدیر» و «ردشده توسط مدیر» در فهرست و جزئیات برای کاربر شعبه (هر دو شعبه) دیده نشود، برای مدیر و ادمین دیده شود، و بعد از تأیید مدیر برای شعبه دیده شود. Q16: `canRestore` در هیچ ردیف true نباشد، Restore ادمین رد شود (نه 5xx، بدون تغییر داده)، Restore کاربر شعبه 403.
+  اجرا روی سرویس زنده (10:10): **Q16 پاس**؛ دو سناریوی Q12 در Given با 500 شکستند: `table LoanBatches has no column named IdempotencyHash` — مهاجرت `AddLoanBatchIdempotency` روی `facility-panel.db` اعمال نشده، چون Facility روی SQLite فقط `EnsureCreated` می‌زند (ستون تازه به DB موجود اضافه نمی‌شود). ← بعد از پشتیبان، `facility-panel.db` را پاک کن و Facility را دوباره اجرا کن، سپس Q12 را دوباره اجرا کن.
+  رفع flake تاریخ در `RequestLoan` (`Tasks/LoanTasks.cs`): `baseDate` دیگر «امروز» نیست؛ آخرین روز تا یک ماه گذشته با همان روز شمسیِ «روز مجاز انتقال اعتبار» (`banner.allowedDayOfMonth`) — قبلاً همهٔ سناریوهای وام فقط روز ۲۴ هر ماه شمسی سبز می‌شدند (۲۱/۲۱ دیروز اتفاقی روز ۲۴ بود).
+  ⚠ زیر فشار حافظه (~۳۰۰MB آزاد) Facility گاهی 503 «سرویس احراز هویت در دسترس نیست» می‌دهد: Timeout پنج‌ثانیه‌ای `IdentityAuthorizationClient`.
+
+- بهبود فرم‌ها و حالت خالی/اسکلت فرانت (2026-10-17، Frontend Lead، **commit نشده**): در `components/ui.tsx` سه چیز اضافه شد: `TableState` (ردیف‌های اسکلت هنگام بارگذاری + حالت خالی با آیکون و راهنما در همهٔ جدول‌ها: شرکت‌ها، پرسنل، صف‌های تأیید، درخواست‌های وام، انتخاب پرسنل وام، گزارش تغییرات)، `SubmitButton` (چرخنده + `aria-busy` بدون تغییر متن) و `Field` با `required` (ستاره با CSS) و `error`. نوار `.form-actions` در همهٔ فرم/مودال‌ها، طرح‌ها به‌صورت کارت قابل انتخاب، اسکلت برای میانگین موجودی؛ `DESIGN.md` به‌روز شد. typecheck سبز. تست فرانت (mock فقط داخل تست‌ها): اجرای کامل با تایم‌اوت ۱۲۰ثانیه ← ۵۹ پاس و ۲ شکست از ۶۱؛ یک شکست خرابی Worker به‌خاطر حافظه (`MEM_COMMIT failed`، یک فایل تست اجرا نشد) و دیگری تست «ورود از آدرسی که در منوی کاربر نیست… اولین تب» (`acceptance.test.tsx:39`) که روی HEAD بدون این تغییرها هم شکست می‌خورد (با `git archive HEAD` در پوشهٔ موقت امتحان شد) ← از قبل بوده. **اجرای کامل ۶۵ تست دوباره لازم است** وقتی حافظه آزاد شد. پنل روی API واقعی (Vite حالت `real` روی ۵۱۷۳، Identity ۵۰۷۹، Facility ۵۰۸۹) باز شد و صفحهٔ اطلاعات پایه با دادهٔ واقعی رندر شد؛ اما پنل مرورگر مخفی بود (نشست در پنجره‌ای باز نبود) ← صفحهٔ شرکت‌ها/فرم‌ها، اسکرین‌شات، کنسول و نمای موبایل **بررسی بصری نشد**. نکته: برای کار روزمره `npm run dev:real` استفاده شود، نه `npm run dev` (mock).
 
 ## Next task
 صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14؛ `Docs/Story-Gap-Report.md` بخش ۳ و ۶)، سپس Idempotency-Key برای ثبت درخواست وام.
@@ -47,7 +56,6 @@
 ### بک‌اند — ساختار (همان دست‌خط identityservice)
 - [ ] **Repository واقعی:** `IRepositories` در Domain و `Repositories/<Context>` در Infrastructure برای Facility؛ الان Handlerها مستقیم از `IFacilityPanelDbContext` می‌خوانند (دلیل در `Docs/Architecture.md` بخش ۶)
 - [ ] بازچینی Identity: `Contracts/Admin/{CommandResponses,ReadModels}`، `IoC`، `Handler/<Context>/Commands|Queries/<Name>/` (الان `Handler/Admin` و قراردادها داخل Application)
-- [ ] بعد از جابه‌جایی: `python3 tools/build-pdfs.py` و `build-api-guide.py` اجرا شوند (مسیرها در اسکریپت‌ها اصلاح شد، ولی PDFها با مسیر قدیم ساخته شده‌اند؛ Python روی این کامپیوتر در PATH نیست)
 - [ ] پروژهٔ `Services` (اگر سرویس بیرونی مشترک لازم شد)؛ نام stub `FacilityPanel.Api.Attribute` را با کد واقعی هماهنگ کن
 - [ ] Worker صف Outbox (Identity)
 - [ ] اعمال پچ `IdentityMerge/` روی ریپوی واقعی identityservice و اجرای اسکریپت‌های `identityservice/Database/02..07` روی دیتابیس واقعی
@@ -57,7 +65,12 @@
 - [ ] **CSRF:** کوکی روی HTTPS با `SameSite=None` و Endpointهای `[FromForm]` در Facility (تصمیم وام، حذف پرسنل، لغو قرارداد) بدون Antiforgery ← فرم بین‌سایتی بدون preflight اجرا می‌شود. Antiforgery یا هدر سفارشی اجباری اضافه کن.
 - [ ] قفل ورود فقط با نام کاربری ← هر کسی با ۵ تلاش (با کپچای درست) می‌تواند حساب دیگری را یک ساعت قفل کند.
 
+- [ ] **همزمانی:** `LastAdminGuard` write-skew (دو ادمین هم‌زمان همدیگر را غیرفعال کنند ← صفر ادمین)؛ کپچا و `RedisLoginAttemptLimiter` اتمیک نیستند (GETDEL / INCR+EXPIRE)؛ `DbUpdateConcurrencyException`/ایندکس یکتا هنوز ۵۰۰ می‌شود نه ۴۰۹؛ `ChangeOwnPassword` علامت revoked را بازنویسی می‌کند
+
 ### بک‌اند — کارایی و داده
+- [ ] **FluentValidation (جدید، S/M برای هر سرویس):** الان هیچ `AbstractValidator` در ریپو نیست و اعتبارسنجی با Attribute (`[Required]`/`[MaxLength]` در Contracts) و چک‌های داخل Handler پراکنده است. معیار پذیرش: (۱) پکیج FluentValidation در `FacilityService.Application` و `IdentityService.Application` با نسخهٔ ثابت از Nexus/NuGet؛ (۲) برای هر Command/Query یک `<Name>Validator` کنار خودش در پوشهٔ همان Handler؛ (۳) Pipeline Behavior در Mediator که قبل از Handler اجرا شود و خطا را همان قالب فعلی ۴۰۰ (camelCase، بدون ۵۰۰) برگرداند؛ (۴) ثبت خودکار Validatorها در `IoC` هر سرویس؛ (۵) قواعد موجود (کد ملی با رقم کنترل `NationalCode`، قواعد فایل `FileRules`، سقف طول‌ها) بدون تغییر رفتار منتقل شوند و Attributeهای تکراری حذف شوند؛ (۶) تست واحد برای هر Validator + تست Pipeline؛ تست‌های فعلی (Identity 112، Facility 60+1 Skip، E2E) سبز بمانند؛ (۷) `Docs/Architecture.md` و PLANNER به‌روز شود. شروع پیشنهادی از Facility (Commands: `CreateLoanRequests`، `UpdatePersonnel`، `UpdateCompany`، `UpdateBasicInfo`) سپس Identity. ایجنت پیشنهادی: Backend Architect (+ Minimal Change Engineer برای کنترل دامنهٔ diff)
+- [ ] **Idempotency-Key** برای ثبت درخواست وام (Next task، بعد از صف دیجیتال): دو ارسال با یک کلید یک درخواست بسازند، پاسخ دوم همان نتیجه، کلید منقضی شود، تست Handler و E2E
+- [ ] اجرای سناریوهای منفی E2E مربوط به Q12/Q16 با Facility روشن و کد جدید (۳ سناریو Skip ماند) و ثبت نتیجه
 - [ ] داشبورد با Query تجمیعی در دیتابیس (الان همهٔ شرکت‌ها و وام‌ها را در حافظه می‌خواند)
 - [ ] تست بار؛ اجرای تست‌های Handler روی SQL Server (الان SQLite)
 - [ ] ثبت ورود ناموفق به‌خاطر کپچای غلط/قفل موقت در `PanelSecurityAuditLog` (فقط رمز غلط ثبت می‌شود)
@@ -69,24 +82,23 @@
 ### تصمیم‌های بیزنس
 - [ ] Q5، Q7، Q10، Q11، Q15، Q17 هنوز با پیش‌فرض فعلی و بدون تأیید صریح: `Docs/AdminPanel-Matrix-Mapping.md`
 - [ ] فرانت: سوییچ «مرحلهٔ تأیید شعبهٔ دیجیتال» در صفحهٔ اطلاعات پایه (بک‌اند `DigitalApprovalEnabled` را دارد، UI ندارد) — Q14
-- [ ] فرانت: صف و تصمیم «تأیید شعبهٔ دیجیتال» (`GET DigitalApprovals`، `POST DigitalApprovals/Decisions` multipart) در UI نیست ← اگر مرحله روشن شود درخواست‌ها در PendingDigital می‌مانند (یافتهٔ E2E 2026-10-16)
 - [ ] لغو درخواست وام `Description` اصلی درخواست را با «دلیل — توضیح» جایگزین می‌کند (متن اولیه فقط در History نمی‌ماند، از خود درخواست پاک می‌شود) — عمدی است یا فیلد جدا؟
 
 ### فرانت
-- [ ] **صف و تصمیم «تأیید شعبهٔ دیجیتال» در UI نیست:** بک‌اند `GET DigitalApprovals` و `POST DigitalApprovals/Decisions` (multipart) دارد ولی `HttpPanelApi`/صفحه‌ها هیچ‌کدام را صدا نمی‌زنند؛ کاربر دیجیتال از پنل نمی‌تواند مرحلهٔ خودش را انجام دهد (یافتهٔ E2E 2026-10-16)
+- [ ] **(Next task) صف و تصمیم «تأیید شعبهٔ دیجیتال» در UI نیست** (ادغام‌شده با ردیف تکراری بخش تصمیم‌های بیزنس؛ اگر مرحله روشن شود درخواست‌ها در PendingDigital می‌مانند): بک‌اند `GET DigitalApprovals` و `POST DigitalApprovals/Decisions` (multipart) دارد ولی `HttpPanelApi`/صفحه‌ها هیچ‌کدام را صدا نمی‌زنند؛ کاربر دیجیتال از پنل نمی‌تواند مرحلهٔ خودش را انجام دهد (یافتهٔ E2E 2026-10-16)
 - [ ] کنترل صفحه‌بندی در UI (الان سقف ۱۰۰ ردیف)
-- [ ] بازطراحی عمیق صفحه‌های فرم‌محور (ثبت شرکت، پرسنل، تخصیص وام، تأییدها) و حالت خالی/اسکلت برای همه
+- [ ] بازطراحی عمیق صفحه‌های فرم‌محور — گام اول انجام شد (نشانگر الزامی، نوار دکمه، اسکلت/حالت خالی جدول‌ها)؛ مانده: اعتبارسنجی سمت کاربر کنار هر فیلد با `Field error`، گروه‌بندی بخش‌ها در فرم ثبت شرکت، فرم‌های صفحهٔ کاربران
+- [ ] تست `acceptance.test.tsx:39` (ریدایرکت به اولین تب، کلاس `active`) روی HEAD هم شکست می‌خورد؛ احتمالاً مسابقهٔ زمانی (`getByRole` هم‌زمان بعد از ریدایرکت) ← `findByRole`/`waitFor`
 - [ ] صفحهٔ ساخت/ویرایش نقش و گروه‌بندی ماتریس نقش
 - [ ] اجرای E2E پلی‌رایت روی UI جدید (اجرا نشده)؛ بررسی روی گوشی واقعی
 - [ ] تست نوشتن (ثبت شرکت، تأیید وام، معرفی پرسنل) با ۴ نقش غیرادمین از UI
 
 ### عملیاتی
-- [ ] ۵ پیشنهاد Dependabot (PR های #3 #4 #5 #6 #8: vite، react-router، vitest…) را بررسی و با تست فرانت ادغام کن
+- [ ] **Dependabot (یک اپیک):** ۵ PR پیشنهادی (#3 #4 #5 #6 #8: vite، react-router، vitest…) را بررسی و با تست فرانت و .NET ادغام کن؛ هدف: ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد صفر یا توجیه‌شده شود
 - [ ] بعد از هر تغییر در md ها: `python3 tools/build-pdfs.py` (PDFها دستی به‌روز نمی‌شوند)
 - [ ] پاک‌کردن کاربر آزمایشی `uitest` از `IdentityDev`
 - [ ] دادهٔ آزمایشی E2E (کاربران `e2e*` غیرفعال، شرکت‌های «شرکت تست …» حذف‌شده، پرسنل/وام «پرسنل تست …») در IdentityDev و `facility-panel.db`؛ نسخهٔ پشتیبان قبل از تست: `IdentityDev-before-e2e-20261016.bak` (پوشهٔ Backup خود SQL Server)
 - [ ] ⚠ حافظهٔ commit سیستم نزدیک سقف (۲٫۳ از ۲۵٫۸ گیگ آزاد، ۲۸ پروسهٔ node) ← Facility و Vite وسط کار crash کردند و UI «خطای سرور» (۵۰۰ پروکسی) نشان داد
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
-- [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-17 09:30
+Last updated: 2026-10-17 10:40

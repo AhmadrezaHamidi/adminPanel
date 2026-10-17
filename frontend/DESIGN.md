@@ -27,6 +27,8 @@
 - حلقهٔ فوکوس `:focus-visible` همه‌جا؛ لینک «رفتن به محتوا»؛ هدف لمس ≥ 44px روی صفحهٔ لمسی (`pointer: coarse`).
 - حرکت ۱۴۰–۲۲۰ms، فقط `opacity/transform`؛ `prefers-reduced-motion` همه را خاموش می‌کند.
 - بارگذاری: اسکلت (`<Loading/>`) با `role=status`؛ حالت خالی: `<EmptyState/>`.
+- جدول‌ها: `<TableState/>` داخل `<tbody>` — ردیف‌های اسکلت هنگام بارگذاری و حالت خالی با آیکون و راهنما (متن خالی همان متن قبلی است).
+- فرم‌ها: `<Field required/>` ستارهٔ قرمز با CSS (در نام برچسب نمی‌آید)، `error` زیر ورودی؛ دکمه‌ها در نوار `.form-actions`؛ `<SubmitButton busy/>` چرخنده + `aria-busy` بدون تغییر متن؛ طرح‌ها به‌صورت کارت قابل انتخاب (`:has(:checked)`).
 - اعداد جدول با `font-variant-numeric: tabular-nums`.
 
 ## کامپوننت‌ها

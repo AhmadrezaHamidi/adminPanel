@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "identity-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "identityservice/Admin.Api", "--urls", "http://localhost:5079"],
+      "port": 5079,
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ConnectionStrings__Identity": "Server=.\\SQLEXPRESS;Database=IdentityDev;Integrated Security=True;TrustServerCertificate=True"
+      }
+    },
+    {
+      "name": "facility-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "facilityservice/src/FacilityService.Api", "--urls", "http://localhost:5089"],
+      "port": 5089,
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "FacilityPanel__SeedSampleData": "true"
+      }
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev:real"],
+      "port": 5173
+    }
+  ]
+}

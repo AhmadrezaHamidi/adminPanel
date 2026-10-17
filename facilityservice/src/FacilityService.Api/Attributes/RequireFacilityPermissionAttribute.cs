@@ -1,4 +1,5 @@
 using FacilityService.Api.Authorization;
+using FacilityService.Application.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -40,7 +41,17 @@ public sealed class FacilityPermissionFilter(
             return;
         }
 
-        var user = await identity.ResolveAsync(token, http.RequestAborted);
+        FacilityPanelUser? user;
+        try
+        {
+            user = await identity.ResolveAsync(token, http.RequestAborted);
+        }
+        catch (IdentityUnavailableException)
+        {
+            context.Result = Error(StatusCodes.Status503ServiceUnavailable, "سرویس احراز هویت در دسترس نیست؛ کمی بعد دوباره تلاش کنید.");
+            return;
+        }
+
         if (user is null)
         {
             context.Result = Error(StatusCodes.Status401Unauthorized, "نشست نامعتبر است؛ دوباره وارد شوید.");

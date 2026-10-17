@@ -70,10 +70,50 @@ namespace OmidBank.Common.JwtHelper
 
 namespace OmidBank.Common.Helper.Hashing
 {
+    /// <summary>
+    /// جایگزین توسعهٔ پکیج واقعی OmidBank (در Nexus). رمز با PBKDF2-HMAC-SHA256 و نمک تصادفی ذخیره می‌شود:
+    /// PBKDF2$تکرار$نمک(base64)$هش(base64). فقط توسعه؛ در محیط واقعی پکیج Nexus جایگزین می‌شود.
+    /// </summary>
     public static class Cryptography
     {
-        public static string Hash(string value) => "H:" + value;
-        public static bool Verify(string value, string hash) => hash == "H:" + value;
+        private const string Prefix = "PBKDF2";
+        private const int Iterations = 100_000;
+        private const int SaltSize = 16, HashSize = 32;
+        private const string LegacyPrefix = "H:";
+
+        public static string Hash(string value)
+        {
+            var salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(SaltSize);
+            var hash = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(value, salt, Iterations, System.Security.Cryptography.HashAlgorithmName.SHA256, HashSize);
+            return $"{Prefix}${Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+        }
+
+        public static bool Verify(string value, string hash)
+        {
+            if (value is null || hash is null) return false;
+
+            // IdentityDev قدیمی هنوز «H:»+رمز دارد؛ هنگام شروع Admin.Api در Development به PBKDF2 ارتقا می‌یابد (IsLegacy/LegacyPlain).
+            if (IsLegacy(hash))
+                return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                    System.Text.Encoding.UTF8.GetBytes(hash), System.Text.Encoding.UTF8.GetBytes(LegacyPrefix + value));
+
+            var parts = hash.Split('$');
+            if (parts.Length != 4 || parts[0] != Prefix || !int.TryParse(parts[1], out var iterations) || iterations < 1) return false;
+            try
+            {
+                var salt = Convert.FromBase64String(parts[2]);
+                var expected = Convert.FromBase64String(parts[3]);
+                var actual = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(value, salt, iterations, System.Security.Cryptography.HashAlgorithmName.SHA256, expected.Length);
+                return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+            catch (FormatException) { return false; }
+        }
+
+        /// <summary>هش قدیمی «H:»+رمز (متن خوانا) که باید ارتقا یابد.</summary>
+        public static bool IsLegacy(string hash) => hash is not null && hash.StartsWith(LegacyPrefix, StringComparison.Ordinal);
+
+        /// <summary>رمز خوانای یک هش قدیمی را برمی‌گرداند تا با PBKDF2 دوباره هش شود (فقط ارتقای دیتابیس توسعه).</summary>
+        public static string LegacyPlain(string hash) => hash[LegacyPrefix.Length..];
     }
 }
 

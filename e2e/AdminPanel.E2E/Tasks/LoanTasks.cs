@@ -42,7 +42,7 @@ public sealed class RequestLoan(IReadOnlyList<int>? personnelIds, long amountEac
         return await api.Post($"{Facility}/Companies/{company}/LoanRequests", new
         {
             planId = plan!["planId"]!.GetValue<int>(),
-            baseDate = DateTime.Today.ToString("yyyy-MM-dd"),
+            baseDate = TransferDay.LatestOnOrBefore(DateOnly.FromDateTime(DateTime.Today), credit["banner"]?["allowedDayOfMonth"]?.GetValue<int>()).ToString("yyyy-MM-dd"),
             mode = 1,
             amount = amountEach,
             items = people.Select(id => new { personnelId = id }),
@@ -52,6 +52,27 @@ public sealed class RequestLoan(IReadOnlyList<int>? personnelIds, long amountEac
 
     protected override void Remember(Actor actor, ApiResponse response, DatabaseChanges changes)
         => actor.Remember(Notes.LoanRequestIds, changes.InsertedInto("facility.LoanRequests").Select(r => int.Parse(r.Key)).ToList());
+}
+
+/// <summary>
+/// تاریخ مبنای وام: ثبت فقط در «روز مجاز انتقال اعتبار» (روز شمسیِ افتتاح حساب سپرده) پذیرفته می‌شود و تاریخ مبنا
+/// تا یک ماه گذشته مجاز است (قاعدهٔ ۹)؛ پس آخرین روز با همان روزِ ماه شمسی تا امروز را برمی‌گرداند تا سناریو به تاریخ اجرا وابسته نباشد.
+/// اگر روز مجاز معلوم نبود (بنر وضعیت دیگری داشت)، امروز تا رد واقعی سرویس دیده شود.
+/// </summary>
+public static class TransferDay
+{
+    private static readonly System.Globalization.PersianCalendar Jalali = new();
+
+    public static DateOnly LatestOnOrBefore(DateOnly today, int? allowedDayOfMonth)
+    {
+        if (allowedDayOfMonth is not { } day)
+            return today;
+        var oneMonthBack = DateOnly.FromDateTime(Jalali.AddMonths(today.ToDateTime(TimeOnly.MinValue), -1));
+        for (var date = today; date >= oneMonthBack; date = date.AddDays(-1))
+            if (Jalali.GetDayOfMonth(date.ToDateTime(TimeOnly.MinValue)) == day)
+                return date;
+        return today;
+    }
 }
 
 /// <summary>تأیید/رد گروهی در یک مرحله (مدیر، اعتبارات، دیجیتال).</summary>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import { ReasonType, type BasicInfo, type Reason } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Can, Field, Loading, useSubmit } from '../components/ui';
+import { Alert, Can, Field, Loading, SubmitButton, useSubmit } from '../components/ui';
 import { faDigits } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -67,10 +67,10 @@ export function BasicInfoPage() {
       <Alert>{s.error}</Alert>
       <Alert kind="success">{s.message}</Alert>
       <Can perm="facility.basic-info.edit">
-        <button type="button" className="btn" disabled={s.busy}
+        <SubmitButton busy={s.busy} type="button"
           onClick={() => void s.submit(async () => { setForm(await api.basicInfo.update(1, form)); await reload(); }, 'تنظیمات پایه ذخیره شد.')}>
           ذخیره تنظیمات پایه
-        </button>
+        </SubmitButton>
       </Can>
       <ReasonList type={ReasonType.ContractCancel} title="دلایل لغو قرارداد" />
       <ReasonList type={ReasonType.LoanReject} title="دلایل رد درخواست وام" />

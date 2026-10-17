@@ -3,6 +3,7 @@ using IdentityService.Application.Contracts.UserManagement;
 using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.CreateRole;
 using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.SetRoleActive;
 using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdateAccessMatrix;
+using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdatePermission;
 using IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdateRolePermissions;
 using IdentityService.Domain.Authorization;
 using IdentityService.Domain.Entity;
@@ -91,6 +92,47 @@ public class UpdateRolePermissionsTests
     }
 
     [Fact]
+    public async Task Version_is_bumped_only_after_save_committed()
+    {
+        var role = Role(AccessScopeType.Branch, "facility.requests.read");
+        var added = Permission("facility.requests.write");
+        var m = Setup(role, Keys.RolesWrite, added.Key).WithPermissions(Permission("facility.requests.read"), added);
+        m.Users.Setup(u => u.GetUserIdsByRoleAsync(role.Id, default)).ReturnsAsync([7]);
+        var order = new List<string>();
+        m.UnitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("save")).ReturnsAsync(1);
+        m.Users.Setup(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("bump")).ReturnsAsync(1);
+
+        await Handler(m).Handle(new UpdateRolePermissionsCommand
+        {
+            Id = role.Id, RowVersion = Token(role.RowVersion),
+            PermissionIds = [Permission("facility.requests.read").Id, added.Id],
+        }, default);
+
+        // اگر bump قبل از commit برود، درخواست هم‌زمان مجوز قدیمی را زیر نسخهٔ جدید کش می‌کند
+        Assert.Equal(["save", "bump"], order);
+    }
+
+    [Fact]
+    public async Task Failed_save_does_not_bump_versions()
+    {
+        var role = Role(AccessScopeType.Branch, "facility.requests.read");
+        var added = Permission("facility.requests.write");
+        var m = Setup(role, Keys.RolesWrite, added.Key).WithPermissions(Permission("facility.requests.read"), added);
+        m.Users.Setup(u => u.GetUserIdsByRoleAsync(role.Id, default)).ReturnsAsync([7]);
+        m.UnitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("conflict"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Handler(m).Handle(new UpdateRolePermissionsCommand
+        {
+            Id = role.Id, RowVersion = Token(role.RowVersion),
+            PermissionIds = [Permission("facility.requests.read").Id, added.Id],
+        }, default));
+
+        m.Users.Verify(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task No_change_means_no_bump_and_no_save()
     {
         var role = Role(AccessScopeType.Branch, "facility.requests.read");
@@ -168,6 +210,90 @@ public class SetRoleActiveTests
     }
 }
 
+public class BumpAfterCommitTests
+{
+    private static (List<string> Order, Mocks M) Track(Mocks m)
+    {
+        var order = new List<string>();
+        m.UnitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("save")).ReturnsAsync(1);
+        m.Users.Setup(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("bump")).ReturnsAsync(1);
+        return (order, m);
+    }
+
+    [Fact]
+    public async Task SetRoleActive_bumps_only_after_save()
+    {
+        var role = Role(AccessScopeType.Global);
+        var (order, m) = Track(new Mocks().As(Actor(1, Keys.RolesWrite)));
+        m.Roles.Setup(r => r.GetForUpdateAsync(role.Id, 0, default)).ReturnsAsync(role);
+        m.Users.Setup(u => u.GetUserIdsByRoleAsync(role.Id, default)).ReturnsAsync([3]);
+        var handler = new SetRoleActiveCommandHandler(m.Roles.Object, m.Users.Object, m.Current.Object, m.Audit.Object, m.UnitOfWork.Object, m.Clock);
+
+        Assert.True((await handler.Handle(new SetRoleActiveCommand { Id = role.Id, IsActive = false }, default)).IsSuccess);
+
+        Assert.Equal(["save", "bump"], order);
+    }
+
+    [Fact]
+    public async Task SetRoleActive_failed_save_does_not_bump()
+    {
+        var role = Role(AccessScopeType.Global);
+        var (_, m) = Track(new Mocks().As(Actor(1, Keys.RolesWrite)));
+        m.Roles.Setup(r => r.GetForUpdateAsync(role.Id, 0, default)).ReturnsAsync(role);
+        m.UnitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("conflict"));
+        var handler = new SetRoleActiveCommandHandler(m.Roles.Object, m.Users.Object, m.Current.Object, m.Audit.Object, m.UnitOfWork.Object, m.Clock);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new SetRoleActiveCommand { Id = role.Id, IsActive = false }, default));
+
+        m.Users.Verify(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static PermissionEntity FreshPermission(string key)
+    {
+        var p = PermissionEntity.Create(key, "Admin", PermissionKind.Action, key, null, Now);
+        p.Id = Permission(key + ".seed").Id + 1000;
+        return p;
+    }
+
+    private static UpdatePermissionCommandHandler PermissionHandler(Mocks m) =>
+        new(m.Permissions.Object, m.Users.Object, m.Read.Object, m.Audit.Object, m.UnitOfWork.Object, m.Clock);
+
+    [Fact]
+    public async Task UpdatePermission_deactivation_bumps_only_after_save()
+    {
+        var permission = FreshPermission("order.test.deactivate");
+        var (order, m) = Track(new Mocks());
+        m.Permissions.Setup(p => p.GetForUpdateAsync(permission.Id, default)).ReturnsAsync(permission);
+        m.Users.Setup(u => u.GetUserIdsByPermissionAsync(permission.Id, default)).ReturnsAsync([4, 5]);
+        m.Read.Setup(r => r.GetPermissionAsync(permission.Id, default)).ReturnsAsync(
+            new PermissionDetailsDto(permission.Id, permission.Key, "Admin", PermissionKind.Action, "t", null, null, 0, false, Now));
+
+        var result = await PermissionHandler(m).Handle(
+            new UpdatePermissionCommand { Id = permission.Id, Title = "عنوان", IsActive = false }, default);
+
+        Assert.True(result.IsSuccess);
+        Assert.False(permission.IsActive);
+        Assert.Equal(["save", "bump"], order);
+    }
+
+    [Fact]
+    public async Task UpdatePermission_display_only_change_does_not_bump()
+    {
+        var permission = FreshPermission("order.test.display");
+        var (order, m) = Track(new Mocks());
+        m.Permissions.Setup(p => p.GetForUpdateAsync(permission.Id, default)).ReturnsAsync(permission);
+        m.Read.Setup(r => r.GetPermissionAsync(permission.Id, default)).ReturnsAsync(
+            new PermissionDetailsDto(permission.Id, permission.Key, "Admin", PermissionKind.Action, "t", null, null, 0, true, Now));
+
+        await PermissionHandler(m).Handle(
+            new UpdatePermissionCommand { Id = permission.Id, Title = "عنوان تازه", IsActive = true }, default);
+
+        Assert.Equal(["save"], order);
+    }
+}
+
 public class UpdateAccessMatrixTests
 {
     private static UpdateAccessMatrixCommandHandler Handler(Mocks m) =>
@@ -203,6 +329,26 @@ public class UpdateAccessMatrixTests
         Assert.Single(r2.RolePermissions);
         m.Users.Verify(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), default), Times.Exactly(2));
         m.UnitOfWork.Verify(u => u.SaveChangesAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task Matrix_bumps_only_after_the_single_save()
+    {
+        var a = Permission("matrix.a");
+        var b = Permission("matrix.b");
+        var r1 = Role(AccessScopeType.Global);
+        var r2 = Role(AccessScopeType.Branch);
+        var m = Setup([Keys.RolesWrite, "matrix.a", "matrix.b"], r1, r2).WithPermissions(a, b);
+        m.Users.Setup(u => u.GetUserIdsByRoleAsync(It.IsAny<int>(), default)).ReturnsAsync([5]);
+        var order = new List<string>();
+        m.UnitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("save")).ReturnsAsync(1);
+        m.Users.Setup(u => u.BumpPermissionVersionAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("bump")).ReturnsAsync(1);
+
+        await Handler(m).Handle(new UpdateAccessMatrixCommand { Roles = [Item(r1, a), Item(r2, b)] }, default);
+
+        Assert.Equal(["save", "bump", "bump"], order);
     }
 
     [Fact]

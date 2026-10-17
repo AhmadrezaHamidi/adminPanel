@@ -19,12 +19,16 @@ public sealed class GetCompanyRankingQueryHandler(IFacilityPanelDbContext db, IF
         var personnel = await Db.Personnel.Where(p => ids.Contains(p.CompanyId) && p.Status != PersonnelStatus.Deleted)
             .GroupBy(p => p.CompanyId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
 
+        // تعداد و تخصیص هر شرکت در دیتابیس جمع می‌شود؛ فیلتر ماه شمسی روی ردیف‌های (شرکت، روز) در حافظه
+        var days = await AllocationDaysAsync(d, ct);
+        var byCompany = days.Where(r => request.Month == null || MonthOf(r.Day) == request.Month)
+            .GroupBy(r => r.CompanyId).ToDictionary(g => g.Key, g => (Requests: g.Sum(r => r.Count), Allocated: g.Sum(r => r.Amount)));
+
         var rows = live.Select(c =>
         {
-            var loans = d.Loans.Where(l => l.CompanyId == c.Id && !LoanRequest.ReleasedStatuses.Contains(l.Status)
-                                           && (request.Month == null || Jalali.MonthKey(DateOnly.FromDateTime(l.CreatedAt)) == request.Month)).ToList();
+            var loans = byCompany.GetValueOrDefault(c.Id);
             var average = request.Month == null ? CreditRules.LastAverage(c) : c.Balances.FirstOrDefault(b => b.Month == request.Month)?.Amount;
-            return (Company: c, Average: average, Allocated: loans.Sum(l => l.Amount), Requests: loans.Count, Personnel: personnel.GetValueOrDefault(c.Id));
+            return (Company: c, Average: average, Allocated: loans.Allocated, Requests: loans.Requests, Personnel: personnel.GetValueOrDefault(c.Id));
         });
         rows = request.SortBy switch
         {

@@ -70,6 +70,26 @@ public sealed class EffectivePermissions
     public IReadOnlyList<AccessScope> ScopesFor(string key) =>
         _allows.TryGetValue(key, out var allowed) ? allowed : [];
 
+    /// <summary>
+    /// برای فرانت (Me): دامنه‌های Allow هر کلید منهای Denyهای هم‌دامنه؛ Deny سراسری کل کلید را برمی‌دارد (مثل <see cref="HasAnywhere"/>).
+    /// کلیدی که دامنه‌ای برایش نماند برنمی‌گردد تا دکمه‌ای که سرور رد می‌کند نمایش داده نشود.
+    /// Deny روی شعبه برای Allow سراسری فقط سمت سرور (<see cref="Can"/>) اعمال می‌شود؛ کلید برای بقیهٔ شعب می‌ماند.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<AccessScope>> ForClient()
+    {
+        var result = new Dictionary<string, IReadOnlyList<AccessScope>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, allowed) in _allows)
+        {
+            var denied = _denies.TryGetValue(key, out var d) ? d : [];
+            if (denied.Contains(AccessScope.Global))
+                continue;
+            var scopes = allowed.Where(s => !denied.Contains(s)).ToList();
+            if (scopes.Count > 0)
+                result[key] = scopes;
+        }
+        return result;
+    }
+
     public EffectivePermissionsSnapshot ToSnapshot() => new(
         PermissionVersion,
         _allows.SelectMany(kv => kv.Value.Select(s => new GrantSnapshot(kv.Key, s.Type, s.Id, PermissionEffect.Allow)))

@@ -1,4 +1,5 @@
 using FacilityService.Api.Authorization;
+using FacilityService.Api.Attributes;
 using FacilityService.Application.Authorization;
 
 namespace FacilityService.Api;
@@ -11,6 +12,7 @@ public static class FacilityPanelServiceRegistration
 {
     public static IServiceCollection AddFacilityPanelAuthorization(this IServiceCollection services, IConfiguration configuration)
     {
+        services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.Add<RequireCsrfHeaderFilter>());   // CSRF: هدر X-Panel-Csrf روی همهٔ درخواست‌های نوشتنی
         services.AddHttpContextAccessor();
         services.AddMemoryCache();
         services.AddScoped<IFacilityCurrentUser, FacilityCurrentUserAccessor>();

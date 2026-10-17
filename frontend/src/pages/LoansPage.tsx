@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import { Eligibility, ReasonType, type AllocationMode, type CompanyCredit, type LoanPreview, type LoanRequestListItem, type PersonnelListItem } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, CompanyPicker, DateInput, Field, LoanChip, Modal, Money, MoneyInput, useReasons, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, DateInput, Field, LoanChip, Modal, Money, MoneyInput, SubmitButton, TableState, useReasons, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -35,7 +35,7 @@ function CompanyLoans({ companyId }: { companyId: number }) {
       {credit.data && <CreditSummary credit={credit.data} />}
       <Alert>{credit.error}</Alert>
       {credit.data && can('facility.loans.create', res) && <RequestForm companyId={companyId} credit={credit.data} onCreated={reloadAll} />}
-      <RequestList items={requests.data?.items ?? []} error={requests.error} onChanged={reloadAll} />
+      <RequestList items={requests.data?.items ?? []} error={requests.error} loading={!requests.data && !requests.error} onChanged={reloadAll} />
     </>
   );
 }
@@ -102,7 +102,7 @@ function RequestForm({ companyId, credit, onCreated }: { companyId: number; cred
       <h2>ثبت درخواست تخصیص وام به پرسنل</h2>
       <p className="muted">ابتدا طرح را انتخاب کنید، سپس پرسنل و مبلغ وام. فقط طرح‌های مندرج در تفاهم‌نامهٔ این شرکت قابل انتخاب است.</p>
       <div className="grid3">
-        <Field label="طرح">
+        <Field label="طرح" required>
           {(id) => <select id={id} value={planId ?? ''} onChange={(e) => setPlanId(e.target.value ? Number(e.target.value) : null)}>
             <option value="">— انتخاب طرح —</option>{credit.plans.map((p) => <option key={p.planId} value={p.planId}>{p.title}</option>)}
           </select>}
@@ -130,7 +130,7 @@ function RequestForm({ companyId, credit, onCreated }: { companyId: number; cred
                 {mode === 2 && <td>{picked[p.id] && <MoneyInput label={`مبلغ ${p.fullName}`} value={picked[p.id].amount} onChange={(v) => setPicked({ ...picked, [p.id]: { ...picked[p.id], amount: v } })} />}</td>}
               </tr>
             ))}
-            {staff.data && !staff.data.items.length && <tr><td colSpan={6} className="muted">پرسنل تأییدشدهٔ بدون درخواست باز وجود ندارد.</td></tr>}
+            <TableState cols={mode === 2 ? 6 : 5} loading={!staff.data && !staff.error} empty={!!staff.data && !staff.data.items.length} text="پرسنل تأییدشدهٔ بدون درخواست باز وجود ندارد." />
           </tbody>
         </table>
       </div>
@@ -140,18 +140,18 @@ function RequestForm({ companyId, credit, onCreated }: { companyId: number; cred
       </div>
       <Alert>{s.error}</Alert>
       <Alert kind="success">{s.message}</Alert>
-      <button type="button" className="btn" disabled={s.busy || blocked || !hint?.isAllowed}
+      <SubmitButton busy={s.busy} type="button" disabled={blocked || !hint?.isAllowed}
         onClick={() => void s.submit(async () => {
           await api.loans.create(companyId, { planId: planId!, baseDate, mode, amount, items });
           setPicked({}); setAmount(null); await onCreated();
         }, 'درخواست ثبت شد و به صف «تأیید مدیر شرکت» رفت.')}>
         ثبت درخواست برای پرسنل انتخاب‌شده
-      </button>
+      </SubmitButton>
     </section>
   );
 }
 
-function RequestList({ items, error, onChanged }: { items: LoanRequestListItem[]; error: string | null; onChanged: () => Promise<void> }) {
+function RequestList({ items, error, loading, onChanged }: { items: LoanRequestListItem[]; error: string | null; loading: boolean; onChanged: () => Promise<void> }) {
   const api = useApi();
   const { can } = useAuth();
   const [cancelling, setCancelling] = useState<LoanRequestListItem | null>(null);
@@ -176,7 +176,7 @@ function RequestList({ items, error, onChanged }: { items: LoanRequestListItem[]
                 </td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan={7} className="muted">درخواستی ثبت نشده است.</td></tr>}
+            <TableState cols={7} loading={loading} empty={!items.length} text="درخواستی ثبت نشده است." hint="درخواست‌های وام این شرکت اینجا نمایش داده می‌شود." />
           </tbody>
         </table>
       </div>
@@ -193,11 +193,11 @@ function CancelLoan({ request, onClose, onDone }: { request: LoanRequestListItem
   const s = useSubmit();
   return (
     <Modal title={`لغو درخواست ${request.personnelName}`} onClose={onClose}>
-      <Field label="دلیل لغو">{(id) => <select id={id} value={reasonId ?? ''} onChange={(e) => setReasonId(e.target.value ? Number(e.target.value) : null)}><option value="">— انتخاب کنید —</option>{reasons.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}</Field>
+      <Field label="دلیل لغو" required>{(id) => <select id={id} value={reasonId ?? ''} onChange={(e) => setReasonId(e.target.value ? Number(e.target.value) : null)}><option value="">— انتخاب کنید —</option>{reasons.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}</Field>
       <Field label="توضیحات">{(id) => <textarea id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
       <Alert>{s.error}</Alert>
-      <div className="actions">
-        <button type="button" className="btn danger" onClick={() => void s.submit(async () => { await api.loans.cancel(request.id, reasonId ?? 0, description); await onDone(); })}>ثبت لغو</button>
+      <div className="form-actions">
+        <SubmitButton busy={s.busy} type="button" className="btn danger" onClick={() => void s.submit(async () => { await api.loans.cancel(request.id, reasonId ?? 0, description); await onDone(); })}>ثبت لغو</SubmitButton>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>

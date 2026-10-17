@@ -58,18 +58,33 @@ public sealed class RolePermissionsUpdater(
         return new(new Plan(role, selected, beforeIds, ids.OrderBy(x => x).ToList()), Failure.None, null);
     }
 
-    /// <summary>اعمال یک Plan. true یعنی چیزی عوض شد (نسخهٔ کاربران نقش بالا رفت و لاگ ثبت شد). SaveChanges با فراخواننده.</summary>
+    /// <summary>
+    /// اعمال یک Plan. true یعنی چیزی عوض شد (و لاگ ثبت شد). SaveChanges با فراخواننده است
+    /// و بعد از آن باید <see cref="InvalidateSessionsAsync"/> صدا زده شود (نه قبل از آن).
+    /// </summary>
     public async Task<bool> ApplyAsync(Plan plan, int actorId, DateTime now, CancellationToken ct)
     {
         if (!plan.Role.SetPermissions(plan.Selected, actorId, now))
             return false;
 
-        var affected = await users.GetUserIdsByRoleAsync(plan.Role.Id, ct);
-        await users.BumpPermissionVersionAsync(affected, now, ct);
-
         await audit.RecordAsync(SecurityAuditActions.RolePermissionsChanged, "Role", plan.Role.Id.ToString(),
             new { PermissionIds = plan.BeforeIds }, new { PermissionIds = plan.AfterIds }, ct);
         return true;
+    }
+
+    /// <summary>
+    /// بعد از SaveChanges موفق: PermissionVersion همهٔ کاربران نقش‌های تغییرکرده را بالا می‌برد.
+    /// ⚠ قبل از commit نباید صدا زده شود: BumpPermissionVersionAsync بیرون از تراکنش SaveChanges اجرا می‌شود
+    /// و درخواستی که در فاصله برسد مجوزهای قدیمی را زیر کلید نسخهٔ جدید کش می‌کند (تا یک روز می‌ماند).
+    /// CancellationToken.None: قطع اتصال کلاینت بعد از commit نباید ابطال نشست‌ها را حذف کند.
+    /// </summary>
+    public async Task InvalidateSessionsAsync(IEnumerable<Plan> applied, DateTime now)
+    {
+        foreach (var plan in applied)
+        {
+            var affected = await users.GetUserIdsByRoleAsync(plan.Role.Id, CancellationToken.None);
+            await users.BumpPermissionVersionAsync(affected, now, CancellationToken.None);
+        }
     }
 }
 

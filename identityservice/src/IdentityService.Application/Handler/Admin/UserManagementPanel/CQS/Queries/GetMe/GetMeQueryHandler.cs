@@ -19,12 +19,9 @@ public sealed class GetMeQueryHandler(ICurrentPanelUser currentUser, IUserManage
         if (user is null)
             return UserManagementResult.NotFound<MeDto>();
 
-        var snapshot = current.Permissions.ToSnapshot();
-
-        var permissions = snapshot.Grants
-            .Where(g => g.Effect == PermissionEffect.Allow)
-            .GroupBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new MePermissionDto(g.Key, g.Select(x => new MeScopeDto(x.ScopeType, x.ScopeId)).ToList()))
+        // Denyها اعمال می‌شوند تا فرانت دکمه‌ای را که سرور با 403 رد می‌کند نشان ندهد (A3.4)
+        var permissions = current.Permissions.ForClient()
+            .Select(p => new MePermissionDto(p.Key, p.Value.Select(s => new MeScopeDto(s.Type, s.Id)).ToList()))
             .OrderBy(p => p.Key)
             .ToList();
 
@@ -33,6 +30,6 @@ public sealed class GetMeQueryHandler(ICurrentPanelUser currentUser, IUserManage
             .ToList();
 
         return UserManagementResult.Ok(new MeDto(
-            user.Id, user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, roles, permissions, snapshot.PermissionVersion));
+            user.Id, user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, roles, permissions, current.Permissions.PermissionVersion));
     }
 }

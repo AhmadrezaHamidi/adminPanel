@@ -30,4 +30,10 @@ public sealed record CreateLoanRequestsCommand : FacilityBaseCommand<FacilityBas
     [Required, MinLength(1), MaxLength(1000)] public IReadOnlyList<LoanRequestItemInput> Items { get; init; } = [];
 
     [StringLength(1000)] public string? Description { get; init; }
+
+    /// <summary>
+    /// از هدر Idempotency-Key (اختیاری، ۱ تا ۱۰۰ نویسهٔ A-Z a-z 0-9 _ . : -). با همان کلید، ثبت دوباره همان نتیجه را برمی‌گرداند و
+    /// ثبت جدید نمی‌سازد؛ کلید با محتوای متفاوت 409 می‌دهد. کنترلر پر می‌کند، در بدنه نیست.
+    /// </summary>
+    [JsonIgnore, BindNever] public string? IdempotencyKey { get; init; }
 }

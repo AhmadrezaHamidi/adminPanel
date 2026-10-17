@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import type { ChangeLogCategory } from '../api/types';
-import { Alert, Can, saveDownload, useSubmit } from '../components/ui';
+import { Alert, Can, TableState, saveDownload, useSubmit } from '../components/ui';
 import { isoDateTimeToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -33,7 +33,7 @@ export function ChangeLogPage() {
                 <td>{l.restoredAt ? 'بازگردانده شد' : '—'}</td>
               </tr>
             ))}
-            {data && !data.items.length && <tr><td colSpan={5} className="muted">رکوردی وجود ندارد.</td></tr>}
+            <TableState cols={5} loading={!data && !error} empty={!!data && !data.items.length} text="رکوردی وجود ندارد." hint="نوع عملیات دیگری را امتحان کنید." />
           </tbody>
         </table>
       </div>

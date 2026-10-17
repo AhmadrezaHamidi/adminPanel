@@ -24,6 +24,7 @@ public sealed class CallThePanelApi : IAbility, IDisposable
     {
         var handler = new HttpClientHandler { CookieContainer = new CookieContainer(), UseCookies = true };
         _http = new HttpClient(handler) { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(60) };
+        _http.DefaultRequestHeaders.Add("X-Panel-Csrf", "1");   // هدر ضد CSRF؛ مثل فرانت
         _recorder = recorder;
         _actorName = actorName;
     }

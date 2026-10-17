@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Decision, ReasonType } from '../api/types';
-import { Alert, Field, Modal, useReasons } from './ui';
+import { Alert, Field, Modal, SubmitButton, useReasons } from './ui';
 
 /** مدال تأیید/رد (تکی یا گروهی): رد ← دلیل از فهرست و توضیح الزامی؛ یکسان برای همه (قاعدهٔ ۷). */
 export function DecisionModal({ decision, count, onCancel, onConfirm, withAttachment, reasonType = ReasonType.LoanReject }: {
@@ -12,12 +12,13 @@ export function DecisionModal({ decision, count, onCancel, onConfirm, withAttach
   const [description, setDescription] = useState('');
   const [attachment, setAttachment] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const reject = decision === Decision.Reject;
   const title = `${reject ? 'رد' : 'تأیید'} ${count > 1 ? `گروهی (${count} مورد)` : 'درخواست'}`;
   return (
     <Modal title={title} onClose={onCancel}>
       {reject && (
-        <Field label="دلیل رد">
+        <Field label="دلیل رد" required>
           {(id) => (
             <select id={id} value={reasonId ?? ''} onChange={(e) => setReasonId(e.target.value ? Number(e.target.value) : null)}>
               <option value="">— انتخاب کنید —</option>
@@ -35,12 +36,13 @@ export function DecisionModal({ decision, count, onCancel, onConfirm, withAttach
         </Field>
       )}
       <Alert>{error}</Alert>
-      <div className="actions">
-        <button type="button" className={`btn ${reject ? 'danger' : ''}`} onClick={async () => {
+      <div className="form-actions">
+        <SubmitButton busy={busy} type="button" className={`btn ${reject ? 'danger' : ''}`} onClick={async () => {
           if (reject && !reasonId) { setError('انتخاب دلیل رد الزامی است.'); return; }
           if (reject && !description.trim()) { setError('درج توضیحات برای رد الزامی است.'); return; }
-          try { await onConfirm({ reasonId, description, attachment }); } catch (e) { setError((e as Error).message); }
-        }}>{reject ? 'ثبت رد' : 'ثبت تأیید'}</button>
+          setBusy(true); setError(null);
+          try { await onConfirm({ reasonId, description, attachment }); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+        }}>{reject ? 'ثبت رد' : 'ثبت تأیید'}</SubmitButton>
         <button type="button" className="btn ghost" onClick={onCancel}>انصراف</button>
       </div>
     </Modal>

@@ -36,12 +36,17 @@ public sealed class UpdateAccessMatrixCommandHandler(
         }
 
         var now = clock.GetUtcNow().UtcDateTime;
-        var changed = false;
+        var applied = new List<RolePermissionsUpdater.Plan>();
         foreach (var plan in plans)
-            changed |= await updater.ApplyAsync(plan, actor.Id, now, cancellationToken);
+            if (await updater.ApplyAsync(plan, actor.Id, now, cancellationToken))
+                applied.Add(plan);
 
-        if (changed)
+        if (applied.Count > 0)
+        {
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            // بعد از commit: اگر نسخه قبل از commit بالا برود، کش مجوز قدیمی زیر نسخهٔ جدید ساخته می‌شود.
+            await updater.InvalidateSessionsAsync(applied, now);
+        }
 
         return UserManagementResult.Ok(await read.GetAccessMatrixAsync(
             new GetAccessMatrixQuery { Kind = request.Kind }, cancellationToken));

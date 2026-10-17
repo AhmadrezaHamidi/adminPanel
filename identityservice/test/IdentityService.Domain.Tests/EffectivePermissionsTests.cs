@@ -140,4 +140,35 @@ public class EffectivePermissionsTests
         Assert.Equal(2, scopes.Count);
         Assert.Empty(EffectivePermissions.Build(user).ScopesFor("none"));
     }
+
+    [Fact]
+    public void ForClient_applies_denies_so_the_frontend_hides_refused_actions()
+    {
+        var approve = Permission(Key);
+        var view = Permission("facility.requests.read");
+        var export = Permission("facility.requests.export");
+        var user = User();
+        user.AssignRole(Role(AccessScopeType.Branch, approve, view, export), AccessScope.ForBranch("B1"), 1, Now);
+        user.AssignRole(Role(AccessScopeType.Branch, approve), AccessScope.ForBranch("B2"), 1, Now);
+        user.SetPermissionOverride(approve, PermissionEffect.Deny, AccessScope.ForBranch("B1"), 1, Now);   // هم‌دامنه
+        user.SetPermissionOverride(view, PermissionEffect.Deny, AccessScope.Global, 1, Now);               // سراسری
+
+        var client = EffectivePermissions.Build(user).ForClient();
+
+        Assert.Equal([AccessScope.ForBranch("B2")], client[Key]);       // فقط B1 حذف شد
+        Assert.False(client.ContainsKey("facility.requests.read"));     // Deny سراسری کل کلید را برمی‌دارد
+        Assert.Equal([AccessScope.ForBranch("B1")], client["facility.requests.export"]);
+    }
+
+    [Fact]
+    public void ForClient_keeps_global_allow_when_only_one_branch_is_denied()
+    {
+        var p = Permission(Key);
+        var user = User();
+        user.AssignRole(Role(AccessScopeType.Global, p), AccessScope.Global, 1, Now);
+        user.SetPermissionOverride(p, PermissionEffect.Deny, AccessScope.ForBranch("B1"), 1, Now);
+
+        // سرور فقط B1 را رد می‌کند (Can)؛ برای بقیهٔ شعب دکمه لازم است
+        Assert.Equal([AccessScope.Global], EffectivePermissions.Build(user).ForClient()[Key]);
+    }
 }

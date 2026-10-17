@@ -372,6 +372,19 @@ namespace FacilityService.Infrastructure.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasComment("توضیح");
 
+                    b.Property<string>("IdempotencyHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength()
+                        .HasComment("SHA-256 محتوای درخواست ثبت؛ برای رد کلید تکراری با محتوای متفاوت");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)")
+                        .HasComment("کلید Idempotency به شکل «شناسهٔ کاربر:کلید» (هدر Idempotency-Key)؛ یکتا در هر شرکت، خالی = بدون کلید");
+
                     b.Property<byte>("Mode")
                         .HasColumnType("tinyint")
                         .HasComment("۱ مبلغ یکسان، ۲ مبلغ جدا برای هر نفر");
@@ -388,9 +401,11 @@ namespace FacilityService.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CompanyId");
-
                     b.HasIndex("PlanId");
+
+                    b.HasIndex("CompanyId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
 
                     b.ToTable("LoanBatches", "panel", t =>
                         {

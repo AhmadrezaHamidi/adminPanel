@@ -67,6 +67,18 @@ public class LoginHandlerTests
     }
 
     [Fact]
+    public async Task Wrong_captcha_is_audited_but_does_not_count_toward_lockout()
+    {
+        await Handler().Handle(Query(captcha: "zzzz"), default);
+
+        // A4.11: ورود ناموفق به‌خاطر کپچا هم در لاگ امنیتی ثبت می‌شود
+        _m.Audit.Verify(a => a.RecordAsync(SecurityAuditActions.LoginFailed, "PanelUser", "admin", null,
+            It.Is<object>(o => o.ToString()!.Contains("Reason = captcha")), default, null), Times.Once);
+        _m.UnitOfWork.Verify(u => u.SaveChangesAsync(default), Times.Once);
+        _limiter.Verify(l => l.RegisterFailure(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Locked_user_is_rejected_before_captcha_is_consumed()
     {
         _limiter.Setup(l => l.IsLocked("admin")).Returns(true);
@@ -75,6 +87,8 @@ public class LoginHandlerTests
 
         Assert.Equal(LoginHandler.LockedMessage, result.Message);
         Assert.NotEmpty(_redis.Store);
+        _m.Audit.Verify(a => a.RecordAsync(SecurityAuditActions.LoginFailed, "PanelUser", "admin", null,
+            It.Is<object>(o => o.ToString()!.Contains("Reason = locked")), default, null), Times.Once);
     }
 
     [Fact]

@@ -19,6 +19,14 @@ public static class OutcomeAssertions
         return outcome;
     }
 
+    /// <summary>بیرون از دامنه: 403 یا 404 (سرویس وجود رکورد را لو نمی‌دهد) و دیتابیس دست‌نخورده.</summary>
+    public static Outcome WasDeniedOrHidden(this Outcome outcome)
+    {
+        ((int)outcome.Response.Status).Should().BeOneOf([403, 404], $"{outcome.Title} بیرون از دامنهٔ این بازیگر است — پاسخ: {outcome.Response.Describe()}");
+        outcome.Changes.All.Should().BeEmpty($"{outcome.Title} رد شد؛ نباید دیتابیس عوض شود:{Environment.NewLine}{outcome.Changes}");
+        return outcome;
+    }
+
     public static Outcome WasRejected(this Outcome outcome)
     {
         outcome.Response.ShouldBeRejected($"{outcome.Title} باید رد شود");

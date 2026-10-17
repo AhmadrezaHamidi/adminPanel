@@ -48,15 +48,24 @@ public sealed class LoginHandler(
     {
         // ۱. قفل موقت
         if (attemptLimiter.IsLocked(query.Username))
+        {
+            await AuditFailureAsync(query.Username, "locked", cancellationToken);
             return Fail(LockedMessage);
+        }
 
         // ۲. کپچا: اول پاک، بعد مقایسه (یک‌بارمصرف)
+        // ⚠ خواندن و پاک کردن دو فراخوانی است (IRedisCacheManager در OmidBank.Common متد GETDEL ندارد) ←
+        //   دو ورود هم‌زمان با یک کپچا ممکن است هر دو قبول شوند (A4.1)؛ با پکیج واقعی، GetDelete اتمیک بگذار.
         var captchaKey = string.Format(CacheKey.AdminCaptcha, query.CaptchaToken);
         var storedCaptcha = redisCacheManager.Read(captchaKey);
         redisCacheManager.Remove(captchaKey);
         if (string.IsNullOrEmpty(storedCaptcha) ||
             !string.Equals(storedCaptcha, query.CaptchaValue?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            // شمارندهٔ قفل بالا نمی‌رود: کپچای غلط ربطی به رمز ندارد و قفل حساب دیگران را آسان‌تر می‌کرد
+            await AuditFailureAsync(query.Username, "captcha", cancellationToken);
             return Fail(InvalidCaptchaMessage);   // ⚠ اگر EResponseStatusCode.InvalidCaptcha دارید، از آن استفاده کن
+        }
 
         // ۳. نام کاربری و رمز
         var user = await userRepository.CheckPanelUserByUserNameAsync(query.Username, cancellationToken);
@@ -128,6 +137,13 @@ public sealed class LoginHandler(
         });
 
         redisCacheManager.Write(string.Format(CacheKey.TosanUserSessionId, token), token, ECacheTime.OneDay);
+    }
+
+    /// <summary>ورود ناموفق پیش از بررسی رمز (قفل موقت، کپچا) هم در لاگ امنیتی ثبت می‌شود (A4.11).</summary>
+    private async Task AuditFailureAsync(string userName, string reason, CancellationToken ct)
+    {
+        await audit.RecordAsync(SecurityAuditActions.LoginFailed, "PanelUser", userName, null, new { Username = userName, Reason = reason }, ct);
+        await unitOfWork.SaveChangesAsync(ct);
     }
 
     private static BaseMessageResponse<LoginResponse> Fail(string message)

@@ -27,9 +27,13 @@ public sealed class UpdateRolePermissionsCommandHandler(
         if (validation.Plan is null)
             return RolePermissionsResult.From<RoleDetailsDto>(validation);
 
-        // قبل از SaveChanges نسخه‌ها بالا می‌رود: اگر ذخیره شکست بخورد، فقط یک ورود دوباره هدر رفته، نه دسترسی قدیمی باقی‌مانده.
-        if (await updater.ApplyAsync(validation.Plan, actor.Id, clock.GetUtcNow().UtcDateTime, cancellationToken))
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (await updater.ApplyAsync(validation.Plan, actor.Id, now, cancellationToken))
+        {
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            // بعد از commit: اگر نسخه قبل از commit بالا برود، کش مجوز قدیمی زیر نسخهٔ جدید ساخته می‌شود.
+            await updater.InvalidateSessionsAsync([validation.Plan], now);
+        }
 
         return UserManagementResult.Ok((await read.GetRoleAsync(request.Id, request.Kind, cancellationToken))!);
     }

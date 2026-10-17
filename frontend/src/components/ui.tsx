@@ -12,13 +12,15 @@ export function Can({ perm, resource, children }: { perm: string; resource?: Res
   return can(perm, resource) ? <>{children}</> : null;
 }
 
-export function Field({ label, children, hint }: { label: string; children: (id: string) => ReactNode; hint?: ReactNode }) {
+/** فیلد فرم؛ `required` فقط نشانگر بصری (ستاره با CSS) است و در نام برچسب نمی‌آید، `error` زیر ورودی با نقش alert. */
+export function Field({ label, children, hint, required, error }: { label: string; children: (id: string) => ReactNode; hint?: ReactNode; required?: boolean; error?: ReactNode }) {
   const id = useId();
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <div className={error ? 'field has-error' : 'field'}>
+      <label htmlFor={id} className={required ? 'required' : undefined}>{label}</label>
       {children(id)}
       {hint && <div className="hint">{hint}</div>}
+      {error && <div className="field-error" role="alert">{error}</div>}
     </div>
   );
 }
@@ -68,7 +70,71 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-export const Money = ({ value }: { value: number | null | undefined }) =>
+/**
+ * ردیف‌های وضعیت جدول داخل `<tbody>`: اسکلت هنگام بارگذاری و حالت خالی با آیکون و راهنما.
+ * متن خالی همان متن قبلی جدول است تا صفحه‌خوان و تست‌ها همان را ببینند.
+ */
+export function TableState({ cols, loading, empty, text, hint, rows = 4 }: { cols: number; loading?: boolean; empty?: boolean; text: string; hint?: ReactNode; rows?: number }) {
+  if (loading) {
+    return (
+      <>
+        {Array.from({ length: rows }, (_, i) => (
+          <tr key={i} aria-hidden="true" className="skeleton-row">
+            <td colSpan={cols}><span className={`skeleton line ${i % 2 ? 'w80' : ''}`} /></td>
+          </tr>
+        ))}
+        <tr className="sr-only-row"><td colSpan={cols} role="status"><span className="sr-only">در حال بارگذاری…</span></td></tr>
+      </>
+    );
+  }
+  if (!empty) return null;
+  return (
+    <tr className="empty-row">
+      <td colSpan={cols}>
+        <div className="empty">
+          <IconInbox size={28} />
+          <strong>{text}</strong>
+          {hint && <span className="muted">{hint}</span>}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/** اندازهٔ صفحهٔ فهرست‌ها در UI (سرور ۱ تا ۱۰۰ می‌پذیرد). */
+export const PAGE_SIZE = 25;
+
+/** کنترل صفحه‌بندی زیر جدول: «نمایش ۱–۲۵ از ۱۴۰» + قبلی/بعدی؛ وقتی فقط یک صفحه است فقط شمارش را نشان می‌دهد. */
+export function Pager({ page, pageSize, totalCount, onPage, label = 'صفحه‌بندی' }: { page: number; pageSize: number; totalCount: number; onPage: (p: number) => void; label?: string }) {
+  if (!totalCount) return null;
+  const pages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, totalCount);
+  return (
+    <nav className="pager" aria-label={label}>
+      <span className="muted small" aria-live="polite">نمایش {faDigits(from)}–{faDigits(to)} از {faDigits(totalCount)}</span>
+      {pages > 1 && (
+        <span className="pager-buttons">
+          <button type="button" className="btn small ghost" disabled={page <= 1} onClick={() => onPage(page - 1)}>صفحهٔ قبل</button>
+          <span className="small" aria-current="page">صفحهٔ {faDigits(page)} از {faDigits(pages)}</span>
+          <button type="button" className="btn small ghost" disabled={page >= pages} onClick={() => onPage(page + 1)}>صفحهٔ بعد</button>
+        </span>
+      )}
+    </nav>
+  );
+}
+
+/** دکمهٔ ارسال فرم: وقتی busy است چرخندهٔ کوچک نشان می‌دهد و `aria-busy` می‌گیرد (متن دکمه عوض نمی‌شود). */
+export function SubmitButton({ busy, children, className = 'btn', type = 'submit', disabled, onClick }: { busy: boolean; children: ReactNode; className?: string; type?: 'submit' | 'button'; disabled?: boolean; onClick?: () => void }) {
+  return (
+    <button type={type} className={className} disabled={busy || disabled} aria-busy={busy || undefined} onClick={onClick}>
+      {busy && <span className="spinner" aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
+
+export const Money =({ value }: { value: number | null | undefined }) =>
   value == null ? <span>—</span> : <span title={tomanWords(value)}>{fmt(value)} ریال <small className="muted">({fmt(toman(value))} تومان)</small></span>;
 
 /** مبلغ با جداکنندهٔ سه‌رقمی و نمایش زندهٔ «به حروف» (معیار: هرجا عدد ثبت می‌شود). */

@@ -3,7 +3,7 @@ import { useApi } from '../api/ApiContext';
 import { Decision, PersonnelStatus, ReasonType, type PersonnelInput, type PersonnelListItem, type PersonnelImportResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { DecisionModal } from '../components/DecisionModal';
-import { Alert, CompanyPicker, DateInput, Field, Modal, PersonnelChip, saveDownload, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, DateInput, Field, Modal, PersonnelChip, SubmitButton, TableState, saveDownload, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali, isoToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -104,7 +104,7 @@ function PersonnelOfCompany({ companyId }: { companyId: number }) {
                 </td>
               </tr>
             ))}
-            {data && !data.items.length && <tr><td colSpan={10} className="muted">پرسنلی یافت نشد.</td></tr>}
+            <TableState cols={canApprove ? 10 : 9} loading={!data && !error} empty={!!data && !data.items.length} text="پرسنلی یافت نشد." hint="فیلتر جستجو را تغییر دهید یا پرسنل جدید اضافه کنید." />
           </tbody>
         </table>
       </div>
@@ -129,19 +129,19 @@ function PersonnelForm({ state, companyId, onClose, onSaved }: { state: { id: nu
   const set = (p: Partial<PersonnelInput>) => setF({ ...f, ...p });
   return (
     <Modal title={state.id ? 'ویرایش پرسنل' : 'افزودن پرسنل'} onClose={onClose}>
-      <Field label="نام و نام خانوادگی">{(id) => <input id={id} value={f.fullName} onChange={(e) => set({ fullName: e.target.value })} />}</Field>
-      <Field label="کد ملی">{(id) => <input id={id} dir="ltr" maxLength={10} value={f.nationalCode} onChange={(e) => set({ nationalCode: e.target.value })} />}</Field>
-      <Field label="شماره موبایل">{(id) => <input id={id} dir="ltr" maxLength={11} value={f.mobile} onChange={(e) => set({ mobile: e.target.value })} />}</Field>
-      <Field label="کد پرسنلی">{(id) => <input id={id} dir="ltr" value={f.personnelCode} onChange={(e) => set({ personnelCode: e.target.value })} />}</Field>
-      <Field label="تاریخ استخدام (شمسی)">{(id) => <DateInput id={id} value={f.hireDate} onChange={(v) => set({ hireDate: v })} />}</Field>
+      <Field label="نام و نام خانوادگی" required>{(id) => <input id={id} value={f.fullName} onChange={(e) => set({ fullName: e.target.value })} />}</Field>
+      <Field label="کد ملی" required>{(id) => <input id={id} dir="ltr" maxLength={10} value={f.nationalCode} onChange={(e) => set({ nationalCode: e.target.value })} />}</Field>
+      <Field label="شماره موبایل" required>{(id) => <input id={id} dir="ltr" maxLength={11} value={f.mobile} onChange={(e) => set({ mobile: e.target.value })} />}</Field>
+      <Field label="کد پرسنلی" required>{(id) => <input id={id} dir="ltr" value={f.personnelCode} onChange={(e) => set({ personnelCode: e.target.value })} />}</Field>
+      <Field label="تاریخ استخدام (شمسی)" required>{(id) => <DateInput id={id} value={f.hireDate} onChange={(v) => set({ hireDate: v })} />}</Field>
       <Field label="اولویت تخصیص (عدد کوچک‌تر = اولویت بالاتر)">{(id) => <input id={id} type="number" min={1} max={999} value={f.priority} onChange={(e) => set({ priority: Number(e.target.value) })} />}</Field>
       <Alert>{s.error}</Alert>
-      <div className="actions">
-        <button type="button" className="btn" disabled={s.busy} onClick={() => void s.submit(async () => {
+      <div className="form-actions">
+        <SubmitButton busy={s.busy} type="button" onClick={() => void s.submit(async () => {
           if (state.id) await api.personnel.update(state.id, { ...f, rowVersion: state.rowVersion! });
           else await api.personnel.create(companyId, f);
           await onSaved();
-        })}>ثبت پرسنل</button>
+        })}>ثبت پرسنل</SubmitButton>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>
@@ -158,8 +158,8 @@ function DeletePersonnel({ person, onClose, onDone }: { person: PersonnelListIte
       <Field label="توضیحات حذف">{(id) => <textarea id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
       <Field label="فایل مستند حذف">{(id) => <input id={id} type="file" accept=".pdf,.jpg,.png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}</Field>
       <Alert>{s.error}</Alert>
-      <div className="actions">
-        <button type="button" className="btn danger" onClick={() => void s.submit(async () => { await api.personnel.remove(person.id, description, file); await onDone(); })}>ثبت حذف</button>
+      <div className="form-actions">
+        <SubmitButton busy={s.busy} type="button" className="btn danger" onClick={() => void s.submit(async () => { await api.personnel.remove(person.id, description, file); await onDone(); })}>ثبت حذف</SubmitButton>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>

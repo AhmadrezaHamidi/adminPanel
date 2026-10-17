@@ -41,12 +41,14 @@ public sealed class SetRoleActiveCommandHandler(
             return UserManagementResult.FromDomain<bool>(ex);
         }
 
-        var affected = await users.GetUserIdsByRoleAsync(role.Id, cancellationToken);
-        await users.BumpPermissionVersionAsync(affected, now, cancellationToken);
-
         await audit.RecordAsync(request.IsActive ? SecurityAuditActions.RoleActivated : SecurityAuditActions.RoleDeactivated,
             "Role", role.Id.ToString(), new { IsActive = !request.IsActive }, new { request.IsActive }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // بعد از commit: اگر نسخه قبل از commit بالا برود، درخواست هم‌زمان مجوزهای قدیمی را زیر نسخهٔ جدید کش می‌کند.
+        // CancellationToken.None: قطع اتصال کلاینت بعد از commit نباید ابطال نشست‌ها را حذف کند.
+        var affected = await users.GetUserIdsByRoleAsync(role.Id, CancellationToken.None);
+        await users.BumpPermissionVersionAsync(affected, now, CancellationToken.None);
 
         return UserManagementResult.Ok(true);
     }

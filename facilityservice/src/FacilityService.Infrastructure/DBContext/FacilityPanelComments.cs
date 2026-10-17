@@ -143,6 +143,8 @@ public static class FacilityPanelComments
         ["LoanBatches.Description"] = "توضیح",
         ["LoanBatches.Registrar"] = Registrar,
         ["LoanBatches.CreatedAt"] = "زمان ثبت",
+        ["LoanBatches.IdempotencyKey"] = "کلید Idempotency به شکل «شناسهٔ کاربر:کلید» (هدر Idempotency-Key)؛ یکتا در هر شرکت، خالی = بدون کلید",
+        ["LoanBatches.IdempotencyHash"] = "SHA-256 محتوای درخواست ثبت؛ برای رد کلید تکراری با محتوای متفاوت",
         ["LoanRequests.Id"] = "شناسهٔ درخواست",
         ["LoanRequests.BatchId"] = "ثبت",
         ["LoanRequests.CompanyId"] = "شرکت (کپی از ثبت)",

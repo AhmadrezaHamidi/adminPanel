@@ -56,14 +56,22 @@ export async function unwrap<R>(res: Response): Promise<R> {
   return (body?.data ?? body) as R;
 }
 
-async function call<R>(method: string, url: string, body?: unknown): Promise<R> {
-  const init: RequestInit = { method, credentials: 'include', headers: {} };
+/** هدر ضد CSRF: Facility هر درخواست نوشتنی بدون آن را رد می‌کند (فرم/fetch بین‌سایتی نمی‌تواند هدر سفارشی بفرستد). */
+export const CSRF_HEADER = { 'X-Panel-Csrf': '1' } as const;
+
+export function buildInit(method: string, body?: unknown): RequestInit {
+  const headers: Record<string, string> = method === 'GET' || method === 'HEAD' ? {} : { ...CSRF_HEADER };
+  const init: RequestInit = { method, credentials: 'include', headers };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
     init.body = JSON.stringify(body);
-    (init.headers as Record<string, string>)['Content-Type'] = 'application/json';
+    headers['Content-Type'] = 'application/json';
   }
-  return unwrap<R>(await fetch(url, init));
+  return init;
+}
+
+async function call<R>(method: string, url: string, body?: unknown): Promise<R> {
+  return unwrap<R>(await fetch(url, buildInit(method, body)));
 }
 
 async function download(url: string): Promise<T.DownloadedFile> {

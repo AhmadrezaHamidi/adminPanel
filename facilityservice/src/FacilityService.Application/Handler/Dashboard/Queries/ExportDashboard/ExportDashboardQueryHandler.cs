@@ -40,11 +40,13 @@ public sealed class ExportDashboardQueryHandler(IFacilityPanelDbContext db, IFac
 
             case DashboardExport.LoanRequests:
             {
-                var personIds = d.Loans.Select(l => l.PersonnelId).Distinct().ToList();
+                // فقط این گزارش ردیف‌به‌ردیف درخواست می‌خواهد؛ بقیهٔ گزارش‌ها دیگر هیچ درخواستی بارگذاری نمی‌کنند
+                var loans = await d.Loans.OrderByDescending(l => l.Id).ToListAsync(ct);
+                var personIds = loans.Select(l => l.PersonnelId).Distinct().ToList();
                 var people = await Db.Personnel.Where(p => personIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.FullName, ct);
                 return Ok(Csv.File($"loan-requests-{stamp}.csv",
                     ["شمارهٔ درخواست", "شرکت", "کد شعبه", "پرسنل", "طرح", "مبلغ (ریال)", "ترتیب پرداخت", "تاریخ ثبت", "تاریخ تصمیم", "وضعیت"],
-                    d.Loans.OrderByDescending(l => l.Id).Select(l => new object?[] { l.Id, names[l.CompanyId], l.BranchCode, people.GetValueOrDefault(l.PersonnelId), plans.GetValueOrDefault(l.PlanId), l.Amount, l.PaymentOrder, l.CreatedAt, l.DecidedAt, StatusTitles.Of(l.Status) })));
+                    loans.Select(l => new object?[] { l.Id, names[l.CompanyId], l.BranchCode, people.GetValueOrDefault(l.PersonnelId), plans.GetValueOrDefault(l.PlanId), l.Amount, l.PaymentOrder, l.CreatedAt, l.DecidedAt, StatusTitles.Of(l.Status) })));
             }
 
             case DashboardExport.MonthlyAverages:
@@ -53,7 +55,7 @@ public sealed class ExportDashboardQueryHandler(IFacilityPanelDbContext db, IFac
 
             default:
                 return Ok(Csv.File($"removed-companies-{stamp}.csv", ["شرکت", "تاریخ حذف/لغو", "آخرین میانگین", "مجموع تخصیص", "تعداد درخواست", "درصد تأیید"],
-                    Removed(d, d.Loans.Where(l => !LoanRequest.ReleasedStatuses.Contains(l.Status)).GroupBy(l => l.CompanyId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount)))
+                    Removed(d, StatsOf(await StatusRowsAsync(d, ct)))
                         .Select(r => new object?[] { r.CompanyName, r.RemovedAt, r.AverageBalance, r.AllocatedTotal, r.RequestCount, r.ApprovalRate })));
         }
     }

@@ -38,11 +38,11 @@ public sealed class IdentityAuthorizationClient(HttpClient http, IMemoryCache ca
         {
             response = await http.PostAsJsonAsync("Internal/Authorization/Resolve", new { token }, Json, cancellationToken);
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            // Identity در دسترس نیست ← بسته (fail-closed)؛ کش نمی‌شود.
-            logger.LogError(ex, "Identity authorization service is unreachable");
-            throw;
+            // Identity در دسترس نیست یا در زمان HttpClient.Timeout جواب نداد ← بسته (fail-closed)؛ کش نمی‌شود؛ فیلتر 503 می‌دهد.
+            logger.LogError(ex, "Identity authorization service is unreachable or timed out");
+            throw new IdentityUnavailableException(ex);
         }
 
         if (!response.IsSuccessStatusCode)
@@ -69,6 +69,10 @@ public sealed class IdentityAuthorizationClient(HttpClient http, IMemoryCache ca
 
     private sealed record GrantData(string Key, PanelPermissionEffect Effect, PanelScopeType ScopeType, string? ScopeId);
 }
+
+/// <summary>Identity در دسترس نیست یا دیر جواب داد؛ دسترسی داده نمی‌شود و فیلتر 503 برمی‌گرداند.</summary>
+public sealed class IdentityUnavailableException(Exception inner)
+    : Exception("Identity authorization service is unavailable.", inner);
 
 public sealed class FacilityCurrentUserAccessor(IHttpContextAccessor accessor) : IFacilityCurrentUser
 {

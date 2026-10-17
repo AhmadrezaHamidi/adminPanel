@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import { ReasonType, type CompanyDetails, type CompanyListItem, type CreateCompanyInput, type Plan } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Can, CompanyChip, CompanyPicker, DateInput, Field, Modal, Money, MoneyInput, useReasons, useSubmit } from '../components/ui';
+import { Alert, Can, CompanyChip, CompanyPicker, DateInput, Field, Loading, Modal, Money, MoneyInput, SubmitButton, TableState, useReasons, useSubmit } from '../components/ui';
 import { faDigits, isoToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -52,7 +52,7 @@ export function CompaniesPage() {
                   </td>
                 </tr>
               ))}
-              {data && !data.page.items.length && <tr><td colSpan={8} className="muted">شرکتی یافت نشد.</td></tr>}
+              <TableState cols={8} loading={!data && !error} empty={!!data && !data.page.items.length} text="شرکتی یافت نشد." hint="عبارت جستجو را تغییر دهید یا شرکت جدید ثبت کنید." />
             </tbody>
           </table>
         </div>
@@ -112,12 +112,12 @@ function CompanyForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
     <form className="subcard" aria-label="ثبت شرکت جدید" onSubmit={(e) => { e.preventDefault(); void s.submit(async () => { await api.companies.create(f); await onSaved(); }); }}>
       <h3>ثبت شرکت جدید</h3>
       <div className="grid3">
-        <Field label="نام شرکت">{(id) => <input id={id} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
-        <Field label="شناسه ملی شرکت">{(id) => <input id={id} dir="ltr" maxLength={11} value={f.nationalId} onChange={(e) => set({ nationalId: e.target.value })} />}</Field>
-        <Field label="شماره تفاهم‌نامه منعقده">{(id) => <input id={id} dir="ltr" value={f.agreementNumber} onChange={(e) => set({ agreementNumber: e.target.value })} />}</Field>
-        <Field label="شماره حساب شرکت">{(id) => <input id={id} dir="ltr" value={f.accountNumber} onChange={(e) => set({ accountNumber: e.target.value })} />}</Field>
-        <Field label="تاریخ انعقاد قرارداد (شمسی)">{(id) => <DateInput id={id} value={f.contractDate} onChange={(v) => set({ contractDate: v })} />}</Field>
-        <Field label="روز افتتاح حساب سپرده (شمسی)">{(id) => <DateInput id={id} value={f.accountOpeningDate} onChange={(v) => set({ accountOpeningDate: v })} />}</Field>
+        <Field label="نام شرکت" required>{(id) => <input id={id} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
+        <Field label="شناسه ملی شرکت" required>{(id) => <input id={id} dir="ltr" maxLength={11} value={f.nationalId} onChange={(e) => set({ nationalId: e.target.value })} />}</Field>
+        <Field label="شماره تفاهم‌نامه منعقده" required>{(id) => <input id={id} dir="ltr" value={f.agreementNumber} onChange={(e) => set({ agreementNumber: e.target.value })} />}</Field>
+        <Field label="شماره حساب شرکت" required>{(id) => <input id={id} dir="ltr" value={f.accountNumber} onChange={(e) => set({ accountNumber: e.target.value })} />}</Field>
+        <Field label="تاریخ انعقاد قرارداد (شمسی)" required>{(id) => <DateInput id={id} value={f.contractDate} onChange={(v) => set({ contractDate: v })} />}</Field>
+        <Field label="روز افتتاح حساب سپرده (شمسی)" required>{(id) => <DateInput id={id} value={f.accountOpeningDate} onChange={(v) => set({ accountOpeningDate: v })} />}</Field>
         <Field label="دریافت حقوق پرسنل از بانک سپه؟">
           {(id) => <select id={id} value={f.salaryFromSepah ? 'yes' : 'no'} onChange={(e) => set({ salaryFromSepah: e.target.value === 'yes' })}><option value="yes">بله</option><option value="no">خیر</option></select>}
         </Field>
@@ -130,7 +130,7 @@ function CompanyForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
         ))}
       </div>
       <Alert>{s.error}</Alert>
-      <div className="actions"><button type="submit" className="btn" disabled={s.busy}>ثبت شرکت</button><button type="button" className="btn ghost" onClick={onClose}>انصراف</button></div>
+      <div className="form-actions"><SubmitButton busy={s.busy}>ثبت شرکت</SubmitButton><button type="button" className="btn ghost" onClick={onClose}>انصراف</button></div>
     </form>
   );
 }
@@ -145,8 +145,8 @@ function CancelModal({ company, onClose, onDone }: { company: CompanyListItem; o
   const s = useSubmit();
   return (
     <Modal title={`لغو قرارداد ${company.name}`} onClose={onClose}>
-      <Field label="تاریخ لغو (شمسی)">{(id) => <DateInput id={id} value={date} onChange={setDate} />}</Field>
-      <Field label="دلیل لغو">
+      <Field label="تاریخ لغو (شمسی)" required>{(id) => <DateInput id={id} value={date} onChange={setDate} />}</Field>
+      <Field label="دلیل لغو" required>
         {(id) => <select id={id} value={reasonId ?? ''} onChange={(e) => setReasonId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">— انتخاب کنید —</option>{reasons.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
         </select>}
@@ -154,11 +154,11 @@ function CancelModal({ company, onClose, onDone }: { company: CompanyListItem; o
       <Field label="توضیحات">{(id) => <textarea id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
       <Field label="فایل نامهٔ لغو">{(id) => <input id={id} type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}</Field>
       <Alert>{s.error}</Alert>
-      <div className="actions">
-        <button type="button" className="btn danger" disabled={s.busy}
+      <div className="form-actions">
+        <SubmitButton busy={s.busy} type="button" className="btn danger"
           onClick={() => void s.submit(async () => { await api.companies.cancel(company.id, { cancelDate: date, reasonId: reasonId ?? 0, description, letterFile: file }); await onDone(); })}>
           ثبت لغو قرارداد
-        </button>
+        </SubmitButton>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>
@@ -174,7 +174,7 @@ function Balances({ companyId }: { companyId: number }) {
   const s = useSubmit();
   useEffect(() => { if (data) setValues(Object.fromEntries(data.months.map((m) => [m.month, m.averageBalance ?? null]))); }, [data]);
   if (error) return <Alert>{error}</Alert>;
-  if (!data || !company.data) return null;
+  if (!data || !company.data) return <Loading />;
   const res = { branchCode: company.data.branchCode, companyId };
   const editable = can('facility.companies.balance.edit', res);
   return (
@@ -200,13 +200,13 @@ function Balances({ companyId }: { companyId: number }) {
       <Alert>{s.error}</Alert>
       <Alert kind="success">{s.message}</Alert>
       {editable && (
-        <button type="button" className="btn" disabled={s.busy} onClick={() => {
+        <SubmitButton busy={s.busy} type="button" onClick={() => {
           if (!window.confirm('میانگین‌های واردشده ذخیره شود؟')) return;
           void s.submit(async () => {
             await api.companies.saveBalances(companyId, Object.entries(values).map(([month, averageBalance]) => ({ month, averageBalance })), data.rowVersion);
             await reload();
           }, 'میانگین‌ها ذخیره شد.');
-        }}>ذخیره میانگین‌ها</button>
+        }}>ذخیره میانگین‌ها</SubmitButton>
       )}
       <Documents companyId={companyId} resource={res} months={data.months.map((m) => m.month)} onChanged={reload} />
     </>

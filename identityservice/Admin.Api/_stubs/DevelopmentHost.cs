@@ -53,7 +53,11 @@ public static class AdminDevelopmentHost
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
         var log = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminDevDatabase");
         var created = await db.Database.EnsureCreatedAsync();
-        if (!created && await db.Set<PanelUserEntity>().AnyAsync(u => u.UserName == "admin")) return;
+        if (!created && await db.Set<PanelUserEntity>().AnyAsync(u => u.UserName == "admin"))
+        {
+            await UpgradeLegacyPasswordHashesAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(), log);
+            return;
+        }
 
         if (!await db.Set<PanelMenuEntity>().AnyAsync())
         {
@@ -89,6 +93,20 @@ public static class AdminDevelopmentHost
 
         await SeedUsersAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(), companyIds);
         log.LogInformation("کاربران نمونه ساخته شدند (رمز = نام کاربری)");
+    }
+
+    /// <summary>
+    /// دیتابیس توسعهٔ ساخته‌شده با stub قدیمی رمز را «H:»+متن خوانا نگه می‌داشت. اینجا به PBKDF2 تبدیل می‌شود
+    /// (رمز همان می‌ماند ← کاربران نمونه و E2E سالم می‌مانند؛ نشست‌ها باطل نمی‌شوند).
+    /// </summary>
+    private static async Task UpgradeLegacyPasswordHashesAsync(ApplicationDBContext db, IPasswordHasher hasher, ILogger log)
+    {
+        var legacy = await db.Set<PanelUserEntity>().Where(u => u.PasswordHash.StartsWith("H:")).ToListAsync();
+        if (legacy.Count == 0) return;
+        foreach (var user in legacy)
+            user.PasswordHash = hasher.Hash(OmidBank.Common.Helper.Hashing.Cryptography.LegacyPlain(user.PasswordHash));
+        await db.SaveChangesAsync();
+        log.LogInformation("{Count} رمز قدیمی (H:) به PBKDF2 ارتقا یافت", legacy.Count);
     }
 
     /// <summary>همان کاربران بک‌اند شبیه‌سازی‌شدهٔ فرانت (frontend/src/mock/state.ts).</summary>
