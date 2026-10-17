@@ -111,7 +111,15 @@ export function createHttpPanelApi(): PanelApi {
       roleLookup: () => call('GET', `${ADMIN}/Lookups/Roles`),
       accessMatrix: () => call('GET', `${UM}/AccessMatrix?kind=0`),
       saveAccessMatrix: (roles) => call('PUT', `${UM}/AccessMatrix`, { roles }),
-      securityAudit: (q) => call('GET', `${UM}/SecurityAudit${qs(q)}`),
+      // قرارداد Identity: createdAt / beforeJson / afterJson ← نام‌های فرانت
+      securityAudit: async (q) => {
+        const r = await call<T.Paged<{ id: number; action: string; actorName?: string | null; targetType: string; targetId?: string | null; beforeJson?: string | null; afterJson?: string | null; createdAt: string }>>('GET', `${UM}/SecurityAudit${qs({ page: q.page, pageSize: q.pageSize })}`);
+        return { ...r, items: r.items.map((a) => ({ id: a.id, at: a.createdAt, action: a.action, actorName: a.actorName, targetType: a.targetType, targetId: a.targetId, before: a.beforeJson, after: a.afterJson })) };
+      },
+      createRole: async (input) => {
+        const r = await call<{ id: number; persianTitle: string; kind: T.RoleKind; allowedScopeType: T.ScopeType }>('POST', `${UM}/Roles`, input);
+        return { id: r.id, persianTitle: r.persianTitle, kind: r.kind, allowedScopeType: r.allowedScopeType };
+      },
     },
     basicInfo: {
       schemes: () => call('GET', `${FAC}/BasicInfo/Schemes`),
@@ -127,6 +135,9 @@ export function createHttpPanelApi(): PanelApi {
       lookup: (term) => call('GET', `${FAC}/Companies/Lookup${qs({ term })}`),
       get: (id) => call('GET', `${FAC}/Companies/${id}`),
       create: ({ agreementFile, ...rest }) => call('POST', `${FAC}/Companies`, form({ ...rest, agreementFile })),
+      update: (id, { agreementFile, ...rest }) => call('PUT', `${FAC}/Companies/${id}`, form({ ...rest, agreementFile })),
+      agreementFile: (id) => download(`${FAC}/Companies/${id}/AgreementFile`),
+      downloadDocument: (id, docId) => download(`${FAC}/Companies/${id}/Balances/Documents/${docId}`),
       cancel: (id, { letterFile, ...rest }) => call('POST', `${FAC}/Companies/${id}/Cancel`, form({ ...rest, letterFile })),
       remove: (id, description) => call('DELETE', `${FAC}/Companies/${id}`, { description }),
       balances: (id) => call('GET', `${FAC}/Companies/${id}/Balances`),
@@ -159,6 +170,8 @@ export function createHttpPanelApi(): PanelApi {
       managerDecide: (input) => call('POST', `${FAC}/ManagerApprovals/Decisions`, input),
       creditQueue: (q) => call('GET', `${FAC}/CreditApprovals${qs({ pageSize: MAX_PAGE, ...q })}`),
       creditDecide: ({ attachment, ...rest }) => call('POST', `${FAC}/CreditApprovals/Decisions`, form({ ...rest, attachment })),
+      digitalQueue: (q) => call('GET', `${FAC}/DigitalApprovals${qs({ pageSize: MAX_PAGE, ...q })}`),
+      digitalDecide: ({ attachment, ...rest }) => call('POST', `${FAC}/DigitalApprovals/Decisions`, form({ ...rest, attachment })),
       setPostStage: (id, stage, reasonId, description) => call('PUT', `${FAC}/CreditApprovals/${id}/PostApprovalStage`, { stage, reasonId, description }),
       pendingCounts: () => call('GET', `${FAC}/Approvals/PendingCounts`),
     },

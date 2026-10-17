@@ -14,6 +14,7 @@ const NUMBER_FIELDS: [keyof BasicInfo, string][] = [
   ['graceMonthsAfterExpiry', 'مهلت استفاده از مانده اعتبار پس از انقضا (ماه)'],
   ['maxPlansPerCompany', 'حداکثر تعداد طرح قابل انتخاب برای هر شرکت'],
   ['personnelIntroductionDelayMonths', 'مهلت مجاز شدن معرفی پرسنل پس از انعقاد قرارداد (ماه)'],
+  ['waitingPeriodDays', 'دورهٔ انتظار معرفی به بانک (روز)'],
 ];
 
 /** US-A2 — اطلاعات پایهٔ طرح (فقط ادمین ویرایش می‌کند). */
@@ -44,6 +45,12 @@ export function BasicInfoPage() {
           </Field>
         ))}
       </div>
+      <label className="check-row">
+        <input type="checkbox" disabled={!editable} checked={form.digitalApprovalEnabled}
+          onChange={(e) => set({ digitalApprovalEnabled: e.target.checked })} />
+        {' '}مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات فعال است
+      </label>
+      <p className="hint">وقتی فعال است، درخواستِ تأییدشده در اعتبارات تا تصمیم شعبهٔ دیجیتال «در انتظار تأیید شعبهٔ دیجیتال» می‌ماند.</p>
       <h3>جدول درصد قابل استفاده از میانگین</h3>
       <div className="table-wrap">
         <table>
@@ -76,6 +83,7 @@ export function BasicInfoPage() {
       <ReasonList type={ReasonType.LoanReject} title="دلایل رد درخواست وام" />
       <ReasonList type={ReasonType.RemoteGrantDenied} title="دلایل عدم اعطای تسهیلات غیرحضوری" />
       <ReasonList type={ReasonType.LoanCancel} title="دلایل لغو درخواست وام" />
+      <ReasonList type={ReasonType.PersonnelReject} title="دلایل رد پرسنل معرفی‌شده" />
       <ReasonList type={ReasonType.DocumentType} title="انواع مستند میانگین موجودی" />
     </section>
   );

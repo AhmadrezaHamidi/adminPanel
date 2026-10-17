@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import { Eligibility, ReasonType, type AllocationMode, type CompanyCredit, type LoanPreview, type LoanRequestListItem, type PersonnelListItem } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, CompanyPicker, DateInput, Field, LoanChip, Modal, Money, MoneyInput, useReasons, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, DateInput, Field, LoanChip, Modal, Money, MoneyInput, Pager, useReasons, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -28,7 +28,8 @@ function CompanyLoans({ companyId }: { companyId: number }) {
   const { can } = useAuth();
   const res = { companyId };
   const credit = useLoad(() => (can('facility.loans.credit.view') ? api.loans.credit(companyId) : Promise.resolve(null)), [companyId]);
-  const requests = useLoad(() => api.loans.search({ companyId }), [companyId]);
+  const [page, setPage] = useState(1);
+  const requests = useLoad(() => api.loans.search({ companyId, page }), [companyId, page]);
   const reloadAll = async () => { await Promise.all([credit.reload(), requests.reload()]); };
   return (
     <>
@@ -36,6 +37,7 @@ function CompanyLoans({ companyId }: { companyId: number }) {
       <Alert>{credit.error}</Alert>
       {credit.data && can('facility.loans.create', res) && <RequestForm companyId={companyId} credit={credit.data} onCreated={reloadAll} />}
       <RequestList items={requests.data?.items ?? []} error={requests.error} onChanged={reloadAll} />
+      {requests.data && <Pager page={page} pageSize={requests.data.pageSize} total={requests.data.totalCount} onChange={setPage} />}
     </>
   );
 }
@@ -155,7 +157,11 @@ function RequestList({ items, error, onChanged }: { items: LoanRequestListItem[]
   const api = useApi();
   const { can } = useAuth();
   const [cancelling, setCancelling] = useState<LoanRequestListItem | null>(null);
+  const [adding, setAdding] = useState<LoanRequestListItem | null>(null);
   const s = useSubmit();
+  // US-D4: تا قبل از تأیید اعتبارات می‌شود فرد اضافه کرد؛ دکمه یک بار برای هر دسته، روی اولین ردیف آن
+  const openBatch = (batchId: number) => items.some((x) => x.batchId === batchId && (x.status === 1 || x.status === 3));
+  const firstOfBatch = (r: LoanRequestListItem) => items.find((x) => x.batchId === r.batchId) === r;
   return (
     <section className="card">
       <h2>درخواست‌های وام این شرکت</h2>
@@ -173,6 +179,9 @@ function RequestList({ items, error, onChanged }: { items: LoanRequestListItem[]
                     <button type="button" className="btn small ghost" onClick={() => void s.submit(async () => { await api.loans.removeMember(r.batchId, r.id); await onChanged(); })}>حذف {r.personnelName} از درخواست</button>
                   )}
                   {r.canCancel && <button type="button" className="btn small danger" onClick={() => setCancelling(r)}>لغو درخواست {r.personnelName}</button>}
+                  {firstOfBatch(r) && openBatch(r.batchId) && can('facility.loans.members.edit', { companyId: r.companyId, branchCode: r.branchCode }) && (
+                    <button type="button" className="btn small ghost" onClick={() => setAdding(r)}>افزودن فرد به درخواست {r.personnelName}</button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -181,6 +190,7 @@ function RequestList({ items, error, onChanged }: { items: LoanRequestListItem[]
         </table>
       </div>
       {cancelling && <CancelLoan request={cancelling} onClose={() => setCancelling(null)} onDone={async () => { setCancelling(null); await onChanged(); }} />}
+      {adding && <AddMember request={adding} onClose={() => setAdding(null)} onDone={async () => { setAdding(null); await onChanged(); }} />}
     </section>
   );
 }
@@ -198,6 +208,37 @@ function CancelLoan({ request, onClose, onDone }: { request: LoanRequestListItem
       <Alert>{s.error}</Alert>
       <div className="actions">
         <button type="button" className="btn danger" onClick={() => void s.submit(async () => { await api.loans.cancel(request.id, reasonId ?? 0, description); await onDone(); })}>ثبت لغو</button>
+        <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** افزودن فرد به یک درخواست ثبت‌شده (همان طرح و تاریخ مبنا). مبلغ خالی = همان مبلغ افراد دیگر دسته. */
+function AddMember({ request, onClose, onDone }: { request: LoanRequestListItem; onClose: () => void; onDone: () => Promise<void> }) {
+  const api = useApi();
+  const people = useLoad(() => api.personnel.search({ companyId: request.companyId, onlyAvailableForLoan: true }), [request.companyId]);
+  const [personnelId, setPersonnelId] = useState<number | null>(null);
+  const [amount, setAmount] = useState<number | null>(null);
+  const s = useSubmit();
+  return (
+    <Modal title={`افزودن فرد به درخواست (${request.planTitle})`} onClose={onClose}>
+      <Field label="پرسنل">
+        {(id) => (
+          <select id={id} value={personnelId ?? ''} onChange={(e) => setPersonnelId(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">— انتخاب کنید —</option>
+            {people.data?.items.map((p) => <option key={p.id} value={p.id}>{p.fullName} ({p.personnelCode})</option>)}
+          </select>
+        )}
+      </Field>
+      <MoneyInput label="مبلغ وام (خالی = همان مبلغ دیگران)" value={amount} onChange={setAmount} />
+      <Alert>{people.error ?? s.error}</Alert>
+      <div className="actions">
+        <button type="button" className="btn" disabled={s.busy} onClick={() => void s.submit(async () => {
+          if (!personnelId) throw new Error('یک نفر را انتخاب کنید.');
+          await api.loans.addMember(request.batchId, { personnelId, amount });
+          await onDone();
+        })}>افزودن به درخواست</button>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>

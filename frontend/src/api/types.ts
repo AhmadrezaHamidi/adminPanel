@@ -47,6 +47,8 @@ export interface AccessMatrixRole { roleId: number; persianTitle: string; kind: 
 export interface AccessMatrix { roles: AccessMatrixRole[]; permissions: PermissionItem[] }
 export interface RoleLookup { id: number; persianTitle: string; kind: RoleKind; allowedScopeType: ScopeType }
 export interface SecurityAuditItem { id: number; at: string; action: string; actorName?: string | null; targetType: string; targetId?: string | null; before?: string | null; after?: string | null }
+export interface CreateRoleInput { title: string; persianTitle: string; description?: string | null; allowedScopeType: ScopeType; permissionIds: number[] }
+export interface UpdateCompanyInput extends Omit<CreateCompanyInput, 'schemeId' | 'nationalId' | 'branchCode'> { rowVersion: string }
 
 // ── اطلاعات پایه (Facility) ──
 export type ContractType = 1 | 2; // قرض‌الحسنه، مرابحه
@@ -56,6 +58,8 @@ export interface BasicInfo {
   schemeId: number; contractTypes: ContractType[]; qardHasanRate: number; murabahaRates: number[]; repaymentTermsMonths: number[];
   salaryFromSepahMultiplierYes: number; salaryFromSepahMultiplierNo: number; contractDurationMonths: number; graceMonthsAfterExpiry: number;
   maxPlansPerCompany: number; personnelIntroductionDelayMonths: number; waitingPeriodDays: number; usableTable: UsablePercent[]; rowVersion: string;
+  /** Q14: مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات فعال است؟ */
+  digitalApprovalEnabled: boolean;
 }
 export interface Plan { id: number; contractType: ContractType; rate: number; termMonths: number; usablePercent: number; title: string }
 export type ReasonType = 1 | 2 | 3 | 4 | 5 | 6;

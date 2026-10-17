@@ -221,3 +221,10 @@ tbody tr { transition: background var(--t); } tbody tr:hover { background: var(-
 @media (max-width: 640px) { .bar-row { grid-template-columns: 1fr; } .logout { font-size: 0; gap: 0; padding: 4px 8px; } .dev-login-grid { grid-template-columns: 1fr; } .page-title { font-size: 15px; } }
 @media (pointer: coarse) { .btn, .icon-btn, input:not([type=checkbox]):not([type=radio]), select { min-height: 44px; } .btn.small { min-height: 40px; } .nav-item { min-height: 46px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* ── افزوده‌ها: چک‌باکس ردیفی، صفحه‌بندی، متن JSON ── */
+.check-row { display: flex; gap: .5rem; align-items: center; margin: 1rem 0 .25rem; }
+.pager { display: flex; gap: .75rem; align-items: center; justify-content: center; margin-top: .75rem; }
+.mono { font-family: ui-monospace, Consolas, monospace; direction: ltr; text-align: left; word-break: break-all; }
+.override-row { grid-template-columns: 1fr 110px 100px 160px; }
+.override-row input, .override-row select { min-width: 0; }

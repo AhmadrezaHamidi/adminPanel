@@ -455,7 +455,7 @@ stateDiagram-v2
     <tr><td>Facility</td><td>۱۸ جدول و همهٔ تب‌ها: اطلاعات پایه، شرکت، میانگین و مستندات، لغو قرارداد، پرسنل (دستی و اکسل)، وام، تأیید مدیر/اعتبارات/دیجیتال، مرحلهٔ پس از تأیید، داشبورد و خروجی CSV، گزارش تغییرات</td><td><code>facilityservice/src</code></td></tr>
     <tr><td>قواعد سند</td><td>تصمیم ادمین با توضیح و فایل (US-A6)، ثبت توسط مدیر شرکت مستقیم به اعتبارات، حذف شرکت با وام در جریان ممنوع، دیدن وام‌ها طبق Q12، بازگردانی خاموش (Q16)</td><td>Handlerها + تست</td></tr>
     <tr><td>خطاها</td><td>یک قالب فارسی (<code>statusCode</code>، <code>message</code>، <code>errors</code>) برای ورودی نامعتبر و خطای پیش‌بینی‌نشده؛ ۵۰۳ وقتی Identity در دسترس نیست</td><td><code>FacilityPanelErrorHandling.cs</code></td></tr>
-    <tr><td>تست</td><td>تست‌های Handler و HTTP Facility + ۴ تست جدید؛ فرانت ۶۵ تست واحد و ۱۳ تست e2e</td><td><code>facilityservice/test</code>، <code>frontend</code></td></tr>
+    <tr><td>تست</td><td>تست‌های Handler و HTTP Facility + ۴ تست جدید؛ قواعد مجوز Identity (۲۶)؛ فرانت ۸۳ تست واحد و ۱۳ تست e2e</td><td><code>facilityservice/test</code>، <code>frontend</code></td></tr>
     <tr><td>دیتابیس</td><td>اسکریپت‌های 01 تا 07 Identity؛ Migration کامل Facility؛ دادهٔ تست هر دو (<code>02_test_data.sql</code>، <code>08_test_users.sql</code>)</td><td><code>*/Database</code></td></tr>
     <tr><td>فرانت</td><td>React با دو حالت mock و واقعی، وصل به هر دو سرویس</td><td><code>frontend/</code></td></tr>
     <tr><td>ابزار</td><td>Mock پکیج <code>OmidBank.Common</code> برای بیلد کد جدید پنل</td><td><code>identityservice/tools/PanelBuildCheck</code></td></tr>
@@ -464,7 +464,7 @@ stateDiagram-v2
   <h3>صحت‌سنجی انجام‌شده</h3>
   <table>
     <tr><th>مورد</th><th>نتیجه</th></tr>
-    <tr><td>تست واحد و e2e فرانت (Chromium واقعی)</td><td><span class="tag ok">۶۵/۶۵ و ۱۳/۱۳</span></td></tr>
+    <tr><td>تست واحد و e2e فرانت (Chromium واقعی)</td><td><span class="tag ok">۸۳/۸۳ و ۱۳/۱۳</span></td></tr>
     <tr><td>بررسی ایستای #C (namespace، using، ابهام، کلاس تکراری، سینتکس)</td><td><span class="tag ok">بدون مشکل</span></td></tr>
     <tr><td>سینتکس SQL دادهٔ تست</td><td><span class="tag ok">بدون خطا</span></td></tr>
     <tr><td>بیلد و اجرای تست‌های #C</td><td><span class="tag warn">اجرا نشده</span> — .NET در محیط من نصب نمی‌شود</td></tr>
@@ -504,15 +504,15 @@ stateDiagram-v2
     <tr><td>A3.4 — Deny در <code>Me</code></td><td>فقط Allow برمی‌گردد؛ دکمه نمایش داده می‌شود و سرور ۴۰۳ می‌دهد</td></tr>
   </table>
 
-  <h3>د) کمبودهای فرانت (API آماده است، صفحه ندارد)</h3>
+  <h3>د) کمبودهای فرانت — انجام شد (۱۴۰۵/۰۷/۲۶)</h3>
   <table>
-    <tr><th>مورد</th><th>نقش</th></tr>
-    <tr><td>صف «تأیید شعبهٔ دیجیتال» و سوییچ آن در اطلاعات پایه</td><td>ادمین، دیجیتال</td></tr>
-    <tr><td>لاگ «کاربران» از Identity در گزارش تغییرات</td><td>ادمین، دیجیتال</td></tr>
-    <tr><td>ویرایش و حذف شرکت؛ دانلود مستندات و تفاهم‌نامه</td><td>ادمین، شعبه</td></tr>
-    <tr><td>افزودن فرد به درخواست وام</td><td>ادمین، مدیر، منابع انسانی</td></tr>
-    <tr><td>ساخت نقش؛ استثنای مجوز با دامنه؛ ریست رمز، بستن نشست‌ها، تغییر رمز خود</td><td>ادمین (+ همه)</td></tr>
-    <tr><td>مدیریت دلایل رد پرسنل؛ شمارندهٔ تب تأیید پرسنل؛ صفحه‌بندی بیش از ۱۰۰ ردیف</td><td>ادمین، مدیر</td></tr>
+    <tr><th>مورد</th><th>وضعیت</th></tr>
+    <tr><td>صف «تأیید شعبهٔ دیجیتال» در تب تأیید اعتبارات و سوییچ آن در اطلاعات پایه (+ دورهٔ انتظار)</td><td><span class="tag ok">انجام شد</span></td></tr>
+    <tr><td>دستهٔ «کاربران» گزارش تغییرات از لاگ امنیتی Identity (+ اصلاح نام فیلدهای قرارداد)</td><td><span class="tag ok">انجام شد</span></td></tr>
+    <tr><td>ویرایش و حذف شرکت؛ دانلود تفاهم‌نامه و مستندات</td><td><span class="tag ok">انجام شد</span></td></tr>
+    <tr><td>افزودن فرد به درخواست وام</td><td><span class="tag ok">انجام شد</span></td></tr>
+    <tr><td>تعریف نقش؛ استثنای مجوز با دامنه؛ بازنشانی رمز، خروج اجباری، تغییر رمز خود</td><td><span class="tag ok">انجام شد</span></td></tr>
+    <tr><td>دلایل رد پرسنل؛ شمارندهٔ تب پرسنل؛ صفحه‌بندی فهرست‌ها</td><td><span class="tag ok">انجام شد</span></td></tr>
   </table>
 
   <h3>هـ) تصمیم‌های باز</h3>

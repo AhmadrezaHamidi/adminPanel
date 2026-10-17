@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import { ReasonType, type CompanyDetails, type CompanyListItem, type CreateCompanyInput, type Plan } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Can, CompanyChip, CompanyPicker, DateInput, Field, Modal, Money, MoneyInput, useReasons, useSubmit } from '../components/ui';
+import { Alert, Can, CompanyChip, CompanyPicker, DateInput, Field, Modal, Money, MoneyInput, Pager, saveDownload, useReasons, useSubmit } from '../components/ui';
 import { faDigits, isoToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -15,8 +15,11 @@ export function CompaniesPage() {
   const { can } = useAuth();
   const [term, setTerm] = useState('');
   const [query, setQuery] = useState('');
-  const { data, error, reload } = useLoad(() => api.companies.search({ term: query, pageSize: 100 }), [query]);
+  const [page, setPage] = useState(1);
+  const { data, error, reload } = useLoad(() => api.companies.search({ term: query, page, pageSize: 100 }), [query, page]);
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<CompanyDetails | null>(null);
+  const [removing, setRemoving] = useState<CompanyListItem | null>(null);
   const [cancelling, setCancelling] = useState<CompanyListItem | null>(null);
   const [details, setDetails] = useState<CompanyDetails | null>(null);
   const [balanceCompany, setBalanceCompany] = useState<number | null>(null);
@@ -30,12 +33,13 @@ export function CompaniesPage() {
             <button type="button" className="btn" onClick={() => setShowForm(true)}>+ ثبت شرکت جدید</button>
           </Can>
         </div>
-        <form className="inline" onSubmit={(e) => { e.preventDefault(); setQuery(term); }} role="search">
+        <form className="inline" onSubmit={(e) => { e.preventDefault(); setPage(1); setQuery(term); }} role="search">
           <input aria-label="جستجوی شرکت (نام، شناسه ملی، شماره تفاهم‌نامه)" placeholder="نام، شناسه ملی یا شماره تفاهم‌نامه" value={term} onChange={(e) => setTerm(e.target.value)} />
           <button type="submit" className="btn small">جستجو</button>
         </form>
         <Alert>{error}</Alert>
         {showForm && <CompanyForm onClose={() => setShowForm(false)} onSaved={async () => { setShowForm(false); await reload(); }} />}
+        {editing && <CompanyForm key={editing.id} initial={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); setDetails(null); await reload(); }} />}
         <div className="table-wrap">
           <table aria-label="شرکت‌ها">
             <thead><tr><th>نام شرکت</th><th>شناسه ملی</th><th>شماره تفاهم‌نامه</th><th>تاریخ قرارداد</th><th>تعداد طرح</th><th>ثبت‌کننده</th><th>وضعیت قرارداد</th><th>عملیات</th></tr></thead>
@@ -46,6 +50,12 @@ export function CompaniesPage() {
                   <td>{faDigits(c.planCount)}</td><td className="small">{registrarText(c)}</td><td><CompanyChip status={c.status} /></td>
                   <td className="actions">
                     <button type="button" className="btn small ghost" onClick={async () => setDetails(await api.companies.get(c.id))}>جزئیات {c.name}</button>
+                    {c.status === 1 && can('facility.companies.edit', { branchCode: c.branchCode, companyId: c.id }) && (
+                      <button type="button" className="btn small ghost" onClick={async () => { setShowForm(false); setEditing(await api.companies.get(c.id)); }}>ویرایش {c.name}</button>
+                    )}
+                    {can('facility.companies.delete', { branchCode: c.branchCode, companyId: c.id }) && (
+                      <button type="button" className="btn small danger" onClick={() => setRemoving(c)}>حذف {c.name}</button>
+                    )}
                     {c.status === 1 && can('facility.companies.contract.cancel', { branchCode: c.branchCode, companyId: c.id }) && (
                       <button type="button" className="btn small danger" onClick={() => setCancelling(c)}>لغو قرارداد {c.name}</button>
                     )}
@@ -56,6 +66,7 @@ export function CompaniesPage() {
             </tbody>
           </table>
         </div>
+        {data && <Pager page={page} pageSize={data.page.pageSize} total={data.page.totalCount} onChange={setPage} />}
       </section>
 
       {details && <CompanyDetailsCard company={details} onClose={() => setDetails(null)} />}
@@ -68,11 +79,14 @@ export function CompaniesPage() {
       </section>
 
       {cancelling && <CancelModal company={cancelling} onClose={() => setCancelling(null)} onDone={async () => { setCancelling(null); await reload(); }} />}
+      {removing && <DeleteModal company={removing} onClose={() => setRemoving(null)} onDone={async () => { setRemoving(null); setDetails(null); await reload(); }} />}
     </>
   );
 }
 
 function CompanyDetailsCard({ company: c, onClose }: { company: CompanyDetails; onClose: () => void }) {
+  const api = useApi();
+  const s = useSubmit();
   return (
     <section className="card" aria-label={`جزئیات ${c.name}`}>
       <div className="card-head"><h2>جزئیات قرارداد {c.name}</h2><button type="button" className="btn ghost small" onClick={onClose}>بستن</button></div>
@@ -86,17 +100,27 @@ function CompanyDetailsCard({ company: c, onClose }: { company: CompanyDetails; 
         <dt>طرح‌ها</dt><dd>{c.plans.map((p) => p.title).join('، ')}</dd>
         <dt>ثبت‌کننده</dt><dd>{c.registrar.userName} (کد {faDigits(c.registrar.userCode ?? '')}) — {c.registrar.branchName} کد {faDigits(c.registrar.branchCode ?? '')}</dd>
         <dt>وضعیت</dt><dd><CompanyChip status={c.status} /></dd>
+        <dt>فایل تفاهم‌نامه</dt>
+        <dd>{c.agreementFile
+          ? <button type="button" className="btn small ghost" onClick={() => void s.submit(async () => saveDownload(await api.companies.agreementFile(c.id)))}>دانلود {c.agreementFile.fileName}</button>
+          : '—'}</dd>
         {c.cancellation && (<><dt>لغو</dt><dd>{isoToJalali(c.cancellation.cancelDate)} — {c.cancellation.reason} — {c.cancellation.description}</dd></>)}
       </dl>
+      <Alert>{s.error}</Alert>
     </section>
   );
 }
 
-function CompanyForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => Promise<void> }) {
+/** ثبت شرکت جدید؛ با initial همان فرم برای ویرایش (شناسهٔ ملی و شعبه ثابت می‌مانند). */
+function CompanyForm({ onClose, onSaved, initial }: { onClose: () => void; onSaved: () => Promise<void>; initial?: CompanyDetails }) {
   const api = useApi();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [maxPlans, setMaxPlans] = useState(5);
-  const [f, setF] = useState<CreateCompanyInput>({ schemeId: 1, name: '', nationalId: '', agreementNumber: '', accountNumber: '', contractDate: '', accountOpeningDate: '', salaryFromSepah: true, planIds: [], agreementFile: null });
+  const [f, setF] = useState<CreateCompanyInput>(initial
+    ? { schemeId: initial.schemeId, name: initial.name, nationalId: initial.nationalId, agreementNumber: initial.agreementNumber, accountNumber: initial.accountNumber,
+        contractDate: initial.contractDate, accountOpeningDate: initial.accountOpeningDate, salaryFromSepah: initial.salaryFromSepah, planIds: initial.plans.map((p) => p.planId), agreementFile: null }
+    : { schemeId: 1, name: '', nationalId: '', agreementNumber: '', accountNumber: '', contractDate: '', accountOpeningDate: '', salaryFromSepah: true, planIds: [], agreementFile: null });
+  const title = initial ? `ویرایش شرکت ${initial.name}` : 'ثبت شرکت جدید';
   const s = useSubmit();
   useEffect(() => {
     api.basicInfo.plans(1).then(setPlans).catch(() => setPlans([]));
@@ -109,11 +133,20 @@ function CompanyForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
     else set({ planIds: [...f.planIds, id] });
   };
   return (
-    <form className="subcard" aria-label="ثبت شرکت جدید" onSubmit={(e) => { e.preventDefault(); void s.submit(async () => { await api.companies.create(f); await onSaved(); }); }}>
-      <h3>ثبت شرکت جدید</h3>
+    <form className="subcard" aria-label={title} onSubmit={(e) => {
+      e.preventDefault();
+      void s.submit(async () => {
+        if (initial) {
+          const { schemeId: _s, nationalId: _n, branchCode: _b, ...rest } = f;
+          await api.companies.update(initial.id, { ...rest, rowVersion: initial.rowVersion });
+        } else await api.companies.create(f);
+        await onSaved();
+      });
+    }}>
+      <h3>{title}</h3>
       <div className="grid3">
         <Field label="نام شرکت">{(id) => <input id={id} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
-        <Field label="شناسه ملی شرکت">{(id) => <input id={id} dir="ltr" maxLength={11} value={f.nationalId} onChange={(e) => set({ nationalId: e.target.value })} />}</Field>
+        <Field label="شناسه ملی شرکت">{(id) => <input id={id} dir="ltr" maxLength={11} value={f.nationalId} disabled={!!initial} onChange={(e) => set({ nationalId: e.target.value })} />}</Field>
         <Field label="شماره تفاهم‌نامه منعقده">{(id) => <input id={id} dir="ltr" value={f.agreementNumber} onChange={(e) => set({ agreementNumber: e.target.value })} />}</Field>
         <Field label="شماره حساب شرکت">{(id) => <input id={id} dir="ltr" value={f.accountNumber} onChange={(e) => set({ accountNumber: e.target.value })} />}</Field>
         <Field label="تاریخ انعقاد قرارداد (شمسی)">{(id) => <DateInput id={id} value={f.contractDate} onChange={(v) => set({ contractDate: v })} />}</Field>
@@ -121,7 +154,7 @@ function CompanyForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
         <Field label="دریافت حقوق پرسنل از بانک سپه؟">
           {(id) => <select id={id} value={f.salaryFromSepah ? 'yes' : 'no'} onChange={(e) => set({ salaryFromSepah: e.target.value === 'yes' })}><option value="yes">بله</option><option value="no">خیر</option></select>}
         </Field>
-        <Field label="فایل تفاهم‌نامه">{(id) => <input id={id} type="file" accept=".pdf,.jpg,.jpeg,.png,.zip" onChange={(e) => set({ agreementFile: e.target.files?.[0] ?? null })} />}</Field>
+        <Field label={initial ? 'فایل تفاهم‌نامهٔ جدید (اختیاری)' : 'فایل تفاهم‌نامه'}>{(id) => <input id={id} type="file" accept=".pdf,.jpg,.jpeg,.png,.zip" onChange={(e) => set({ agreementFile: e.target.files?.[0] ?? null })} />}</Field>
       </div>
       <h4>انتخاب طرح‌های مندرج در قرارداد <span className="muted">({faDigits(f.planIds.length)} از حداکثر {faDigits(maxPlans)} طرح انتخاب شده)</span></h4>
       <div className="plan-pick">
@@ -130,7 +163,7 @@ function CompanyForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
         ))}
       </div>
       <Alert>{s.error}</Alert>
-      <div className="actions"><button type="submit" className="btn" disabled={s.busy}>ثبت شرکت</button><button type="button" className="btn ghost" onClick={onClose}>انصراف</button></div>
+      <div className="actions"><button type="submit" className="btn" disabled={s.busy}>{initial ? 'ذخیرهٔ تغییرات' : 'ثبت شرکت'}</button><button type="button" className="btn ghost" onClick={onClose}>انصراف</button></div>
     </form>
   );
 }
@@ -159,6 +192,28 @@ function CancelModal({ company, onClose, onDone }: { company: CompanyListItem; o
           onClick={() => void s.submit(async () => { await api.companies.cancel(company.id, { cancelDate: date, reasonId: reasonId ?? 0, description, letterFile: file }); await onDone(); })}>
           ثبت لغو قرارداد
         </button>
+        <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** حذف شرکت (فقط ادمین): توضیح الزامی؛ با وام تأییدشده یا در جریان رد می‌شود. */
+function DeleteModal({ company, onClose, onDone }: { company: CompanyListItem; onClose: () => void; onDone: () => Promise<void> }) {
+  const api = useApi();
+  const [description, setDescription] = useState('');
+  const s = useSubmit();
+  return (
+    <Modal title={`حذف ${company.name}`} onClose={onClose}>
+      <p className="muted">شرکت حذف‌شده در داشبورد «شرکت‌های حذف‌شده» باقی می‌ماند.</p>
+      <Field label="دلیل حذف">{(id) => <textarea id={id} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />}</Field>
+      <Alert>{s.error}</Alert>
+      <div className="actions">
+        <button type="button" className="btn danger" disabled={s.busy} onClick={() => void s.submit(async () => {
+          if (description.trim().length < 5) throw new Error('درج دلیل حذف (حداقل ۵ حرف) الزامی است.');
+          await api.companies.remove(company.id, description.trim());
+          await onDone();
+        })}>ثبت حذف</button>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>
@@ -230,7 +285,9 @@ function Documents({ companyId, resource, months, onChanged }: { companyId: numb
       <p className="muted">فرمت‌های مجاز: PDF، تصویر، Word، Excel، ZIP — حداکثر ۵ مگابایت برای هر فایل.</p>
       <ul>
         {docs.data?.map((d) => (
-          <li key={d.id}>{d.file.fileName} — {d.documentType} — {faDigits(d.month ?? '')} — {d.file.uploadedBy}
+          <li key={d.id}>
+            <button type="button" className="btn small ghost" onClick={() => void s.submit(async () => saveDownload(await api.companies.downloadDocument(companyId, d.id)))}>دانلود {d.file.fileName}</button>
+            {' '}— {d.documentType} — {faDigits(d.month ?? '')} — {d.file.uploadedBy}
             {can('facility.companies.documents.delete', resource) && (
               <button type="button" className="btn small ghost" onClick={() => void s.submit(async () => { await api.companies.deleteDocument(companyId, d.id); await docs.reload(); await onChanged(); })}>حذف {d.file.fileName}</button>
             )}

@@ -6,7 +6,7 @@
 |---|---|---|
 | قواعد مجوز Identity (`IdentityService.AdminPanel.Tests`) | 26 | نوشته‌شده — روی سیستم شما اجرا شود |
 | Facility بک‌اند (`FacilityService.Tests`) | 52 سناریو | نوشته‌شده — روی سیستم شما اجرا شود |
-| فرانت — Story هر نقش (Vitest) | 65 | 65/65 اجرا شد ✓ |
+| فرانت — Story هر نقش (Vitest) | 83 | 83/83 اجرا شد ✓ |
 | فرانت — e2e در Chromium (Playwright) | 13 | 13/13 اجرا شد ✓ |
 | قواعد بدون تست یا پیاده‌سازی | 10 | — |
 
@@ -155,6 +155,8 @@ cd ..\facilityservice; dotnet test FacilityService.sln
 | HttpPanelApi.test.ts | HttpPanelApi.unwrap | shows ASP.NET validation messages (ProblemDetails) instead of a generic error | ✓ |
 | HttpPanelApi.test.ts | HttpPanelApi.unwrap | turns Identity status codes into Persian messages | ✓ |
 | HttpPanelApi.test.ts | HttpPanelApi.unwrap | keeps the HTTP status of a failed rule (400) from Facility | ✓ |
+| HttpPanelApi.test.ts | HttpPanelApi — نگاشت قرارداد Identity | SecurityAudit: createdAt / beforeJson / afterJson به نام‌های فرانت تبدیل می‌شوند | ✓ |
+| HttpPanelApi.test.ts | HttpPanelApi — نگاشت قرارداد Identity | صف و تصمیم شعبهٔ دیجیتال به Endpointهای DigitalApprovals می‌روند | ✓ |
 | format.test.ts | قالب‌بندی فارسی (معیار: عدد به حروف و تومان، جداکنندهٔ سه‌رقمی) | 0 ← صفر | ✓ |
 | format.test.ts | قالب‌بندی فارسی (معیار: عدد به حروف و تومان، جداکنندهٔ سه‌رقمی) | 12 ← دوازده | ✓ |
 | format.test.ts | قالب‌بندی فارسی (معیار: عدد به حروف و تومان، جداکنندهٔ سه‌رقمی) | 105 ← صد و پنج | ✓ |
@@ -214,6 +216,22 @@ cd ..\facilityservice; dotnet test FacilityService.sln
 | manager.stories.test.tsx | مدیر شرکت | US-D6: هینت «حداکثر تا N نفر با این مبلغ قابل پوشش است» | ✓ |
 | manager.stories.test.tsx | مدیر شرکت | US-D7: داشبورد و گزارش تغییرات فقط شرکت خودش | ✓ |
 | manager.stories.test.tsx | مدیر شرکت | تب «تأیید مدیر شرکت»: تأیید ← درخواست به صف «تأیید اعتبارات» کاربر شعبه می‌رود | ✓ |
+| remaining.stories.test.tsx | Q14/Q9 — مرحلهٔ تأیید شعبهٔ دیجیتال | ادمین مرحله را در اطلاعات پایه روشن می‌کند؛ تأیید اعتبارات به صف دیجیتال می‌رود و شعبهٔ دیجیتال تصمیم می‌گیرد | ✓ |
+| remaining.stories.test.tsx | Q14/Q9 — مرحلهٔ تأیید شعبهٔ دیجیتال | کاربر شعبه صف دیجیتال را نمی‌بیند و دیجیتال با مرحلهٔ خاموش صف خالی دارد | ✓ |
+| remaining.stories.test.tsx | Q14/Q9 — مرحلهٔ تأیید شعبهٔ دیجیتال | تصمیم ادمین در صف دیجیتال هم توضیح و فایل لازم دارد (US-A6) | ✓ |
+| remaining.stories.test.tsx | گزارش تغییرات — دستهٔ کاربران از لاگ امنیتی Identity | ادمین «مربوط به کاربران» را از لاگ امنیتی می‌بیند (ورود موفق، تعریف نقش) | ✓ |
+| remaining.stories.test.tsx | گزارش تغییرات — دستهٔ کاربران از لاگ امنیتی Identity | کاربر شعبه دستهٔ کاربران را ندارد | ✓ |
+| remaining.stories.test.tsx | گزارش تغییرات — دستهٔ کاربران از لاگ امنیتی Identity | بیش از یک صفحه ← صفحه‌بندی | ✓ |
+| remaining.stories.test.tsx | شرکت‌ها — ویرایش، حذف و دانلود | کاربر شعبه شرکت را ویرایش می‌کند؛ شناسهٔ ملی قفل است و دکمهٔ حذف ندارد | ✓ |
+| remaining.stories.test.tsx | شرکت‌ها — ویرایش، حذف و دانلود | ادمین شرکت بدون وام را با دلیل حذف می‌کند؛ شرکتِ دارای وام در جریان حذف نمی‌شود | ✓ |
+| remaining.stories.test.tsx | شرکت‌ها — ویرایش، حذف و دانلود | فایل تفاهم‌نامه و مستند میانگین دانلود می‌شوند | ✓ |
+| remaining.stories.test.tsx | تخصیص وام — افزودن فرد به درخواست (US-D4) | مدیر شرکت به درخواستِ در انتظار، فرد دیگری با همان مبلغ اضافه می‌کند | ✓ |
+| remaining.stories.test.tsx | مدیریت کاربران — نقش جدید، استثنای دامنه‌دار، رمز و نشست | US-A3: ادمین نقش جدید با دامنهٔ شعبه تعریف می‌کند و در ماتریس ظاهر می‌شود | ✓ |
+| remaining.stories.test.tsx | مدیریت کاربران — نقش جدید، استثنای دامنه‌دار، رمز و نشست | US-A3: استثنای «اعطا» با دامنهٔ شرکت فقط همان شرکت را باز می‌کند | ✓ |
+| remaining.stories.test.tsx | مدیریت کاربران — نقش جدید، استثنای دامنه‌دار، رمز و نشست | A10: بازنشانی رمز و خروج اجباری، نشست کاربر را می‌بندند | ✓ |
+| remaining.stories.test.tsx | مدیریت کاربران — نقش جدید، استثنای دامنه‌دار، رمز و نشست | A10: هر کاربر رمز خودش را از نوار بالا عوض می‌کند | ✓ |
+| remaining.stories.test.tsx | اطلاعات پایه و شمارنده‌ها | دلایل رد پرسنل در اطلاعات پایه مدیریت می‌شود | ✓ |
+| remaining.stories.test.tsx | اطلاعات پایه و شمارنده‌ها | مدیر شرکت تعداد پرسنل در انتظار تأیید را روی تب می‌بیند | ✓ |
 | workflow.test.tsx | جریان کامل وام | منابع انسانی ← مدیر شرکت ← کاربر شعبه ← تأیید و ثبت در گزارش | ✓ |
 | workflow.test.tsx | جریان کامل وام | مجموع بیش از اعتبار طرح و تاریخ مبنای خارج از یک ماه گذشته رد می‌شود (قواعد ۹ و ۱۰) | ✓ |
 

@@ -179,22 +179,27 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
   }
 
   /** تصمیم گروهی: همه در یک «تراکنش»؛ خارج از دامنه یا مرحله در Skipped. */
-  function decide(cx: Ctx, stage: 'manager' | 'credit', input: Omit<T.DecisionInput, 'attachment'> & { attachment?: File | null }): T.DecisionResult {
+  function decide(cx: Ctx, stage: 'manager' | 'credit' | 'digital', input: Omit<T.DecisionInput, 'attachment'> & { attachment?: File | null }): T.DecisionResult {
     const isApprove = input.decision === 1;
     const key = stage === 'manager'
       ? (isApprove ? 'facility.manager-approval.approve' : 'facility.manager-approval.reject')
-      : (isApprove ? 'facility.credit-approval.approve' : 'facility.credit-approval.reject');
+      : stage === 'credit'
+        ? (isApprove ? 'facility.credit-approval.approve' : 'facility.credit-approval.reject')
+        : 'facility.digital-approval.decide';
     need(cx, key);
     if (!input.requestIds.length) fail(400, 'حداقل یک درخواست انتخاب کنید.');
     if (!isApprove && !input.reasonId) fail(400, 'برای رد، انتخاب دلیل الزامی است.');
     if (!isApprove && !(input.description ?? '').trim()) fail(400, 'برای رد، درج توضیحات الزامی است.');
-    // مثل سرور (US-A6): تصمیم ادمین در تأیید اعتبارات توضیحات و فایل لازم دارد.
-    if (stage === 'credit' && can(cx.grants, 'facility.basic-info.edit')) {
+    // مثل سرور (US-A6): تصمیم ادمین در تأیید اعتبارات و شعبهٔ دیجیتال توضیحات و فایل لازم دارد.
+    if (stage !== 'manager' && can(cx.grants, 'facility.basic-info.edit')) {
       if (!(input.description ?? '').trim()) fail(400, 'برای تصمیم ادمین، درج توضیحات الزامی است.');
       if (!input.attachment) fail(400, 'برای تصمیم ادمین، الصاق فایل الزامی است.');
     }
-    const from: T.LoanStatus = stage === 'manager' ? 1 : 3;
-    const to: T.LoanStatus = isApprove ? (stage === 'manager' ? 3 : 7) : (stage === 'manager' ? 2 : 4);
+    const from: T.LoanStatus = stage === 'manager' ? 1 : stage === 'credit' ? 3 : 5;
+    // Q14: با روشن بودن مرحلهٔ دیجیتال، تأیید اعتبارات به «در انتظار تأیید شعبهٔ دیجیتال» می‌رود
+    const to: T.LoanStatus = stage === 'manager' ? (isApprove ? 3 : 2)
+      : stage === 'credit' ? (isApprove ? (state.basicInfo.digitalApprovalEnabled ? 5 : 7) : 4)
+        : (isApprove ? 7 : 6);
     const skipped: T.DecisionResult['skipped'] = [];
     let processed = 0;
     for (const id of input.requestIds) {
@@ -206,7 +211,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       l.decidedAt = nowIso();
       if (!isApprove) l.description = `${state.reasons.find((r) => r.id === input.reasonId)?.title ?? ''} — ${input.description}`;
       processed++;
-      log(cx, 3, isApprove ? 'تأیید درخواست' : 'رد درخواست', `${stage === 'manager' ? 'مدیر شرکت' : 'تأیید اعتبارات'}: درخواست ${id}`, companyOf(l.companyId), { status: before }, { status: to });
+      log(cx, 3, isApprove ? 'تأیید درخواست' : 'رد درخواست', `${stage === 'manager' ? 'مدیر شرکت' : stage === 'credit' ? 'تأیید اعتبارات' : 'شعبهٔ دیجیتال'}: درخواست ${id}`, companyOf(l.companyId), { status: before }, { status: to });
     }
     return { processed, skipped };
   }
@@ -377,7 +382,21 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       securityAudit: (q) => run(() => {
         const cx = ctx(); need(cx, 'admin.audit.read');
         const term = q.term?.trim();
-        return page(state.audit.filter((a) => !term || a.action.includes(term) || (a.actorName ?? '').includes(term)), q.page);
+        return page(state.audit.filter((a) => !term || a.action.includes(term) || (a.actorName ?? '').includes(term)), q.page, q.pageSize);
+      }),
+      createRole: (input) => run(() => {
+        const cx = ctx(); need(cx, 'admin.roles.write');
+        if (!/^[a-zA-Z0-9_.-]{2,100}$/.test(input.title)) fail(400, 'نام لاتین نقش: فقط حروف و اعداد لاتین، _ . -');
+        if (input.persianTitle.trim().length < 2) fail(400, 'نام فارسی نقش الزامی است.');
+        if (state.roles.some((r) => r.title === input.title)) fail(409, 'نقشی با این نام وجود دارد.');
+        const keys = input.permissionIds.map((id) => permissionKeyById(id) ?? fail(400, 'مجوز یافت نشد.'));
+        const notOwned = keys.find((k) => !hasAnywhere(cx.grants, k));
+        if (notOwned) fail(400, `شما مجوز «${notOwned}» را ندارید و نمی‌توانید آن را به نقش بدهید.`);
+        const role = { id: next(), title: input.title, persianTitle: input.persianTitle.trim(), allowedScopeType: input.allowedScopeType, isSystem: false, permissionKeys: keys, rowVersion: 1 };
+        state.roles.push(role);
+        audit(cx, 'Role.Created', 'Role', String(role.id), undefined, { title: role.title });
+        log(cx, 4, 'تعریف نقش', role.persianTitle, null);
+        return { id: role.id, persianTitle: role.persianTitle, kind: 0 as const, allowedScopeType: role.allowedScopeType };
       }),
     },
 
@@ -446,6 +465,37 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         state.companies.push(c);
         log(cx, 1, 'ثبت شرکت', `ثبت شرکت جدید: ${c.name}`, c);
         return companyDetails(c);
+      }),
+      update: (id, input) => run(() => {
+        const cx = ctx(); need(cx, 'facility.companies.edit');
+        const c = company(cx, id, 'facility.companies.edit');
+        if (String(c.rowVersion) !== input.rowVersion) fail(409, 'این شرکت هم‌زمان توسط کاربر دیگری تغییر کرده است.');
+        if (!/^[؀-ۿ‌\s0-9۰-۹]{3,100}$/.test(input.name.trim())) fail(400, 'نام شرکت: ۳ تا ۱۰۰ حرف فارسی.');
+        if (!/^\d{8,24}$/.test(input.accountNumber)) fail(400, 'شمارهٔ حساب باید ۸ تا ۲۴ رقم باشد.');
+        if (!input.planIds.length) fail(400, 'حداقل یک طرح باید انتخاب شود.');
+        if (input.planIds.length > state.basicInfo.maxPlansPerCompany) fail(400, `حداکثر ${state.basicInfo.maxPlansPerCompany} طرح قابل انتخاب است.`);
+        const removed = c.planIds.filter((p) => !input.planIds.includes(p));
+        if (state.loans.some((l) => l.companyId === id && removed.includes(l.planId) && ![2, 4, 6, 8].includes(l.status)))
+          fail(400, 'طرحی که درخواست وام فعال دارد را نمی‌توان از تفاهم‌نامه حذف کرد.');
+        const before = { name: c.name, accountNumber: c.accountNumber, planIds: c.planIds };
+        Object.assign(c, { name: input.name.trim(), agreementNumber: input.agreementNumber, accountNumber: input.accountNumber, contractDate: input.contractDate,
+          accountOpeningDate: input.accountOpeningDate, salaryFromSepah: input.salaryFromSepah, planIds: input.planIds });
+        if (input.agreementFile) c.agreementFileName = input.agreementFile.name;
+        c.rowVersion++;
+        log(cx, 1, 'ویرایش شرکت', c.name, c, before, { name: c.name, accountNumber: c.accountNumber, planIds: c.planIds });
+        return companyDetails(c);
+      }),
+      agreementFile: (id) => run(() => {
+        const cx = ctx(); need(cx, 'facility.companies.view');
+        const c = company(cx, id, 'facility.companies.view');
+        if (!c.agreementFileName) fail(404, 'فایل تفاهم‌نامه ثبت نشده است.');
+        return { fileName: c.agreementFileName!, contentType: 'application/pdf', content: new Blob(['%PDF-1.4'], { type: 'application/pdf' }) };
+      }),
+      downloadDocument: (id, docId) => run(() => {
+        const cx = ctx(); need(cx, 'facility.companies.documents.view');
+        company(cx, id, 'facility.companies.documents.view');
+        const d = state.documents.find((x) => x.id === docId && x.companyId === id) ?? fail(404, 'مستند یافت نشد.');
+        return { fileName: d.fileName, contentType: 'application/octet-stream', content: new Blob(['x'], { type: 'application/octet-stream' }) };
       }),
       cancel: (id, input) => run(() => {
         const cx = ctx(); need(cx, 'facility.companies.contract.cancel');
@@ -722,11 +772,18 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       managerDecide: (input) => run(() => decide(ctx(), 'manager', input)),
       creditQueue: (q) => run(() => {
         const cx = ctx(); need(cx, 'facility.credit-approval.view');
-        const statuses: T.LoanStatus[] = q.status ? [q.status] : [3, 4, 7];
+        const statuses: T.LoanStatus[] = q.status ? [q.status] : [3, 4, 5, 7];
         const list = state.loans.filter((l) => canOn(cx, 'facility.credit-approval.view', companyOf(l.companyId)) && (!q.companyId || l.companyId === q.companyId) && statuses.includes(l.status));
         return page(list.sort((a, b) => a.status - b.status || b.id - a.id).map((l) => loanItem(l, cx)), 1, 100);
       }),
       creditDecide: (input) => run(() => decide(ctx(), 'credit', input)),
+      digitalQueue: (q) => run(() => {
+        const cx = ctx(); need(cx, 'facility.digital-approval.decide', 'facility.credit-approval.view');
+        const key = hasAnywhere(cx.grants, 'facility.digital-approval.decide') ? 'facility.digital-approval.decide' : 'facility.credit-approval.view';
+        const list = state.loans.filter((l) => canOn(cx, key, companyOf(l.companyId)) && (!q.companyId || l.companyId === q.companyId) && l.status === (q.status ?? 5));
+        return page(list.map((l) => loanItem(l, cx)), 1, 100);
+      }),
+      digitalDecide: (input) => run(() => decide(ctx(), 'digital', input)),
       setPostStage: (requestId, stage, reasonId, description) => run(() => {
         const cx = ctx(); need(cx, 'facility.credit-approval.stage');
         const l = state.loans.find((x) => x.id === requestId) ?? fail(404, 'درخواست یافت نشد.');
@@ -747,7 +804,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
           managerApproval: count('facility.manager-approval.view', 1),
           creditApproval: count('facility.credit-approval.view', 3),
           personnelApproval: hasAnywhere(cx.grants, 'facility.personnel.approve') ? state.personnel.filter((p) => p.status === 1 && canOn(cx, 'facility.personnel.approve', companyOf(p.companyId))).length : null,
-          digitalApproval: null,
+          digitalApproval: count('facility.digital-approval.decide', 5),
         };
       }),
     },

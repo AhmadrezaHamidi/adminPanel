@@ -163,3 +163,16 @@ export function useSubmit() {
   };
   return { error, message, busy, submit, setError, setMessage };
 }
+
+/** صفحه‌بندی ساده: فقط وقتی بیش از یک صفحه هست نمایش داده می‌شود. */
+export function Pager({ page, pageSize, total, onChange }: { page: number; pageSize: number; total: number; onChange: (p: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
+  if (pages <= 1) return null;
+  return (
+    <nav className="pager" aria-label="صفحه‌بندی">
+      <button type="button" className="btn small ghost" disabled={page <= 1} onClick={() => onChange(page - 1)}>صفحهٔ قبل</button>
+      <span>صفحهٔ {page.toLocaleString('fa-IR')} از {pages.toLocaleString('fa-IR')}</span>
+      <button type="button" className="btn small ghost" disabled={page >= pages} onClick={() => onChange(page + 1)}>صفحهٔ بعد</button>
+    </nav>
+  );
+}

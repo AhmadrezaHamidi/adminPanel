@@ -3,7 +3,7 @@ import { useApi } from '../api/ApiContext';
 import { Decision, PersonnelStatus, ReasonType, type PersonnelInput, type PersonnelListItem, type PersonnelImportResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { DecisionModal } from '../components/DecisionModal';
-import { Alert, CompanyPicker, DateInput, Field, Modal, PersonnelChip, saveDownload, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, DateInput, Field, Modal, Pager, PersonnelChip, saveDownload, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali, isoToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -28,7 +28,8 @@ function PersonnelOfCompany({ companyId }: { companyId: number }) {
   const [term, setTerm] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const { data, error, reload } = useLoad(() => api.personnel.search({ companyId, term, hireDateFrom: from || undefined, hireDateTo: to || undefined }), [companyId, term, from, to]);
+  const [page, setPage] = useState(1);
+  const { data, error, reload } = useLoad(() => api.personnel.search({ companyId, term, hireDateFrom: from || undefined, hireDateTo: to || undefined, page }), [companyId, term, from, to, page]);
   const [editing, setEditing] = useState<{ id: number | null; input: PersonnelInput; rowVersion?: string } | null>(null);
   const [deleting, setDeleting] = useState<PersonnelListItem | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
@@ -108,6 +109,7 @@ function PersonnelOfCompany({ companyId }: { companyId: number }) {
           </tbody>
         </table>
       </div>
+      {data && <Pager page={page} pageSize={data.pageSize} total={data.totalCount} onChange={setPage} />}
 
       {editing && <PersonnelForm state={editing} companyId={companyId} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
       {deleting && <DeletePersonnel person={deleting} onClose={() => setDeleting(null)} onDone={async () => { setDeleting(null); await reload(); }} />}

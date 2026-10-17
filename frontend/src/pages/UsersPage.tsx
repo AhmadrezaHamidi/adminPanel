@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApi } from '../api/ApiContext';
-import type { AccessMatrix, CreatePanelUserInput, PanelUserDetails, RoleLookup } from '../api/types';
+import type { AccessMatrix, CreatePanelUserInput, Effect, PanelUserDetails, PanelUserListItem, RoleLookup, ScopeType } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Can, Field, Modal, useSubmit } from '../components/ui';
+import { Alert, Can, Field, Modal, Pager, useSubmit } from '../components/ui';
 import { faDigits } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
@@ -10,9 +10,11 @@ import { useLoad } from '../lib/useLoad';
 export function UsersPage() {
   const api = useApi();
   const [term, setTerm] = useState('');
-  const users = useLoad(() => api.users.search({ term, pageSize: 100 }), [term]);
+  const [page, setPage] = useState(1);
+  const users = useLoad(() => api.users.search({ term, page, pageSize: 100 }), [term, page]);
   const [editing, setEditing] = useState<PanelUserDetails | 'new' | null>(null);
   const [overrides, setOverrides] = useState<PanelUserDetails | null>(null);
+  const [resetting, setResetting] = useState<PanelUserListItem | null>(null);
   const s = useSubmit();
   return (
     <>
@@ -21,8 +23,9 @@ export function UsersPage() {
           <h2>فهرست کاربران</h2>
           <Can perm="admin.users.write"><button type="button" className="btn" onClick={() => setEditing('new')}>افزودن کاربر</button></Can>
         </div>
-        <input aria-label="جستجوی کاربر" placeholder="نام کاربری، نام، کد کاربر یا شعبه" value={term} onChange={(e) => setTerm(e.target.value)} />
+        <input aria-label="جستجوی کاربر" placeholder="نام کاربری، نام، کد کاربر یا شعبه" value={term} onChange={(e) => { setPage(1); setTerm(e.target.value); }} />
         <Alert>{users.error ?? s.error}</Alert>
+        <Alert kind="success">{s.message}</Alert>
         <div className="table-wrap">
           <table aria-label="کاربران">
             <thead><tr><th>نام کاربری</th><th>نام و نام خانوادگی</th><th>کد کاربر</th><th>شعبه</th><th>کد شعبه</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead>
@@ -41,13 +44,24 @@ export function UsersPage() {
                     <Can perm="admin.users.assign">
                       <button type="button" className="btn small ghost" onClick={async () => setOverrides(await api.users.get(u.id))}>دسترسی‌های {u.userName}</button>
                     </Can>
+                    <Can perm="admin.users.reset-password">
+                      <button type="button" className="btn small ghost" onClick={() => setResetting(u)}>بازنشانی رمز {u.userName}</button>
+                    </Can>
+                    <Can perm="admin.users.revoke-sessions">
+                      <button type="button" className="btn small ghost" onClick={() => {
+                        if (!window.confirm(`همهٔ نشست‌های ${u.userName} بسته شود؟ کاربر باید دوباره وارد شود.`)) return;
+                        void s.submit(async () => { await api.users.revokeSessions(u.id); }, `نشست‌های ${u.userName} بسته شد.`);
+                      }}>خروج اجباری {u.userName}</button>
+                    </Can>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {users.data && <Pager page={page} pageSize={users.data.pageSize} total={users.data.totalCount} onChange={setPage} />}
       </section>
+      {resetting && <ResetPassword user={resetting} onClose={() => setResetting(null)} />}
       {editing && <UserForm user={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await users.reload(); }} />}
       {overrides && <UserOverrides user={overrides} onClose={() => setOverrides(null)} />}
       <RoleMatrix />
@@ -110,31 +124,85 @@ function UserForm({ user, onClose, onSaved }: { user: PanelUserDetails | null; o
   );
 }
 
-/** چک‌باکس دسترسی به‌ازای هر کاربر (نکات تکمیلی سند): پیش‌فرض نقش / اعطا / سلب. */
+type OverrideRow = { effect: 0 | Effect; scopeType: ScopeType; scopeId: string };
+const SCOPE_TITLE = ['سراسری', 'شعبه', 'شرکت'];
+
+/**
+ * دسترسی به‌ازای هر کاربر (نکات تکمیلی سند): طبق نقش / اعطا / سلب، هر کدام با دامنه (US-A3):
+ * سراسری، یک شعبه (کد شعبه) یا یک شرکت.
+ */
 function UserOverrides({ user, onClose }: { user: PanelUserDetails; onClose: () => void }) {
   const api = useApi();
   const matrix = useLoad(() => api.users.accessMatrix(), []);
-  const [state, setState] = useState<Record<number, 0 | 1 | 2>>(() => Object.fromEntries(user.overrides.filter((o) => o.scopeType === 0).map((o) => [o.permissionId, o.effect])));
+  const companies = useLoad(() => api.companies.lookup().catch(() => []), []);
+  const [state, setState] = useState<Record<number, OverrideRow>>(() =>
+    Object.fromEntries(user.overrides.map((o) => [o.permissionId, { effect: o.effect, scopeType: o.scopeType, scopeId: o.scopeId ?? '' }])));
   const s = useSubmit();
+  const row = (pid: number): OverrideRow => state[pid] ?? { effect: 0, scopeType: 0, scopeId: '' };
+  const set = (pid: number, patch: Partial<OverrideRow>) => setState({ ...state, [pid]: { ...row(pid), ...patch } });
   return (
     <Modal title={`دسترسی‌های اختصاصی ${user.fullName}`} onClose={onClose}>
-      <p className="muted">«اعطا» و «سلب» روی دسترسی نقش کاربر اعمال می‌شود. بعد از ذخیره، کاربر از سامانه خارج می‌شود.</p>
+      <p className="muted">«اعطا» و «سلب» روی دسترسی نقش کاربر اعمال می‌شود و دامنه دارد؛ «سلب» در همان دامنه بر «اعطا» مقدم است. بعد از ذخیره، کاربر از سامانه خارج می‌شود.</p>
       <div className="overrides">
-        {matrix.data?.permissions.map((p) => (
-          <label key={p.id} className="override-row">
-            <span>{p.title}</span>
-            <select aria-label={`دسترسی ${p.title}`} value={state[p.id] ?? 0} onChange={(e) => setState({ ...state, [p.id]: Number(e.target.value) as 0 | 1 | 2 })}>
-              <option value={0}>طبق نقش</option><option value={1}>اعطا</option><option value={2}>سلب</option>
-            </select>
-          </label>
-        ))}
+        {matrix.data?.permissions.map((p) => {
+          const r = row(p.id);
+          return (
+            <div key={p.id} className="override-row">
+              <span>{p.title}</span>
+              <select aria-label={`دسترسی ${p.title}`} value={r.effect} onChange={(e) => set(p.id, { effect: Number(e.target.value) as 0 | Effect })}>
+                <option value={0}>طبق نقش</option><option value={1}>اعطا</option><option value={2}>سلب</option>
+              </select>
+              {r.effect !== 0 && (
+                <>
+                  <select aria-label={`دامنهٔ ${p.title}`} value={r.scopeType} onChange={(e) => set(p.id, { scopeType: Number(e.target.value) as ScopeType, scopeId: '' })}>
+                    {SCOPE_TITLE.map((t, i) => <option key={t} value={i}>{t}</option>)}
+                  </select>
+                  {r.scopeType === 1 && <input aria-label={`کد شعبهٔ ${p.title}`} dir="ltr" value={r.scopeId} onChange={(e) => set(p.id, { scopeId: e.target.value })} />}
+                  {r.scopeType === 2 && (
+                    <select aria-label={`شرکتِ ${p.title}`} value={r.scopeId} onChange={(e) => set(p.id, { scopeId: e.target.value })}>
+                      <option value="">— انتخاب شرکت —</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                    </select>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
       <Alert>{s.error}</Alert>
       <Alert kind="success">{s.message}</Alert>
       <button type="button" className="btn" onClick={() => void s.submit(async () => {
-        const list = Object.entries(state).filter(([, v]) => v).map(([id, effect]) => ({ permissionId: Number(id), effect: effect as 1 | 2, scope: { scopeType: 0 as const, scopeId: null } }));
+        const list = Object.entries(state).filter(([, v]) => v.effect).map(([id, v]) => {
+          if (v.scopeType !== 0 && !v.scopeId.trim()) throw new Error('برای دامنهٔ شعبه یا شرکت، شناسهٔ دامنه را وارد کنید.');
+          return { permissionId: Number(id), effect: v.effect as Effect, scope: { scopeType: v.scopeType, scopeId: v.scopeType === 0 ? null : v.scopeId.trim() } };
+        });
         await api.users.updateOverrides(user.id, list, user.rowVersion);
       }, 'دسترسی‌های کاربر ذخیره شد.')}>ذخیرهٔ دسترسی‌های کاربر</button>
+    </Modal>
+  );
+}
+
+/** بازنشانی رمز توسط ادمین؛ همهٔ نشست‌های کاربر بسته می‌شود. */
+function ResetPassword({ user, onClose }: { user: PanelUserListItem; onClose: () => void }) {
+  const api = useApi();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const s = useSubmit();
+  return (
+    <Modal title={`بازنشانی رمز ${user.userName}`} onClose={onClose}>
+      <Field label="رمز جدید">{(id) => <input id={id} type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
+      <Field label="تکرار رمز جدید">{(id) => <input id={id} type="password" dir="ltr" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}</Field>
+      <Alert>{s.error}</Alert>
+      <Alert kind="success">{s.message}</Alert>
+      <div className="actions">
+        <button type="button" className="btn" disabled={s.busy} onClick={() => void s.submit(async () => {
+          if (password.length < 8) throw new Error('رمز عبور حداقل ۸ کاراکتر.');
+          if (password !== confirm) throw new Error('تکرار رمز با رمز جدید یکی نیست.');
+          await api.users.resetPassword(user.id, password);
+          setPassword(''); setConfirm('');
+        }, 'رمز بازنشانی شد و نشست‌های کاربر بسته شد.')}>ثبت رمز جدید</button>
+        <button type="button" className="btn ghost" onClick={onClose}>بستن</button>
+      </div>
     </Modal>
   );
 }
@@ -145,6 +213,7 @@ function RoleMatrix() {
   const { can } = useAuth();
   const { data, error, reload } = useLoad<AccessMatrix>(() => api.users.accessMatrix(), []);
   const [checked, setChecked] = useState<Record<number, Set<number>>>({});
+  const [creating, setCreating] = useState(false);
   const s = useSubmit();
   const editable = can('admin.roles.write');
   useEffect(() => { if (data) setChecked(Object.fromEntries(data.roles.map((r) => [r.roleId, new Set(r.permissionIds)]))); }, [data]);
@@ -166,7 +235,10 @@ function RoleMatrix() {
   });
   return (
     <section className="card">
-      <h2>مدیریت دسترسی نقش‌ها به تب‌ها</h2>
+      <div className="card-head">
+        <h2>مدیریت دسترسی نقش‌ها به تب‌ها</h2>
+        {editable && <button type="button" className="btn" onClick={() => setCreating(true)}>+ تعریف نقش جدید</button>}
+      </div>
       <p className="muted">با تیک‌زدن/برداشتن هر خانه، دسترسی همهٔ کاربران آن نقش تعیین می‌شود.{!editable && ' (فقط مشاهده)'}</p>
       <div className="table-wrap matrix">
         <table aria-label="ماتریس دسترسی نقش‌ها">
@@ -194,6 +266,35 @@ function RoleMatrix() {
           await reload();
         }, 'دسترسی نقش‌ها ذخیره شد. کاربران این نقش‌ها باید دوباره وارد شوند.')}>ذخیره دسترسی نقش‌ها</button>
       )}
+      {creating && <CreateRole onClose={() => setCreating(false)} onCreated={async () => { setCreating(false); await reload(); }} />}
     </section>
+  );
+}
+
+/** US-A3: تعریف نقش جدید با دامنهٔ مجاز؛ دسترسی‌هایش بعد از ساخت در همین ماتریس تیک می‌خورد. */
+function CreateRole({ onClose, onCreated }: { onClose: () => void; onCreated: () => Promise<void> }) {
+  const api = useApi();
+  const [title, setTitle] = useState('');
+  const [persianTitle, setPersianTitle] = useState('');
+  const [scope, setScope] = useState<ScopeType>(1);
+  const s = useSubmit();
+  return (
+    <Modal title="تعریف نقش جدید" onClose={onClose}>
+      <Field label="نام فارسی نقش">{(id) => <input id={id} value={persianTitle} onChange={(e) => setPersianTitle(e.target.value)} />}</Field>
+      <Field label="نام لاتین (کلید یکتا)" hint="فقط حروف و اعداد لاتین، _ . -">{(id) => <input id={id} dir="ltr" value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
+      <Field label="دامنهٔ انتساب">
+        {(id) => <select id={id} value={scope} onChange={(e) => setScope(Number(e.target.value) as ScopeType)}>
+          <option value={0}>سراسری (همهٔ شعب و شرکت‌ها)</option><option value={1}>شعبه</option><option value={2}>شرکت</option>
+        </select>}
+      </Field>
+      <Alert>{s.error}</Alert>
+      <div className="actions">
+        <button type="button" className="btn" disabled={s.busy} onClick={() => void s.submit(async () => {
+          await api.users.createRole({ title: title.trim(), persianTitle: persianTitle.trim(), allowedScopeType: scope, permissionIds: [] });
+          await onCreated();
+        })}>ثبت نقش</button>
+        <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
+      </div>
+    </Modal>
   );
 }
