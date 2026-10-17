@@ -109,6 +109,19 @@ function SqlReachable { Native { & sqlcmd -S $SqlServer @sqlAuth -b -l 5 -Q "SEL
 if ($DockerSql -and -not (SqlReachable)) {
   Step "SQL Server container '$DockerSqlName'"
   if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Bad 'docker not found'; throw 'Install/start Docker Desktop or drop -DockerSql.' }
+  Native { docker info *> $null }
+  if ($LASTEXITCODE -ne 0) {
+    $desktop = @("$env:ProgramFiles\Docker\Docker\Docker Desktop.exe", "$env:LOCALAPPDATA\Docker\Docker Desktop.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $desktop) { Bad 'Docker Desktop is not running and was not found'; throw 'Start Docker Desktop, then run again.' }
+    Info 'starting Docker Desktop (first start can take 1-2 minutes)'
+    Start-Process $desktop
+    $deadline = (Get-Date).AddSeconds(240)
+    do {
+      if ((Get-Date) -gt $deadline) { Bad 'Docker engine did not start in 240 s'; throw 'Open Docker Desktop, wait until it says "Engine running", then run again.' }
+      Start-Sleep 5; Native { docker info *> $null }
+    } while ($LASTEXITCODE -ne 0)
+    Ok 'Docker engine running'
+  }
   $exists = Native { docker ps -a --filter "name=^$DockerSqlName$" --format '{{.Names}}' }
   if ($exists) { Native { docker start $DockerSqlName | Out-Null }; Info "started existing container $DockerSqlName" }
   else {
