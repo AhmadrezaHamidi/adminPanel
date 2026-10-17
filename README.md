@@ -19,7 +19,9 @@
 dotnet test identityservice/IdentityService.sln   # میکروسرویس Identity: 112 تست (Domain 37، Application 75)
 dotnet test facilityservice/FacilityService.sln   # میکروسرویس Facility: 55 تست (Handlerها روی SQLite، جریان HTTP، هم‌خوانی Migration؛ Minio بدون سرور Skip)
 cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
-npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
+npm test                                    # 65 تست داستان کاربری + npm run e2e (Playwright روی مرورگر)
+dotnet test e2e/AdminPanel.E2E                  # ۲۱ سناریوی End-to-End به تفکیک Actor (سرویس‌ها باید بالا باشند، وگرنه Skip)
+python3 tools/e2e/api_tester.py --direct        # تستر API: ۷ کاربر، ماتریس مجوزها، جریان‌های نوشتنی با diff دیتابیس؛ گزارش tools/e2e/out/E2E-Report.md
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
 python3 tools/build-db-doc.py                   # Docs/Database-Tables.md (Facility از مدل EF، Identity از دیتابیس زندهٔ IdentityDev؛ نیاز به sqlcmd)
 python3 tools/build-pdfs.py                     # همهٔ *.md ← pdf/ (راست‌به‌چپ؛ در Flowها آدرس کامل Routeها + ترتیب فراخوانی؛ نیاز: pip install markdown و Edge/Chrome)
@@ -33,14 +35,14 @@ dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسا
 
 ```
 ├── facilityservice/                   ← میکروسرویس Facility (شرکت، پرسنل، وام، تأییدها، داشبورد): FacilityService.sln
-│   ├── facilityservice/src/FacilityService.Domain/        ← Entity/<Context>، Enums، Rules (CreditRules)، Helpers (Jalali، PersianText)، Exceptions
-│   ├── facilityservice/src/FacilityService.Contracts/     ← <Context>/ReadModels و CommandResponses (DTO)، Common، Persistence (IFacilityPanelDbContext، IFacilityFileStorage)
-│   ├── facilityservice/src/FacilityService.Application/   ← Handler/<Context>/Commands|Queries/<Name>/ (Command + Handler)، Handler/<Context>/Shared، Authorization/
-│   ├── facilityservice/src/FacilityService.Infrastructure/← DBContext/، Configuration/<Context>/، Migrations/، Services/Storage، Seed/
-│   ├── facilityservice/src/FacilityService.IoC/           ← DependencyContainer.AddFacilityPanelServices
-│   ├── facilityservice/src/FacilityService.Api/           ← Attributes/، Authorization/ (کلاینت Identity)، Base/، Controllers/V2/<Context>/، Swagger/، Program.Facility.cs
+│   ├── src/FacilityService.Domain/        ← Entity/<Context>، Enums، Rules (CreditRules)، Helpers (Jalali، PersianText، NationalCode)، Exceptions
+│   ├── src/FacilityService.Contracts/     ← <Context>/ReadModels و CommandResponses (DTO)، Common، Persistence (IFacilityPanelDbContext، IFacilityFileStorage)
+│   ├── src/FacilityService.Application/   ← Handler/<Context>/Commands|Queries/<Name>/ (Command + Handler)، Handler/<Context>/Shared، Authorization/
+│   ├── src/FacilityService.Infrastructure/← DBContext/، Configuration/<Context>/، Migrations/، Services/Storage، Seed/
+│   ├── src/FacilityService.IoC/           ← DependencyContainer.AddFacilityPanelServices
+│   ├── src/FacilityService.Api/           ← Attributes/، Authorization/ (کلاینت Identity)، Base/، Controllers/V2/<Context>/، Swagger/، Program.Facility.cs
 │   ├── test/FacilityService.Tests/        ← xUnit: Handlerها روی SQLite، جریان HTTP، هم‌خوانی Migration، سند ER
-│   ├── facilityservice/tools/FacilityErDoc/               ← سند Entityها از مدل EF
+│   ├── tools/FacilityErDoc/               ← سند Entityها از مدل EF
 │   ├── Database/facility_panel_migrations.sql ← اسکریپت idempotent همهٔ Migrationهای Facility
 │   └── docs/                              ← Facility-ER.md / .html، Facility-Flows.md
 ├── identityservice/                   ← میکروسرویس Identity (کاربر، نقش، مجوز، ورود): IdentityService.sln
@@ -49,12 +51,48 @@ dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسا
 │   ├── test/                          ← xUnit تست‌های Identity (IdentityService.Domain.Tests و Application.Tests)
 │   ├── Database/                      ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
 │   └── Stubs/                         ← ⚠ فقط برای کامپایل این ریپو (با پوشه‌های _stubs/ به پروژهٔ اصلی کپی نشوند)
-├── Docs/                              ← API-Catalog.md (هر دو سرویس)، AdminPanel-*.md، Architecture.md، UserStory-Tests.md، Panel-Assessment.md
+├── Docs/                              ← فهرست کامل در بخش «سندها» پایین
 ├── frontend/                          ← پنل React (راهنما: frontend/README.md و DESIGN.md)
+├── e2e/                               ← AdminPanel.E2E: سناریوهای End-to-End به تفکیک Actor روی سرویس‌های واقعی محلی (e2e/README.md)
 ├── pdf/                               ← PDF همهٔ سندها (ساختهٔ tools/build-pdfs.py؛ همان ساختار پوشهٔ md ها)
-├── tools/                             ← generate-api-catalog.py، build-api-guide.py، build-db-doc.py، build-pdfs.py، fix-structure.ps1
+├── tools/                             ← generate-api-catalog.py، build-api-guide.py، build-db-doc.py، build-pdfs.py، fix-structure.ps1، e2e/api_tester.py
+├── .claude/launch.json                ← تعریف اجرای identity-api، facility-api و frontend
 └── IdentityMerge/                     ← پچ ادغام روی identityservice واقعی
 ```
+
+## اجرای محلی
+
+سه پروسه، هر کدام در ترمینال جدا (یا از `.claude/launch.json`):
+
+| سرویس | آدرس | دستور |
+|---|---|---|
+| Identity (`Admin.Api`) | `http://localhost:5079` | `dotnet run --project identityservice/Admin.Api --urls http://localhost:5079` |
+| Facility (`FacilityService.Api`) | `http://localhost:5089` | `dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089` |
+| فرانت (Vite) | `http://localhost:5173` | `cd frontend && npm run dev:real` |
+
+- Identity به SQL Server Express محلی وصل است: `ConnectionStrings__Identity="Server=.\SQLEXPRESS;Database=IdentityDev;Integrated Security=True;TrustServerCertificate=True"`؛ اسکریپت‌های `identityservice/Database/02..07` باید روی `IdentityDev` اجرا شده باشند.
+- Facility در `Development` با SQLite (`facility-panel.db`) بالا می‌آید و با `FacilityPanel__SeedSampleData=true` دادهٔ نمونه (۱۴ پرسنل، ۸ درخواست وام، ۹ لاگ تغییرات) می‌سازد. برای Seed تازه فایل `facility-panel.db` را پاک کن.
+- فرانت، `/api/admin` را به 5079 و `/api/facility` را به 5089 پروکسی می‌کند (`frontend/vite.config.ts`؛ با `ADMIN_API_URL` و `FACILITY_API_URL` عوض می‌شود). `npm run dev` به‌جای آن بک‌اند شبیه‌سازی‌شده دارد و به سرویس‌ها نیاز ندارد.
+- در Development صفحهٔ ورود بخش «ورود سریع (فقط توسعه)» دارد: هفت کاربر نمونه (فهرست در `DEV_USERS` فایل `frontend/src/pages/LoginPage.tsx`؛ کاربران توسعهٔ Identity در `identityservice/Admin.Api/_stubs/DevelopmentHost.cs`) که کپچای توسعه را خودکار پر می‌کند. مجوز هر نقش: `Docs/AdminPanel-Matrix-Mapping.md` و `identityservice/Database/07_optional_prototype_roles.sql`.
+- هر سرویس صفحهٔ `/guide` دارد (Flowها، ترتیب فراخوانی، فهرست Endpointها) و Swagger در محیط غیر Production.
+
+## سندها
+
+| سند | محتوا |
+|---|---|
+| [`Docs/Architecture.md`](Docs/Architecture.md) | لایه‌ها، Bounded Contextها، جهت وابستگی، دلیل نبودن Repository در Facility |
+| [`Docs/API-Catalog.md`](Docs/API-Catalog.md) | همهٔ Endpointها، Commandها و Queryهای دو سرویس (تولید خودکار با `generate-api-catalog.py`) |
+| [`Docs/Database-Tables.md`](Docs/Database-Tables.md) | ۳۰ جدول، فیلدها، دلیل ایجاد، آدرس سولوشن |
+| [`Docs/AdminPanel-Requirements-Spec.md`](Docs/AdminPanel-Requirements-Spec.md) | نیازمندی‌های پنل مدیریت کاربران |
+| [`Docs/AdminPanel-Matrix-Mapping.md`](Docs/AdminPanel-Matrix-Mapping.md) | نگاشت ماتریس نقش/مجوز به کد و تصمیم‌های بیزنس (`Qn`) |
+| [`Docs/AdminPanel-Endpoints.md`](Docs/AdminPanel-Endpoints.md)، [`Docs/AdminPanel-Flows.md`](Docs/AdminPanel-Flows.md) | Endpointها و Flowهای Admin با Route کامل |
+| [`Docs/AdminPanel-Tasks.md`](Docs/AdminPanel-Tasks.md)، [`Docs/facility-admin-tasks-v2.md`](Docs/facility-admin-tasks-v2.md) | فهرست کارهای Admin و Facility |
+| [`Docs/UserStory-Tests.md`](Docs/UserStory-Tests.md) | داستان کاربری ← تست |
+| [`Docs/Panel-Assessment.md`](Docs/Panel-Assessment.md) | ارزیابی و امتیازدهی داستان‌ها |
+| [`Docs/Story-Gap-Report.md`](Docs/Story-Gap-Report.md) | کمبودها و موارد خلاف تصمیم بیزنس بعد از مرور داستان‌ها |
+| [`Docs/adminpanel-analysis.md`](Docs/adminpanel-analysis.md) | تحلیل اولیهٔ پنل |
+| [`facilityservice/docs/`](facilityservice/docs/Facility-ER.md) | نمودار ER و Flowهای Facility |
+| [`e2e/README.md`](e2e/README.md)، [`identityservice/test/README.md`](identityservice/test/README.md) | راهنمای تست‌های E2E و Identity |
 
 ### کپی به پروژهٔ اصلی (identityservice)
 
