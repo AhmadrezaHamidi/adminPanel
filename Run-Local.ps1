@@ -129,10 +129,21 @@ if ($DockerSql -and -not (SqlReachable)) {
     if ($LASTEXITCODE -ne 0) { Bad 'docker run failed'; throw 'Is Docker Desktop running? Is the port free?' }
     Info "created container $DockerSqlName (sa password: the -SqlPassword value)"
   }
-  $deadline = (Get-Date).AddSeconds(120)
+  function ContainerReport {
+    $state = Native { docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' $DockerSqlName }
+    Write-Host "  container state: $state" -ForegroundColor Yellow
+    Write-Host '  last log lines:' -ForegroundColor Yellow
+    Native { docker logs --tail 25 $DockerSqlName 2>&1 } | ForEach-Object { Write-Host "    $_" }
+    Native { docker logs --tail 200 $DockerSqlName *> (Join-Path $out 'sql-container.log') }
+    $mem = Native { docker info --format '{{.MemTotal}}' }
+    if ($mem -match '^\d+$') { Write-Host ("  Docker memory: {0:N1} GB (SQL Server needs at least 2 GB)" -f ([double]$mem / 1GB)) -ForegroundColor Yellow }
+  }
+  $deadline = (Get-Date).AddSeconds(300)
   while (-not (SqlReachable)) {
-    if ((Get-Date) -gt $deadline) { Bad 'SQL Server container did not become ready in 120 s'; throw "docker logs $DockerSqlName" }
-    Start-Sleep 3
+    $running = Native { docker inspect -f '{{.State.Running}}' $DockerSqlName }
+    if ($running -ne 'true') { Bad 'SQL Server container stopped'; ContainerReport; throw 'The container exited - see the log lines above (local-run\sql-container.log).' }
+    if ((Get-Date) -gt $deadline) { Bad 'SQL Server container did not accept logins in 300 s'; ContainerReport; throw 'See the log lines above (local-run\sql-container.log).' }
+    Start-Sleep 5
   }
   Ok "SQL Server ready on $SqlServer"
 }
