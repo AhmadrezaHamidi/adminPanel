@@ -9,6 +9,8 @@
     -Root               where the repo is cloned            (default D:\Projects\adminPanel-v2, or ~\Projects\adminPanel-v2 without D:)
     -SqlServer          SQL Server host or instance          (default localhost; named instance: .\SQLEXPRESS)
     -SqlPort            TCP port, e.g. 1433 for SQL Server in Docker (kept separate: a comma breaks powershell -File)
+    -DockerSql          start (or create) a SQL Server 2022 container on -SqlPort (default 1433) when SQL Server is
+                        not reachable; uses -SqlUser sa and -SqlPassword (default Dev@Pass2026). Needs Docker Desktop.
     -SqlUser/-SqlPassword  SQL login (e.g. sa). Empty user = Windows authentication. Missing password is asked for.
                         The password is not saved anywhere.
     -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
@@ -33,12 +35,19 @@ param(
   [string]$IdentityDb = '',
   [string]$TemplateUser = 'admin',
   [switch]$ApplyIdentitySchema,
+  [switch]$DockerSql,
+  [string]$DockerSqlName = 'adminpanel-sql',
   [string]$IdentityProject = '',
   [string]$InternalKey = 'dev-internal-key-change-me',
   [switch]$SkipTests,
   [switch]$SkipRun
 )
 $ErrorActionPreference = 'Stop'
+if ($DockerSql) {
+  if (-not $SqlUser) { $SqlUser = 'sa' }
+  if (-not $SqlPassword) { $SqlPassword = 'Dev@Pass2026' }
+  if ($SqlPort -le 0) { $SqlPort = 1433 }
+}
 if ($SqlServer -match '^(.+?)[,:](\d+)$') { $SqlServer = $Matches[1]; $SqlPort = [int]$Matches[2] }
 if ($SqlPort -gt 0) { $SqlServer = "tcp:$SqlServer,$SqlPort" }
 if ($SqlUser -and -not $SqlPassword) {
@@ -88,12 +97,32 @@ function SqlScalar([string]$db, [string]$q) {
   return ($v | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1).Trim()
 }
 
+# ---------------------------------------------------------------- SQL Server in Docker (optional)
+function SqlReachable { & sqlcmd -S $SqlServer @sqlAuth -b -l 5 -Q "SELECT 1" *> $null; return ($LASTEXITCODE -eq 0) }
+if ($DockerSql -and -not (SqlReachable)) {
+  Step "SQL Server container '$DockerSqlName'"
+  if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Bad 'docker not found'; throw 'Install/start Docker Desktop or drop -DockerSql.' }
+  $exists = docker ps -a --filter "name=^$DockerSqlName$" --format '{{.Names}}'
+  if ($exists) { docker start $DockerSqlName | Out-Null; Info "started existing container $DockerSqlName" }
+  else {
+    docker run -d --name $DockerSqlName -e 'ACCEPT_EULA=Y' -e "MSSQL_SA_PASSWORD=$SqlPassword" -p "$($SqlPort):1433" mcr.microsoft.com/mssql/server:2022-latest | Out-Null
+    if ($LASTEXITCODE -ne 0) { Bad 'docker run failed'; throw 'Is Docker Desktop running? Is the port free?' }
+    Info "created container $DockerSqlName (sa password: the -SqlPassword value)"
+  }
+  $deadline = (Get-Date).AddSeconds(120)
+  while (-not (SqlReachable)) {
+    if ((Get-Date) -gt $deadline) { Bad 'SQL Server container did not become ready in 120 s'; throw "docker logs $DockerSqlName" }
+    Start-Sleep 3
+  }
+  Ok "SQL Server ready on $SqlServer"
+}
+
 # ---------------------------------------------------------------- Facility database + fake data
 Step "Facility database [$FacilityDb] on $SqlServer"
 & sqlcmd -S $SqlServer @sqlAuth -b -l 15 -Q "IF DB_ID(N'$FacilityDb') IS NULL CREATE DATABASE [$FacilityDb]"
 if ($LASTEXITCODE -ne 0) {
   Bad "cannot reach SQL Server '$SqlServer'"
-  throw "SQL Server not reachable. Docker: start the container (docker ps) and use -SqlPort 1433 -SqlUser sa. Local instance: -SqlServer '.\SQLEXPRESS'."
+  throw "SQL Server not reachable. Add -DockerSql to start one in Docker, or point -SqlServer/-SqlPort at a running instance."
 }
 Ok 'database ready'
 Sql $FacilityDb "$Root\facilityservice\Database\facility_panel_migrations.sql" 'tables + Negin Misagh scheme (migrations)'
