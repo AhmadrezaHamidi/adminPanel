@@ -26,7 +26,7 @@ public partial class PanelUserEntity
             PasswordHash = passwordHash,
             FullName = fullName.Trim(),
             UserCode = userCode?.Trim(),
-            Email = email?.Trim(),
+            Email = email?.Trim()!,   // ستون با 02 اختیاری است؛ نوع اصلی string
             IsActive = true,
             CreationTime = now,
             PermissionVersion = 1,
@@ -39,7 +39,7 @@ public partial class PanelUserEntity
     {
         FullName = fullName.Trim();
         UserCode = userCode?.Trim();
-        Email = email?.Trim();
+        Email = email?.Trim()!;
         Touch(actorId, now);
     }
 

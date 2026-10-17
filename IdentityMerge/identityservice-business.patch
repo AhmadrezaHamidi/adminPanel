@@ -1951,8 +1951,8 @@ diff -ruN a/src/IdentityService.Application/Common/CommandGuards.cs b/src/Identi
 +}
 diff -ruN a/src/IdentityService.Application/Common/Directories.cs b/src/IdentityService.Application/Common/Directories.cs
 --- a/src/IdentityService.Application/Common/Directories.cs	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/IdentityService.Application/Common/Directories.cs	2026-10-13 08:50:58.680638167 +0000
-@@ -0,0 +1,39 @@
++++ b/src/IdentityService.Application/Common/Directories.cs	2026-10-17 12:56:44.078721375 +0000
+@@ -0,0 +1,41 @@
 +using IdentityService.Application.Contracts.UserManagement;
 +
 +namespace IdentityService.Application.Common;
@@ -1971,7 +1971,8 @@ diff -ruN a/src/IdentityService.Application/Common/Directories.cs b/src/Identity
 +
 +/// <summary>
 +/// ساخت Person برای کاربر پنل. ⚠ تصمیم D3: فرم سند کد ملی و موبایل ندارد ولی PanelUser.PersonId الزامی است.
-+/// پیاده‌سازی پیش‌فرض یک Person حداقلی (نام از FullName، موبایل خالی) می‌سازد.
++/// پیاده‌سازی پیش‌فرض یک Person حداقلی (نام از FullName، موبایل و سری کارت ملی خالی) می‌سازد.
++/// ⚠ اگر Person.MobileNumber در دیتابیس اصلی ایندکس یکتا دارد، از کاربر دوم به بعد خطا می‌دهد؛ قبل از استقرار چک شود.
 +/// </summary>
 +public interface IPanelUserPersonFactory
 +{
@@ -1988,6 +1989,7 @@ diff -ruN a/src/IdentityService.Application/Common/Directories.cs b/src/Identity
 +            FirstName = parts.ElementAtOrDefault(0),
 +            LastName = parts.ElementAtOrDefault(1),
 +            MobileNumber = string.Empty,
++            NationalCardSeries = string.Empty,   // در Person اصلی غیر null است
 +            CreationTime = now,
 +        };
 +    }
@@ -4936,97 +4938,6 @@ diff -ruN a/src/IdentityService.Domain/Entity/OutboxMessageEntity.cs b/src/Ident
 +    public const string RevokeSessions = "RevokeSessions";
 +    public const string SecurityAudit = "SecurityAudit";
 +}
-diff -ruN a/src/IdentityService.Domain/Entity/PanelMenuEntity.cs b/src/IdentityService.Domain/Entity/PanelMenuEntity.cs
---- a/src/IdentityService.Domain/Entity/PanelMenuEntity.cs	2026-10-13 08:50:26.523970878 +0000
-+++ b/src/IdentityService.Domain/Entity/PanelMenuEntity.cs	2026-10-13 08:50:58.695866421 +0000
-@@ -1,37 +1,50 @@
--﻿
--
--
--namespace IdentityService.Domain.Entity;
--
--public partial class PanelMenuEntity
--{
--    public int Id { get; set; }
--
--    public int? ParentId { get; set; }
--
--    public string Title { get; set; } = null!;
--
--    public string? EnTitle { get; set; }
--
--    public string? Url { get; set; }
--
--    public string? IconName { get; set; }
--
--    public string? ActionName { get; set; }
--
--    public string? ControllerName { get; set; }
--
--    public bool IsRootMenu { get; set; }
--
--    public bool IsInternalMenu { get; set; }
--
--    public DateTime CreationTime { get; set; }
--
--    public bool IsActive { get; set; }
--
--    public virtual ICollection<PanelMenuEntity> InverseParent { get; set; } = new List<PanelMenuEntity>();
--
--    public virtual PanelMenuEntity? Parent { get; set; }
--
--    public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { get; set; } = new List<RolePanelMenuEntity>();
--}
-+namespace IdentityService.Domain.Entity;
-+
-+/// <summary>
-+/// [تغییر] منو فقط برای نمایش در sidebar است و دیگر نقش «کلید دسترسی» را ندارد.
-+/// منو وقتی نمایش داده می‌شود که کاربر RequiredPermission را در حداقل یک دامنه داشته باشد.
-+/// حذف منو هیچ مجوزی را حذف نمی‌کند.
-+/// </summary>
-+public partial class PanelMenuEntity
-+{
-+    public int Id { get; set; }
-+
-+    public int? ParentId { get; set; }
-+
-+    public string Title { get; set; } = null!;
-+
-+    public string? EnTitle { get; set; }
-+
-+    public string? Url { get; set; }
-+
-+    public string? IconName { get; set; }
-+
-+    public string? ActionName { get; set; }
-+
-+    public string? ControllerName { get; set; }
-+
-+    public bool IsRootMenu { get; set; }
-+
-+    public bool IsInternalMenu { get; set; }
-+
-+    public DateTime CreationTime { get; set; }
-+
-+    public bool IsActive { get; set; }
-+
-+    public string? Description { get; set; }
-+
-+    // ── جدید ──
-+    public int? RequiredPermissionId { get; set; }
-+
-+    public int SortOrder { get; set; }
-+
-+    public virtual PermissionEntity? RequiredPermission { get; set; }
-+    // ──────────
-+
-+    public virtual ICollection<PanelMenuEntity> InverseParent { get; set; } = new List<PanelMenuEntity>();
-+
-+    public virtual PanelMenuEntity? Parent { get; set; }
-+
-+    [Obsolete("از RequiredPermission استفاده کن. بعد از مهاجرت داده حذف می‌شود.")]
-+    public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { get; set; } = new List<RolePanelMenuEntity>();
-+}
 diff -ruN a/src/IdentityService.Domain/Entity/PanelSecurityAuditLogEntity.cs b/src/IdentityService.Domain/Entity/PanelSecurityAuditLogEntity.cs
 --- a/src/IdentityService.Domain/Entity/PanelSecurityAuditLogEntity.cs	1970-01-01 00:00:00.000000000 +0000
 +++ b/src/IdentityService.Domain/Entity/PanelSecurityAuditLogEntity.cs	2026-10-13 08:50:58.698265650 +0000
@@ -5104,9 +5015,127 @@ diff -ruN a/src/IdentityService.Domain/Entity/PanelSecurityAuditLogEntity.cs b/s
 +    public const string PermissionUpdated = "Permission.Updated";
 +    public const string PermissionDeactivated = "Permission.Deactivated";
 +}
+diff -ruN a/src/IdentityService.Domain/Entity/PanelUserEntity.Authorization.cs b/src/IdentityService.Domain/Entity/PanelUserEntity.Authorization.cs
+--- a/src/IdentityService.Domain/Entity/PanelUserEntity.Authorization.cs	1970-01-01 00:00:00.000000000 +0000
++++ b/src/IdentityService.Domain/Entity/PanelUserEntity.Authorization.cs	2026-10-17 12:56:44.100096584 +0000
+@@ -0,0 +1,40 @@
++namespace IdentityService.Domain.Entity;
++
++/// <summary>
++/// [جدید] ستون‌هایی که پنل به PanelUser اضافه می‌کند (اسکریپت 02 و 06).
++/// فایل اصلی PanelUserEntity.cs پروژه دست نمی‌خورد؛ این فقط partial کنار آن است.
++///   - Email در کلاس اصلی string است؛ ستونش با 02 اختیاری شده و در تنظیم EF هم IsRequired(false) است.
++///   - PersonId در کلاس اصلی الزامی است (⚠ D3)؛ IPanelUserPersonFactory برای هر کاربر یک Person می‌سازد.
++/// </summary>
++public partial class PanelUserEntity
++{
++    /// <summary>نام و نام خانوادگی (۳ تا ۶۰ حرف فارسی).</summary>
++    public string? FullName { get; set; }
++
++    /// <summary>کد پرسنلی/کاربری سازمانی (۳ تا ۲۰ حرف و عدد لاتین)، یکتا.</summary>
++    public string? UserCode { get; set; }
++
++    /// <summary>
++    /// کد شعبهٔ کاربر (جدول ورودی‌ها، فیلد ۲۵۷). فقط اطلاعات پروفایل و «ثبت‌کننده» است؛
++    /// دامنهٔ دسترسی از انتساب نقش (PanelUserRole.ScopeId) می‌آید، نه از این فیلد.
++    /// </summary>
++    public string? BranchCode { get; set; }
++
++    /// <summary>نام شعبهٔ کاربر (در نمونهٔ پنل دستی وارد می‌شود).</summary>
++    public string? BranchName { get; set; }
++
++    /// <summary>با هر تغییر مؤثر بر دسترسی +۱ می‌شود؛ نشستی با نسخهٔ قدیمی‌تر رد می‌شود.</summary>
++    public int PermissionVersion { get; set; } = 1;
++
++    public DateTime? LastPermissionChangeAt { get; set; }
++
++    public DateTime? LastLoginAt { get; set; }
++
++    public DateTime? UpdatedAt { get; set; }
++
++    public int? UpdatedByPanelUserId { get; set; }
++
++    public byte[] RowVersion { get; set; } = null!;
++
++    public virtual ICollection<PanelUserPermissionEntity> PanelUserPermissions { get; set; } = new List<PanelUserPermissionEntity>();
++}
+diff -ruN a/src/IdentityService.Domain/Entity/RoleEntity.Authorization.cs b/src/IdentityService.Domain/Entity/RoleEntity.Authorization.cs
+--- a/src/IdentityService.Domain/Entity/RoleEntity.Authorization.cs	1970-01-01 00:00:00.000000000 +0000
++++ b/src/IdentityService.Domain/Entity/RoleEntity.Authorization.cs	2026-10-17 12:56:44.102654527 +0000
+@@ -0,0 +1,25 @@
++using IdentityService.Domain.Authorization;
++
++namespace IdentityService.Domain.Entity;
++
++/// <summary>
++/// [جدید] ستون‌هایی که پنل به Role اضافه می‌کند (اسکریپت 02). فایل اصلی RoleEntity.cs پروژه دست نمی‌خورد.
++/// RolePanelMenus کلاس اصلی منسوخ است: بعد از مهاجرت داده به RolePermissions (فایل 04) استفاده نمی‌شود.
++/// </summary>
++public partial class RoleEntity
++{
++    /// <summary>دامنه‌ای که انتساب این نقش باید داشته باشد (سراسری، شعبه یا شرکت).</summary>
++    public AccessScopeType AllowedScopeType { get; set; }
++
++    /// <summary>نقش‌های پیش‌فرض سامانه؛ حذف و تغییر دامنه‌شان ممنوع است.</summary>
++    public bool IsSystem { get; set; }
++
++    public DateTime? UpdatedAt { get; set; }
++
++    public int? UpdatedByPanelUserId { get; set; }
++
++    /// <summary>کنترل هم‌زمانی: دو ادمین تغییرات هم را بازنویسی نکنند.</summary>
++    public byte[] RowVersion { get; set; } = null!;
++
++    public virtual ICollection<RolePermissionEntity> RolePermissions { get; set; } = new List<RolePermissionEntity>();
++}
+diff -ruN a/src/IdentityService.Domain/Entity/PanelMenuEntity.Authorization.cs b/src/IdentityService.Domain/Entity/PanelMenuEntity.Authorization.cs
+--- a/src/IdentityService.Domain/Entity/PanelMenuEntity.Authorization.cs	1970-01-01 00:00:00.000000000 +0000
++++ b/src/IdentityService.Domain/Entity/PanelMenuEntity.Authorization.cs	2026-10-17 12:56:44.105421286 +0000
+@@ -0,0 +1,16 @@
++namespace IdentityService.Domain.Entity;
++
++/// <summary>
++/// [جدید] منو فقط برای نمایش در sidebar است و دیگر نقش «کلید دسترسی» را ندارد.
++/// منو وقتی نمایش داده می‌شود که کاربر RequiredPermission را در حداقل یک دامنه داشته باشد.
++/// حذف منو هیچ مجوزی را حذف نمی‌کند. فایل اصلی PanelMenuEntity.cs پروژه دست نمی‌خورد؛
++/// RolePanelMenus کلاس اصلی بعد از مهاجرت داده (فایل 04) استفاده نمی‌شود.
++/// </summary>
++public partial class PanelMenuEntity
++{
++    public int? RequiredPermissionId { get; set; }
++
++    public int SortOrder { get; set; }
++
++    public virtual PermissionEntity? RequiredPermission { get; set; }
++}
+diff -ruN a/src/IdentityService.Domain/Entity/PanelUserRoleEntity.Authorization.cs b/src/IdentityService.Domain/Entity/PanelUserRoleEntity.Authorization.cs
+--- a/src/IdentityService.Domain/Entity/PanelUserRoleEntity.Authorization.cs	1970-01-01 00:00:00.000000000 +0000
++++ b/src/IdentityService.Domain/Entity/PanelUserRoleEntity.Authorization.cs	2026-10-17 12:56:44.108785206 +0000
+@@ -0,0 +1,21 @@
++using IdentityService.Domain.Authorization;
++
++namespace IdentityService.Domain.Entity;
++
++/// <summary>
++/// [جدید] انتساب نقش یا گروه به کاربر «همراه دامنه». فایل اصلی PanelUserRoleEntity.cs پروژه دست نمی‌خورد.
++/// قبلاً فقط (PanelUserId, RoleId) بود؛ حالا یک نقش می‌تواند در چند دامنه به یک کاربر داده شود
++/// و مجوز فقط از انتسابی گرفته می‌شود که دامنه‌اش منبع هدف را پوشش دهد.
++/// </summary>
++public partial class PanelUserRoleEntity
++{
++    public AccessScopeType ScopeType { get; set; }
++
++    public string? ScopeId { get; set; }
++
++    public DateTime CreatedAt { get; set; }
++
++    public int? CreatedByPanelUserId { get; set; }
++
++    public AccessScope Scope => AccessScope.From(ScopeType, ScopeId);
++}
 diff -ruN a/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs b/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs
 --- a/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs	2026-10-13 08:50:58.698118150 +0000
++++ b/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs	2026-10-17 12:56:44.082407824 +0000
 @@ -0,0 +1,202 @@
 +using IdentityService.Domain.Authorization;
 +
@@ -5136,7 +5165,7 @@ diff -ruN a/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs b/src/
 +            PasswordHash = passwordHash,
 +            FullName = fullName.Trim(),
 +            UserCode = userCode?.Trim(),
-+            Email = email?.Trim(),
++            Email = email?.Trim()!,   // ستون با 02 اختیاری است؛ نوع اصلی string
 +            IsActive = true,
 +            CreationTime = now,
 +            PermissionVersion = 1,
@@ -5149,7 +5178,7 @@ diff -ruN a/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs b/src/
 +    {
 +        FullName = fullName.Trim();
 +        UserCode = userCode?.Trim();
-+        Email = email?.Trim();
++        Email = email?.Trim()!;
 +        Touch(actorId, now);
 +    }
 +
@@ -5310,93 +5339,6 @@ diff -ruN a/src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs b/src/
 +        UpdatedByPanelUserId = actorId;
 +    }
 +}
-diff -ruN a/src/IdentityService.Domain/Entity/PanelUserEntity.cs b/src/IdentityService.Domain/Entity/PanelUserEntity.cs
---- a/src/IdentityService.Domain/Entity/PanelUserEntity.cs	2026-10-13 08:50:26.524814243 +0000
-+++ b/src/IdentityService.Domain/Entity/PanelUserEntity.cs	2026-10-13 08:50:58.695750494 +0000
-@@ -1,25 +1,58 @@
--﻿
--
--
--namespace IdentityService.Domain.Entity;
--
--public partial class PanelUserEntity
--{
--    public int Id { get; set; }
--
--    public int PersonId { get; set; }
--
--    public string UserName { get; set; } = null!;
--
--    public string PasswordHash { get; set; } = null!;
--
--    public string Email { get; set; } = null!;
--
--    public bool IsActive { get; set; }
--
--    public DateTime CreationTime { get; set; }
--
--    public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
--
--    public virtual PersonEntity Person { get; set; } = null!;
--}
-+namespace IdentityService.Domain.Entity;
-+
-+public partial class PanelUserEntity
-+{
-+    public int Id { get; set; }
-+
-+    /// <summary>⚠ منتظر تصمیم D3: اگر کاربر پنل Person لازم ندارد، int? شود.</summary>
-+    public int PersonId { get; set; }
-+
-+    public string UserName { get; set; } = null!;
-+
-+    public string PasswordHash { get; set; } = null!;
-+
-+    /// <summary>[تغییر] اختیاری شد؛ در فرم کاربر سند وجود ندارد.</summary>
-+    public string? Email { get; set; }
-+
-+    public bool IsActive { get; set; }
-+
-+    public DateTime CreationTime { get; set; }
-+
-+    // ── جدید ──
-+
-+    /// <summary>نام و نام خانوادگی (۳ تا ۶۰ حرف فارسی).</summary>
-+    public string? FullName { get; set; }
-+
-+    /// <summary>کد پرسنلی/کاربری سازمانی (۳ تا ۲۰ حرف و عدد لاتین)، یکتا.</summary>
-+    public string? UserCode { get; set; }
-+
-+    /// <summary>
-+    /// کد شعبهٔ کاربر (جدول ورودی‌ها، فیلد ۲۵۷). فقط اطلاعات پروفایل و «ثبت‌کننده» است؛
-+    /// دامنهٔ دسترسی از انتساب نقش (PanelUserRole.ScopeId) می‌آید، نه از این فیلد.
-+    /// </summary>
-+    public string? BranchCode { get; set; }
-+
-+    /// <summary>نام شعبهٔ کاربر (در نمونهٔ پنل دستی وارد می‌شود).</summary>
-+    public string? BranchName { get; set; }
-+
-+    /// <summary>با هر تغییر مؤثر بر دسترسی +۱ می‌شود؛ نشستی با نسخهٔ قدیمی‌تر رد می‌شود.</summary>
-+    public int PermissionVersion { get; set; } = 1;
-+
-+    public DateTime? LastPermissionChangeAt { get; set; }
-+
-+    public DateTime? LastLoginAt { get; set; }
-+
-+    public DateTime? UpdatedAt { get; set; }
-+
-+    public int? UpdatedByPanelUserId { get; set; }
-+
-+    public byte[] RowVersion { get; set; } = null!;
-+
-+    public virtual ICollection<PanelUserPermissionEntity> PanelUserPermissions { get; set; } = new List<PanelUserPermissionEntity>();
-+
-+    // ──────────
-+
-+    public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
-+
-+    public virtual PersonEntity Person { get; set; } = null!;
-+}
 diff -ruN a/src/IdentityService.Domain/Entity/PanelUserPermissionEntity.cs b/src/IdentityService.Domain/Entity/PanelUserPermissionEntity.cs
 --- a/src/IdentityService.Domain/Entity/PanelUserPermissionEntity.cs	1970-01-01 00:00:00.000000000 +0000
 +++ b/src/IdentityService.Domain/Entity/PanelUserPermissionEntity.cs	2026-10-13 08:50:58.698080952 +0000
@@ -5436,60 +5378,6 @@ diff -ruN a/src/IdentityService.Domain/Entity/PanelUserPermissionEntity.cs b/src
 +    public virtual PanelUserEntity PanelUser { get; set; } = null!;
 +
 +    public virtual PermissionEntity Permission { get; set; } = null!;
-+
-+    public AccessScope Scope => AccessScope.From(ScopeType, ScopeId);
-+}
-diff -ruN a/src/IdentityService.Domain/Entity/PanelUserRoleEntity.cs b/src/IdentityService.Domain/Entity/PanelUserRoleEntity.cs
---- a/src/IdentityService.Domain/Entity/PanelUserRoleEntity.cs	2026-10-13 08:50:26.524848310 +0000
-+++ b/src/IdentityService.Domain/Entity/PanelUserRoleEntity.cs	2026-10-13 08:50:58.696150017 +0000
-@@ -1,17 +1,33 @@
--﻿
--
--
--namespace IdentityService.Domain.Entity;
--
--public partial class PanelUserRoleEntity
--{
--    public int Id { get; set; }
--
--    public int PanelUserId { get; set; }
--
--    public int RoleId { get; set; }
--
--    public virtual PanelUserEntity PanelUser { get; set; } = null!;
--
--    public virtual RoleEntity Role { get; set; } = null!;
--}
-+using IdentityService.Domain.Authorization;
-+
-+namespace IdentityService.Domain.Entity;
-+
-+/// <summary>
-+/// [تغییر] انتساب نقش یا گروه به کاربر «همراه دامنه».
-+/// قبلاً فقط (PanelUserId, RoleId) بود؛ حالا یک نقش می‌تواند در چند دامنه به یک کاربر داده شود
-+/// و مجوز فقط از انتسابی گرفته می‌شود که دامنه‌اش منبع هدف را پوشش دهد.
-+/// </summary>
-+public partial class PanelUserRoleEntity
-+{
-+    public int Id { get; set; }
-+
-+    public int PanelUserId { get; set; }
-+
-+    public int RoleId { get; set; }
-+
-+    // ── جدید ──
-+    public AccessScopeType ScopeType { get; set; }
-+
-+    public string? ScopeId { get; set; }
-+
-+    public DateTime CreatedAt { get; set; }
-+
-+    public int? CreatedByPanelUserId { get; set; }
-+    // ──────────
-+
-+    public virtual PanelUserEntity PanelUser { get; set; } = null!;
-+
-+    public virtual RoleEntity Role { get; set; } = null!;
 +
 +    public AccessScope Scope => AccessScope.From(ScopeType, ScopeId);
 +}
@@ -5691,79 +5579,6 @@ diff -ruN a/src/IdentityService.Domain/Entity/RoleEntity.Behavior.cs b/src/Ident
 +        UpdatedByPanelUserId = actorId;
 +    }
 +}
-diff -ruN a/src/IdentityService.Domain/Entity/RoleEntity.cs b/src/IdentityService.Domain/Entity/RoleEntity.cs
---- a/src/IdentityService.Domain/Entity/RoleEntity.cs	2026-10-13 08:50:26.525892032 +0000
-+++ b/src/IdentityService.Domain/Entity/RoleEntity.cs	2026-10-13 08:50:58.695911836 +0000
-@@ -1,19 +1,50 @@
--﻿
--
--
--namespace IdentityService.Domain.Entity;
--
--public partial class RoleEntity
--{
--    public int Id { get; set; }
--
--    public string Title { get; set; } = null!;
--
--    public string PersianTitle { get; set; } = null!;
--
--    public bool IsActive { get; set; }
--
--    public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
--
--    public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { get; set; } = new List<RolePanelMenuEntity>();
--}
-+using IdentityService.Domain.Authorization;
-+
-+namespace IdentityService.Domain.Entity;
-+
-+public partial class RoleEntity
-+{
-+    public int Id { get; set; }
-+
-+    public string Title { get; set; } = null!;
-+
-+    public string PersianTitle { get; set; } = null!;
-+
-+    public bool IsActive { get; set; }
-+
-+    /// <summary>توضیحات نقش — طبق طرح پنل مدیریت مجوزها (Figma).</summary>
-+    public string? Description { get; set; }
-+
-+    /// <summary>تاریخ ایجاد. رکوردهای قدیمی مقدار NULL دارند.</summary>
-+    public DateTime? CreatedAt { get; set; }
-+
-+    public int? CreatedByPanelUserId { get; set; }
-+
-+    /// <summary>نقش (0) یا گروه (1). هر دو از همین جدول و همین جدول‌های واسط استفاده می‌کنند.</summary>
-+    public int Kind { get; set; }
-+
-+    // ── جدید ──
-+
-+    /// <summary>دامنه‌ای که انتساب این نقش باید داشته باشد (سراسری، شعبه یا شرکت).</summary>
-+    public AccessScopeType AllowedScopeType { get; set; }
-+
-+    /// <summary>نقش‌های پیش‌فرض سامانه؛ حذف و تغییر دامنه‌شان ممنوع است.</summary>
-+    public bool IsSystem { get; set; }
-+
-+    public DateTime? UpdatedAt { get; set; }
-+
-+    public int? UpdatedByPanelUserId { get; set; }
-+
-+    /// <summary>کنترل هم‌زمانی: دو ادمین تغییرات هم را بازنویسی نکنند.</summary>
-+    public byte[] RowVersion { get; set; } = null!;
-+
-+    public virtual ICollection<RolePermissionEntity> RolePermissions { get; set; } = new List<RolePermissionEntity>();
-+
-+    // ──────────
-+
-+    public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
-+
-+    /// <summary>[منسوخ] بعد از مهاجرت داده به RolePermissions حذف می‌شود (فایل 05).</summary>
-+    [Obsolete("از RolePermissions استفاده کن. بعد از مهاجرت داده حذف می‌شود.")]
-+    public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { get; set; } = new List<RolePanelMenuEntity>();
-+}
 diff -ruN a/src/IdentityService.Domain/Entity/RolePermissionEntity.cs b/src/IdentityService.Domain/Entity/RolePermissionEntity.cs
 --- a/src/IdentityService.Domain/Entity/RolePermissionEntity.cs	1970-01-01 00:00:00.000000000 +0000
 +++ b/src/IdentityService.Domain/Entity/RolePermissionEntity.cs	2026-10-13 08:50:58.698043338 +0000
@@ -5789,7 +5604,7 @@ diff -ruN a/src/IdentityService.Domain/Entity/RolePermissionEntity.cs b/src/Iden
 +}
 diff -ruN a/src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs b/src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs
 --- a/src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs	2026-10-13 08:50:58.691261473 +0000
++++ b/src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs	2026-10-17 12:56:44.085172639 +0000
 @@ -0,0 +1,20 @@
 +using IdentityService.Domain.Entity;
 +
@@ -5799,7 +5614,7 @@ diff -ruN a/src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs b/s
 +/// نوشتن نقش/گروه (طرف Command). خواندن برای نمایش از IUserManagementReadRepository است.
 +/// اسم جدا از IRoleRepository فعلی تا با آن تداخل نکند.
 +/// </summary>
-+public interface IPanelRoleRepository
++public interface IPanelRoleRepository : IBaseRepository
 +{
 +    /// <summary>Tracked، همراه RolePermissions و PanelUserRoles.</summary>
 +    Task<RoleEntity?> GetForUpdateAsync(int id, int kind, CancellationToken cancellationToken);
@@ -5813,19 +5628,19 @@ diff -ruN a/src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs b/s
 +}
 diff -ruN a/src/IdentityService.Domain/IRepositories/IPanelSecurityAuditRepository.cs b/src/IdentityService.Domain/IRepositories/IPanelSecurityAuditRepository.cs
 --- a/src/IdentityService.Domain/IRepositories/IPanelSecurityAuditRepository.cs	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/IdentityService.Domain/IRepositories/IPanelSecurityAuditRepository.cs	2026-10-13 08:50:58.691284315 +0000
++++ b/src/IdentityService.Domain/IRepositories/IPanelSecurityAuditRepository.cs	2026-10-17 12:56:44.089564406 +0000
 @@ -0,0 +1,8 @@
 +using IdentityService.Domain.Entity;
 +
 +namespace IdentityService.Domain.IRepositories;
 +
-+public interface IPanelSecurityAuditRepository
++public interface IPanelSecurityAuditRepository : IBaseRepository
 +{
 +    Task AddAsync(PanelSecurityAuditLogEntity entry, CancellationToken cancellationToken);
 +}
 diff -ruN a/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs b/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs
---- a/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs	2026-10-13 08:50:26.529263101 +0000
-+++ b/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs	2026-10-13 08:50:58.691045911 +0000
+--- a/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs	2026-10-17 12:56:44.093518107 +0000
++++ b/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs	2026-10-17 12:56:44.093653640 +0000
 @@ -1,6 +1,80 @@
 -namespace IdentityService.Domain.IRepositories;
 -
@@ -5839,8 +5654,8 @@ diff -ruN a/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs b/s
 +
 +namespace IdentityService.Domain.IRepositories;
 +
-+// ⚠ متدهای فعلی interface خودت را نگه دار و این‌ها را کنارشان اضافه کن.
-+public interface IPanelUserRepository
++// در پروژهٔ اصلی این interface خالی است (`IPanelUserRepository : IBaseRepository`)؛ متدهای زیر به آن اضافه می‌شوند.
++public interface IPanelUserRepository : IBaseRepository
 +{
 +    // ── [RequirePermission] ─────────────────────────────────────────────
 +
@@ -5916,149 +5731,17 @@ diff -ruN a/src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs b/s
 +public sealed record PagedResult<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize);
 diff -ruN a/src/IdentityService.Domain/IRepositories/IPermissionRepository.cs b/src/IdentityService.Domain/IRepositories/IPermissionRepository.cs
 --- a/src/IdentityService.Domain/IRepositories/IPermissionRepository.cs	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/IdentityService.Domain/IRepositories/IPermissionRepository.cs	2026-10-13 08:50:58.691237266 +0000
++++ b/src/IdentityService.Domain/IRepositories/IPermissionRepository.cs	2026-10-17 12:56:44.096536683 +0000
 @@ -0,0 +1,10 @@
 +using IdentityService.Domain.Entity;
 +
 +namespace IdentityService.Domain.IRepositories;
 +
-+public interface IPermissionRepository
++public interface IPermissionRepository : IBaseRepository
 +{
 +    Task<PermissionEntity?> GetForUpdateAsync(int id, CancellationToken cancellationToken);
 +
 +    Task<IReadOnlyList<PermissionEntity>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
-+}
-diff -ruN a/src/IdentityService.Domain/Models/ActiveTokenChanges.md b/src/IdentityService.Domain/Models/ActiveTokenChanges.md
---- a/src/IdentityService.Domain/Models/ActiveTokenChanges.md	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/IdentityService.Domain/Models/ActiveTokenChanges.md	2026-10-13 08:50:58.693346288 +0000
-@@ -0,0 +1,37 @@
-+# تغییرات ActiveTokenModel و ActiveTokenStatus
-+
-+کد کامل `ActiveTokenModel` در گفتگو نبود؛ این‌ها را به کلاس فعلی اضافه کن.
-+
-+```csharp
-+public enum ActiveTokenStatus
-+{
-+    Active,
-+    Used,
-+    Expired,
-+    Revoked,   // [جدید] ابطال دستی، تغییر دسترسی، Logout
-+}
-+```
-+
-+```csharp
-+// داخل ActiveTokenModel
-+public int? PanelUserId { get; private set; }          // [جدید]
-+public Guid? SessionId { get; private set; }           // [جدید] کلید Redis: session:{SessionId}
-+public int? PermissionVersion { get; private set; }    // [جدید] نسخهٔ دسترسی هنگام ورود
-+public DateTime? RevokedAt { get; private set; }       // [جدید]
-+public string? RevokeReason { get; private set; }      // [جدید] Logout / PermissionChanged / AdminRevoked / UserDeactivated
-+
-+// [جدید] factory مخصوص کاربر پنل (CreateToken فعلی برای مشتری می‌ماند)
-+public static ActiveTokenModel CreatePanelSession(int panelUserId, Guid sessionId, int permissionVersion,
-+    string token, string? deviceInfo, string? version, string? ip, long expiresAtUnixMs) { ... }
-+
-+// [جدید]
-+public void Revoke(string reason, DateTime now)
-+{
-+    if (Status != ActiveTokenStatus.Active) return;
-+    Status = ActiveTokenStatus.Revoked;
-+    RevokedAt = now;
-+    RevokeReason = reason;
-+}
-+```
-+
-+**نکته:** در `LoginHandler` فعلی `mobileNumber: user.MobileNumber` برای کاربر پنل پاس داده می‌شود. با `CreatePanelSession` دیگر لازم نیست.
-diff -ruN a/src/IdentityService.Domain/Models/ActiveTokenModel.cs b/src/IdentityService.Domain/Models/ActiveTokenModel.cs
---- a/src/IdentityService.Domain/Models/ActiveTokenModel.cs	2026-10-13 08:50:26.529449203 +0000
-+++ b/src/IdentityService.Domain/Models/ActiveTokenModel.cs	2026-10-13 08:50:58.692346364 +0000
-@@ -1,41 +1,46 @@
--﻿namespace IdentityService.Domain.Models
--{
--    public class ActiveTokenModel : BaseModel, IAggregateRoot
--    {
--        public ObjectId _id { get; set; }
--        public string Token { get; private set; }
--        public string MobileNumber { get; private set; }
--        public string DeviceInfo { get; private set; }
--        public string Version { get; private set; }
--        public string Ip { get; private set; }
--        public long TimeStamp { get; private set; }
--        public bool IsActive { get; private set; }
--
--        public ActiveTokenModel()
--        {
--        }
--
--        public ActiveTokenModel(string mobileNumber, string deviceInfo, string version,
--            string ip, long timeStamp, bool isActive)
--        {
--            MobileNumber = mobileNumber;
--            DeviceInfo = deviceInfo;
--            Version = version;
--            Ip = ip;
--            TimeStamp = timeStamp;
--            IsActive = isActive;
--        }
--
--        public ActiveTokenModel(string token, string mobileNumber)
--        {
--            Token = token;
--            MobileNumber = mobileNumber;
--        }
--
--
--        public void GenerateToken()
--        {
--            Token = Guid.NewGuid().ToString();
--        }
--    }
--}
-+namespace IdentityService.Domain.Models
-+{
-+    public class ActiveTokenModel : BaseModel, IAggregateRoot
-+    {
-+        public ObjectId _id { get; set; }
-+        public string Token { get; private set; }
-+        public string MobileNumber { get; private set; }
-+        public string DeviceInfo { get; private set; }
-+        public string Version { get; private set; }
-+        public string Ip { get; private set; }
-+        public long TimeStamp { get; private set; }
-+        public bool IsActive { get; private set; }
-+
-+        public ActiveTokenModel()
-+        {
-+        }
-+
-+        public ActiveTokenModel(string mobileNumber, string deviceInfo, string version,
-+            string ip, long timeStamp, bool isActive)
-+        {
-+            MobileNumber = mobileNumber;
-+            DeviceInfo = deviceInfo;
-+            Version = version;
-+            Ip = ip;
-+            TimeStamp = timeStamp;
-+            IsActive = isActive;
-+        }
-+
-+        public ActiveTokenModel(string token, string mobileNumber)
-+        {
-+            Token = token;
-+            MobileNumber = mobileNumber;
-+        }
-+
-+
-+        /// <summary>کاربر پنل: توکن JWT همراه اطلاعات دستگاه ذخیره می‌شود (قبلاً ورود پنل در Mongo ثبت نمی‌شد).</summary>
-+        public static ActiveTokenModel CreateToken(string token, string mobileNumber, string deviceInfo,
-+            string version, string ip, long timeStamp)
-+            => new ActiveTokenModel(mobileNumber, deviceInfo, version, ip, timeStamp, true) { Token = token };
-+
-+        public void GenerateToken()
-+        {
-+            Token = Guid.NewGuid().ToString();
-+        }
-+    }
 +}
 diff -ruN a/src/IdentityService.Infrastructure/AdminPanelServiceRegistration.cs b/src/IdentityService.Infrastructure/AdminPanelServiceRegistration.cs
 --- a/src/IdentityService.Infrastructure/AdminPanelServiceRegistration.cs	1970-01-01 00:00:00.000000000 +0000

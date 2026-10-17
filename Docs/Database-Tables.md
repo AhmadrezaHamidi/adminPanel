@@ -1,7 +1,7 @@
 # جدول‌های دیتابیس — دلیل ایجاد، فیلدها و آدرس سولوشن
 
 دو دیتابیس جدا: **Identity** (ورود، نقش، دسترسی؛ SQL Server، اسکیمای `dbo`) و **Facility** (شرکت، پرسنل، وام؛ اسکیمای `panel`).
-جمعاً **30 جدول** و **273 فیلد**.
+جمعاً **29 جدول** و **265 فیلد**.
 این سند با `python3 tools/build-db-doc.py` ساخته می‌شود (Facility از مدل EF، Identity از دیتابیس زندهٔ `IdentityDev`).
 
 ## ۱. آدرس سولوشن و اسکریپت هر سرویس
@@ -31,7 +31,6 @@ Facility مجوز را از Identity می‌پرسد (`POST Internal/Authorizati
 | Identity | `PanelUserPermission` | استثنای مجوز کاربر — گاهی یک کاربر باید یک دسترسی بیشتر یا کمتر از نقشش داشته باشد (US-A3) |
 | Identity | `PanelMenu` | منوی پنل — تب‌های پنل |
 | Identity | `RolePanelMenu` | نقش ← منو (قدیمی) — مدل قدیمی دسترسی بر پایهٔ منو |
-| Identity | `ActiveToken` | توکن‌های فعال — نشست هر ورود |
 | Identity | `PanelSecurityAuditLog` | لاگ امنیتی — گزارش تغییرات کاربران و دسترسی‌ها (R10): ورود موفق/ناموفق، ساخت و ویرایش کاربر، تغییر نقش و مجوز، بازنشانی رمز |
 | Identity | `OutboxMessage` | صف رویداد (Outbox) — رویدادهای Identity (مثل تغییر دسترسی) برای مصرف سرویس‌های دیگر داخل همان تراکنش ذخیره می‌شوند |
 | Identity | `Person` | شخص — هویت حداقلی که هر کاربر پنل به آن وصل است (تصمیم D3: آیا کاربر پنل باید Person داشته باشد) |
@@ -54,7 +53,7 @@ Facility مجوز را از Identity می‌پرسد (`POST Internal/Authorizati
 | Facility | `Files` | فایل‌های آپلودی (تفاهم‌نامه، مستندات، نامه‌ها) |
 | Facility | `ChangeLogs` | گزارش تغییرات شرکت/پرسنل/وام برای ادمین و بازگردانی عملیات (US-A4، Q16) |
 
-## ۳. Identity — جدول‌های `dbo` (12 جدول)
+## ۳. Identity — جدول‌های `dbo` (11 جدول)
 
 **منشأ:** «موجود» یعنی جدول از قبل در پروژهٔ identityservice بوده و برای پنل گسترش یافته؛ «جدید» یعنی برای پنل ساخته شده.
 نوع‌ها از دیتابیس محلی (ساخته‌شده با مدل EF و اسکریپت‌های 02..06) خوانده شده؛ در دیتابیس واقعی ممکن است طول ستون‌های موجود فرق کند.
@@ -87,7 +86,7 @@ Facility مجوز را از Identity می‌پرسد (`POST Internal/Authorizati
 
 **کلید خارجی:** `PersonId` → `Person.Id` (Cascade)
 
-**ارجاع‌دهنده:** `ActiveToken`، `PanelUserPermission`، `PanelUserRole`
+**ارجاع‌دهنده:** `PanelUserPermission`، `PanelUserRole`
 
 ### `Role` — نقش و گروه
 
@@ -231,29 +230,6 @@ Facility مجوز را از Identity می‌پرسد (`POST Internal/Authorizati
 
 **کلید خارجی:** `RoleId` → `Role.Id` (Cascade)، `PanelMenuId` → `PanelMenu.Id` (Cascade)
 
-### `ActiveToken` — توکن‌های فعال
-
-**منشأ:** موجود (توسعه در 02)
-
-**دلیل ایجاد:** نشست هر ورود. ستون‌های جدید نشست را به کاربر پنل و نسخهٔ مجوز او وصل می‌کنند تا «تغییر دسترسی ← 401 فوری»، «غیرفعال‌سازی» و «خروج اجباری» ممکن شود.
-
-| فیلد | نوع SQL | کلید | Null | پیش‌فرض | توضیح |
-|---|---|---|---|---|---|
-| `Id` | `int` | PK |  | Identity | شناسه |
-| `Token` | `nvarchar(max)` |  | ✓ |  | توکن JWT |
-| `MobileNumber` | `nvarchar(20)` |  | ✓ |  | موبایل (کاربران قدیمی) |
-| `DeviceInfo` | `nvarchar(200)` |  | ✓ |  | اطلاعات دستگاه |
-| `Version` | `nvarchar(50)` |  | ✓ |  | نسخهٔ برنامه |
-| `Ip` | `nvarchar(50)` |  | ✓ |  | آدرس IP |
-| `TimeStamp` | `bigint` |  | ✓ |  | زمان انقضا (میلی‌ثانیه یونیکس) |
-| `PanelUserId` | `int` | FK | ✓ |  | کاربر پنل |
-| `SessionId` | `uniqueidentifier` | UQ | ✓ |  | شناسهٔ نشست |
-| `PermissionVersion` | `int` |  | ✓ |  | نسخهٔ مجوز هنگام ورود؛ ناهمخوان ← نشست باطل |
-| `RevokedAt` | `datetime2` |  | ✓ |  | زمان ابطال |
-| `RevokeReason` | `varchar(50)` |  | ✓ |  | علت ابطال (خروج، تغییر دسترسی، غیرفعال‌سازی…) |
-
-**کلید خارجی:** `PanelUserId` → `PanelUser.Id`
-
 ### `PanelSecurityAuditLog` — لاگ امنیتی
 
 **منشأ:** جدید (03)
@@ -303,9 +279,15 @@ Facility مجوز را از Identity می‌پرسد (`POST Internal/Authorizati
 | `FirstName` | `nvarchar(max)` |  | ✓ |  | نام |
 | `LastName` | `nvarchar(max)` |  | ✓ |  | نام خانوادگی |
 | `MobileNumber` | `nvarchar(max)` |  | ✓ |  | موبایل |
+| `NationalCode` | `nvarchar(10)` |  | ✓ |  | کد ملی |
+| `NationalCardSeries` | `nvarchar(50)` |  |  | `''` | سری کارت ملی (برای کاربر پنل خالی) |
+| `BirthDate` | `datetime2` |  | ✓ |  | تاریخ تولد |
+| `IsVerified` | `bit` |  | ✓ |  | تأییدشده؟ |
 | `CreationTime` | `datetime2` |  |  |  | زمان ساخت |
 
 **ارجاع‌دهنده:** `PanelUser`
+
+> `ActiveToken` در پروژهٔ اصلی سند Mongo است (`ActiveTokenModel`)، نه جدول SQL؛ پنل ستونی به آن اضافه نمی‌کند و نشست پنل در Redis است.
 
 ## ۴. Facility — جدول‌های `panel` (18 جدول)
 

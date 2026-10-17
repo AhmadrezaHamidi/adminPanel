@@ -3,8 +3,8 @@ using IdentityService.Domain.Entity;
 
 namespace IdentityService.Domain.IRepositories;
 
-// ⚠ متدهای فعلی interface خودت را نگه دار و این‌ها را کنارشان اضافه کن.
-public interface IPanelUserRepository
+// در پروژهٔ اصلی این interface خالی است (`IPanelUserRepository : IBaseRepository`)؛ متدهای زیر به آن اضافه می‌شوند.
+public interface IPanelUserRepository : IBaseRepository
 {
     // ── [RequirePermission] ─────────────────────────────────────────────
 

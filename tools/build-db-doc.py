@@ -65,12 +65,6 @@ ID_TABLES = {
     title='نقش ← منو (قدیمی)', origin='موجود، جایگزین‌شده',
     reason='مدل قدیمی دسترسی بر پایهٔ منو. با `RolePermission` جایگزین شد و فقط برای سازگاری و Claimهای توکن باقی است.',
     cols={'Id': 'شناسه', 'RoleId': 'نقش', 'PanelMenuId': 'منو'}),
- 'ActiveToken': dict(
-    title='توکن‌های فعال', origin='موجود (توسعه در 02)',
-    reason='نشست هر ورود. ستون‌های جدید نشست را به کاربر پنل و نسخهٔ مجوز او وصل می‌کنند تا «تغییر دسترسی ← 401 فوری»، «غیرفعال‌سازی» و «خروج اجباری» ممکن شود.',
-    cols={'Id': 'شناسه', 'Token': 'توکن JWT', 'MobileNumber': 'موبایل (کاربران قدیمی)', 'DeviceInfo': 'اطلاعات دستگاه', 'Version': 'نسخهٔ برنامه',
-          'Ip': 'آدرس IP', 'TimeStamp': 'زمان انقضا (میلی‌ثانیه یونیکس)', 'PanelUserId': 'کاربر پنل', 'SessionId': 'شناسهٔ نشست',
-          'PermissionVersion': 'نسخهٔ مجوز هنگام ورود؛ ناهمخوان ← نشست باطل', 'RevokedAt': 'زمان ابطال', 'RevokeReason': 'علت ابطال (خروج، تغییر دسترسی، غیرفعال‌سازی…)'}),
  'PanelSecurityAuditLog': dict(
     title='لاگ امنیتی', origin='جدید (03)',
     reason='گزارش تغییرات کاربران و دسترسی‌ها (R10): ورود موفق/ناموفق، ساخت و ویرایش کاربر، تغییر نقش و مجوز، بازنشانی رمز. '
@@ -86,9 +80,10 @@ ID_TABLES = {
  'Person': dict(
     title='شخص', origin='موجود',
     reason='هویت حداقلی که هر کاربر پنل به آن وصل است (تصمیم D3: آیا کاربر پنل باید Person داشته باشد).',
-    cols={'Id': 'شناسه', 'FirstName': 'نام', 'LastName': 'نام خانوادگی', 'MobileNumber': 'موبایل', 'CreationTime': 'زمان ساخت'}),
+    cols={'Id': 'شناسه', 'FirstName': 'نام', 'LastName': 'نام خانوادگی', 'MobileNumber': 'موبایل', 'NationalCode': 'کد ملی',
+          'NationalCardSeries': 'سری کارت ملی (برای کاربر پنل خالی)', 'BirthDate': 'تاریخ تولد', 'IsVerified': 'تأییدشده؟', 'CreationTime': 'زمان ساخت'}),
 }
-ID_ORDER = ['PanelUser', 'Role', 'PanelUserRole', 'Permission', 'RolePermission', 'PanelUserPermission', 'PanelMenu', 'RolePanelMenu', 'ActiveToken', 'PanelSecurityAuditLog', 'OutboxMessage', 'Person']
+ID_ORDER = ['PanelUser', 'Role', 'PanelUserRole', 'Permission', 'RolePermission', 'PanelUserPermission', 'PanelMenu', 'RolePanelMenu', 'PanelSecurityAuditLog', 'OutboxMessage', 'Person']
 
 # ───────────────────────── Facility: دلیل ایجاد ─────────────────────────
 FAC_REASON = {

@@ -1,25 +1,13 @@
 namespace IdentityService.Domain.Entity;
 
+/// <summary>
+/// [جدید] ستون‌هایی که پنل به PanelUser اضافه می‌کند (اسکریپت 02 و 06).
+/// فایل اصلی PanelUserEntity.cs پروژه دست نمی‌خورد؛ این فقط partial کنار آن است.
+///   - Email در کلاس اصلی string است؛ ستونش با 02 اختیاری شده و در تنظیم EF هم IsRequired(false) است.
+///   - PersonId در کلاس اصلی الزامی است (⚠ D3)؛ IPanelUserPersonFactory برای هر کاربر یک Person می‌سازد.
+/// </summary>
 public partial class PanelUserEntity
 {
-    public int Id { get; set; }
-
-    /// <summary>⚠ منتظر تصمیم D3: اگر کاربر پنل Person لازم ندارد، int? شود.</summary>
-    public int PersonId { get; set; }
-
-    public string UserName { get; set; } = null!;
-
-    public string PasswordHash { get; set; } = null!;
-
-    /// <summary>[تغییر] اختیاری شد؛ در فرم کاربر سند وجود ندارد.</summary>
-    public string? Email { get; set; }
-
-    public bool IsActive { get; set; }
-
-    public DateTime CreationTime { get; set; }
-
-    // ── جدید ──
-
     /// <summary>نام و نام خانوادگی (۳ تا ۶۰ حرف فارسی).</summary>
     public string? FullName { get; set; }
 
@@ -49,10 +37,4 @@ public partial class PanelUserEntity
     public byte[] RowVersion { get; set; } = null!;
 
     public virtual ICollection<PanelUserPermissionEntity> PanelUserPermissions { get; set; } = new List<PanelUserPermissionEntity>();
-
-    // ──────────
-
-    public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
-
-    public virtual PersonEntity Person { get; set; } = null!;
 }

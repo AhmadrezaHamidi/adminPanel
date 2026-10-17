@@ -39,8 +39,10 @@
 
 - تأیید Q12/Q16 (2026-10-17): تست Facility سبز (60 پاس + 1 Skip)، فرانت 65 تست سبز.
 
+- مبنای Identity = Domain واقعی (base inventory، 2026-10-17): stubهای Domain (`_stubs/BaseEntities.cs`) عیناً شکل پروژهٔ اصلی؛ ستون‌های پنل از فایل‌های اصلی بیرون آمد و در partialهای `*.Authorization.cs` است، پس پچ فایل‌های اصلی `PanelUserEntity`/`RoleEntity`/`PanelMenuEntity`/`PanelUserRoleEntity`/`ActiveTokenModel` را دیگر تغییر نمی‌دهد (۱۴ ← ۹ فایل موجود). Repositoryهای جدید `: IBaseRepository`. بخش ۲.۵ اسکریپت ۰۲ (ALTER روی `dbo.ActiveToken`) حذف شد چون ActiveToken در Mongo است و روی دیتابیس واقعی کل ۰۲ را برمی‌گرداند. `NationalCardSeries` در Person کاربر پنل. پچ روی نسخهٔ پایه بدون reject اعمال می‌شود؛ Domain کامپایل شد. **تست .NET اجرا نشد** (dotnet در محیط نبود). ابزار `tools/export-identity-source.ps1` برای گرفتن بقیهٔ لایه‌های پروژهٔ اصلی.
+
 ## Next task
-صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14؛ `Docs/Story-Gap-Report.md` بخش ۳ و ۶)، سپس Idempotency-Key برای ثبت درخواست وام.
+خروجی `tools/export-identity-source.ps1` از پروژهٔ اصلی identityservice (Application، Infrastructure، Admin.Api) ← هم‌شکل کردن بقیهٔ پچ با مبنای واقعی. بعد: صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14؛ `Docs/Story-Gap-Report.md` بخش ۳ و ۶)، سپس Idempotency-Key برای ثبت درخواست وام.
 
 ## Backlog (کارهای مانده)
 
@@ -89,4 +91,4 @@
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-17 09:30
+Last updated: 2026-10-17 13:10

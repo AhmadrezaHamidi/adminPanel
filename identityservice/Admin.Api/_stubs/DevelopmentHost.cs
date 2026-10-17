@@ -53,6 +53,12 @@ public static class AdminDevelopmentHost
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDBContext>();
         var log = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminDevDatabase");
         var created = await db.Database.EnsureCreatedAsync();
+        // دیتابیس‌های توسعهٔ قدیمی‌تر Person را با stub حداقلی ساخته‌اند؛ ستون‌های Person واقعی (base inventory) اضافه می‌شوند
+        await db.Database.ExecuteSqlRawAsync(@"
+            IF COL_LENGTH('dbo.Person', 'NationalCode') IS NULL ALTER TABLE dbo.Person ADD NationalCode NVARCHAR(10) NULL;
+            IF COL_LENGTH('dbo.Person', 'NationalCardSeries') IS NULL ALTER TABLE dbo.Person ADD NationalCardSeries NVARCHAR(50) NOT NULL CONSTRAINT DF_Person_NationalCardSeries DEFAULT ('');
+            IF COL_LENGTH('dbo.Person', 'BirthDate') IS NULL ALTER TABLE dbo.Person ADD BirthDate DATETIME2 NULL;
+            IF COL_LENGTH('dbo.Person', 'IsVerified') IS NULL ALTER TABLE dbo.Person ADD IsVerified BIT NULL;");
         if (!created && await db.Set<PanelUserEntity>().AnyAsync(u => u.UserName == "admin")) return;
 
         if (!await db.Set<PanelMenuEntity>().AnyAsync())
@@ -67,11 +73,6 @@ public static class AdminDevelopmentHost
                 db.Add(new PanelMenuEntity { Title = m[0], Url = m[1], IsRootMenu = true, IsActive = true });
             await db.SaveChangesAsync();
         }
-
-        // جدول موجود پروژه که در مدل EF این ریپو نیست ولی اسکریپت ۰۲ آن را تغییر می‌دهد (نسخهٔ حداقلی برای توسعه)
-        await db.Database.ExecuteSqlRawAsync(@"IF OBJECT_ID('dbo.ActiveToken') IS NULL
-            CREATE TABLE dbo.ActiveToken (Id INT IDENTITY PRIMARY KEY, Token NVARCHAR(MAX) NULL, MobileNumber NVARCHAR(20) NULL,
-                DeviceInfo NVARCHAR(200) NULL, Version NVARCHAR(50) NULL, Ip NVARCHAR(50) NULL, TimeStamp BIGINT NULL);");
 
         foreach (var file in new[] { "02_modifications.sql", "03_new_tables.sql", "04_seed_permissions.sql", "05_seed_facility_permissions.sql", "06_panel_user_branch.sql" })
         {
@@ -109,7 +110,7 @@ public static class AdminDevelopmentHost
         foreach (var u in users)
         {
             var parts = u.FullName.Split(' ', 2);
-            var person = new PersonEntity { FirstName = parts[0], LastName = parts.ElementAtOrDefault(1), MobileNumber = "0912000" + u.Code.PadLeft(4, '0'), CreationTime = now };
+            var person = new PersonEntity { FirstName = parts[0], LastName = parts.ElementAtOrDefault(1), MobileNumber = "0912000" + u.Code.PadLeft(4, '0'), NationalCardSeries = string.Empty, CreationTime = now };
             db.Add(person);
             await db.SaveChangesAsync();
             var user = PanelUserEntity.Create(person.Id, u.User, hasher.Hash(u.User), u.FullName, u.Code, null, 0, now);

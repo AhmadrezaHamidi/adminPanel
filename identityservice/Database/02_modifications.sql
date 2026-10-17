@@ -147,40 +147,10 @@ IF COL_LENGTH('dbo.PanelMenu', 'SortOrder') IS NULL
 
 
 /* ---------------------------------------------------------------
-   2.5  ActiveToken  → اتصال نشست به کاربر پنل
-   ⚠ نام جدول ActiveTokenModel را چک کن.
+   2.5  ActiveToken — تغییری ندارد
+   در پروژهٔ اصلی ActiveTokenModel سند Mongo است (ObjectId، IsActive)، نه جدول SQL.
+   نشست پنل و نسخهٔ دسترسی در Redis نگه داشته می‌شود (IPanelSessionStore)؛
+   خروج فقط DeActiveTokenAsync(token) موجود را صدا می‌زند.
    --------------------------------------------------------------- */
-IF COL_LENGTH('dbo.ActiveToken', 'PanelUserId') IS NULL
-    ALTER TABLE dbo.ActiveToken ADD PanelUserId INT NULL;
-
-IF COL_LENGTH('dbo.ActiveToken', 'SessionId') IS NULL
-    ALTER TABLE dbo.ActiveToken ADD SessionId UNIQUEIDENTIFIER NULL;
-
-IF COL_LENGTH('dbo.ActiveToken', 'PermissionVersion') IS NULL
-    ALTER TABLE dbo.ActiveToken ADD PermissionVersion INT NULL;
-
-IF COL_LENGTH('dbo.ActiveToken', 'RevokedAt') IS NULL
-    ALTER TABLE dbo.ActiveToken ADD RevokedAt DATETIME2(3) NULL;
-
-IF COL_LENGTH('dbo.ActiveToken', 'RevokeReason') IS NULL
-    ALTER TABLE dbo.ActiveToken ADD RevokeReason VARCHAR(50) NULL;
-
-COMMIT;
-GO
-
-SET XACT_ABORT ON;
-BEGIN TRAN;
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ActiveToken_PanelUserId')
-    CREATE INDEX IX_ActiveToken_PanelUserId ON dbo.ActiveToken(PanelUserId)
-        WHERE PanelUserId IS NOT NULL;
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_ActiveToken_SessionId')
-    CREATE UNIQUE INDEX UX_ActiveToken_SessionId ON dbo.ActiveToken(SessionId)
-        WHERE SessionId IS NOT NULL;
-
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_ActiveToken_PanelUser')
-    ALTER TABLE dbo.ActiveToken ADD CONSTRAINT FK_ActiveToken_PanelUser
-        FOREIGN KEY (PanelUserId) REFERENCES dbo.PanelUser(Id);
 
 COMMIT;

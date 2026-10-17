@@ -16,7 +16,8 @@ public interface ICompanyDirectory
 
 /// <summary>
 /// ساخت Person برای کاربر پنل. ⚠ تصمیم D3: فرم سند کد ملی و موبایل ندارد ولی PanelUser.PersonId الزامی است.
-/// پیاده‌سازی پیش‌فرض یک Person حداقلی (نام از FullName، موبایل خالی) می‌سازد.
+/// پیاده‌سازی پیش‌فرض یک Person حداقلی (نام از FullName، موبایل و سری کارت ملی خالی) می‌سازد.
+/// ⚠ اگر Person.MobileNumber در دیتابیس اصلی ایندکس یکتا دارد، از کاربر دوم به بعد خطا می‌دهد؛ قبل از استقرار چک شود.
 /// </summary>
 public interface IPanelUserPersonFactory
 {
@@ -33,6 +34,7 @@ public sealed class DefaultPanelUserPersonFactory : IPanelUserPersonFactory
             FirstName = parts.ElementAtOrDefault(0),
             LastName = parts.ElementAtOrDefault(1),
             MobileNumber = string.Empty,
+            NationalCardSeries = string.Empty,   // در Person اصلی غیر null است
             CreationTime = now,
         };
     }

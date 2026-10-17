@@ -6,7 +6,7 @@ namespace IdentityService.Domain.IRepositories;
 /// نوشتن نقش/گروه (طرف Command). خواندن برای نمایش از IUserManagementReadRepository است.
 /// اسم جدا از IRoleRepository فعلی تا با آن تداخل نکند.
 /// </summary>
-public interface IPanelRoleRepository
+public interface IPanelRoleRepository : IBaseRepository
 {
     /// <summary>Tracked، همراه RolePermissions و PanelUserRoles.</summary>
     Task<RoleEntity?> GetForUpdateAsync(int id, int kind, CancellationToken cancellationToken);

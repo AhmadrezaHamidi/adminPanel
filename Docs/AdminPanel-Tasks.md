@@ -20,7 +20,7 @@
 | # | تسک | وضعیت | فایل |
 |---|---|---|---|
 | 1.1 | پاک کردن رمزهای ذخیره‌شده در لاگ تغییر رمز مشتری | 🟡 | `01_deletions_data.sql` |
-| 1.2 | ستون‌های جدید روی PanelUser / Role / PanelUserRole / PanelMenu / ActiveToken | 🟡 | `02_modifications.sql` |
+| 1.2 | ستون‌های جدید روی PanelUser / Role / PanelUserRole / PanelMenu (ActiveToken در پروژهٔ اصلی Mongo است؛ تغییری ندارد) | 🟡 | `02_modifications.sql` |
 | 1.3 | جدول‌های Permission / RolePermission / PanelUserPermission / PanelSecurityAuditLog / OutboxMessage | 🟡 | `03_new_tables.sql` |
 | 1.4 | Seed کلیدها + انتقال RolePanelMenu ← RolePermission + ۵ نقش سیستمی | 🟡 | `04_seed_permissions.sql` |
 | 1.5 | اجرا روی دیتابیس **توسعه** و بررسی گزارش آخر ۰۴ («ردیف‌های منتقل‌نشده» = 0) | ⬜ | — |
@@ -44,7 +44,7 @@
 |---|---|---|
 | 3.1 | فعال کردن چک کپچا (اتمیک، یک‌بارمصرف) | ⬜ |
 | 3.2 | قفل حساب بعد از N تلاش ناموفق | ⬜ 🔒 عدد N |
-| 3.3 | `SessionId` + ذخیرهٔ `PanelUserId` و `PermissionVersion` در ActiveToken | ⬜ |
+| 3.3 | نشست با `PanelUserId` و `PermissionVersion` در Redis (`IPanelSessionStore`)؛ ActiveToken (Mongo) دست نمی‌خورد | ⬜ |
 | 3.4 | خروج اجباری: رد نشستی که نسخهٔ دسترسی‌اش قدیمی است | ⬜ |
 | 3.5 | حذف Token از بدنهٔ پاسخ Login، اصلاح `SetTokenCookie` | ⬜ |
 | 3.6 | `GET Authentication/Me` | ⬜ |

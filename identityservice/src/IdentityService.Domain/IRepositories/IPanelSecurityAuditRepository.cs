@@ -2,7 +2,7 @@ using IdentityService.Domain.Entity;
 
 namespace IdentityService.Domain.IRepositories;
 
-public interface IPanelSecurityAuditRepository
+public interface IPanelSecurityAuditRepository : IBaseRepository
 {
     Task AddAsync(PanelSecurityAuditLogEntity entry, CancellationToken cancellationToken);
 }
