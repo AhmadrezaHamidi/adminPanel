@@ -3,7 +3,7 @@ import type * as T from './types';
 
 /**
  * اتصال به سرویس‌های واقعی. Vite در حالت real مسیرها را پروکسی می‌کند:
- *   /api/admin/*    → Admin.Api         /api/facility/* → FacilityPanel.Api
+ *   /api/admin/*    → Admin.Api         /api/facility/* → FacilityService.Api
  * احراز هویت با کوکی HttpOnly (credentials: include). پاسخ‌ها: { isSuccess, statusCode, message, data }.
  * ⚠ قالب پاسخ پایهٔ OmidBank را با این تطبیق بده (unwrap پایین).
  */

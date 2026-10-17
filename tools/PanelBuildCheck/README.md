@@ -18,7 +18,7 @@ cd tools\PanelBuildCheck
 dotnet build AdminPanel.Check.sln
 dotnet run --project Admin.Api\Admin.Api.Check.csproj      # http://localhost:5005/swagger
 ```
-پنل Facility جداگانه: `dotnet run --project ..\..\FacilityPanel.Api` (پورت 55454، `Identity:BaseUrl` = `http://localhost:5005`).
+پنل Facility جداگانه: `dotnet run --project ..\..\facilityservice\src\FacilityService.Api` (پورت 55454، `Identity:BaseUrl` = `http://localhost:5005`).
 
 ## روی پروژهٔ واقعی
 در پروژهٔ اصلی (`D:\Projects\Identity\identityservice`) که `OmidBank.Common` دارد، این پوشه لازم نیست؛

@@ -1,17 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Application پنل Facility. AdminPanel/Contracts و AdminPanel/Data همان پروژهٔ FacilityService.Contracts نسخهٔ main هستند. -->
-  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><RootNamespace>FacilityService.Application</RootNamespace></PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable><IsTestProject>true</IsTestProject>
+  </PropertyGroup>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="MediatR" Version="12.2.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.10" />
-    <!-- فقط برای فایل xls قدیمی (باینری) در بارگذاری پرسنل؛ xlsx و csv بدون کتابخانه خوانده می‌شوند -->
-    <PackageReference Include="ExcelDataReader" Version="3.7.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+    <PackageReference Include="xunit" Version="2.8.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.1" />
+    <PackageReference Include="Moq" Version="4.20.70" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.10" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../FacilityService.Domain/FacilityService.Domain.csproj" />
+    <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="Xunit" />
     <Using Include="FacilityService.Domain.Entity.BasicInfo" />
     <Using Include="FacilityService.Domain.Entity.ChangeLogs" />
     <Using Include="FacilityService.Domain.Entity.Common" />
@@ -90,5 +94,13 @@
     <Using Include="FacilityService.Application.Handler.Employees.Shared" />
     <Using Include="FacilityService.Application.Handler.Loans.Shared" />
     <Using Include="FacilityService.Application.Handler.Shared" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FacilityService.Application/FacilityService.Application.csproj" />
+    <ProjectReference Include="../../src/FacilityService.Api/FacilityService.Api.csproj" />
+    <ProjectReference Include="../../src/FacilityService.Infrastructure/FacilityService.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/FacilityService.Contracts/FacilityService.Contracts.csproj" />
+    <ProjectReference Include="../../src/FacilityService.IoC/FacilityService.IoC.csproj" />
+    <ProjectReference Include="../../tools/FacilityErDoc/FacilityErDoc.csproj" />
   </ItemGroup>
 </Project>

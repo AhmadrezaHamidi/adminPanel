@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- دامنهٔ پنل Facility (طرح نگین میثاق): AdminPanel/Entity، Enums، Rules، Helpers، Exceptions. -->
+  <!-- دامنهٔ پنل Facility (طرح نگین میثاق). ساختار مثل identityservice: Entity/<Context>، Enums، Rules، Helpers، Exceptions. -->
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><RootNamespace>FacilityService.Domain</RootNamespace></PropertyGroup>
   <ItemGroup>
     <Using Include="FacilityService.Domain.Entity.BasicInfo" />
