@@ -7,7 +7,8 @@
 
   Parameters (all optional except what your machine needs):
     -Root               where the repo is cloned            (default D:\Projects\adminPanel-v2, or ~\Projects\adminPanel-v2 without D:)
-    -SqlServer          SQL Server instance                  (default localhost)
+    -SqlServer          SQL Server instance                  (default localhost; Docker: "localhost,1433")
+    -SqlUser/-SqlPassword  SQL login (e.g. sa). Empty = Windows authentication. The password is not saved anywhere.
     -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
     -IdentityDb         your DEV Identity database; empty = skip Identity SQL (test users)
     -TemplateUser       existing panel user whose password the test.* users get (default admin)
@@ -23,6 +24,8 @@
 param(
   [string]$Root = '',
   [string]$SqlServer = 'localhost',
+  [string]$SqlUser = '',
+  [string]$SqlPassword = '',
   [string]$FacilityDb = 'FacilityPanel_Test',
   [string]$IdentityDb = '',
   [string]$TemplateUser = 'admin',
@@ -33,6 +36,8 @@ param(
   [switch]$SkipRun
 )
 $ErrorActionPreference = 'Stop'
+$sqlAuth = if ($SqlUser) { @('-U', $SqlUser, '-P', $SqlPassword) } else { @('-E') }
+$connAuth = if ($SqlUser) { "User Id=$SqlUser;Password=$SqlPassword" } else { 'Trusted_Connection=True' }
 # D:\Projects when the machine has a D: drive, otherwise the user's own Projects folder
 $projects = if (Test-Path 'D:\') { 'D:\Projects' } else { Join-Path $HOME 'Projects' }
 if (-not $Root) { $Root = Join-Path $projects 'adminPanel-v2' }
@@ -65,18 +70,21 @@ $results.Add("commit $(git -C $Root rev-parse --short HEAD)")
 
 function Sql([string]$db, [string]$file, [string]$label) {
   $log = Join-Path $out ("sql-" + [IO.Path]::GetFileNameWithoutExtension($file) + '.log')
-  & sqlcmd -S $SqlServer -E -d $db -b -I -f 65001 -i $file -o $log
+  & sqlcmd -S $SqlServer @sqlAuth -d $db -b -I -f 65001 -i $file -o $log
   if ($LASTEXITCODE -eq 0) { Ok "$label" } else { Bad "$label (see $log)"; throw "SQL failed: $file" }
 }
 function SqlScalar([string]$db, [string]$q) {
-  $v = & sqlcmd -S $SqlServer -E -d $db -b -h -1 -W -Q "SET NOCOUNT ON; $q"
+  $v = & sqlcmd -S $SqlServer @sqlAuth -d $db -b -h -1 -W -Q "SET NOCOUNT ON; $q"
   return ($v | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1).Trim()
 }
 
 # ---------------------------------------------------------------- Facility database + fake data
 Step "Facility database [$FacilityDb] on $SqlServer"
-& sqlcmd -S $SqlServer -E -b -Q "IF DB_ID(N'$FacilityDb') IS NULL CREATE DATABASE [$FacilityDb]"
-if ($LASTEXITCODE -ne 0) { Bad 'cannot create/open the Facility database'; throw 'SQL Server not reachable?' }
+& sqlcmd -S $SqlServer @sqlAuth -b -l 15 -Q "IF DB_ID(N'$FacilityDb') IS NULL CREATE DATABASE [$FacilityDb]"
+if ($LASTEXITCODE -ne 0) {
+  Bad "cannot reach SQL Server '$SqlServer'"
+  throw "SQL Server not reachable. Docker: start the container and use -SqlServer 'localhost,1433' -SqlUser sa -SqlPassword '...'. Local instance: -SqlServer '.\SQLEXPRESS'."
+}
 Ok 'database ready'
 Sql $FacilityDb "$Root\facilityservice\Database\facility_panel_migrations.sql" 'tables + Negin Misagh scheme (migrations)'
 Sql $FacilityDb "$Root\facilityservice\Database\02_test_data.sql" 'fake data: 3 companies, 14 personnel, 8 loan requests'
@@ -137,7 +145,7 @@ if (-not $SkipRun) {
   $env:InternalApi__Key = $InternalKey
   $env:FacilityPanel__Provider = 'SqlServer'
   $env:FacilityPanel__SeedSampleData = 'false'       # data already inserted by 02_test_data.sql
-  $env:ConnectionStrings__FacilityPanel = "Server=$SqlServer;Database=$FacilityDb;Trusted_Connection=True;TrustServerCertificate=True"
+  $env:ConnectionStrings__FacilityPanel = "Server=$SqlServer;Database=$FacilityDb;$connAuth;TrustServerCertificate=True"
   $env:Identity__BaseUrl = 'http://localhost:5005'
 
   $procs = @()
