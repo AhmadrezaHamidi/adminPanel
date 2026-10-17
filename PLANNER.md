@@ -33,8 +33,14 @@
 - سناریوهای E2E به تفکیک Actor (2026-10-16): پروژهٔ `e2e/AdminPanel.E2E` (xUnit، طراحی Screenplay: Actor/Ability/Task/Question + Value Object و Builderهای دامنه، `TracedTask` با snapshot/diff دیتابیس، گزارش Observer) — ۲۱ سناریو برای ادمین، شعبهٔ دیجیتال، کاربر شعبه، مدیر شرکت، منابع انسانی و سفر کامل وام ← ۲۱/۲۱، صفر 5xx؛ گزارش `e2e/out/E2E-Report.md`؛ راهنما `e2e/README.md`. اجرا: `dotnet test e2e/AdminPanel.E2E` (بدون سرویس‌ها Skip).
 - مرور Business Storyها با سه گروه بک‌اند/فرانت/تست (2026-10-16): `Docs/Story-Gap-Report.md` — ۲ مورد خلاف تصمیم (Q12: شعبه درخواست‌های «در انتظار مدیر» را می‌بیند؛ Q16: بازگردانی فعال است)، ۱۲ کمبود بک، ۱۲ کمبود فرانت، ۱۲ Story با تست ضعیف/بدون تست.
 
+- رفع دو مورد خلاف تصمیم (2026-10-17، نوشته شد، **تست .NET اجرا نشد** چون حافظه تمام شد): Q12 — `ViewableLoans`/`CanSeeStage` در `FacilityPanelHandlerBase`، استفاده در `SearchLoanRequests` و `GetLoanRequest` (درخواست مرحلهٔ مدیر فقط برای دارندهٔ `manager-approval.view` یا `loans.create`)؛ تست `Q12_branch_user_does_not_see_requests_still_waiting_for_the_company_manager`. Q16 — `RestoreEnabled = false` در `ChangeLogHandlerBase` (DTO و Handler)، دکمه از `ChangeLogPage.tsx` برداشته شد و mock رد می‌کند؛ تست‌های `DashboardAndBasicInfoTests`/`PersonnelStoryTests` و `admin.stories.test.tsx` عوض شد. فرانت: typecheck و ۶۵ تست سبز.
+
+- مستندسازی ریشهٔ پروژه (2026-10-17، Technical Writer): `README.md` ریشه با ساختار فعلی هم‌خوان شد — مسیرهای تو‌در‌توی اشتباه `facilityservice/facilityservice/...` اصلاح، `e2e/` و `.claude/launch.json` به درخت اضافه، بخش «اجرای محلی» (پورت‌ها، دستورها، Seed، ورود سریع، `/guide`) و جدول «سندها» اضافه، شمارش تست فرانت 59←65 و دستور `e2e` و `tools/e2e/api_tester.py` اضافه شد. PDFها هنوز بازسازی نشده‌اند.
+
+- تأیید Q12/Q16 (2026-10-17): تست Facility سبز (60 پاس + 1 Skip)، فرانت 65 تست سبز.
+
 ## Next task
-رفع دو مورد خلاف تصمیم از `Docs/Story-Gap-Report.md` بخش ۱: فیلتر وضعیت وام برای کاربر شعبه (Q12) و غیرفعال کردن Restore در بک + پنهان کردن دکمه در فرانت (Q16)، با تست منفی برای هر دو.
+صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14؛ `Docs/Story-Gap-Report.md` بخش ۳ و ۶)، سپس Idempotency-Key برای ثبت درخواست وام.
 
 ## Backlog (کارهای مانده)
 
@@ -83,4 +89,4 @@
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
 - [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
 
-Last updated: 2026-10-16 21:10
+Last updated: 2026-10-17 09:30

@@ -15,7 +15,7 @@ public sealed class GetLoanRequestQueryHandler(IFacilityPanelDbContext db, IFaci
     {
         var loan = await Db.LoanRequests.Include(l => l.History).Include(l => l.Documents).ThenInclude(d => d.File)
                        .FirstOrDefaultAsync(l => l.Id == request.Id, ct);
-        if (loan == null || !new[] { K.LoansView, K.ManagerApprovalView, K.CreditApprovalView }.Any(k => CanOn(k, loan)))
+        if (loan == null || !new[] { K.LoansView, K.ManagerApprovalView, K.CreditApprovalView }.Any(k => CanOn(k, loan)) || !CanSeeStage(loan))
             throw FacilityDomainException.NotFound("درخواست یافت نشد.");
         var summary = (await LoanItemsAsync([loan], ct))[0];
         return Ok(new LoanRequestDetailsDto(summary, loan.Registrar.ToDto(),

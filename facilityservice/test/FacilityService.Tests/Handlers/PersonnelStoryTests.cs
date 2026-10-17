@@ -141,13 +141,11 @@ public class PersonnelStoryTests
         (await host.As("hr.alfa", new GetPersonnelQuery(id))).Fails(404);
 
         var log = (await host.As("admin", new SearchChangeLogsQuery { Term = "حذف پرسنل" })).Ok().Items.Single();
-        Assert.True(log.CanRestore);
+        Assert.False(log.CanRestore);                      // Q16: بازگردانی فعلاً ساخته نمی‌شود
         Assert.False((await host.As("manager", new SearchChangeLogsQuery { Term = "حذف پرسنل" })).Ok().Items.Single().CanRestore);
 
-        var restored = (await host.As("admin", new RestoreChangeCommand { Id = log.Id, Description = "حذف اشتباه بود" })).Ok();
-        Assert.NotNull(restored.RestoredAt);
-        Assert.Equal(PersonnelStatus.Approved, (await host.As("hr.alfa", new GetPersonnelQuery(id))).Ok().Status);
-        (await host.As("admin", new RestoreChangeCommand { Id = log.Id, Description = "دوباره" })).Fails(400, "قابل بازگردانی");
+        (await host.As("admin", new RestoreChangeCommand { Id = log.Id, Description = "حذف اشتباه بود" })).Fails(400, "فعلاً فعال نیست");
+        (await host.As("hr.alfa", new GetPersonnelQuery(id))).Fails(404);   // حذف همچنان پابرجاست
     }
 }
 

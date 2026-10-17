@@ -57,6 +57,24 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
     protected IQueryable<LoanRequest> ScopedLoans(string key) =>
         Permissions.ScopeFor(key).Apply(Db.LoanRequests.AsQueryable(), l => l.BranchCode, l => l.CompanyId.ToString());
 
+    /// <summary>
+    /// لیست درخواست‌های قابل‌مشاهده (Q12 / قاعدهٔ فرایندی ۱): درخواست در مرحلهٔ مدیر شرکت فقط برای کسی دیده می‌شود
+    /// که صف مدیر را می‌بیند یا خودش ثبت‌کنندهٔ مجاز آن شرکت است؛ کاربر شعبه از مرحلهٔ اعتبارات به بعد می‌بیند.
+    /// </summary>
+    protected IQueryable<LoanRequest> ViewableLoans()
+    {
+        var managerStage = new[] { LoanRequestStatus.PendingManager, LoanRequestStatus.RejectedByManager };
+        var early = ScopedLoans(FacilityPermissionKeys.ManagerApprovalView).Select(l => l.Id)
+            .Union(ScopedLoans(FacilityPermissionKeys.LoansCreate).Select(l => l.Id));
+        return ScopedLoans(FacilityPermissionKeys.LoansView)
+            .Where(l => !managerStage.Contains(l.Status) || early.Contains(l.Id));
+    }
+
+    /// <summary>همان قاعدهٔ <see cref="ViewableLoans"/> برای یک درخواست مشخص.</summary>
+    protected bool CanSeeStage(LoanRequest l) =>
+        (l.Status != LoanRequestStatus.PendingManager && l.Status != LoanRequestStatus.RejectedByManager)
+        || CanOn(FacilityPermissionKeys.ManagerApprovalView, l) || CanOn(FacilityPermissionKeys.LoansCreate, l);
+
     // ── اطلاعات پایه ──
 
     protected async Task<SchemeSettings> SettingsAsync(int schemeId, CancellationToken ct) =>

@@ -783,31 +783,13 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       search: (q) => run(() => {
         const cx = ctx(); need(cx, 'facility.audit.view');
         const global = can(cx.grants, 'facility.audit.view', {});
-        const canRestore = hasAnywhere(cx.grants, 'facility.audit.restore');
         const list = state.logs
           .filter((l) => (l.companyId ? canOn(cx, 'facility.audit.view', companyOf(l.companyId)) : global))
           .filter((l) => (!q.category || l.category === q.category) && (!q.companyId || l.companyId === q.companyId));
-        return page(list.map(({ restore, branchCode: _b, ...l }) => ({ ...l, canRestore: canRestore && !!restore && !l.restoredAt })), q.page, q.pageSize ?? 50);
+        return page(list.map(({ restore, branchCode: _b, ...l }) => ({ ...l, canRestore: false })), q.page, q.pageSize ?? 50);
       }),
-      restore: (id, description) => run(() => {
-        const cx = ctx(); need(cx, 'facility.audit.restore');
-        const entry = state.logs.find((l) => l.id === id) ?? fail(404, 'رکورد یافت نشد.');
-        if (!entry.restore || entry.restoredAt) fail(400, 'این عملیات قابل بازگردانی نیست.');
-        if (entry.restore!.kind === 'balances') {
-          const { companyId, balances } = entry.restore!.payload as { companyId: number; balances: Record<string, number> };
-          const c = companyOf(companyId);
-          c.balances = { ...balances };
-          c.balancesRowVersion++;
-        } else {
-          const { id: pid, status } = entry.restore!.payload as { id: number; status: T.PersonnelStatus };
-          const p = state.personnel.find((x) => x.id === pid);
-          if (p) p.status = status;
-        }
-        entry.restoredAt = nowIso();
-        log(cx, entry.category, 'بازگردانی', `${entry.action} — ${description}`, entry.companyId ? companyOf(entry.companyId) : null);
-        const { restore: _r, branchCode: _b, ...rest } = entry;
-        return { ...rest, canRestore: false };
-      }),
+      // Q16: بازگردانی فعلاً ساخته نمی‌شود — مثل بک‌اند (RestoreEnabled = false)
+      restore: () => run(() => { const cx = ctx(); need(cx, 'facility.audit.restore'); return fail(400, 'بازگردانی فعلاً فعال نیست.'); }),
       export: (q) => run(() => {
         const cx = ctx(); need(cx, 'facility.audit.export');
         const global = can(cx.grants, 'facility.audit.view', {});

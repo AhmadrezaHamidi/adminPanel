@@ -14,6 +14,7 @@ public sealed class RestoreChangeCommandHandler(IFacilityPanelDbContext db, IFac
 {
     public async Task<FacilityBaseMessageResponse<ChangeLogItemDto>> Handle(RestoreChangeCommand request, CancellationToken ct)
     {
+        if (!RestoreEnabled) throw Invalid("بازگردانی فعلاً فعال نیست.");
         var entry = await Scoped().FirstOrDefaultAsync(l => l.Id == request.Id, ct) ?? throw FacilityDomainException.NotFound("رکورد یافت نشد.");
         if (!entry.CanRestore) throw Invalid("این عملیات قابل بازگردانی نیست.");
         Company? company = null;

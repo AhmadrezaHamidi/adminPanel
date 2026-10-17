@@ -70,7 +70,7 @@ describe('ادمین', () => {
     expect((await manager.auth.menu()).map((m) => m.title)).not.toContain('داشبورد مدیریتی');
   });
 
-  it('US-A4: گزارش تغییرات با مقدار قبلی/جدید و دکمهٔ «بازگردانی» فقط برای ادمین', async () => {
+  it('US-A4 / Q16: گزارش تغییرات با مقدار قبلی/جدید؛ بازگردانی فعلاً ساخته نمی‌شود (دکمه نیست و API رد می‌کند)', async () => {
     const state = createSeed(TODAY);
     const branch = await apiAs(state, USERS.branch);
     const bal = await branch.companies.balances(1);
@@ -81,8 +81,13 @@ describe('ادمین', () => {
     await openTab(user, 'گزارش تغییرات');
     const r = await screen.findByRole('row', { name: /ثبت میانگین موجودی/ });
     expect(r.textContent).toContain('5000000000 ← 9000000000');
-    await user.click(within(r).getByRole('button', { name: /بازگردانی/ }));
-    await waitFor(() => expect(backend.state.companies[0].balances[month]).toBe(5_000_000_000));
+    expect(within(r).queryByRole('button', { name: /بازگردانی/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /بازگردانی/ })).not.toBeInTheDocument();
+    const admin = await apiAs(backend.state, USERS.admin);
+    const entry = (await admin.changeLogs.search({})).items.find((l) => l.action.includes('ثبت میانگین موجودی'))!;
+    expect(entry.canRestore).toBe(false);
+    await expect(admin.changeLogs.restore(entry.id, 'تلاش')).rejects.toMatchObject({ status: 400 });
+    expect(backend.state.companies[0].balances[month]).toBe(9_000_000_000);   // مقدار برنگشته است
   });
 
   it('US-A5: شرکت ثبت می‌کند و قرارداد را با مدال (تاریخ، دلیل، فایل الزامی) لغو می‌کند', async () => {

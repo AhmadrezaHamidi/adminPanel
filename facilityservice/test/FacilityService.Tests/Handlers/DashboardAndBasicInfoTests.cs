@@ -130,11 +130,10 @@ public class DashboardAndBasicInfoTests
 
         var entry = (await host.As("admin", new SearchChangeLogsQuery { Category = ChangeLogCategory.Company, CompanyId = host.Alfa })).Ok().Items.Single();
         Assert.Contains("←", entry.Details);
-        (await host.As("admin", new RestoreChangeCommand { Id = entry.Id, Description = "عدد اشتباه وارد شد" })).Ok();
-        Assert.Equal(5_000_000_000, (await host.As("branch", new GetCompanyBalancesQuery(host.Alfa))).Ok().Months[0].AverageBalance);
-
-        var csv = Encoding.UTF8.GetString((await host.As("admin", new ExportChangeLogsQuery())).Ok().Content);
-        Assert.Contains("بازگردانی", csv);
+        Assert.False(entry.CanRestore);                    // Q16: بازگردانی فعلاً ساخته نمی‌شود
+        (await host.As("admin", new RestoreChangeCommand { Id = entry.Id, Description = "عدد اشتباه وارد شد" })).Fails(400, "فعلاً فعال نیست");
+        Assert.Equal(1_000, (await host.As("branch", new GetCompanyBalancesQuery(host.Alfa))).Ok().Months[0].AverageBalance);
+        Assert.Contains("←", Encoding.UTF8.GetString((await host.As("admin", new ExportChangeLogsQuery())).Ok().Content));
     }
 
     [Fact]

@@ -13,7 +13,7 @@ public sealed class SearchLoanRequestsQueryHandler(IFacilityPanelDbContext db, I
 {
     public async Task<FacilityBaseMessageResponse<FacilityPagedResponse<LoanRequestListItemDto>>> Handle(SearchLoanRequestsQuery request, CancellationToken ct)
     {
-        var query = ScopedLoans(K.LoansView);
+        var query = ViewableLoans();
         if (request.CompanyId != null) query = query.Where(l => l.CompanyId == request.CompanyId);
         if (!string.IsNullOrWhiteSpace(request.BranchCode)) query = query.Where(l => l.BranchCode == request.BranchCode);
         if (request.Status != null) query = query.Where(l => l.Status == request.Status);

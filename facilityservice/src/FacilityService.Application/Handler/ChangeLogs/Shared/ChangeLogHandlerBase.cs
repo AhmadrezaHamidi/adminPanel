@@ -12,6 +12,9 @@ namespace FacilityService.Application.Handler.ChangeLogs.Shared;
 /// <summary>عضوهای مشترک Handlerهای این بخش (قبلاً در ChangeLogHandlers).</summary>
 public abstract class ChangeLogHandlerBase(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time) : FacilityPanelHandlerBase(db, user, time)
 {
+    /// <summary>Q16 (2026-10-16): بازگردانی فعلاً ساخته نمی‌شود؛ بعداً فقط ویرایش شرکت/پرسنل و تنظیمات طرح. با روشن‌کردن این مقدار، منطق قبلی دوباره فعال می‌شود.</summary>
+    protected const bool RestoreEnabled = false;
+
     protected IQueryable<ChangeLog> Scoped() =>
         Permissions.ScopeFor(K.AuditView).Apply(Db.ChangeLogs.AsQueryable(), l => l.BranchCode, l => l.CompanyId.ToString());
 
@@ -27,5 +30,5 @@ public abstract class ChangeLogHandlerBase(IFacilityPanelDbContext db, IFacility
     }
 
     protected ChangeLogItemDto ToDto(ChangeLog l, bool canRestore) =>
-        new(l.Id, l.At, l.User.ToDto(), l.Category, l.Action, l.Details, l.Before, l.After, l.CompanyId, canRestore && l.CanRestore, l.RestoredAt);
+        new(l.Id, l.At, l.User.ToDto(), l.Category, l.Action, l.Details, l.Before, l.After, l.CompanyId, RestoreEnabled && canRestore && l.CanRestore, l.RestoredAt);
 }

@@ -7,11 +7,11 @@ import { useLoad } from '../lib/useLoad';
 
 const CATEGORY = ['', 'شرکت', 'پرسنل', 'وام', 'کاربر'];
 
-/** تب «گزارش تغییرات» — US-A4 (بازگردانی فقط ادمین)، C3، B9، D7. */
+/** تب «گزارش تغییرات» — US-A4، C3، B9، D7. Q16: بازگردانی فعلاً ساخته نمی‌شود (دکمه‌اش نیست). */
 export function ChangeLogPage() {
   const api = useApi();
   const [category, setCategory] = useState<ChangeLogCategory | 0>(0);
-  const { data, error, reload } = useLoad(() => api.changeLogs.search({ category: category || undefined, pageSize: 100 }), [category]);
+  const { data, error } = useLoad(() => api.changeLogs.search({ category: category || undefined, pageSize: 100 }), [category]);
   const s = useSubmit();
   return (
     <section className="card">
@@ -30,7 +30,7 @@ export function ChangeLogPage() {
             {data?.items.map((l) => (
               <tr key={l.id}>
                 <td>{isoDateTimeToJalali(l.at)}</td><td>{l.user.userName}</td><td>{CATEGORY[l.category]} — {l.action}</td><td className="small">{l.details}</td>
-                <td>{l.canRestore ? <button type="button" className="btn small ghost" onClick={() => void s.submit(async () => { await api.changeLogs.restore(l.id, 'بازگردانی از گزارش تغییرات'); await reload(); })}>بازگردانی {l.action}</button> : l.restoredAt ? 'بازگردانده شد' : '—'}</td>
+                <td>{l.restoredAt ? 'بازگردانده شد' : '—'}</td>
               </tr>
             ))}
             {data && !data.items.length && <tr><td colSpan={5} className="muted">رکوردی وجود ندارد.</td></tr>}

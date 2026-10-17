@@ -80,6 +80,35 @@ public class LoanWorkflowTests
     }
 
     [Fact]
+    public async Task Q12_branch_user_does_not_see_requests_still_waiting_for_the_company_manager()
+    {
+        await using var host = await FacilityTestHost.CreateAsync();
+        var ali = (await host.As("manager", new GetApprovalQueueQuery { Stage = ApprovalStage.Manager })).Ok().Items.Single();
+        Assert.Equal(LoanRequestStatus.PendingManager, ali.Status);
+
+        // کاربر شعبه: نه در لیست، نه جست‌وجوی مستقیم، نه جزئیات؛ فقط درخواست‌های مرحلهٔ اعتبارات به بعد
+        var branchList = (await host.As("branch", new SearchLoanRequestsQuery())).Ok();
+        Assert.DoesNotContain(branchList.Items, i => i.Id == ali.Id);
+        Assert.Empty(branchList.Items.Where(i => i.Status is LoanRequestStatus.PendingManager or LoanRequestStatus.RejectedByManager));
+        Assert.Contains(branchList.Items, i => i.PersonnelName == "زهرا احمدی");        // PendingCredit دیده می‌شود
+        Assert.Empty((await host.As("branch", new SearchLoanRequestsQuery { Status = LoanRequestStatus.PendingManager })).Ok().Items);
+        Assert.Empty((await host.As("branch", new SearchLoanRequestsQuery { Term = "علی محمدی" })).Ok().Items);
+        (await host.As("branch", new GetLoanRequestQuery(ali.Id))).Fails(404);
+
+        // ثبت‌کننده (منابع انسانی)، مدیر شرکت، شعبهٔ دیجیتال و ادمین می‌بینند
+        foreach (var who in new[] { "hr.alfa", "manager", "digital", "admin" })
+        {
+            Assert.Contains((await host.As(who, new SearchLoanRequestsQuery())).Ok().Items, i => i.Id == ali.Id);
+            Assert.Equal(ali.Id, (await host.As(who, new GetLoanRequestQuery(ali.Id))).Ok().Summary.Id);
+        }
+
+        // بعد از تأیید مدیر، درخواست به شعبه می‌رسد و دیده می‌شود
+        (await host.As("manager", new DecideLoanRequestsCommand { Stage = ApprovalStage.Manager, RequestIds = [ali.Id], Decision = DecisionType.Approve })).Ok();
+        Assert.Contains((await host.As("branch", new SearchLoanRequestsQuery())).Ok().Items, i => i.Id == ali.Id);
+        Assert.Equal(ali.Id, (await host.As("branch", new GetLoanRequestQuery(ali.Id))).Ok().Summary.Id);
+    }
+
+    [Fact]
     public async Task Full_workflow_manager_then_branch_credit_then_post_stage()
     {
         await using var host = await FacilityTestHost.CreateAsync();
