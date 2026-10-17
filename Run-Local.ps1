@@ -3,12 +3,14 @@
   run all tests, start Admin.Api + FacilityService.Api + frontend, and smoke-test them.
 
   Usage (PowerShell, from any folder):
-    powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -IdentityDb "IdentityDb_Dev"
+    powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -SqlPort 1433 -SqlUser sa -IdentityDb "IdentityDb_Dev"
 
   Parameters (all optional except what your machine needs):
     -Root               where the repo is cloned            (default D:\Projects\adminPanel-v2, or ~\Projects\adminPanel-v2 without D:)
-    -SqlServer          SQL Server instance                  (default localhost; Docker: "localhost,1433")
-    -SqlUser/-SqlPassword  SQL login (e.g. sa). Empty = Windows authentication. The password is not saved anywhere.
+    -SqlServer          SQL Server host or instance          (default localhost; named instance: .\SQLEXPRESS)
+    -SqlPort            TCP port, e.g. 1433 for SQL Server in Docker (kept separate: a comma breaks powershell -File)
+    -SqlUser/-SqlPassword  SQL login (e.g. sa). Empty user = Windows authentication. Missing password is asked for.
+                        The password is not saved anywhere.
     -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
     -IdentityDb         your DEV Identity database; empty = skip Identity SQL (test users)
     -TemplateUser       existing panel user whose password the test.* users get (default admin)
@@ -24,6 +26,7 @@
 param(
   [string]$Root = '',
   [string]$SqlServer = 'localhost',
+  [int]$SqlPort = 0,
   [string]$SqlUser = '',
   [string]$SqlPassword = '',
   [string]$FacilityDb = 'FacilityPanel_Test',
@@ -36,8 +39,15 @@ param(
   [switch]$SkipRun
 )
 $ErrorActionPreference = 'Stop'
+if ($SqlServer -match '^(.+?)[,:](\d+)$') { $SqlServer = $Matches[1]; $SqlPort = [int]$Matches[2] }
+if ($SqlPort -gt 0) { $SqlServer = "tcp:$SqlServer,$SqlPort" }
+if ($SqlUser -and -not $SqlPassword) {
+  $secure = Read-Host "Password for SQL login '$SqlUser'" -AsSecureString
+  $SqlPassword = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+}
 $sqlAuth = if ($SqlUser) { @('-U', $SqlUser, '-P', $SqlPassword) } else { @('-E') }
 $connAuth = if ($SqlUser) { "User Id=$SqlUser;Password=$SqlPassword" } else { 'Trusted_Connection=True' }
+Write-Host "SQL Server: $SqlServer   auth: $(if ($SqlUser) { "SQL login '$SqlUser'" } else { 'Windows' })   Facility DB: $FacilityDb   Identity DB: $(if ($IdentityDb) { $IdentityDb } else { '(skipped)' })"
 # D:\Projects when the machine has a D: drive, otherwise the user's own Projects folder
 $projects = if (Test-Path 'D:\') { 'D:\Projects' } else { Join-Path $HOME 'Projects' }
 if (-not $Root) { $Root = Join-Path $projects 'adminPanel-v2' }
@@ -83,7 +93,7 @@ Step "Facility database [$FacilityDb] on $SqlServer"
 & sqlcmd -S $SqlServer @sqlAuth -b -l 15 -Q "IF DB_ID(N'$FacilityDb') IS NULL CREATE DATABASE [$FacilityDb]"
 if ($LASTEXITCODE -ne 0) {
   Bad "cannot reach SQL Server '$SqlServer'"
-  throw "SQL Server not reachable. Docker: start the container and use -SqlServer 'localhost,1433' -SqlUser sa -SqlPassword '...'. Local instance: -SqlServer '.\SQLEXPRESS'."
+  throw "SQL Server not reachable. Docker: start the container (docker ps) and use -SqlPort 1433 -SqlUser sa. Local instance: -SqlServer '.\SQLEXPRESS'."
 }
 Ok 'database ready'
 Sql $FacilityDb "$Root\facilityservice\Database\facility_panel_migrations.sql" 'tables + Negin Misagh scheme (migrations)'
@@ -145,7 +155,7 @@ if (-not $SkipRun) {
   $env:InternalApi__Key = $InternalKey
   $env:FacilityPanel__Provider = 'SqlServer'
   $env:FacilityPanel__SeedSampleData = 'false'       # data already inserted by 02_test_data.sql
-  $env:ConnectionStrings__FacilityPanel = "Server=$SqlServer;Database=$FacilityDb;$connAuth;TrustServerCertificate=True"
+  $env:ConnectionStrings__FacilityPanel = "Server=$($SqlServer -replace '^tcp:', 'tcp:');Database=$FacilityDb;$connAuth;TrustServerCertificate=True"
   $env:Identity__BaseUrl = 'http://localhost:5005'
 
   $procs = @()
