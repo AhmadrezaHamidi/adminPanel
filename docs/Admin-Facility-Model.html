@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مدل داده و دامنه — Admin و Facility</title>
+<style>
+@font-face { font-family: Vazirmatn; font-weight: 400; src: url(https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.1.0/files/vazirmatn-arabic-400-normal.woff2) format("woff2"); unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: Vazirmatn; font-weight: 700; src: url(https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.1.0/files/vazirmatn-arabic-700-normal.woff2) format("woff2"); unicode-range: U+0600-06FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: Vazirmatn; font-weight: 400; src: url(https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.1.0/files/vazirmatn-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Vazirmatn; font-weight: 700; src: url(https://cdn.jsdelivr.net/npm/@fontsource/vazirmatn@5.1.0/files/vazirmatn-latin-700-normal.woff2) format("woff2"); }
+:root { --ink: #1d2433; --muted: #5b6475; --line: #d9dee7; --accent: #1f5fae; --soft: #eef3fa; --ok: #1d7a46; --warn: #a15c00; --bad: #b42318; }
+@page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+body { font-family: Vazirmatn, Tahoma, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.75; margin: 0; background: #fff; }
+h1 { font-size: 22pt; margin: 0 0 4mm; color: var(--accent); }
+h2 { font-size: 15pt; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 1mm; margin: 0 0 4mm; }
+h3 { font-size: 12pt; margin: 6mm 0 2mm; }
+@page wide { size: A4 landscape; margin: 12mm 14mm; }
+section.wide { page: wide; }
+section.wide .diagram svg { max-height: 158mm; }
+section { page-break-before: always; }
+section.first { page-break-before: auto; }
+p { margin: 0 0 3mm; }
+.muted { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9.3pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+th, td { border: 1px solid var(--line); padding: 1.4mm 2mm; text-align: right; vertical-align: top; }
+th { background: var(--soft); font-weight: 700; }
+code, .en { font-family: Consolas, "DejaVu Sans Mono", monospace; direction: ltr; unicode-bidi: embed; font-size: 8.8pt; }
+.diagram { direction: ltr; text-align: center; margin: 3mm 0 5mm; page-break-inside: avoid; }
+.diagram svg { max-width: 100% !important; width: 100%; height: auto; max-height: 235mm; }
+.cover { border: 1px solid var(--line); border-radius: 3mm; padding: 8mm; background: var(--soft); }
+.kpis { display: flex; gap: 4mm; margin: 5mm 0; }
+.kpi { flex: 1; border: 1px solid var(--line); border-radius: 2mm; padding: 3mm; background: #fff; }
+.kpi b { display: block; font-size: 16pt; color: var(--accent); }
+.tag { display: inline-block; border-radius: 1mm; padding: 0 2mm; font-size: 8.5pt; font-weight: 700; }
+.ok { background: #e3f4ea; color: var(--ok); } .warn { background: #fff1db; color: var(--warn); } .bad { background: #fde7e5; color: var(--bad); }
+ul { margin: 0 0 3mm; padding-right: 5mm; }
+</style>
+</head>
+<body>
+
+<section class="first">
+  <div class="cover">
+    <h1>مدل داده و دامنه — پنل Admin و Facility</h1>
+    <p class="muted">شاخهٔ <span class="en">v2</span> ریپوی adminPanel — ۱۴۰۵/۰۷/۲۵ (2026-10-17). از روی کد همین شاخه ساخته شده است.</p>
+    <div class="kpis">
+      <div class="kpi"><b>۱۲</b>جدول Identity (پنل)</div>
+      <div class="kpi"><b>۱۸</b>جدول Facility (اسکیمای panel)</div>
+      <div class="kpi"><b>۲۸</b>کلید خارجی Facility</div>
+      <div class="kpi"><b>۵</b>نقش سیستمی سند</div>
+    </div>
+    <p><b>فهرست:</b> ۱) نمای کلی و ارتباط دو سرویس — ۲) مدل Admin (Identity) — ۳) مدل Facility — ۴) چرخهٔ وضعیت‌ها — ۵) تحویل‌شده‌ها و مانده‌ها</p>
+  </div>
+
+  <h2 style="margin-top:8mm">۱. نمای کلی</h2>
+  <p>دو سرویس جدا با دو دیتابیس جدا. <b>Identity</b> (پروژهٔ <span class="en">Admin.Api</span>) صاحب کاربر، نقش، مجوز، ورود و نشست است.
+     <b>Facility</b> صاحب دادهٔ طرح نگین میثاق است (شرکت، پرسنل، وام، تأییدها) و Login ندارد؛ هر درخواست را با توکن از Identity استعلام می‌کند.
+     بین دو دیتابیس <b>کلید خارجی واقعی نیست</b>؛ ارتباط فقط منطقی است (جدول پایین).</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  FE["Frontend (React)"] -->|"/api/admin"| ID
+  FE -->|"/api/facility"| FA
+  subgraph ID["IdentityService · Admin.Api"]
+    L["POST /Authentication/Login"] --> S[("PanelUser · Role · Permission<br/>ActiveToken")]
+    R["POST /Internal/Authorization/Resolve"] --> S
+  end
+  subgraph FA["FacilityService.Api"]
+    F["RequireFacilityPermission"] --> D[("Companies · Personnel<br/>LoanRequests · ...")]
+  end
+  F -->|"token + X-Api-Key"| R
+  R -->|"user + grants (scope)"| F
+  </pre></div>
+
+  <h3>ارتباط منطقی دو سرویس</h3>
+  <table>
+    <tr><th>Identity</th><th>Facility</th><th>معنی</th></tr>
+    <tr><td><code>PanelUserRole.ScopeId</code> وقتی <code>ScopeType = 2</code></td><td><code>Companies.Id</code></td><td>مدیر شرکت و منابع انسانی فقط دادهٔ همان شرکت را می‌بینند</td></tr>
+    <tr><td><code>PanelUserRole.ScopeId</code> وقتی <code>ScopeType = 1</code></td><td><code>Companies.BranchCode</code>، <code>LoanRequests.BranchCode</code></td><td>کاربر شعبه فقط شرکت‌ها و درخواست‌های شعبهٔ خودش</td></tr>
+    <tr><td><code>PanelUser.Id</code>، نام، کد، شعبه</td><td>ستون‌های <code>Registrar</code> / <code>By</code> / <code>EditedBy</code> (JSON)</td><td>عکس فوری ثبت‌کننده در لحظهٔ عملیات؛ با تغییر کاربر در Identity عوض نمی‌شود</td></tr>
+    <tr><td><code>Permission.Key</code> با <code>ServiceName = 'Facility'</code></td><td><code>FacilityPermissionKeys</code> در کد</td><td>همان کلیدها در هر دو طرف؛ مجوز در Identity تعریف و در Facility چک می‌شود</td></tr>
+    <tr><td><code>ICompanyDirectory</code></td><td><code>GET /Internal/Companies/Lookup</code></td><td>فهرست شرکت برای انتساب نقش در فرم کاربر</td></tr>
+  </table>
+</section>
+
+<section class="wide">
+  <h2>۲. مدل Admin (Identity) — کاربر، نقش، مجوز</h2>
+  <p>جدول‌های <code>PanelUser</code>، <code>Person</code>، <code>Role</code>، <code>PanelUserRole</code> در Base بودند و فقط ستون گرفتند؛ <code>Permission</code>، <code>RolePermission</code>، <code>PanelUserPermission</code> جدیدند.</p>
+  <div class="diagram"><pre class="mermaid">
+erDiagram
+  Person ||--o| PanelUser : "PersonId (unique)"
+  PanelUser ||--o{ PanelUserRole : "PanelUserId"
+  Role ||--o{ PanelUserRole : "RoleId"
+  Role ||--o{ RolePermission : "RoleId"
+  Permission ||--o{ RolePermission : "PermissionId"
+  PanelUser ||--o{ PanelUserPermission : "PanelUserId"
+  Permission ||--o{ PanelUserPermission : "PermissionId"
+  Permission |o--o{ Permission : "ParentId (tree)"
+  Person {
+    int Id PK
+    string FirstName
+    string LastName
+    string MobileNumber UK
+  }
+  PanelUser {
+    int Id PK
+    int PersonId FK,UK
+    string UserName UK
+    string PasswordHash
+    string FullName
+    string UserCode UK
+    string BranchCode
+    bool IsActive
+    int PermissionVersion
+    rowversion RowVersion
+  }
+  PanelUserRole {
+    int Id PK
+    int PanelUserId FK
+    int RoleId FK
+    byte ScopeType "0 Global 1 Branch 2 Company"
+    string ScopeId "branch code or company id"
+  }
+  Role {
+    int Id PK
+    int Kind UK "0 role 1 group"
+    string Title UK
+    string PersianTitle
+    byte AllowedScopeType
+    bool IsSystem
+    bool IsActive
+  }
+  Permission {
+    int Id PK
+    string Key UK "facility.loans.create"
+    string ServiceName "Admin or Facility"
+    int ParentId FK
+    byte Kind "0 group 1 view 2 action"
+  }
+  RolePermission {
+    int Id PK
+    int RoleId FK
+    int PermissionId FK
+  }
+  PanelUserPermission {
+    int Id PK
+    int PanelUserId FK
+    int PermissionId FK
+    byte Effect "1 Allow 2 Deny"
+    byte ScopeType
+    string ScopeId
+  }
+  </pre></div>
+</section>
+
+<section class="wide">
+  <h2>۲. مدل Admin (Identity) — منو، نشست، لاگ</h2>
+  <p><code>RolePanelMenu</code> مدل قدیمی منو‌محور است و تا مهاجرت کامل می‌ماند. <code>OutboxMessage</code> مستقل است.</p>
+  <div class="diagram"><pre class="mermaid">
+erDiagram
+  Permission |o--o{ PanelMenu : "RequiredPermissionId"
+  PanelMenu |o--o{ PanelMenu : "ParentId"
+  Role ||--o{ RolePanelMenu : "legacy"
+  PanelMenu ||--o{ RolePanelMenu : "legacy"
+  PanelUser |o--o{ ActiveToken : "PanelUserId"
+  PanelUser |o..o{ PanelSecurityAuditLog : "ActorPanelUserId (logical)"
+  PanelMenu {
+    int Id PK
+    int ParentId FK
+    string Title
+    string Url
+    int RequiredPermissionId FK
+    int SortOrder
+  }
+  RolePanelMenu {
+    int Id PK
+    int RoleId FK
+    int PanelMenuId FK
+  }
+  ActiveToken {
+    long Id PK
+    string Token
+    int PanelUserId FK
+    guid SessionId
+    int PermissionVersion
+    datetime RevokedAt
+    string RevokeReason
+  }
+  PanelSecurityAuditLog {
+    long Id PK
+    guid EventId UK
+    string Action
+    int ActorPanelUserId
+    string TargetType
+    string TargetId
+    string BeforeJson
+    string AfterJson
+  }
+  OutboxMessage {
+    long Id PK
+    guid EventId UK
+    string Type
+    string Payload
+    datetime ProcessedAt
+  }
+  </pre></div>
+</section>
+
+<section>
+  <h2>۲. مدل Admin (Identity) — جدول‌ها</h2>
+  <table>
+    <tr><th>جدول</th><th>وضعیت</th><th>کاربرد</th></tr>
+    <tr><td><code>PanelUser</code></td><td><span class="tag warn">تغییر</span></td><td>کاربر پنل. جدید: نام، کد کاربری، شعبه، <code>PermissionVersion</code> (ابطال نشست)، <code>RowVersion</code>. ایمیل اختیاری شد</td></tr>
+    <tr><td><code>Person</code></td><td><span class="tag ok">بدون تغییر</span></td><td>هر کاربر پنل یک Person دارد (<code>PersonId</code> یکتا)</td></tr>
+    <tr><td><code>Role</code></td><td><span class="tag warn">تغییر</span></td><td>نقش و گروه در یک جدول (<code>Kind</code>). جدید: دامنهٔ مجاز، سیستمی بودن</td></tr>
+    <tr><td><code>PanelUserRole</code></td><td><span class="tag warn">تغییر</span></td><td>انتساب نقش <b>با دامنه</b>؛ یک نقش در چند دامنه به یک کاربر</td></tr>
+    <tr><td><code>Permission</code></td><td><span class="tag ok">جدید</span></td><td>کاتالوگ درختی مجوزها (گروه ← مشاهده/عملیات)، مستقل از منو</td></tr>
+    <tr><td><code>RolePermission</code></td><td><span class="tag ok">جدید</span></td><td>مجوزهای هر نقش (جایگزین <code>RolePanelMenu</code>)</td></tr>
+    <tr><td><code>PanelUserPermission</code></td><td><span class="tag ok">جدید</span></td><td>استثنای مستقیم کاربر: Allow یا Deny با دامنه؛ Deny بر Allow مقدم است</td></tr>
+    <tr><td><code>PanelMenu</code></td><td><span class="tag warn">تغییر</span></td><td>فقط نمایش؛ با <code>RequiredPermissionId</code> نشان داده می‌شود</td></tr>
+    <tr><td><code>RolePanelMenu</code></td><td><span class="tag bad">منسوخ</span></td><td>مدل قدیمی؛ تا رفتن فرانت به <code>/PanelUserManagement</code> می‌ماند</td></tr>
+    <tr><td><code>ActiveToken</code></td><td><span class="tag warn">تغییر</span></td><td>نشست؛ جدید: کاربر پنل، شناسهٔ نشست، نسخهٔ مجوز، زمان و دلیل ابطال</td></tr>
+    <tr><td><code>PanelSecurityAuditLog</code></td><td><span class="tag ok">جدید</span></td><td>لاگ امنیتی فقط‌درج: ورود، تغییر کاربر/نقش/مجوز، قبل و بعد</td></tr>
+    <tr><td><code>OutboxMessage</code></td><td><span class="tag ok">جدید</span></td><td>رویداد تغییر دسترسی برای سرویس‌های دیگر (جدول هست؛ هنوز نویسنده ندارد)</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>۲-ب. مدل دامنهٔ Admin</h2>
+  <table>
+    <tr><th>مفهوم</th><th>نوع</th><th>قاعده‌ها</th></tr>
+    <tr><td><code>PanelUserEntity</code></td><td>Aggregate root (انتساب‌ها و استثناها داخل آن)</td><td><code>Create</code>، <code>UpdateProfile</code>، <code>SetBranch</code>، <code>Activate/Deactivate</code>، <code>ChangePasswordHash</code>، <code>AssignRole/RemoveRole/ReplaceRoles</code>، <code>SetPermissionOverride</code>، <code>InvalidateSessions</code>، <code>EnsureCanLogin</code>. هر تغییر مؤثر بر دسترسی <code>PermissionVersion</code> را +۱ می‌کند</td></tr>
+    <tr><td><code>RoleEntity</code></td><td>Aggregate root (مجوزهای نقش داخل آن)</td><td><code>Create</code>، <code>UpdateInfo</code>، <code>ChangeAllowedScopeType</code>، <code>SetPermissions</code>، <code>EnsureAssignableWith(scope)</code>. نقش سیستمی حذف نمی‌شود و دامنه‌اش عوض نمی‌شود</td></tr>
+    <tr><td><code>PermissionEntity</code></td><td>کاتالوگ (Reference data)</td><td>کلید یکتا و حروف کوچک؛ از اسکریپت 04/05 پر می‌شود</td></tr>
+    <tr><td><code>AccessScope</code></td><td>Value object</td><td><code>Global</code>، <code>ForBranch(code)</code>، <code>ForCompany(id)</code>. <code>Covers(resource)</code>: سراسری همه را، شعبه منابع همان شعبه را، شرکت فقط همان شرکت را</td></tr>
+    <tr><td><code>ResourceScope</code></td><td>Value object</td><td>شعبه و شرکت منبع هدف (مثلاً یک درخواست وام)</td></tr>
+    <tr><td><code>EffectivePermissions</code></td><td>Domain service</td><td>مجوز مؤثر = نقش‌ها (با دامنهٔ انتساب) + Allow مستقیم − Deny مستقیم. <code>Can(key, resource)</code>، <code>HasAnywhere(key)</code>، <code>ScopesFor(key)</code>. Snapshot در کش با کلید نسخه‌دار</td></tr>
+    <tr><td><code>GrantGuard</code></td><td>Application rule</td><td>کسی نمی‌تواند مجوزی بیشتر از مجوز خودش، یا در دامنه‌ای بیرون از دامنهٔ خودش، به دیگری بدهد</td></tr>
+    <tr><td>حفاظت آخرین ادمین</td><td>Application rule</td><td>غیرفعال‌کردن یا گرفتن دسترسی آخرین دارندهٔ سراسری مدیریت کاربران ممنوع</td></tr>
+    <tr><td>ورود</td><td>Application rule</td><td>کپچای یک‌بارمصرف، قفل بعد از ۵ تلاش ناموفق، پیام یکسان برای «نیست» و «رمز اشتباه»، ثبت نشست با نسخهٔ مجوز</td></tr>
+  </table>
+
+  <h3>۵ نقش سیستمی و دامنهٔ هر کدام</h3>
+  <table>
+    <tr><th>نقش</th><th>دامنهٔ انتساب</th><th>مجوزهای Facility</th></tr>
+    <tr><td><code>admin</code> ادمین</td><td>سراسری</td><td>همه (۳۵)</td></tr>
+    <tr><td><code>digital_branch</code> شعبهٔ دیجیتال</td><td>سراسری</td><td>۱۲ — مشاهدهٔ همه + تصمیم مرحلهٔ دیجیتال + خروجی</td></tr>
+    <tr><td><code>branch_user</code> کاربر شعبه</td><td>شعبه</td><td>۱۷ — شرکت‌ها، میانگین، لغو قرارداد، تأیید اعتبارات و مرحلهٔ پس از تأیید</td></tr>
+    <tr><td><code>company_manager</code> مدیر شرکت</td><td>شرکت</td><td>۱۸ — پرسنل (با تأیید)، وام، تأیید مدیر، لغو</td></tr>
+    <tr><td><code>company_hr</code> منابع انسانی</td><td>شرکت</td><td>۹ — پرسنل (بدون تأیید)، ثبت وام و اعضا</td></tr>
+  </table>
+</section>
+
+<section class="wide">
+  <h2>۳. مدل Facility — اطلاعات پایه و شرکت‌ها</h2>
+  <p>۱۸ جدول در اسکیمای <code>panel</code>. مبلغ‌ها ریال؛ تاریخ میلادی ذخیره و شمسی نمایش؛ ستون‌های <code>Registrar</code>/<code>By</code> عکس فوری کاربر (JSON).</p>
+  <div class="diagram"><pre class="mermaid">
+erDiagram
+  Schemes ||--o| SchemeSettings : "SchemeId"
+  SchemeSettings ||--o{ SchemePlans : "SchemeId"
+  Schemes ||--o{ Companies : "SchemeId"
+  Files |o--o{ Companies : "AgreementFileId"
+  Companies ||--o{ CompanyPlans : "CompanyId"
+  SchemePlans ||--o{ CompanyPlans : "PlanId"
+  Companies ||--o{ MonthlyBalances : "CompanyId"
+  Companies ||--o| CompanyCancellations : "CompanyId"
+  Reasons ||--o{ CompanyCancellations : "ReasonId"
+  Files ||--o{ CompanyCancellations : "LetterFileId"
+  Companies ||--o{ BalanceDocuments : "CompanyId"
+  Reasons ||--o{ BalanceDocuments : "DocumentTypeId"
+  Files ||--o{ BalanceDocuments : "FileId"
+  Companies |o--o{ ChangeLogs : "CompanyId"
+  Schemes { int Id PK
+    string Code UK
+    string Title }
+  SchemeSettings { int SchemeId PK,FK
+    decimal QardHasanRate
+    string MurabahaRates
+    int ContractDurationMonths
+    int MaxPlansPerCompany
+    bool DigitalApprovalEnabled
+    int Version }
+  SchemePlans { int Id PK
+    byte ContractType UK
+    decimal Rate UK
+    int TermMonths UK
+    decimal UsablePercent
+    bool IsActive }
+  Companies { long Id PK
+    string NationalId
+    string Name
+    date ContractDate
+    date AccountOpeningDate
+    bool SalaryFromSepah
+    string BranchCode
+    byte Status
+    string Registrar
+    int Version }
+  MonthlyBalances { long CompanyId PK,FK
+    string Month PK "1405/07"
+    long Amount }
+  CompanyCancellations { long CompanyId PK,FK
+    date CancelDate
+    int ReasonId FK
+    long LetterFileId FK }
+  BalanceDocuments { long Id PK
+    long CompanyId FK
+    int DocumentTypeId FK
+    long FileId FK }
+  Reasons { int Id PK
+    byte Type "1..6"
+    string Title }
+  Files { long Id PK
+    string FileName
+    string StorageKey "Minio" }
+  ChangeLogs { long Id PK
+    byte Category
+    string Action
+    long CompanyId FK }
+  </pre></div>
+</section>
+
+<section>
+  <h2>۳-ب. مدل Facility — پرسنل و وام</h2>
+  <div class="diagram"><pre class="mermaid">
+erDiagram
+  Companies ||--o{ Personnel : "CompanyId"
+  Companies ||--o{ PersonnelImports : "CompanyId"
+  PersonnelImports |o--o{ Personnel : "ImportBatchId"
+  Files |o--o{ Personnel : "DeleteFileId"
+  Personnel ||--o{ PersonnelHistory : "PersonnelId"
+  Companies ||--o{ LoanBatches : "CompanyId"
+  SchemePlans ||--o{ LoanBatches : "PlanId"
+  LoanBatches ||--o{ LoanRequests : "BatchId"
+  Companies ||--o{ LoanRequests : "CompanyId"
+  Personnel ||--o{ LoanRequests : "PersonnelId"
+  SchemePlans ||--o{ LoanRequests : "PlanId"
+  LoanRequests ||--o{ LoanRequestHistory : "RequestId"
+  LoanRequests ||--o{ LoanRequestDocuments : "RequestId"
+  Files ||--o{ LoanRequestDocuments : "FileId"
+  Personnel { long Id PK
+    long CompanyId FK
+    int Priority
+    string FullName
+    string NationalCode "unique per company"
+    string PersonnelCode
+    date HireDate
+    byte Status
+    int Version }
+  PersonnelHistory { long Id PK
+    long PersonnelId FK
+    byte From
+    byte To
+    string Reason
+    string By }
+  PersonnelImports { long Id PK
+    long CompanyId FK
+    int TotalRows
+    int Accepted
+    int Rejected }
+  LoanBatches { long Id PK
+    long CompanyId FK
+    int PlanId FK
+    byte Mode "1 single 2 variable"
+    date BaseDate
+    string BranchCode }
+  LoanRequests { long Id PK
+    long BatchId FK
+    long CompanyId FK
+    long PersonnelId FK
+    int PlanId FK
+    long Amount
+    int PaymentOrder
+    byte Status
+    byte PostStage
+    string BranchCode
+    int Version }
+  LoanRequestHistory { long Id PK
+    long RequestId FK
+    byte From
+    byte To
+    byte Stage
+    string Reason
+    string By }
+  LoanRequestDocuments { long RequestId PK,FK
+    long FileId PK,FK }
+  </pre></div>
+</section>
+
+<section>
+  <h2>۳-ج. مدل دامنهٔ Facility</h2>
+  <table>
+    <tr><th>Aggregate / مفهوم</th><th>اجزا</th><th>قاعده‌های اصلی</th></tr>
+    <tr><td><code>SchemeSettings</code> (اطلاعات پایهٔ طرح)</td><td><code>SchemePlan</code>، <code>UsablePercentRow</code></td><td>نرخ‌ها و مدت‌ها، ضریب حقوق سپه، حداکثر طرح هر شرکت، مهلت معرفی پرسنل، فعال‌بودن مرحلهٔ دیجیتال. طرح حذف‌شده غیرفعال می‌شود نه پاک</td></tr>
+    <tr><td><code>Company</code></td><td><code>CompanyPlan</code>، <code>MonthlyBalance</code>، <code>BalanceDocument</code>، <code>CompanyCancellation</code></td><td>شناسهٔ ملی بین شرکت‌های حذف‌نشده یکتا؛ تعداد طرح ≤ حداکثر؛ لغو قرارداد با تاریخ، دلیل، توضیح و نامه (همه الزامی)؛ حذف فقط ادمین و فقط وقتی وام تأییدشده یا در جریان ندارد</td></tr>
+    <tr><td><code>Personnel</code></td><td><code>PersonnelHistory</code>، <code>PersonnelImportBatch</code></td><td>کد ملی معتبر و در شرکت یکتا؛ استخدام در آینده ممنوع؛ معرفی فقط بعد از مهلت از انعقاد؛ تأیید/رد فقط مدیر شرکت؛ ردشده با اصلاح دوباره به صف می‌رود؛ حذف با توضیح و فایل</td></tr>
+    <tr><td><code>LoanBatch</code></td><td><code>LoanRequest</code> (+ <code>LoanRequestHistory</code>، <code>LoanRequestDocument</code>)</td><td>یک دسته = یک طرح، یک تاریخ مبنا، مبلغ یکسان یا متغیر. فقط پرسنل تأییدشده بدون درخواست باز؛ تاریخ مبنا حداکثر یک ماه قبل؛ جمع ≤ مانده اعتبار؛ ثبت فقط در روز مجاز انتقال؛ اگر ثبت‌کننده تأییدکنندهٔ مرحلهٔ مدیر است مستقیم به اعتبارات می‌رود</td></tr>
+    <tr><td><code>CreditRules</code></td><td>Domain service</td><td>اعتبار هر طرح = درصد قابل استفاده × ضریب حقوق × مجموع میانگین‌های مثبت × سهم طرح؛ مانده = اعتبار − درخواست‌های ردنشده و لغونشده؛ بنر واجد شرایط بودن؛ پیش‌نمایش و هینت فرم</td></tr>
+    <tr><td>تصمیم‌ها</td><td>Application rule</td><td>رد: دلیل و توضیح الزامی. تصمیم ادمین در اعتبارات و دیجیتال: توضیح و فایل الزامی (US-A6). گروهی در یک تراکنش؛ خارج از دامنه یا مرحله ← Skipped</td></tr>
+    <tr><td><code>Registrar</code></td><td>Value object</td><td>شناسه، نام، کد کاربر، نام و کد شعبه در لحظهٔ عملیات</td></tr>
+    <tr><td><code>CompanyData</code>، <code>PersonnelData</code></td><td>Value object</td><td>ورودی نرمال‌شده و اعتبارسنجی‌شدهٔ فرم</td></tr>
+    <tr><td><code>VersionedEntity</code></td><td>پایه</td><td>کنترل هم‌زمانی: <code>Version</code> با هر تغییر +۱؛ در API به‌صورت <code>rowVersion</code></td></tr>
+    <tr><td><code>ChangeLog</code></td><td>گزارش تغییرات</td><td>هر عملیات شرکت/پرسنل/وام با دامنهٔ شعبه و شرکت؛ بازگردانی فعلاً خاموش (Q16)</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>۴. چرخهٔ وضعیت‌ها</h2>
+  <h3>درخواست وام (<code>LoanRequest.Status</code>)</h3>
+  <div class="diagram"><pre class="mermaid">
+stateDiagram-v2
+  direction TB
+  [*] --> PendingManager: ثبت (منابع انسانی)
+  [*] --> PendingCredit: ثبت توسط مدیر شرکت
+  PendingManager --> PendingCredit: تأیید مدیر
+  PendingManager --> RejectedByManager: رد مدیر
+  PendingManager --> Cancelled: لغو
+  PendingCredit --> Approved: تأیید اعتبارات
+  PendingCredit --> PendingDigital: تأیید اعتبارات + مرحلهٔ دیجیتال فعال
+  PendingCredit --> RejectedByCredit: رد اعتبارات
+  PendingCredit --> Cancelled: لغو
+  PendingDigital --> Approved: تأیید دیجیتال
+  PendingDigital --> RejectedByDigital: رد دیجیتال
+  Approved --> Approved: مرحلهٔ پس از تأیید (۱..۴)
+  </pre></div>
+  <p class="muted">کد وضعیت: ۱ در انتظار مدیر، ۲ رد مدیر، ۳ در انتظار اعتبارات، ۴ رد اعتبارات، ۵ در انتظار دیجیتال، ۶ رد دیجیتال، ۷ تأییدشده، ۸ لغوشده.</p>
+
+  <h3>پرسنل (<code>Personnel.Status</code>) و شرکت (<code>Company.Status</code>)</h3>
+  <div class="diagram"><pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  [*] --> PendingManager: معرفی
+  PendingManager --> Approved: تأیید مدیر
+  PendingManager --> Rejected: رد مدیر
+  Rejected --> PendingManager: اصلاح و ارسال دوباره
+  PendingManager --> Deleted: حذف
+  Approved --> Deleted: حذف
+  Rejected --> Deleted: حذف
+  </pre></div>
+  <div class="diagram"><pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  [*] --> Active: ثبت شرکت
+  Active --> Cancelled: لغو قرارداد
+  Active --> Expired: پایان مدت قرارداد
+  Active --> Deleted: حذف (ادمین، بدون وام تأییدشده یا در جریان)
+  </pre></div>
+</section>
+
+<section>
+  <h2>۵. تحویل‌شده‌ها</h2>
+  <table>
+    <tr><th>بخش</th><th>چه چیزی</th><th>کجا</th></tr>
+    <tr><td>ساختار</td><td>دو Solution جدا و هم‌سطح؛ Facility با همان چیدمان <code>src/</code> و <code>test/</code> Identity</td><td><code>identityservice/</code>، <code>facilityservice/</code></td></tr>
+    <tr><td>Identity</td><td>مدل مجوز با دامنه، ۵ نقش سیستمی و ماتریس سند، ابطال نشست با نسخه، لاگ امنیتی، کنترلر <code>/PanelUserManagement</code>، <code>Me</code>/<code>PanelMenu</code>/<code>ChangePassword</code>، استعلام داخلی برای Facility، سخت‌سازی ورود. هیچ endpoint قبلی عوض نشده</td><td><code>identityservice/CHANGES-AdminPanel.md</code></td></tr>
+    <tr><td>Facility</td><td>۱۸ جدول و همهٔ تب‌ها: اطلاعات پایه، شرکت، میانگین و مستندات، لغو قرارداد، پرسنل (دستی و اکسل)، وام، تأیید مدیر/اعتبارات/دیجیتال، مرحلهٔ پس از تأیید، داشبورد و خروجی CSV، گزارش تغییرات</td><td><code>facilityservice/src</code></td></tr>
+    <tr><td>قواعد سند</td><td>تصمیم ادمین با توضیح و فایل (US-A6)، ثبت توسط مدیر شرکت مستقیم به اعتبارات، حذف شرکت با وام در جریان ممنوع، دیدن وام‌ها طبق Q12، بازگردانی خاموش (Q16)</td><td>Handlerها + تست</td></tr>
+    <tr><td>خطاها</td><td>یک قالب فارسی (<code>statusCode</code>، <code>message</code>، <code>errors</code>) برای ورودی نامعتبر و خطای پیش‌بینی‌نشده؛ ۵۰۳ وقتی Identity در دسترس نیست</td><td><code>FacilityPanelErrorHandling.cs</code></td></tr>
+    <tr><td>تست</td><td>تست‌های Handler و HTTP Facility + ۴ تست جدید؛ فرانت ۶۵ تست واحد و ۱۳ تست e2e</td><td><code>facilityservice/test</code>، <code>frontend</code></td></tr>
+    <tr><td>دیتابیس</td><td>اسکریپت‌های 01 تا 07 Identity؛ Migration کامل Facility؛ دادهٔ تست هر دو (<code>02_test_data.sql</code>، <code>08_test_users.sql</code>)</td><td><code>*/Database</code></td></tr>
+    <tr><td>فرانت</td><td>React با دو حالت mock و واقعی، وصل به هر دو سرویس</td><td><code>frontend/</code></td></tr>
+    <tr><td>ابزار</td><td>Mock پکیج <code>OmidBank.Common</code> برای بیلد کد جدید پنل</td><td><code>identityservice/tools/PanelBuildCheck</code></td></tr>
+  </table>
+
+  <h3>صحت‌سنجی انجام‌شده</h3>
+  <table>
+    <tr><th>مورد</th><th>نتیجه</th></tr>
+    <tr><td>تست واحد و e2e فرانت (Chromium واقعی)</td><td><span class="tag ok">۶۵/۶۵ و ۱۳/۱۳</span></td></tr>
+    <tr><td>بررسی ایستای #C (namespace، using، ابهام، کلاس تکراری، سینتکس)</td><td><span class="tag ok">بدون مشکل</span></td></tr>
+    <tr><td>سینتکس SQL دادهٔ تست</td><td><span class="tag ok">بدون خطا</span></td></tr>
+    <tr><td>بیلد و اجرای تست‌های #C</td><td><span class="tag warn">اجرا نشده</span> — .NET در محیط من نصب نمی‌شود</td></tr>
+    <tr><td>اجرای اسکریپت‌ها روی SQL Server</td><td><span class="tag warn">اجرا نشده</span></td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>۵-ب. مانده‌ها</h2>
+  <h3>الف) باید روی سیستم شما انجام شود</h3>
+  <table>
+    <tr><th>مورد</th><th>توضیح</th></tr>
+    <tr><td><code>dotnet build</code> و <code>dotnet test</code></td><td>هر دو Solution؛ خروجی خطا را بفرستید</td></tr>
+    <tr><td>اسکریپت‌های SQL</td><td>به ترتیب README؛ <code>01_deletions_data.sql</code> داده پاک می‌کند</td></tr>
+    <tr><td><code>PasswordHasher.Hash</code></td><td>باید همان متد <code>UserModel.SetPassword</code> باشد</td></tr>
+    <tr><td><code>InternalApi:Key</code> و نام کوکی توکن</td><td>در Admin.Api و Facility یکی باشد (<code>FacilityPanel:TokenCookieName</code>)</td></tr>
+    <tr><td><code>@menuMap</code> در 05</td><td>آدرس منوها با جدول <code>PanelMenu</code> شما تطبیق داده شود</td></tr>
+  </table>
+
+  <h3>ب) باگ‌های شناخته‌شده</h3>
+  <table>
+    <tr><th>مورد</th><th>اثر</th></tr>
+    <tr><td><code>DefaultPanelUserPersonFactory</code></td><td>Person با موبایل خالی؛ چون موبایل یکتاست، ساخت کاربر دوم از پنل خطا می‌دهد (به تصمیم D3 وابسته)</td></tr>
+    <tr><td><code>ActiveTokenModel</code> (Base)</td><td>سازندهٔ ۶‌پارامتری <code>Token</code> را ست نمی‌کند</td></tr>
+  </table>
+
+  <h3>ج) کمبودهای بک‌اند (از گزارش فاصله با Story، هنوز باز)</h3>
+  <table>
+    <tr><th>مورد</th><th>مشکل</th></tr>
+    <tr><td>Q4 — گزارش تغییرات برای کاربر شعبه</td><td>بر اساس دسته فیلتر نمی‌شود؛ شعبه لاگ پرسنل را می‌بیند</td></tr>
+    <tr><td>F-R5.10 — ثبت تکراری</td><td><code>Idempotency-Key</code> ندارد (فقط «درخواست باز» جلوی تکرار برای همان فرد را می‌گیرد)</td></tr>
+    <tr><td>F-R7.3 — تنظیم مرحلهٔ دیجیتال</td><td>هنگام تصمیم خوانده می‌شود، نه هنگام ثبت؛ تغییرش روی درخواست‌های در جریان اثر دارد</td></tr>
+    <tr><td>F-C3.2 — تاریخچهٔ میانگین</td><td>مقدار قبلی رونویسی می‌شود (فقط در گزارش تغییرات می‌ماند)</td></tr>
+    <tr><td>F-0.3 — اعتبارسنجی فایل</td><td>فقط پسوند و حجم؛ محتوای فایل بررسی نمی‌شود</td></tr>
+    <tr><td>A4.1 / A4.11 — کپچا</td><td>خواندن و حذف کپچا اتمیک نیست؛ کپچای اشتباه در لاگ امنیتی ثبت نمی‌شود</td></tr>
+    <tr><td>A6.5 — Outbox</td><td>جدول هست، نویسنده و خواننده ندارد</td></tr>
+    <tr><td>A3.4 — Deny در <code>Me</code></td><td>فقط Allow برمی‌گردد؛ دکمه نمایش داده می‌شود و سرور ۴۰۳ می‌دهد</td></tr>
+  </table>
+
+  <h3>د) کمبودهای فرانت (API آماده است، صفحه ندارد)</h3>
+  <table>
+    <tr><th>مورد</th><th>نقش</th></tr>
+    <tr><td>صف «تأیید شعبهٔ دیجیتال» و سوییچ آن در اطلاعات پایه</td><td>ادمین، دیجیتال</td></tr>
+    <tr><td>لاگ «کاربران» از Identity در گزارش تغییرات</td><td>ادمین، دیجیتال</td></tr>
+    <tr><td>ویرایش و حذف شرکت؛ دانلود مستندات و تفاهم‌نامه</td><td>ادمین، شعبه</td></tr>
+    <tr><td>افزودن فرد به درخواست وام</td><td>ادمین، مدیر، منابع انسانی</td></tr>
+    <tr><td>ساخت نقش؛ استثنای مجوز با دامنه؛ ریست رمز، بستن نشست‌ها، تغییر رمز خود</td><td>ادمین (+ همه)</td></tr>
+    <tr><td>مدیریت دلایل رد پرسنل؛ شمارندهٔ تب تأیید پرسنل؛ صفحه‌بندی بیش از ۱۰۰ ردیف</td><td>ادمین، مدیر</td></tr>
+  </table>
+
+  <h3>هـ) تصمیم‌های باز</h3>
+  <table>
+    <tr><th>مورد</th><th>سؤال</th></tr>
+    <tr><td>D3</td><td>کاربر پنل Person لازم دارد؟ (فرم سند کد ملی و موبایل ندارد)</td></tr>
+    <tr><td>D6</td><td>فهرست شعب از کدام منبع بیاید</td></tr>
+    <tr><td>فرمول اعتبار</td><td>سند صریح نگفته؛ همان فرمول نمونهٔ پنل پیاده شده</td></tr>
+    <tr><td>حذف مدل قدیمی</td><td>بعد از رفتن فرانت به <code>/PanelUserManagement</code>: حذف <code>UserManagementController</code> قدیمی و <code>RolePanelMenu</code></td></tr>
+  </table>
+  <p class="muted">Q1 تا Q18 سند همه تصمیم گرفته شده‌اند (۱۴۰۵/۰۷/۲۴) و ماتریس فعلی همان تصمیم‌هاست.</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose',
+    fontFamily: 'Vazirmatn, Tahoma, sans-serif', er: { useMaxWidth: true }, flowchart: { useMaxWidth: true }, state: { useMaxWidth: true } });
+  mermaid.run({ querySelector: '.mermaid' }).then(() => { document.body.dataset.ready = '1'; })
+    .catch(e => { document.body.dataset.ready = 'error:' + e.message; });
+</script>
+</body>
+</html>
