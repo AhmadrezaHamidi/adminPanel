@@ -63,7 +63,8 @@ if ($SqlUser -and -not $SqlPassword) {
   $secure = Read-Host "Password for SQL login '$SqlUser'" -AsSecureString
   $SqlPassword = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
 }
-$sqlAuth = if ($SqlUser) { @('-U', $SqlUser, '-P', $SqlPassword) } else { @('-E') }
+# @(...) around the whole if: an if statement unrolls a one-item array, and splatting the string '-E' breaks sqlcmd
+$sqlAuth = @(if ($SqlUser) { '-U', $SqlUser, '-P', $SqlPassword } else { '-E' })
 $connAuth = if ($SqlUser) { "User Id=$SqlUser;Password=$SqlPassword" } else { 'Trusted_Connection=True' }
 Write-Host "SQL Server: $SqlServer   auth: $(if ($SqlUser) { "SQL login '$SqlUser'" } else { 'Windows' })   Facility DB: $FacilityDb   Identity DB: $(if ($IdentityDb) { $IdentityDb } else { '(skipped)' })"
 # D:\Projects when the machine has a D: drive, otherwise the user's own Projects folder
