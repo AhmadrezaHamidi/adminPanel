@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace FacilityService.Infrastructure.AdminPanel.Migrations
+namespace FacilityService.Infrastructure.Migrations
 {
     /// <summary>
     /// دادهٔ اولیهٔ صفحهٔ اول نمونهٔ پنل (اطلاعات پایه): طرح «نگین میثاق»، تنظیمات، ۳۰ طرح جدول درصد قابل استفاده

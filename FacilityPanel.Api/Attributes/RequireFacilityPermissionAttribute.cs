@@ -1,8 +1,9 @@
-using FacilityPanel.Api.Authorization;
+using FacilityService.Api.Authorization;
+using FacilityService.Application.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-namespace FacilityPanel.Api.Attributes;
+namespace FacilityService.Api.Attributes;
 
 /// <summary>
 /// جایگزین [FacilityAnonymous] + ValidateToken دستی. کاربر باید حداقل یکی از کلیدها را در یک دامنه داشته باشد.
@@ -19,15 +20,19 @@ public sealed class RequireFacilityPermissionAttribute : TypeFilterAttribute
 public sealed class FacilityPermissionFilter(
     string[] anyOfKeys,
     IIdentityAuthorizationClient identity,
+    IConfiguration configuration,
     ILogger<FacilityPermissionFilter> logger) : IAsyncAuthorizationFilter
 {
-    /// <summary>⚠ نام کوکی را با CookieKey.Token پروژه یکی کن.</summary>
+    /// <summary>
+    /// نام پیش‌فرض کوکی توکن. باید با کوکی‌ای که Admin.Api هنگام Login می‌گذارد (CookieKey.Token) یکی باشد؛
+    /// اگر فرق دارد در تنظیمات «FacilityPanel:TokenCookieName» بگذارید.
+    /// </summary>
     public const string TokenCookie = "token";
 
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         var http = context.HttpContext;
-        var token = http.Request.Cookies[TokenCookie];
+        var token = http.Request.Cookies[configuration["FacilityPanel:TokenCookieName"] ?? TokenCookie];
         if (string.IsNullOrEmpty(token))
         {
             var header = http.Request.Headers.Authorization.ToString();
@@ -40,7 +45,18 @@ public sealed class FacilityPermissionFilter(
             return;
         }
 
-        var user = await identity.ResolveAsync(token, http.RequestAborted);
+        FacilityPanelUser? user;
+        try
+        {
+            user = await identity.ResolveAsync(token, http.RequestAborted);
+        }
+        catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException) && !http.RequestAborted.IsCancellationRequested)
+        {
+            // سرویس Identity در دسترس نیست: بسته می‌ماند (fail-closed) ولی پیام روشن به کاربر داده می‌شود.
+            logger.LogError(ex, "Identity authorization service is unreachable for {Path}", http.Request.Path);
+            context.Result = Error(StatusCodes.Status503ServiceUnavailable, "سرویس احراز هویت در دسترس نیست؛ چند لحظه بعد دوباره تلاش کنید.");
+            return;
+        }
         if (user is null)
         {
             context.Result = Error(StatusCodes.Status401Unauthorized, "نشست نامعتبر است؛ دوباره وارد شوید.");

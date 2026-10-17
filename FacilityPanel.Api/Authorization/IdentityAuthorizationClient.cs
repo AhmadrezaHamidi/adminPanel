@@ -5,7 +5,7 @@ using System.Text.Json;
 using FacilityService.Application.Authorization;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace FacilityPanel.Api.Authorization;
+namespace FacilityService.Api.Authorization;
 
 /// <summary>
 /// Facility ← Identity: توکن کاربر پنل را با POST Internal/Authorization/Resolve به کاربر و مجوزها تبدیل می‌کند.

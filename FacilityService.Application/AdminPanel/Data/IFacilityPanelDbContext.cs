@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace FacilityService.Application.AdminPanel.Data;
+namespace FacilityService.Contracts.Persistence;
 
 /// <summary>
 /// دسترسی Handlerهای پنل به دیتابیس Facility. پیاده‌سازی: FacilityService.Infrastructure.AdminPanel.FacilityPanelDbContext

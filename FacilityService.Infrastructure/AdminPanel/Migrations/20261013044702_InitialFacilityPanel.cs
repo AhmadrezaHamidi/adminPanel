@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace FacilityService.Infrastructure.AdminPanel.Migrations
+namespace FacilityService.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class InitialFacilityPanel : Migration

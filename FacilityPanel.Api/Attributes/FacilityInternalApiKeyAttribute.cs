@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-namespace FacilityPanel.Api.Attributes;
+namespace FacilityService.Api.Attributes;
 
 /// <summary>Endpointهای داخلی که Identity صدا می‌زند: هدر X-Api-Key = تنظیم «InternalApi:Key». بدون تنظیم بسته است.</summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]

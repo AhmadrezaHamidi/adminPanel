@@ -1,4 +1,4 @@
-// stub: انواع موجود پروژهٔ FacilityPanel.Api، فقط برای کامپایل این ریپو (جزو تحویلی نیست).
+// stub: انواع موجود پروژهٔ FacilityService.Api، فقط برای کامپایل این ریپو (جزو تحویلی نیست).
 // نام‌ها از BulkUserImportController برداشته شده‌اند.
 using FacilityService.Application.Common;
 using MediatR;
@@ -17,7 +17,7 @@ namespace FacilityService.Api.Common
     }
 }
 
-namespace FacilityService.Api.Attribute
+namespace FacilityPanel.Api.Attribute
 {
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
     public sealed class FacilityAnonymousAttribute : System.Attribute { }

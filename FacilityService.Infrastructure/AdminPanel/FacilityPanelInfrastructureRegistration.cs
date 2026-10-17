@@ -1,10 +1,10 @@
-using FacilityService.Application.AdminPanel.Data;
+using FacilityService.Contracts.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Minio;
 
-namespace FacilityService.Infrastructure.AdminPanel;
+namespace FacilityService.Infrastructure;
 
 /// <summary>
 /// Program.cs:  builder.Services.AddFacilityPanelData(builder.Configuration);
@@ -69,7 +69,8 @@ public static class FacilityPanelInfrastructureRegistration
 
     /// <summary>
     /// فقط توسعه: اگر شرکتی ثبت نشده، دادهٔ نمونهٔ فرانت را می‌سازد (FacilityPanelSampleData) و فایل‌های تفاهم‌نامه را در ذخیره‌ساز (Minio) می‌گذارد.
-    /// Program با تنظیم FacilityPanel:SeedSampleData = true صدا می‌زند.
+    /// بعد از آن SeedShowcaseAsync بقیهٔ وضعیت‌ها (تأییدشده، ردشده، لغوشده، پرسنل بتا) را اضافه می‌کند.
+    /// Program با تنظیم FacilityPanel:SeedSampleData = true صدا می‌زند (در appsettings.Development.json روشن است).
     /// </summary>
     public static async Task SeedFacilityPanelSampleDataAsync(this IServiceProvider services, CancellationToken ct = default)
     {
@@ -77,7 +78,9 @@ public static class FacilityPanelInfrastructureRegistration
         var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
         if (await db.Companies.AnyAsync(ct)) return;
         var time = scope.ServiceProvider.GetService<TimeProvider>() ?? TimeProvider.System;
-        await FacilityPanelSampleData.SeedAsync(db, FacilityService.Application.AdminPanel.Handlers.FacilityClock.Today(time), time.GetUtcNow().UtcDateTime,
-            scope.ServiceProvider.GetRequiredService<IFacilityFileStorage>(), ct);
+        var today = FacilityClock.Today(time);
+        var now = time.GetUtcNow().UtcDateTime;
+        var ids = await FacilityPanelSampleData.SeedAsync(db, today, now, scope.ServiceProvider.GetRequiredService<IFacilityFileStorage>(), ct);
+        await FacilityPanelSampleData.SeedShowcaseAsync(db, ids, today, now, ct);
     }
 }

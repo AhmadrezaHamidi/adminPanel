@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
-namespace FacilityPanel.Api.Swagger;
+namespace FacilityService.Api.Swagger;
 
 /// <summary>
 /// [JsonIgnore] فقط بدنهٔ JSON را پوشش می‌دهد؛ در مدل‌های [FromQuery] خاصیت‌هایی مثل Kind یا

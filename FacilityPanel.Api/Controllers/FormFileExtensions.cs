@@ -1,6 +1,5 @@
-using FacilityService.Application.AdminPanel.Contracts;
 
-namespace FacilityPanel.Api.Controllers;
+namespace FacilityService.Api.Base;
 
 internal static class FormFileExtensions
 {

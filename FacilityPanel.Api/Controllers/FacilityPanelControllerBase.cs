@@ -1,10 +1,9 @@
 using FacilityService.Api.Common;
-using FacilityService.Application.AdminPanel.Contracts;
 using FacilityService.Application.Authorization;
 using FacilityService.Application.Common;
 using Microsoft.AspNetCore.Mvc;
 
-namespace FacilityPanel.Api.Controllers;
+namespace FacilityService.Api.Base;
 
 /// <summary>پایهٔ کنترلرهای پنل: دانلود فایل و چک مجوزِ وابسته به ورودی (مثل تأیید یا رد).</summary>
 [Produces("application/json")]

@@ -1,7 +1,7 @@
-using FacilityPanel.Api.Authorization;
+using FacilityService.Api.Authorization;
 using FacilityService.Application.Authorization;
 
-namespace FacilityPanel.Api;
+namespace FacilityService.Api;
 
 /// <summary>
 /// احراز مجوز پنل در Facility. Program.cs:  builder.Services.AddFacilityPanelAuthorization(builder.Configuration);
