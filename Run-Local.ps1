@@ -47,6 +47,8 @@ if ($DockerSql) {
   if (-not $SqlUser) { $SqlUser = 'sa' }
   if (-not $SqlPassword) { $SqlPassword = 'Dev@Pass2026' }
   if ($SqlPort -le 0) { $SqlPort = 1433 }
+  # Docker Desktop on Windows: "localhost" may resolve to ::1 and the IPv6 port forward hangs (TCP wait timeout)
+  if ($SqlServer -eq 'localhost') { $SqlServer = '127.0.0.1' }
 }
 if ($SqlServer -match '^(.+?)[,:](\d+)$') { $SqlServer = $Matches[1]; $SqlPort = [int]$Matches[2] }
 if ($SqlPort -gt 0) { $SqlServer = "tcp:$SqlServer,$SqlPort" }
