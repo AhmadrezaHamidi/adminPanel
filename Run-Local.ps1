@@ -65,6 +65,13 @@ $results = [System.Collections.Generic.List[string]]::new()
 function Step($m) { Write-Host "`n=== $m ===" -ForegroundColor Cyan }
 function Ok($m)   { Write-Host "  OK   $m" -ForegroundColor Green;  $results.Add("OK    $m") }
 function Bad($m)  { Write-Host "  FAIL $m" -ForegroundColor Red;    $results.Add("FAIL  $m") }
+# Windows PowerShell 5.1 turns stderr of a redirected native command into a terminating error when
+# ErrorActionPreference is Stop. Native tools (sqlcmd, dotnet, npm) write normal messages to stderr,
+# so they always run through this helper; their exit code is checked instead.
+function Native([scriptblock]$Command) {
+  $previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try { & $Command } finally { $ErrorActionPreference = $previous }
+}
 function Info($m) { Write-Host "  ..   $m";                          $results.Add("INFO  $m") }
 
 # ---------------------------------------------------------------- prerequisites
@@ -76,11 +83,11 @@ foreach ($t in 'git', 'dotnet', 'node', 'npm', 'sqlcmd') {
 # ---------------------------------------------------------------- clone / update
 Step 'Repository'
 if (Test-Path "$Root\.git") {
-  git -C $Root fetch origin v2; git -C $Root checkout v2; git -C $Root pull --ff-only origin v2
+  Native { git -C $Root fetch origin v2; git -C $Root checkout v2; git -C $Root pull --ff-only origin v2 }
   Ok "updated $Root"
 } else {
   New-Item -ItemType Directory -Force (Split-Path $Root -Parent) | Out-Null
-  git clone -b v2 https://github.com/AhmadrezaHamidi/adminPanel.git $Root
+  Native { git clone -b v2 https://github.com/AhmadrezaHamidi/adminPanel.git $Root }
   if ($LASTEXITCODE -ne 0) { throw "git clone into $Root failed (folder or repo access)." }
   Ok "cloned into $Root"
 }
@@ -89,23 +96,23 @@ $results.Add("commit $(git -C $Root rev-parse --short HEAD)")
 
 function Sql([string]$db, [string]$file, [string]$label) {
   $log = Join-Path $out ("sql-" + [IO.Path]::GetFileNameWithoutExtension($file) + '.log')
-  & sqlcmd -S $SqlServer @sqlAuth -d $db -b -I -f 65001 -i $file -o $log
+  Native { & sqlcmd -S $SqlServer @sqlAuth -d $db -b -I -f 65001 -i $file -o $log }
   if ($LASTEXITCODE -eq 0) { Ok "$label" } else { Bad "$label (see $log)"; throw "SQL failed: $file" }
 }
 function SqlScalar([string]$db, [string]$q) {
-  $v = & sqlcmd -S $SqlServer @sqlAuth -d $db -b -h -1 -W -Q "SET NOCOUNT ON; $q"
+  $v = Native { & sqlcmd -S $SqlServer @sqlAuth -d $db -b -h -1 -W -Q "SET NOCOUNT ON; $q" }
   return ($v | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1).Trim()
 }
 
 # ---------------------------------------------------------------- SQL Server in Docker (optional)
-function SqlReachable { & sqlcmd -S $SqlServer @sqlAuth -b -l 5 -Q "SELECT 1" *> $null; return ($LASTEXITCODE -eq 0) }
+function SqlReachable { Native { & sqlcmd -S $SqlServer @sqlAuth -b -l 5 -Q "SELECT 1" *> $null }; return ($LASTEXITCODE -eq 0) }
 if ($DockerSql -and -not (SqlReachable)) {
   Step "SQL Server container '$DockerSqlName'"
   if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Bad 'docker not found'; throw 'Install/start Docker Desktop or drop -DockerSql.' }
-  $exists = docker ps -a --filter "name=^$DockerSqlName$" --format '{{.Names}}'
-  if ($exists) { docker start $DockerSqlName | Out-Null; Info "started existing container $DockerSqlName" }
+  $exists = Native { docker ps -a --filter "name=^$DockerSqlName$" --format '{{.Names}}' }
+  if ($exists) { Native { docker start $DockerSqlName | Out-Null }; Info "started existing container $DockerSqlName" }
   else {
-    docker run -d --name $DockerSqlName -e 'ACCEPT_EULA=Y' -e "MSSQL_SA_PASSWORD=$SqlPassword" -p "$($SqlPort):1433" mcr.microsoft.com/mssql/server:2022-latest | Out-Null
+    Native { docker run -d --name $DockerSqlName -e 'ACCEPT_EULA=Y' -e "MSSQL_SA_PASSWORD=$SqlPassword" -p "$($SqlPort):1433" mcr.microsoft.com/mssql/server:2022-latest | Out-Null }
     if ($LASTEXITCODE -ne 0) { Bad 'docker run failed'; throw 'Is Docker Desktop running? Is the port free?' }
     Info "created container $DockerSqlName (sa password: the -SqlPassword value)"
   }
@@ -119,7 +126,7 @@ if ($DockerSql -and -not (SqlReachable)) {
 
 # ---------------------------------------------------------------- Facility database + fake data
 Step "Facility database [$FacilityDb] on $SqlServer"
-& sqlcmd -S $SqlServer @sqlAuth -b -l 15 -Q "IF DB_ID(N'$FacilityDb') IS NULL CREATE DATABASE [$FacilityDb]"
+Native { & sqlcmd -S $SqlServer @sqlAuth -b -l 15 -Q "IF DB_ID(N'$FacilityDb') IS NULL CREATE DATABASE [$FacilityDb]" }
 if ($LASTEXITCODE -ne 0) {
   Bad "cannot reach SQL Server '$SqlServer'"
   throw "SQL Server not reachable. Add -DockerSql to start one in Docker, or point -SqlServer/-SqlPort at a running instance."
@@ -157,17 +164,21 @@ if (-not $SkipTests) {
   Step 'Tests'
   function DotnetTest([string]$path, [string]$label) {
     $name = ($label -replace '\W', '-')
-    dotnet test $path --logger "trx;LogFileName=$name.trx" --results-directory $out *> (Join-Path $out "$name.log")
+    Native { dotnet test $path --logger "trx;LogFileName=$name.trx" --results-directory $out *> (Join-Path $out "$name.log") }
+    $code = $LASTEXITCODE
     $summary = Select-String -Path (Join-Path $out "$name.log") -Pattern '(Passed!|Failed!).*' | Select-Object -Last 1
-    if ($LASTEXITCODE -eq 0) { Ok "$label  $($summary.Line.Trim())" } else { Bad "$label  $($summary.Line.Trim())  (see local-run\$name.log)" }
+    $line = if ($summary) { $summary.Line.Trim() } else { '' }
+    if ($code -eq 0) { Ok "$label  $line" } else { Bad "$label  $line  (see local-run\$name.log)" }
   }
   DotnetTest "$Root\facilityservice\FacilityService.sln" 'Facility backend tests'
   DotnetTest "$Root\identityservice\test\IdentityService.AdminPanel.Tests" 'Identity permission-rule tests'
   Push-Location "$Root\frontend"
-  npm ci *> (Join-Path $out 'npm-ci.log')
-  npx vitest run *> (Join-Path $out 'frontend-tests.log')
+  Native { npm ci *> (Join-Path $out 'npm-ci.log') }
+  Native { npx vitest run *> (Join-Path $out 'frontend-tests.log') }
+  $code = $LASTEXITCODE
   $fe = Select-String -Path (Join-Path $out 'frontend-tests.log') -Pattern 'Tests\s+.*' | Select-Object -Last 1
-  if ($LASTEXITCODE -eq 0) { Ok "Frontend tests  $($fe.Line.Trim())" } else { Bad "Frontend tests  $($fe.Line.Trim())  (see local-run\frontend-tests.log)" }
+  $line = if ($fe) { $fe.Line.Trim() } else { '' }
+  if ($code -eq 0) { Ok "Frontend tests  $line" } else { Bad "Frontend tests  $line  (see local-run\frontend-tests.log)" }
   Pop-Location
 }
 
