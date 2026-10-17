@@ -4,6 +4,7 @@
 // دیتابیس: جداول از مدل EF، بعد همان اسکریپت‌های Database/02 تا 06 (پس اسکریپت‌ها روی SQL Server واقعی اجرا می‌شوند).
 // ─────────────────────────────────────────────────────────────────────────────
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -15,6 +16,7 @@ using IdentityService.Domain.Authorization;
 using IdentityService.Domain.Entity;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
+using IdentityService.Domain.Models.User;
 using IdentityService.Infrastructure.DBContext;
 using MediatR;
 using Microsoft.Data.SqlClient;
@@ -37,8 +39,8 @@ public static class AdminDevelopmentHost
         services.AddScoped<IUnitOfWork, DbContextUnitOfWork>();
         services.AddSingleton<IRedisCacheManager, MemoryRedisCacheManager>();
         services.AddSingleton<IJwtService>(new DevJwtService(configuration["Jwt:DevKey"] ?? "dev-only-signing-key-change-me"));
-        services.AddScoped<IUserRepository, DevUserRepository>();
-        services.AddScoped<IActiveTokenRepository, NoActiveTokenRepository>();
+        services.AddScoped(sp => DevRepositories.Users(sp.GetRequiredService<ApplicationDBContext>()));
+        services.AddScoped(_ => DevRepositories.ActiveTokens());
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblies(typeof(LoginHandler).Assembly, typeof(AdminDevelopmentHost).Assembly));
         return services;
     }
@@ -165,19 +167,47 @@ public sealed class DevJwtService(string key) : IJwtService
     private string Sign(string payload) => Convert.ToHexString(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(payload)));
 }
 
-public sealed class DevUserRepository(ApplicationDBContext db) : IUserRepository
+/// <summary>
+/// IUserRepository (حدود ۶۰ متد) و IActiveTokenRepository (حدود ۲۵ متد) پروژهٔ اصلی بزرگ‌اند؛ در توسعه فقط متدهایی که
+/// پنل صدا می‌زند پیاده شده‌اند و بقیه NotSupportedException می‌دهند.
+/// </summary>
+public static class DevRepositories
 {
-    public async Task<PanelUserLoginModel> CheckPanelUserByUserNameAsync(string userName, CancellationToken cancellationToken)
+    public static IUserRepository Users(ApplicationDBContext db) => DevRepositoryProxy.Create<IUserRepository>(new()
+    {
+        [nameof(IUserRepository.CheckPanelUserByUserNameAsync)] = args => CheckPanelUserByUserNameAsync(db, (string)args[0], (CancellationToken)args[1]),
+    });
+
+    public static IActiveTokenRepository ActiveTokens() => DevRepositoryProxy.Create<IActiveTokenRepository>(new()
+    {
+        [nameof(IActiveTokenRepository.InsertTokenAsync)] = _ => Task.CompletedTask,
+        [nameof(IActiveTokenRepository.DeActiveTokenAsync)] = _ => Task.CompletedTask,
+    });
+
+    /// <summary>هم‌شکل SP واقعی GetPanelUserByUserName: UserModel با رمز هش‌شده و موبایل Person.</summary>
+    private static async Task<UserModel> CheckPanelUserByUserNameAsync(ApplicationDBContext db, string userName, CancellationToken cancellationToken)
     {
         var name = userName?.Trim().ToLowerInvariant();
         var user = await db.Set<PanelUserEntity>().Include(u => u.Person).FirstOrDefaultAsync(u => u.UserName == name, cancellationToken);
-        return user == null ? null : new PanelUserLoginModel { Id = user.Id, UserName = user.UserName, Password = user.PasswordHash, MobileNumber = user.Person?.MobileNumber };
+        return user == null ? null : new UserModel { Id = user.Id, UserName = user.UserName, Password = user.PasswordHash, MobileNumber = user.Person?.MobileNumber };
     }
 }
 
-public sealed class NoActiveTokenRepository : IActiveTokenRepository
+public class DevRepositoryProxy : DispatchProxy
 {
-    public Task InsertTokenAsync(ActiveTokenModel token, CancellationToken cancellationToken) => Task.CompletedTask;
+    private Dictionary<string, Func<object[], object>> _methods = new();
+
+    public static T Create<T>(Dictionary<string, Func<object[], object>> methods) where T : class
+    {
+        var proxy = Create<T, DevRepositoryProxy>();
+        ((DevRepositoryProxy)(object)proxy)._methods = methods;
+        return proxy;
+    }
+
+    protected override object Invoke(MethodInfo targetMethod, object[] args) =>
+        targetMethod != null && _methods.TryGetValue(targetMethod.Name, out var method)
+            ? method(args)
+            : throw new NotSupportedException($"{targetMethod?.DeclaringType?.Name}.{targetMethod?.Name} در میزبان توسعهٔ این ریپو پیاده نشده است.");
 }
 
 /// <summary>کپچای توسعه: چهار رقم در یک SVG (پروژهٔ اصلی Handler خودش را دارد).</summary>

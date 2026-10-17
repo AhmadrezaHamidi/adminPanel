@@ -17,7 +17,9 @@ patch -p1 < /path/to/identityservice-business.patch
 ## مبنا: Domain واقعی (base inventory، 2026-10-17)
 
 مبنای پچ، فهرست Domain پروژهٔ اصلی است (`D:\Projects\Identity\identityservice\src\IdentityService.Domain`، ۱۳۱ تایپ).
-Stubهای این ریپو (`identityservice/src/IdentityService.Domain/_stubs/BaseEntities.cs`) عیناً همان شکل را دارند.
+فهرست در `identityservice/base/IdentityService.Domain.inventory.txt` است و `tools/inventory-to-stubs.py` از روی آن همهٔ ۱۳۱ تایپ را
+با همان namespace و مسیر فایل در `identityservice/src/IdentityService.Domain/_base/` می‌سازد؛ کد پنل روی همین‌ها build و تست می‌شود
+(Domain ۳۷ و Application ۷۵ تست سبز). `IUserRepository.CheckPanelUserByUserNameAsync` همان `UserModel` واقعی را برمی‌گرداند.
 
 - **فایل‌های اصلی Domain دست نمی‌خورند.** `PanelUserEntity`، `RoleEntity`، `PanelMenuEntity` و `PanelUserRoleEntity` در پروژهٔ اصلی `partial` هستند؛
   ستون‌های پنل در فایل‌های جدید `*.Authorization.cs` کنار آن‌ها می‌آیند (قبلاً پچ خود فایل‌ها را بازنویسی می‌کرد و با

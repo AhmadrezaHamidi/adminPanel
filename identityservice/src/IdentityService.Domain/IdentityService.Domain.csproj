@@ -1,3 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><NoWarn>CS8632</NoWarn></PropertyGroup>
+  <!-- مثل پروژهٔ اصلی که OmidBank.Common و MongoDB را دارد؛ اینجا stub همان انواع -->
+  <ItemGroup><ProjectReference Include="../../Stubs/OmidBank.Stubs.csproj" /></ItemGroup>
 </Project>

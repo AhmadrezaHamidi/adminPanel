@@ -8,7 +8,13 @@ public class ApplicationDBContext(DbContextOptions<ApplicationDBContext> options
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PersonEntity>(e => { e.ToTable("Person"); e.HasOne(p => p.PanelUser).WithOne(u => u.Person).HasForeignKey<PanelUserEntity>(u => u.PersonId); });
+        modelBuilder.Entity<PersonEntity>(e =>
+        {
+            e.ToTable("Person");
+            e.HasOne(p => p.PanelUser).WithOne(u => u.Person).HasForeignKey<PanelUserEntity>(u => u.PersonId);
+            // جداول مشتری (User، PersonDetail، …) در DbContext اصلی نگاشت دارند؛ پنل لازمشان ندارد
+            e.Ignore(p => p.Users); e.Ignore(p => p.PersonDetails); e.Ignore(p => p.PersonOpenAccounts); e.Ignore(p => p.PersonTemps);
+        });
         modelBuilder.Entity<PanelUserEntity>(e => e.ToTable("PanelUser"));
         modelBuilder.Entity<RoleEntity>(e => e.ToTable("Role"));
         modelBuilder.Entity<PanelUserRoleEntity>(e => e.ToTable("PanelUserRole"));

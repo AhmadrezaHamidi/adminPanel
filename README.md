@@ -23,6 +23,7 @@ npm test                                    # 59 تست داستان کاربر�
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
 python3 tools/build-db-doc.py                   # Docs/Database-Tables.md (Facility از مدل EF، Identity از دیتابیس زندهٔ IdentityDev؛ نیاز به sqlcmd)
 powershell -ExecutionPolicy Bypass -File tools/export-identity-source.ps1   # خروجی کل پروژه در یک فایل identity-export.txt (فهرست تایپ‌ها + Endpointها + متن فایل‌ها، رمزها پاک‌شده)؛ برای بررسی پروژهٔ واقعی identityservice: اسکریپت را در ریشهٔ آن بگذار
+python3 tools/inventory-to-stubs.py               # base inventory پروژهٔ اصلی ← identityservice/src/IdentityService.Domain/_base (بعد از گرفتن inventory تازه)
 python3 tools/build-pdfs.py                     # همهٔ *.md ← pdf/ (راست‌به‌چپ؛ در Flowها آدرس کامل Routeها + ترتیب فراخوانی؛ نیاز: pip install markdown و Edge/Chrome)
 python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
 dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسانی facilityservice/docs/Facility-ER.md و .html از روی مدل EF
@@ -49,7 +50,9 @@ dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسا
 │   ├── src/IdentityService.{Domain,Application,Infrastructure}/  ← Authorization/، Entity/، Handler/Admin/...، Configurations/، Repositories/
 │   ├── test/                          ← xUnit تست‌های Identity (IdentityService.Domain.Tests و Application.Tests)
 │   ├── Database/                      ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
-│   └── Stubs/                         ← ⚠ فقط برای کامپایل این ریپو (با پوشه‌های _stubs/ به پروژهٔ اصلی کپی نشوند)
+│   ├── base/                          ← مبنا: فهرست تایپ‌های Domain پروژهٔ اصلی (IdentityService.Domain.inventory.txt، ۱۳۱ تایپ)
+│   ├── src/IdentityService.Domain/_base/ ← همان ۱۳۱ تایپ با همان namespace و مسیر، ساختهٔ tools/inventory-to-stubs.py (⚠ به پروژهٔ اصلی کپی نشود)
+│   └── Stubs/                         ← ⚠ فقط برای کامپایل این ریپو (OmidBank.Common، MongoDB؛ با پوشه‌های _stubs/ و _base/ به پروژهٔ اصلی کپی نشوند)
 ├── Docs/                              ← API-Catalog.md (هر دو سرویس)، AdminPanel-*.md، Architecture.md، UserStory-Tests.md، Panel-Assessment.md
 ├── frontend/                          ← پنل React (راهنما: frontend/README.md و DESIGN.md)
 ├── pdf/                               ← PDF همهٔ سندها (ساختهٔ tools/build-pdfs.py؛ همان ساختار پوشهٔ md ها)
@@ -68,7 +71,7 @@ dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسا
 - ساختار لایه‌ها مثل identityservice است ([`Docs/Architecture.md`](Docs/Architecture.md)): پروژه‌های `FacilityService.Domain`، `.Contracts`، `.Application`، `.Infrastructure`، `.IoC` را کپی کن؛
   `FacilityService.Infrastructure` (یا DbSetها را به DbContext فعلی اضافه کن و `FacilityPanelModel.Configure(modelBuilder)` را صدا بزن)
 - `FacilityService.Api/Attributes`، `Authorization`، `Controllers`، `Swagger`، `FacilityPanelServiceRegistration.cs` ← پروژهٔ API
-- به‌جز `_stubs/` و csprojها. Program (نمونه: `FacilityService.Api/Program.Facility.cs`):
+- به‌جز `_stubs/`، `_base/` و csprojها. Program (نمونه: `FacilityService.Api/Program.Facility.cs`):
   `AddFacilityPanelAuthorization(configuration)`، `AddFacilityPanelServices(configuration)` (از FacilityService.IoC)، `AddFacilitySwagger()`.
   پکیج‌ها: `Microsoft.EntityFrameworkCore.SqlServer` 8.x؛ اگر MediatR از قبل ثبت شده، فقط `FacilityExceptionBehavior<,>` را اضافه کن.
 - دیتابیس با **EF Core Migration** (`facilityservice/src/FacilityService.Infrastructure/Migrations`): `InitialFacilityPanel` (۱۸ جدول در اسکیمای `panel`)

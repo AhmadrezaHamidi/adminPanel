@@ -3,6 +3,7 @@ using IdentityService.Application.Handler.Admin;
 using IdentityService.Domain.Entity;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
+using IdentityService.Domain.Models.User;
 using Microsoft.AspNetCore.Http;
 using OmidBank.Common.Cache;
 using OmidBank.Common.Cookie;
@@ -26,13 +27,17 @@ public class LoginHandlerTests
     public LoginHandlerTests()
     {
         _redis.Write(string.Format(CacheKey.AdminCaptcha, _captchaToken), "AB12", ECacheTime.FiveMinutes);
-        _userRepo.Setup(r => r.CheckPanelUserByUserNameAsync("admin", default)).ReturnsAsync(new PanelUserLoginModel
-        {
-            Id = 7, UserName = "admin", Password = "H:Aa@12345",
-            RoleMenuModels = [new RoleMenuModel { RoleId = 1, RoleTitle = "Admin", MenuUrl = "/users" }],
-        });
+        _userRepo.Setup(r => r.CheckPanelUserByUserNameAsync("admin", default)).ReturnsAsync(PanelUser());
         _m.Users.Setup(u => u.GetAccessStateAsync(7, default)).ReturnsAsync(new PanelUserAccessState(7, "admin", true, 4));
         _jwt.Setup(j => j.GenerateAsync(7, "admin", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).Returns("jwt-token");
+    }
+
+    /// <summary>UserModel واقعی (base): RoleMenuModels فقط با SetRoleMenuModels پر می‌شود.</summary>
+    private static UserModel PanelUser()
+    {
+        var user = new UserModel { Id = 7, UserName = "admin", Password = "H:Aa@12345" };
+        user.SetRoleMenuModels([new RoleMenuModel { RoleId = 1, RoleTitle = "Admin", MenuUrl = "/users" }]);
+        return user;
     }
 
     private LoginHandler Handler() => new(_userRepo.Object, _m.Users.Object, _jwt.Object, new HttpContextAccessor { HttpContext = _http },

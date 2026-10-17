@@ -6,6 +6,11 @@ namespace OmidBank.Common
     {
         public enum EResponseStatusCode { DoneSuccessfully, InvalidPassword, BadRequest, Unauthorized, Failed, ItemIsNotFound, WrongParameters, InternalServerError }
         public enum ECacheTime { FiveMinutes, OneHour, OneDay }
+        // انواعی که Domain اصلی (base inventory) به آن‌ها ارجاع می‌دهد؛ مقادیر حدسی است
+        public enum ActivationCode { Register, Login, ForgotPassword }
+        public enum OmidTechBasicDataCategoryType { Province, City, Bank }
+        public enum SupervisorType { None, Branch, Region }
+        public enum AppEnum : byte { Unknown }
     }
     public static class JsonHelper
     {

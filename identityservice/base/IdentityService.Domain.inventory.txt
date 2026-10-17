@@ -1,0 +1,1384 @@
+﻿BASE DOMAIN INVENTORY  -  D:\Projects\Identity\identityservice\src\IdentityService.Domain
+Types: 131
+
+[class] IdentityService.Domain.Entity.ChangePasswordUserManagmentLogEntity (partial)
+    files: Entity\ChangePasswordUserManagmentLogEntity.cs
+    - Property    public DateTime? CreateDate { ... }
+    - Property    public string? DeviceInfo { ... }
+    - Property    public long Id { ... }
+    - Property    public string? Ip { ... }
+    - Property    public string? LastPassword { ... }
+    - Property    public string? NewPassword { ... }
+    - Property    public int? Status { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.FileEntity (partial)
+    files: Entity\FileEntity.cs
+    - Property    public string? BaseFileName { ... }
+    - Property    public int? CdnNumber { ... }
+    - Property    public string? DisplaySize { ... }
+    - Property    public int? EntityId { ... }
+    - Property    public string? EntityName { ... }
+    - Property    public string? Extension { ... }
+    - Property    public int? FileTypeId { ... }
+    - Property    public int? FileUsageTypeId { ... }
+    - Property    public int Id { ... }
+    - Property    public virtual ICollection<FileEntity> InverseParent { ... }
+    - Property    public bool? IsActive { ... }
+    - Property    public bool IsDeleted { ... }
+    - Property    public string? MimeType { ... }
+    - Property    public string? MobileNumber { ... }
+    - Property    public string? Name { ... }
+    - Property    public string? NameWithExtension { ... }
+    - Property    public virtual FileEntity? Parent { ... }
+    - Property    public int? ParentId { ... }
+    - Property    public DateTime? RegisterDate { ... }
+    - Property    public int? RegisterUserId { ... }
+    - Property    public long? Size { ... }
+    - Property    public string? Title { ... }
+    - Property    public string? UploadFileName { ... }
+    - Property    public string? Url { ... }
+
+[interface] IdentityService.Domain.Entity.IUserManagementRepository : IBaseGenericRepository<UserManagmentEntity, int>
+    files: Entity\UserManagement\UserManagement\IUserManagmentRepository.cs
+    - Method      bool CheckExistByUserId(int userId)
+    - Method      Task<UserManagmentEntity?> GetByUserIdAsync(int userId, CancellationToken cancellationToken)
+    - Method      Task LogoutUM(string mobileNumber, CancellationToken cancellationToken)
+
+[enum] IdentityService.Domain.Entity.KycStep : short
+    files: Entity\UserManagement\UserManagementKycLog\UserManagementKycLogEntity.cs
+    - EnumValue   Approved
+    - EnumValue   CustomerPending
+    - EnumValue   GenerateLink
+    - EnumValue   IsNotBankCustomer
+    - EnumValue   IsNotBankCustomerEnableCreateCustomer
+    - EnumValue   NotExistUser
+    - EnumValue   Pending
+    - EnumValue   Rejected
+    - EnumValue   WagePayment
+
+[enum] IdentityService.Domain.Entity.KycStepOmidTech : short
+    files: Entity\UserManagement\UserManagementKycLog\UserManagementKycLogEntity.cs
+    - EnumValue   ACCEPT
+    - EnumValue   PERSONAL_IMAGE_NOT_FOUND
+    - EnumValue   PERSONAL_INFO_NOT_FOUND
+    - EnumValue   QC_APPROVED
+    - EnumValue   QC_IN_PROGRESS
+    - EnumValue   QC_PENDING
+    - EnumValue   QC_REJECT
+    - EnumValue   REJECT
+    - EnumValue   SUBMITTED
+    - EnumValue   TIMEOUT
+
+[enum] IdentityService.Domain.Entity.KycType : short
+    files: Entity\UserManagement\UserManagementKycLog\UserManagementKycLogEntity.cs
+    - EnumValue   Certificate
+    - EnumValue   ForgetPasswordUM
+    - EnumValue   RegisterUM
+
+[class] IdentityService.Domain.Entity.MerchantOmidBankEntity (partial)
+    files: Entity\MerchantOmidBankEntity.cs
+    - Property    public string? BranchsCount { ... }
+    - Property    public string? MerchantName { ... }
+    - Property    public string? MerchantType { ... }
+    - Property    public string? SaleType { ... }
+
+[class] IdentityService.Domain.Entity.PanelMenuEntity (partial)
+    files: Entity\PanelMenuEntity.cs
+    - Property    public string? ActionName { ... }
+    - Property    public string? ControllerName { ... }
+    - Property    public DateTime CreationTime { ... }
+    - Property    public string? Description { ... }
+    - Property    public string? EnTitle { ... }
+    - Property    public string? IconName { ... }
+    - Property    public int Id { ... }
+    - Property    public virtual ICollection<PanelMenuEntity> InverseParent { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public bool IsInternalMenu { ... }
+    - Property    public bool IsRootMenu { ... }
+    - Property    public virtual PanelMenuEntity? Parent { ... }
+    - Property    public int? ParentId { ... }
+    - Property    public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { ... }
+    - Property    public string Title { ... }
+    - Property    public string? Url { ... }
+
+[class] IdentityService.Domain.Entity.PanelUserEntity (partial)
+    files: Entity\PanelUserEntity.cs
+    - Property    public DateTime CreationTime { ... }
+    - Property    public string Email { ... }
+    - Property    public int Id { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { ... }
+    - Property    public string PasswordHash { ... }
+    - Property    public virtual PersonEntity Person { ... }
+    - Property    public int PersonId { ... }
+    - Property    public string UserName { ... }
+
+[class] IdentityService.Domain.Entity.PanelUserRoleEntity (partial)
+    files: Entity\PanelUserRoleEntity.cs
+    - Property    public int Id { ... }
+    - Property    public virtual PanelUserEntity PanelUser { ... }
+    - Property    public int PanelUserId { ... }
+    - Property    public virtual RoleEntity Role { ... }
+    - Property    public int RoleId { ... }
+
+[class] IdentityService.Domain.Entity.PersonDetailEntity (partial)
+    files: Entity\PersonDetailEntity.cs
+    - Property    public string? Address { ... }
+    - Property    public string? AvatarName { ... }
+    - Property    public int? CityId { ... }
+    - Property    public DateTime? DateOfBirth { ... }
+    - Property    public bool? Gender { ... }
+    - Property    public int Id { ... }
+    - Property    public double? Latitude { ... }
+    - Property    public double? Longitude { ... }
+    - Property    public DateTime ModifiedDate { ... }
+    - Property    public virtual PersonEntity Person { ... }
+    - Property    public int PersonId { ... }
+
+[class] IdentityService.Domain.Entity.PersonEntity (partial)
+    files: Entity\Person\PersonEntity.cs
+    - Property    public DateTime? BirthDate { ... }
+    - Property    public DateTime CreationTime { ... }
+    - Property    public string? FirstName { ... }
+    - Property    public int Id { ... }
+    - Property    public bool? IsVerified { ... }
+    - Property    public string? LastName { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string NationalCardSeries { ... }
+    - Property    public string? NationalCode { ... }
+    - Property    public virtual PanelUserEntity? PanelUser { ... }
+    - Property    public virtual ICollection<PersonDetailEntity> PersonDetails { ... }
+    - Property    public virtual ICollection<PersonOpenAccountEntity> PersonOpenAccounts { ... }
+    - Property    public virtual ICollection<PersonTempEntity> PersonTemps { ... }
+    - Property    public virtual ICollection<UserEntity> Users { ... }
+
+[class] IdentityService.Domain.Entity.PersonOpenAccountEntity (partial)
+    files: Entity\PersonOpenAccountEntity.cs
+    - Property    public DateTime ExpiryTime { ... }
+    - Property    public long Id { ... }
+    - Property    public virtual PersonEntity Person { ... }
+    - Property    public int PersonId { ... }
+    - Property    public Guid UniqueId { ... }
+
+[class] IdentityService.Domain.Entity.PersonTempEntity (partial)
+    files: Entity\PersonTempEntity.cs
+    - Property    public int? ActivationCode { ... }
+    - Property    public byte? AppId { ... }
+    - Property    public string? ApplicationVersion { ... }
+    - Property    public int Id { ... }
+    - Property    public string? InvitedCode { ... }
+    - Property    public bool IsDeleted { ... }
+    - Property    public bool? IsVerifiedActivationCode { ... }
+    - Property    public bool? IsVerifiedByShahkar { ... }
+    - Property    public string? LastDeviceInfo { ... }
+    - Property    public string? LastIpAddress { ... }
+    - Property    public DateTime? LastSentActivationCodeDateTime { ... }
+    - Property    public DateTime? LastValidateByShahkarDateTime { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string? NationalCode { ... }
+    - Property    public virtual PersonEntity? Person { ... }
+    - Property    public int? PersonId { ... }
+    - Property    public DateTime? RegisterDate { ... }
+    - Property    public int? SentActivateionCodesCount { ... }
+    - Property    public int? TryValidateActivationCodeCount { ... }
+    - Property    public int? TryValidateByShahkarCount { ... }
+    - Property    public DateTime? VerifiedActivationCodeDateTime { ... }
+    - Property    public DateTime? VerifiedByShahkarDateTime { ... }
+
+[class] IdentityService.Domain.Entity.PolicyEntity (partial)
+    files: Entity\PolicyEntity.cs
+    - Property    public int Id { ... }
+    - Property    public int? MaxCountCallBankService { ... }
+    - Property    public int? MaxCountLogin { ... }
+    - Property    public int? MaxForgetPassword { ... }
+    - Property    public int? MaxRefreshToken { ... }
+    - Property    public int? ServiceId { ... }
+
+[class] IdentityService.Domain.Entity.RoleEntity (partial)
+    files: Entity\RoleEntity.cs
+    - Property    public DateTime? CreatedAt { ... }
+    - Property    public int? CreatedByPanelUserId { ... }
+    - Property    public string? Description { ... }
+    - Property    public int Id { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public int Kind { ... }
+    - Property    public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { ... }
+    - Property    public string PersianTitle { ... }
+    - Property    public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { ... }
+    - Property    public string Title { ... }
+
+[class] IdentityService.Domain.Entity.RolePanelMenuEntity (partial)
+    files: Entity\RolePanelMenuEntity.cs
+    - Property    public int Id { ... }
+    - Property    public virtual PanelMenuEntity PanelMenu { ... }
+    - Property    public int PanelMenuId { ... }
+    - Property    public virtual RoleEntity Role { ... }
+    - Property    public int RoleId { ... }
+
+[class] IdentityService.Domain.Entity.SepahMerchantsListEntity (partial)
+    files: Entity\SepahMerchantsListEntity.cs
+    - Property    public string? BranchsCount { ... }
+    - Property    public string? MerchantName { ... }
+    - Property    public string? SaleType { ... }
+
+[class] IdentityService.Domain.Entity.UserBranchEntity (partial)
+    files: Entity\UserBranchEntity.cs
+    - Property    public string? BranchCode { ... }
+    - Property    public DateTime CreationTime { ... }
+    - Property    public int Id { ... }
+    - Property    public int RegionId { ... }
+    - Property    public int SupervisorType { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.UserCivilRegistryEntity (partial)
+    files: Entity\UserCivilRegistryEntity.cs
+    - Property    public string? BirthDate { ... }
+    - Property    public int? BookNo { ... }
+    - Property    public int? BookRow { ... }
+    - Property    public string? CardSerial { ... }
+    - Property    public int? DeathDate { ... }
+    - Property    public int? DeathStatus { ... }
+    - Property    public string? Family { ... }
+    - Property    public string? FatherName { ... }
+    - Property    public bool? Gender { ... }
+    - Property    public int Id { ... }
+    - Property    public string? Name { ... }
+    - Property    public string? NationalId { ... }
+    - Property    public int? OfficeCode { ... }
+    - Property    public string? OfficeName { ... }
+    - Property    public int? ShenasnameNo { ... }
+    - Property    public string? ShenasnameSeri { ... }
+    - Property    public string? ShenasnameSerial { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+    - Property    public string? UserImage { ... }
+    - Property    public string? Zipcode { ... }
+    - Property    public string? ZipcodeDesc { ... }
+
+[class] IdentityService.Domain.Entity.UserEntity (partial)
+    files: Entity\UserEntity.cs
+    - Method      public void Active() { ... }
+    - Method      public void Deactive() { ... }
+    - Property    public long? BankCustomerNumber { ... }
+    - Property    public bool BlockByAdmin { ... }
+    - Property    public virtual ICollection<ChangePasswordUserManagmentLogEntity> ChangePasswordUserManagmentLogs { ... }
+    - Property    public string? FirebaseKey { ... }
+    - Property    public bool? HasLevel3Authorization { ... }
+    - Property    public int Id { ... }
+    - Property    public string? InvitedCode { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public virtual ICollection<LoginLogoutHistoryEntity>? LoginLogoutHistories { ... }
+    - Property    public string? MyInviteCode { ... }
+    - Property    public virtual PersonEntity Person { ... }
+    - Property    public int PersonId { ... }
+    - Property    public virtual ICollection<UserAddressEntity> UserAddress { ... }
+    - Property    public virtual ICollection<UserCivilRegistryEntity> UserCivilRegistries { ... }
+    - Property    public virtual ICollection<UserManagementKycLogEntity> UserManagementKycLogs { ... }
+    - Property    public virtual ICollection<UserManagementKycTransactionEntity> UserManagementKycTransaction { ... }
+    - Property    public virtual ICollection<UserManagementTokenLogEntity> UserManagementTokenLogs { ... }
+    - Property    public virtual ICollection<UserManagmentEntity> UserManagments { ... }
+    - Property    public virtual ICollection<UserMessageEntity> UserMessages { ... }
+    - Property    public virtual ICollection<UserOrganizationEntity> UserOrganizations { ... }
+    - Property    public virtual ICollection<UserProfileEntity> UserProfiles { ... }
+    - Property    public virtual ICollection<UserValidateLogEntity> UserValidateLogs { ... }
+
+[class] IdentityService.Domain.Entity.UserManagementKycLogEntity (partial)
+    files: Entity\UserManagement\UserManagementKycLog\UserManagementKycLogEntity.cs
+    - Property    public AppEnum AppId { ... }
+    - Property    public DateTime? BirthDate { ... }
+    - Property    public string FarashenasaLink { ... }
+    - Property    public int Gender { ... }
+    - Property    public int Id { ... }
+    - Property    public string ImageName { ... }
+    - Property    public int KycProvider { ... }
+    - Property    public KycStep KycStep { ... }
+    - Property    public KycType? KycType { ... }
+    - Property    public string NationalCardSeries { ... }
+    - Property    public string Token { ... }
+    - Property    public DateTime? TokenExpierTime { ... }
+    - Property    public virtual UserEntity? User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.UserManagmentEntity (partial)
+    files: Entity\UserManagement\UserManagement\UserManagmentEntity.cs
+    - Property    public string? AdditionalDescription { ... }
+    - Property    public bool? AutoUpdateCif { ... }
+    - Property    public DateTime? CreateDate { ... }
+    - Property    public int Id { ... }
+    - Property    public DateTime? PasswordUpdateDate { ... }
+    - Property    public DateTime? TakeCertificateDate { ... }
+    - Property    public bool? TosanRegister { ... }
+    - Property    public int? TryCountAutoUpdateCif { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.UserMessageEntity (partial)
+    files: Entity\UserMessageEntity.cs
+    - Property    public long Id { ... }
+    - Property    public int MessageId { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.UserOrganizationEntity (partial)
+    files: Entity\UserOrganizationEntity.cs
+    - Property    public int Id { ... }
+    - Property    public int OrganizationId { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.UserServiceAccessEntity
+    files: Entity\CustomerManagement.cs
+    - Property    public int Id { ... }
+    - Property    public bool IsEnabled { ... }
+    - Property    public string ServiceKey { ... }
+    - Property    public DateTime UpdatedAtUtc { ... }
+    - Property    public int? UpdatedByPanelUserId { ... }
+    - Property    public UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.UserValidateLogEntity (partial)
+    files: Entity\UserValidateLogEntity.cs
+    - Property    public DateTime? CreateDate { ... }
+    - Property    public long Id { ... }
+    - Property    public string? InputData { ... }
+    - Property    public int? Status { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+    - Property    public string? UserImage { ... }
+
+[enum] IdentityService.Domain.Entity.ActiveTokens.ActiveTokenStatus
+    files: Entity\ActiveTokens\ActiveTokenStatus.cs
+    - EnumValue   Active
+    - EnumValue   Expired
+    - EnumValue   Used
+
+[class] IdentityService.Domain.Entity.Basic.BankData.BankDataEntity (partial)
+    files: Entity\Basic\BankData\BankDataEntity.cs
+    - Property    public string BankId { ... }
+    - Property    public OmidTechBasicDataCategoryType CategoryTypeId { ... }
+    - Property    public long Id { ... }
+    - Property    public string Title { ... }
+
+[class] IdentityService.Domain.Entity.Basic.BankData.BankDataResponse : BaseModel
+    files: Entity\Basic\BankData\BankDataResponse.cs
+    - Property    public List<ErrorListItem> ErrorList { ... }
+    - Property    public bool IsSuccess { ... }
+    - Property    public string Message { ... }
+    - Property    public List<ResultDataItem> ResultData { ... }
+    - Property    public int RsCode { ... }
+
+[class] IdentityService.Domain.Entity.Basic.BankData.ErrorListItem
+    files: Entity\Basic\BankData\BankDataResponse.cs
+    - Property    public int Code { ... }
+    - Property    public string Desc { ... }
+    - Property    public string ParamName { ... }
+    - Property    public string ParamPath { ... }
+
+[interface] IdentityService.Domain.Entity.Basic.BankData.IBankDataRepository : IBaseGenericRepository<BankDataEntity, int>
+    files: Entity\Basic\BankData\IBankDataRepository.cs
+    - Method      Task<bool> AddBankDataAsync(BankDataTotalResult bankDataTotalResult, CancellationToken cancellationToken)
+    - Method      Task<bool> DeleteBankDataAsync(CancellationToken cancellationToken)
+    - Method      Task<List<GetBankDataItemDto>> GetBankDataAsync(Enums.OmidTechBasicDataCategoryType categoryType, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.Basic.BankData.ResultDataItem
+    files: Entity\Basic\BankData\BankDataResponse.cs
+    - Property    public string Id { ... }
+    - Property    public string Name { ... }
+    - Property    public string StateId { ... }
+
+[class] IdentityService.Domain.Entity.Basic.BankData.Dto.BankDataTotalResult : BaseModel
+    files: Entity\Basic\BankData\BankDataTotalResult.cs
+    - Property    public List<Tuple<Enums.OmidTechBasicDataCategoryType, string, string, string>> BankDataList { ... }
+    - Property    public BankDataResponse BankDataResponse { ... }
+    - Property    public Enums.OmidTechBasicDataCategoryType CategoryTypeId { ... }
+
+[class] IdentityService.Domain.Entity.Basic.BankData.Dto.GetBankDataItemDto
+    files: Entity\Basic\BankData\Dto\GetBankDataItemDto.cs
+    - Property    public string BankId { ... }
+    - Property    public string Title { ... }
+
+[class] IdentityService.Domain.Entity.Basic.BankDataCity.BankDataCityEntity
+    files: Entity\Basic\BankDataCity\BankDataCityEntity.cs
+    - Property    public string BankId { ... }
+    - Property    public string BankStateId { ... }
+    - Property    public long Id { ... }
+    - Property    public string Title { ... }
+
+[interface] IdentityService.Domain.Entity.Basic.BankDataCity.IBankDataCityRepository : IBaseGenericRepository<BankDataCityEntity, int>
+    files: Entity\Basic\BankDataCity\IBankDataCityRepository.cs
+    - Method      Task<List<BankDataCityEntity>> GetByBankStateIdAsync(string bankStateId, CancellationToken cancellationToken)
+    - Method      Task<string> GetProvienceIdAsync(string bankId, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.Basic.BankDataProvince.BankDataProvinceEntity
+    files: Entity\Basic\BankDataProvince\BankDataProvinceEntity.cs
+    - Property    public string BankId { ... }
+    - Property    public long Id { ... }
+    - Property    public string Title { ... }
+
+[interface] IdentityService.Domain.Entity.Basic.BankDataProvince.IBankDataProvinceRepository : IBaseGenericRepository<BankDataProvinceEntity, long>
+    files: Entity\Basic\BankDataProvince\IBankDataProvinceRepository.cs
+
+[class] IdentityService.Domain.Entity.ChangeMobileNumber.ChangeMobileNumberEntity : BaseEntity<int>
+    files: Entity\ChangeMobileNumber\ChangeMobileNumberEntity.cs
+    - Property    public bool IsLoggedIn { ... }
+    - Property    public string NationalId { ... }
+    - Property    public string NewMobileNumber { ... }
+    - Property    public string OldMobileNumber { ... }
+    - Property    public string ReferenceCode { ... }
+    - Property    public EChangeMobileNumberStatus Status { ... }
+    - Property    public string TrackId { ... }
+    - Property    public int UserId { ... }
+    - Property    public long WageAmount { ... }
+
+[class] IdentityService.Domain.Entity.ChangeMobileNumber.ChangeMobileNumberIntroduction
+    files: Entity\ChangeMobileNumber\ChangeMobileNumberIntroduction.cs
+    - Property    public List<string> Descriptions { ... }
+    - Property    public string Header { ... }
+
+[class] IdentityService.Domain.Entity.ChangeMobileNumber.ChangeMobileNumberOptions
+    files: Entity\ChangeMobileNumber\ChangeMobileNumberOptions.cs
+    - Property    public string Agreements { ... }
+    - Property    public bool EnableWage { ... }
+    - Property    public ChangeMobileNumberIntroduction Introduction { ... }
+    - Property    public long Wage { ... }
+
+[enum] IdentityService.Domain.Entity.ChangeMobileNumber.EChangeMobileNumberStatus
+    files: Entity\ChangeMobileNumber\EChangeMobileNumberStatus.cs
+    - EnumValue   PaymentFailed
+    - EnumValue   ServiceDeliveryFailed
+    - EnumValue   Success
+    - EnumValue   Unknown
+
+[class] IdentityService.Domain.Entity.ContentManagement.ContentCategory
+    files: Entity\ContentManagement\ContentItemEntity.cs
+    - Const       public const string Banner = ""
+    - Const       public const string ContentPage = ""
+    - Const       public const string Faq = ""
+    - Const       public const string InfoText = ""
+    - Field       public static readonly string[] All = [Banner, ContentPage, Faq, InfoText]
+    - Method      public static bool Exists(string category) => All.Contains(category)
+
+[class] IdentityService.Domain.Entity.ContentManagement.ContentItemEntity
+    files: Entity\ContentManagement\ContentItemEntity.cs
+    - Property    public string? Body { ... }
+    - Property    public string Category { ... }
+    - Property    public DateTime CreatedAtUtc { ... }
+    - Property    public int? CreatedByPanelUserId { ... }
+    - Property    public int DisplayOrder { ... }
+    - Property    public int Id { ... }
+    - Property    public string? ImageUrl { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public string Title { ... }
+    - Property    public DateTime? UpdatedAtUtc { ... }
+
+[interface] IdentityService.Domain.Entity.Person.IPersonRepository : IBaseGenericRepository<PersonEntity, int>
+    files: Entity\Person\IPersonRepository.cs
+    - Method      Task<PersonEntity> GetByIdAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<PersonEntity> GetByNationalCodeAsync(string nationalCode, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.Entity.Profile.UserAddress.IUserAddressRepository : IBaseGenericRepository<UserAddressEntity, int>
+    files: Entity\Profile\UserAddress\IUserAddressRepository.cs
+    - Method      Task<UserAddressEntity>? FindByUserId(int userId, CancellationToken cancellationToken)
+    - Method      Task<UserAddressDto>? GetUserAddressByUserIdAsync(int userId, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.Profile.UserAddress.UserAddressEntity
+    files: Entity\Profile\UserAddress\UserAddressEntity.cs
+    - Property    public string ?PostalCode { ... }
+    - Property    public string? BuildingName { ... }
+    - Property    public string? CityName { ... }
+    - Property    public string? Description { ... }
+    - Property    public string? Floor { ... }
+    - Property    public double? HouseNumber { ... }
+    - Property    public int Id { ... }
+    - Property    public DateTime? InquiryLastDate { ... }
+    - Property    public string? PhoneNumber { ... }
+    - Property    public string? ProvinceName { ... }
+    - Property    public string? SideFloor { ... }
+    - Property    public string? Street { ... }
+    - Property    public string? SubLocalityName { ... }
+    - Property    public string? TownShipName { ... }
+    - Property    public string? Unit { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+    - Property    public string? VillageName { ... }
+    - Property    public string? ZoneName { ... }
+
+[class] IdentityService.Domain.Entity.Profile.UserAddress.Dto.UserAddressDto
+    files: Entity\Profile\UserAddress\Dto\UserAddressDto.cs
+    - Property    public string? BuildingName { ... }
+    - Property    public string? CityName { ... }
+    - Property    public string? Description { ... }
+    - Property    public string? Floor { ... }
+    - Property    public double? HouseNumber { ... }
+    - Property    public string? PhoneNumber { ... }
+    - Property    public string PostalCode { ... }
+    - Property    public string? ProvinceName { ... }
+    - Property    public string? SideFloor { ... }
+    - Property    public string? Street { ... }
+    - Property    public string? SubLocalityName { ... }
+    - Property    public string? TownShipName { ... }
+    - Property    public string? Unit { ... }
+    - Property    public string? VillageName { ... }
+    - Property    public string? ZoneName { ... }
+
+[interface] IdentityService.Domain.Entity.Profile.UserPorfile.IUserProfileRepository : IBaseGenericRepository<UserProfileEntity, int>
+    files: Entity\Profile\UserProfile\IUserProfileRepository.cs
+    - Method      Task<UserProfileEntity>? FindByUserId(int userId, CancellationToken cancellationToken)
+    - Method      Task<UserProfileDto>? GetUserProfileByUserIdAsync(int userId, CancellationToken cancellationToken)
+    - Method      Task UpdateAsync(int userId, string firstName, string lastName, CancellationToken cancellationToken)
+    - Method      Task UpdateSejamStatus(int userId, bool? status, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.Profile.UserPorfile.UserProfileEntity
+    files: Entity\Profile\UserProfile\UserProfileEntity.cs
+    - Property    public string? BirthCertificateNo { ... }
+    - Property    public string? BirthCertificateSerialNo { ... }
+    - Property    public string? BirthCityCode { ... }
+    - Property    public string? BirthCountryId { ... }
+    - Property    public string? BirthLocationId { ... }
+    - Property    public string? BirthStateCode { ... }
+    - Property    public string? BranchCityCode { ... }
+    - Property    public string? BranchStateCode { ... }
+    - Property    public string? CityCode { ... }
+    - Property    public string? CountryId { ... }
+    - Property    public string? CustomerGroupId { ... }
+    - Property    public bool? DeathStatus { ... }
+    - Property    public string? EducationId { ... }
+    - Property    public string? FatherName { ... }
+    - Property    public string? FatherNameEn { ... }
+    - Property    public int Id { ... }
+    - Property    public string? IdentityCardNumber { ... }
+    - Property    public string? IdentityCardSerial { ... }
+    - Property    public string? IdentityCardSeries { ... }
+    - Property    public DateTime? InquiryLastDate { ... }
+    - Property    public string? JobTypeId { ... }
+    - Property    public string? MarriageId { ... }
+    - Property    public string? MotherName { ... }
+    - Property    public string? RealFirstName { ... }
+    - Property    public string? RealFirstNameEn { ... }
+    - Property    public string? RealLastName { ... }
+    - Property    public string? RealLastNameEn { ... }
+    - Property    public string? RegisterCityCode { ... }
+    - Property    public string? RegisterLocationId { ... }
+    - Property    public string? RegisterStateCode { ... }
+    - Property    public string? ReligionId { ... }
+    - Property    public string? ResidentialStatusId { ... }
+    - Property    public bool? SejamStatus { ... }
+    - Property    public string? SexId { ... }
+    - Property    public string? StateCode { ... }
+    - Property    public string? SurnameId { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.Profile.UserPorfile.Dto.UserProfileDto
+    files: Entity\Profile\UserProfile\Dto\UserProfileDto.cs
+    - Property    public string? BirthCertificateNo { ... }
+    - Property    public string? BirthCertificateSerialNo { ... }
+    - Property    public string? BirthCityCode { ... }
+    - Property    public string? BirthCountryId { ... }
+    - Property    public string? BirthLocationId { ... }
+    - Property    public string? BirthStateCode { ... }
+    - Property    public string? CityCode { ... }
+    - Property    public string? CountryId { ... }
+    - Property    public string? CustomerGroupId { ... }
+    - Property    public bool? DeathStatus { ... }
+    - Property    public string? EducationId { ... }
+    - Property    public string? FatherName { ... }
+    - Property    public string? FatherNameEn { ... }
+    - Property    public string? IdentityCardNumber { ... }
+    - Property    public string? IdentityCardSerial { ... }
+    - Property    public string? IdentityCardSeries { ... }
+    - Property    public string JobTypeId { ... }
+    - Property    public string? MarriageId { ... }
+    - Property    public string? MotherName { ... }
+    - Property    public string? RealFirstName { ... }
+    - Property    public string? RealFirstNameEn { ... }
+    - Property    public string? RealLastName { ... }
+    - Property    public string? RealLastNameEn { ... }
+    - Property    public string? RegisterCityCode { ... }
+    - Property    public string? RegisterLocationId { ... }
+    - Property    public string? RegisterStateCode { ... }
+    - Property    public string ReligionId { ... }
+    - Property    public string? ResidentialStatusId { ... }
+    - Property    public bool? SejamStatus { ... }
+    - Property    public string? SexId { ... }
+    - Property    public string? StateCode { ... }
+    - Property    public string? SurnameId { ... }
+
+[class] IdentityService.Domain.Entity.RegexValidations.Entites.PropertyRegex
+    files: Entity\RegexValidations\Entites\PropertyRegex.cs
+    - Property    public ERegexPlatform Platform { ... }
+    - Property    public string PropertyName { ... }
+    - Property    public List<int> Regexes { ... }
+    - Property    public int RegexId { ... }
+    - Property    public int ValidationOrder { ... }
+
+[class] IdentityService.Domain.Entity.RegexValidations.Entites.RegexPattern
+    files: Entity\RegexValidations\Entites\RegexPattern.cs
+    - Property    public string ErrorMessage { ... }
+    - Property    public int Id { ... }
+    - Property    public string Pattern { ... }
+    - Property    public ERegexPlatform Platform { ... }
+    - Property    public string Title { ... }
+
+[enum] IdentityService.Domain.Entity.RegexValidations.Enums.ERegexPlatform
+    files: Entity\RegexValidations\Enums\ERegexPlatform.cs
+    - EnumValue   AndroidKotlin
+    - EnumValue   BrowserJavaScript
+    - EnumValue   General
+
+[class] IdentityService.Domain.Entity.UserManagement.ChangeUserActiveStateHistory.ChangeUserActiveStateHistory : BaseEntity<int>
+    files: Entity\UserManagement\ChangeUserActiveStateHistory\ChangeUserActiveStateHistory.cs
+    - Property    public bool IsSuccess { ... }
+    - Property    public int UserId { ... }
+
+[interface] IdentityService.Domain.Entity.UserManagement.ChangeUserActiveStateHistory.IChangeUserActiveStateRepository : IBaseGenericRepository<ChangeUserActiveStateHistory, int>
+    files: Entity\UserManagement\ChangeUserActiveStateHistory\IChangeUserActiveStateRepository.cs
+
+[interface] IdentityService.Domain.Entity.UserManagement.LoginLogOutHistory.ILoginLogoutHistoryRepository : IBaseGenericRepository<LoginLogoutHistoryEntity, int>
+    files: Entity\UserManagement\LoginLogOutHistory\ILoginLogoutHistoryRepository.cs
+    - Method      Task<List<LoginLogoutHistoryEntity>?> GetListByUserIdAsync(int userId, int take, CancellationToken cancellationToken)
+    - Method      Task<List<LoginLogoutHistoryEntity>> GetRecentAsync(int take, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.UserManagement.LoginLogOutHistory.LoginLogoutHistoryEntity
+    files: Entity\UserManagement\LoginLogOutHistory\LoginLogoutHistoryEntity.cs
+    - Property    public DateTime? CreateDate { ... }
+    - Property    public string DeviceInfo { ... }
+    - Property    public long Id { ... }
+    - Property    public string Ip { ... }
+    - Property    public int Status { ... }
+    - Property    public int TypeAction { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Entity.UserManagement.UserManagementKycTransaction.UserManagementKycTransactionEntity (partial)
+    files: Entity\UserManagement\UserManagementKycTransaction\UserManagementKycTransactionEntity.cs
+    - Property    public AppEnum AppId { ... }
+    - Property    public DateTime BirthDate { ... }
+    - Property    public DateTime CreateDateTime { ... }
+    - Property    public int Id { ... }
+    - Property    public bool IsWagePaid { ... }
+    - Property    public KycType KycType { ... }
+    - Property    public string NationalCardSeries { ... }
+    - Property    public DateTime PaidWageDateTime { ... }
+    - Property    public int ProviderType { ... }
+    - Property    public string Token { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+
+[interface] IdentityService.Domain.Entity.UserManagement.UserManagementTokenLog.IUserManagementTokenLogRepository : IBaseGenericRepository<UserManagementTokenLogEntity, long>
+    files: Entity\UserManagement\UserManagementTokenLog\IUserManagementTokenLogRepository.cs
+    - Method      Task<UserManagementTokenLogEntity?> FindByMobileNumberAsync(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<UserManagementTokenLogEntity?> FindByTokenAsync(string accessToken, CancellationToken cancellationToken)
+    - Method      Task<UserManagementTokenLogEntity?> FindByUserIdAndTokenAsync(int userId, string accessToken, CancellationToken cancellationToken)
+    - Method      Task<UserManagementTokenLogEntity?> FindByUserIdAndTokenCheckIsActiveAsync(int userId, string accessToken, CancellationToken cancellationToken)
+    - Method      Task<UserManagementTokenLogEntity?> GetByUserIdAsync(int userId, CancellationToken cancellationToken)
+    - Method      Task<List<UserManagementTokenLogEntity>?> GetListByUserIdAsync(int userId, int take , CancellationToken cancellationToken)
+    - Method      Task UpdateTokenLogWithUserId(long userId, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.UserManagement.UserManagementTokenLog.UserManagementTokenLogEntity (partial)
+    files: Entity\UserManagement\UserManagementTokenLog\UserManagementTokenLogEntity.cs
+    - Property    public string AccessToken { ... }
+    - Property    public DateTime? CreateDate { ... }
+    - Property    public string DeviceInfo { ... }
+    - Property    public DateTime? ExpierDate { ... }
+    - Property    public long Id { ... }
+    - Property    public string Ip { ... }
+    - Property    public bool? IsActive { ... }
+    - Property    public string RefreshToken { ... }
+    - Property    public int? Type { ... }
+    - Property    public DateTime? UpdateDate { ... }
+    - Property    public virtual UserEntity User { ... }
+    - Property    public int UserId { ... }
+    - Property    public int? UserManagmentBiometricId { ... }
+
+[interface] IdentityService.Domain.Entity.UserManagement.UserManagmentBiometric.IUserManagementBiometricRepository : IBaseGenericRepository<UserManagmentBiometricEntity, int>
+    files: Entity\UserManagement\UserManagmentBiometric\IUserManagmentBiometricRepository.cs
+    - Method      Task DeActiveBiometricToken(long userManagmentId, CancellationToken cancellationToken)
+    - Method      Task<UserManagmentBiometricEntity> GetByUserManagmentIdAsync(int userManagmentId, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.UserManagement.UserManagmentBiometric.UserManagmentBiometricEntity (partial)
+    files: Entity\UserManagement\UserManagmentBiometric\UserManagmentBiometricEntity.cs
+    - Property    public string BiometricKey { ... }
+    - Property    public string BiometricToken { ... }
+    - Property    public DateTime CreateDate { ... }
+    - Property    public int Id { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public int UserManagmentId { ... }
+
+[interface] IdentityService.Domain.Entity.UserManagementKycLog.IUserManagementKycLogRepository : IBaseGenericRepository<UserManagementKycLogEntity, int>
+    files: Entity\UserManagement\UserManagementKycLog\IUserManagementKycLogRepository.cs
+    - Method      Task<UserManagementKycLogEntity> GetByKycTokenAsync(string token, CancellationToken cancellationToken)
+    - Method      Task<UserManagementKycLogEntity> GetByUserIdAsync(int userId,CancellationToken cancellationToken)
+    - Method      Task<UserManagementKycLogEntity> GetByUserIdUmRegisterAsync(int userId, CancellationToken cancellationToken)
+    - Method      Task<List<ReportUmDto>> ReportUM(ReportUmRequestModel request, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Entity.UserManagementKycLog.Dto.RegisterUserManagementKycLogDto
+    files: Entity\UserManagement\UserManagementKycLog\Dto\RegisterUserManagementKycLogDto.cs
+    - Property    public DateTime BirthDate { ... }
+    - Property    public string NationalCardSeries { ... }
+    - Property    public string Password { ... }
+    - Property    public string Token { ... }
+    - Property    public int UserId { ... }
+    - Property    public string UserName { ... }
+
+[class] IdentityService.Domain.Entity.UserManagementKycLog.Dto.ReportUmDto
+    files: Entity\UserManagement\UserManagementKycLog\Dto\ReportUmDto.cs
+    - Property    public string BirthDate { ... }
+    - Property    public string Mobile { ... }
+    - Property    public string NationalCardSeries { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public string RequestType { ... }
+    - Property    public string Status { ... }
+
+[class] IdentityService.Domain.Entity.UserManagementSettingChangeHistories.Entities.UserManagementSettingChangeHistory
+    files: Entity\UserManagementSettingChangeHistories\Entities\UserManagementSettingChangeHistory.cs
+    - Method      public static UserManagementSettingChangeHistory Create(long userId, EUserManagementSettingOperation operation) { ... }
+    - Method      public void SetAsFailed(string errorMessage) { ... }
+    - Method      public void SetAsSuccessful() { ... }
+    - Property    public DateTime CreateAt { ... }
+    - Property    public string Description { ... }
+    - Property    public long Id { ... }
+    - Property    public EUserManagementSettingOperation Operation { ... }
+    - Property    public EUserManagementSettingChangeStatus Status { ... }
+    - Property    public long UserId { ... }
+
+[enum] IdentityService.Domain.Entity.UserManagementSettingChangeHistories.Enums.EUserManagementSettingChangeStatus
+    files: Entity\UserManagementSettingChangeHistories\Enums\EUserManagementSettingChangeStatus.cs
+    - EnumValue   Failed
+    - EnumValue   Success
+    - EnumValue   Unknown
+
+[enum] IdentityService.Domain.Entity.UserManagementSettingChangeHistories.Enums.EUserManagementSettingOperation
+    files: Entity\UserManagementSettingChangeHistories\Enums\EUserManagementSettingOperation.cs
+    - EnumValue   ChangePassword
+    - EnumValue   ChangeUsername
+
+[interface] IdentityService.Domain.IRepositories.IActiveTokenRepository : IBaseRepository
+    files: IRepositories\IActiveTokenRepository.cs
+    - Method      Task AddActivationCodeAsync(ActivationCodeModel activationCode, CancellationToken cancellationToken)
+    - Method      Task<bool> CheckRefrenceIdResetPasswordAsync(ForgotPasswordOtpModel forgotPasswordOtp, CancellationToken cancellationToken)
+    - Method      Task<object> CheckTokenAsync(ActiveTokenModel activeToken, CancellationToken cancellationToken)
+    - Method      Task DeActiveTokenAsync(string token, CancellationToken cancellationToken)
+    - Method      Task DeActiveTokenAsync(string mobileNumber, string token, CancellationToken cancellationToken)
+    - Method      Task DeActiveTokenBeforeLoginAsync(string mobileNumber, string token, CancellationToken cancellationToken)
+    - Method      Task DeActiveTokenBeforeLoginAsync(string token, CancellationToken cancellationToken)
+    - Method      Task ForgotPasswordOtpAsync(ForgotPasswordOtpModel forgotPasswordOtp, CancellationToken cancellationToken)
+    - Method      Task GenerateTokenAsync(ActiveTokenModel activeToken, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<ActiveTokenModel?>>> GetActiveTokenAsync(string mobileNumber, long? timStamp, CancellationToken cancellationToken)
+    - Method      Task<string> GetActiveTokenByMobileNumberAsync(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task InsertTokenAsync(ActiveTokenModel activeToken, CancellationToken cancellationToken)
+    - Method      Task InsertTokenBeforeLoginAsync(ActiveTokenModelBeforeLogin activeToken, CancellationToken cancellationToken)
+    - Method      Task<bool> IsTokenActiveAsync(string token)
+    - Method      Task<bool> LimitationLoginWithIpAddress(string IpAddress, CancellationToken cancellationToken)
+    - Method      Task<bool> LimitationSendActivationCode(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<bool> LimitationVerifyActivationCode(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<ActivationCodeModel>>> ReadActivationCodeAsync(int offset, int count, DateTime? DateFrom, DateTime? DateTo, string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<ForgotPasswordOtpModel>>> ReadForgotPasswordOtpAsync(int offset, int count, DateTime? DateFrom, DateTime? DateTo, CancellationToken cancellationToken)
+    - Method      Task<ActiveTokenModelBeforeLogin> RetrieveTokenBeforeLoginAsync(ActiveTokenModelBeforeLogin activeToken, CancellationToken cancellationToken)
+    - Method      Task UpdateActivationCodeAsync(ActivationCodeModel activationCode, CancellationToken cancellationToken)
+    - Method      Task UpdateActivationCodeByMobileNumber(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<bool> VerifyActivationCodeAsync(ActivationCodeModel activationCode, CancellationToken cancellationToken)
+    - Method      Task<bool> VerifyForgotPasswordOtpAsync(ForgotPasswordOtpModel forgotPasswordOtp, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.IRepositories.IBaseRepository
+    files: IRepositories\IBaseRepository.cs
+
+[interface] IdentityService.Domain.IRepositories.IFileRepository : IBaseRepository
+    files: IRepositories\IFileRepository.cs
+    - Method      int DeleteFileItem(int id, CancellationToken cancellationToken)
+    - Method      List<FileModel> GetAllFileItem(CancellationToken cancellationToken)
+    - Method      FileModel GetFileItemById(int id, CancellationToken cancellationToken)
+    - Method      FileModel GetFileItemByMobileNumber(string mobileNumber, CancellationToken cancellationToken)
+    - Method      int InsertFileItem(FileModel fileItem, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.IRepositories.IKycRepository : IBaseRepository
+    files: IRepositories\IKycRepository.cs
+    - Method      KycModel GetKycById(int id, CancellationToken cancellationToken)
+    - Method      KycModel GetKycByMobileNumber(string mobileNumber, CancellationToken cancellationToken)
+    - Method      int InsertKyc(KycModel kycItem, CancellationToken cancellationToken)
+    - Method      int UpdateKyc(KycModel kycItem, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.IRepositories.IPanelMenuRepository : IBaseRepository
+    files: IRepositories\IPanelMenuRepository.cs
+    - Method      Task<bool> AddAsync(PanelMenuModel menu, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<PanelMenuModel>>> GetAllAsync(CancellationToken cancellationToken)
+    - Method      Task<PanelMenuModel> GetByIdAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<IEnumerable<PanelMenuModel>> GetByRoleIdAsync(int roleId, CancellationToken cancellationToken)
+    - Method      Task<IEnumerable<PanelMenuModel>> GetPanelRoleMenuAsync(string userName, CancellationToken cancellationToken)
+    - Method      Task<IEnumerable<PanelMenuModel>> GetPanelRoleMenuAsyncv2(string userName, CancellationToken cancellationToken)
+    - Method      Task<List<PanelMenuRoleModel>> InquiryUserPanelMenu(long RoleId, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<PanelMenuModel>>> ReadAsync(int offset, int count, string term, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateAsync(PanelMenuModel menu, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.IRepositories.IPanelUserRepository : IBaseRepository
+    files: IRepositories\IPanelUserRepository.cs
+
+[interface] IdentityService.Domain.IRepositories.IPersonTempRepository : IBaseRepository
+    files: IRepositories\IPersonTempRepository.cs
+    - Method      int DeletePersonTemp(int id, CancellationToken cancellationToken)
+    - Method      List<PersonTempModel> GetAllPersonTemp(CancellationToken cancellationToken)
+    - Method      PersonTempModel GetLastPersonTempByMobileNumber(string mobileNumber, CancellationToken cancellationToken)
+    - Method      PersonTempModel GetPersonTempById(int id, CancellationToken cancellationToken)
+    - Method      bool GetPersonTempByIpAddress(string ip, CancellationToken cancellationToken)
+    - Method      PersonTempModel GetPersonTempByMobileNumber(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<PersonTempModel> GetPersonTempInfo(string mobileNumber, CancellationToken cancellationToken)
+    - Method      bool GetPersonTempRegisterCountByIpAddress(string ip, CancellationToken cancellationToken)
+    - Method      bool GetTestUser(string mobilNumber, CancellationToken cancellationToken)
+    - Method      Task<IEnumerable<PersonTempModel>> GetUserLoginReportAsync(string nationalCode, string mobileNumber, CancellationToken cancellationToken)
+    - Method      int InsertPersonTemp(PersonTempModel personTemp, CancellationToken cancellationToken)
+    - Method      Task UpdateApplicationVersion(int id, string applicationVersion, CancellationToken cancellationToken)
+    - Method      int UpdatePersonTemp(PersonTempModel personTemp, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.IRepositories.IRoleRepository : IBaseRepository
+    files: IRepositories\IRoleRepository.cs
+    - Method      Task<Result> AddAsync(RoleModel role, CancellationToken cancellationToken)
+    - Method      Task<bool> AddRoleMenuAsync(int roleId, int menuId, CancellationToken cancellationToken)
+    - Method      Task<IEnumerable<RoleModel>> GetAllAsync(CancellationToken cancellationToken)
+    - Method      Task<RoleModel> GetByIdAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<IEnumerable<RoleModel>> GetByUserIdAsync(int userId, CancellationToken cancellationToken)
+    - Method      Task<bool> RemoveRoleMenuAsync(int roleId, int menuId, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateAsync(RoleModel role, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.IRepositories.IUserManagementKycTransactionRepository : IBaseGenericRepository<UserManagementKycTransactionEntity, int>
+    files: IRepositories\IUserManagementKycTransactionRepository.cs
+    - Method      Task<UserManagementKycTransactionEntity?> GetByKycTokenAsync(string token, CancellationToken cancellationToken)
+    - Method      Task<UserManagementKycTransactionEntity?> GetByKycUserIdAsync(int userId, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.IRepositories.IUserRepository : IBaseGenericRepository<UserEntity, int>
+    files: IRepositories\IUserRepository.cs
+    - Method      Task<bool> AddApplicationUserAsync(string mobileNumber, string invitedCode, string firebaseKey, string myInviteCode, CancellationToken cancellationToken)
+    - Method      Task<bool> AddApplicationUserAsync(int personId, string invitedCode, string firebaseKey, string myInviteCode, CancellationToken cancellationToken)
+    - Method      Task<bool> AddOrganizationAsync(int userId, int organizationId, CancellationToken cancellationToken)
+    - Method      Task<int> AddPanelUserAsync(UserModel user, CancellationToken cancellationToken)
+    - Method      Task<AddPersonStatusModel> AddPersonAsync(PersonModel person, CancellationToken cancellationToken)
+    - Method      Task<bool> AddUserBranch(UserBranchModel model, CancellationToken cancellationToken)
+    - Method      Task<bool> AddUserMessageAsync(int messageId, string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<bool> AddUserRoleAsync(int userId, int roleId, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<UserModel>>> AppReadAsync(int offset, int count, string firstName, string lastName, string nationalCode, string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<bool> ChangePasswordAsync(string userName, string oldPassword, string newPassword, CancellationToken cancellationToken)
+    - Method      Task<int> CheckInvitedCodeAsync(string mobileNumber, string invitedCode, CancellationToken cancellationToken)
+    - Method      Task<bool> CheckNationalCodeTryCount(string nationalCode)
+    - Method      Task<UserModel> CheckPanelUserAsync(string userName, string passwrod, CancellationToken cancellationToken)
+    - Method      Task<UserModel> CheckPanelUserByUserNameAsync(string userName, CancellationToken cancellationToken)
+    - Method      Task<bool> DeleteUserMessageAsync(int messageId, int userId, CancellationToken cancellationToken)
+    - Method      Task<bool> ExistInvitedCodeAsync(string invitedCode, int? personId, CancellationToken cancellationToken)
+    - Method      Task<UserEntity> FindById(int userId, CancellationToken cancellationToken)
+    - Method      Task<UserEntity> FindByPersonId(int personId, CancellationToken cancellationToken)
+    - Method      Task<string> GeneratePersonOpenAccountModel(GeneratePersonOpenAccountModel id, CancellationToken cancellationToken)
+    - Method      Task<UserModel> GetByIdAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<UserModel> GetByMobileNumberAsync(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<List<UserEntity>?> GetMyInvitedCode(string myInvitedCode, CancellationToken cancellationToken)
+    - Method      Task<UserModel> GetPanelUserByMobileNumberAsync(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<UserModel> GetPanelUserByUserNameAsync(string userName, CancellationToken cancellationToken)
+    - Method      Task<PersonModel> GetPersonByIdAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<PersonEntity> GetPersonByMobileNumber(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<PersonModel> GetPersonByMobileNumberAsync(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<PersonModel?> GetPersonByNationalCodeAsync(string nationalCode, CancellationToken cancellationToken)
+    - Method      Task<PersonModel?> GetPersonDataWithInvitedCode(string invitedCode, CancellationToken cancellationToken)
+    - Method      Task<object> GetPersonDetail(int id, CancellationToken cancellationToken)
+    - Method      Task<int> GetPersonIdAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<int?> GetPersonIdNationalCodeAsync(string nationalCode, CancellationToken cancellationToken)
+    - Method      Task<MobileNumberFormatted> GetPersonMobileNumberByNationalCode(string nationalCode)
+    - Method      Task<ProfileModel> GetProfileAsync(string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<FirebaseResultModel> InquiryFireBaseToken(int userId, CancellationToken cancellationToken)
+    - Method      Task<bool> IsActive(int userId, CancellationToken cancellationToken)
+    - Method      Task<string> IsValidAppUserAsync(string nationalCode, string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<string> IsValidUserAsync(string nationalCode, string mobileNumber, string email, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<UserModel>>> PanelReadAsync(int offset, int count, string firstName, string lastName, string nationalCode, string mobileNumber, string userName, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<UserMessageModel>>> PanelReadUserMessageAsync(int offset, int count, int messageId, byte? type, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<PersonModel>>> ReadPersonAsync(int offset, int count, string firstName, string lastName, string nationalCode, string mobileNumber, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<ReadUserMessagesModel>>> ReadUserMessageAsync(int offset, int count, int userId, CancellationToken cancellationToken)
+    - Method      Task<int> ReadUserMessageCount(int userId, CancellationToken cancellationToken)
+    - Method      Task<DataList<IEnumerable<UserOrganizationModel>>> ReadUserOrganizationAsync(int offset, int count, int organizationId, CancellationToken cancellationToken)
+    - Method      Task<bool> RemoveOrganizationAsync(int userId, int organizationId, CancellationToken cancellationToken)
+    - Method      Task<bool> RemoveUserRoleAsync(int userId, int roleId, CancellationToken cancellationToken)
+    - Method      Task<bool> ResetPasswordAsync(string userName, string newPassword, CancellationToken cancellationToken)
+    - Method      Task<bool> SetReadStatusMessage(int messageId, int userId, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateAvatarAsync(string userName, string mobileNumber, string fileName, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateFierbaseToken(string MobilNumber, string FierbaseToken)
+    - Method      Task<bool> UpdateInvitedCodeAsync(int personId, string invitedCode, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateMyInviteCodeAsync(int id, string myInviteCode, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdatePanelUserAsync(UserModel user, CancellationToken cancellationToken)
+    - Method      Task<int> UpdatePersonVerified(int personId, bool isVerified, CancellationToken cancellationToken)
+    - Method      int UpdatePersonWithCivilRegistery(string FirstName, string LastName, bool Gender, string NationalCode, CancellationToken cancellationToken)
+    - Method      Task<int> UpdateProfileAsync(ProfileModel profile, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdaterKvcAsync(string mobileNumber, bool? nationalCard, bool? signImage, CancellationToken cancellationToken)
+    - Method      Task UpdateUserCustomerNumber(int userId, long customerNumber, CancellationToken cancellationToken)
+    - Method      Task UpdateUserFirebaseKey(int userId, string firebaseKey, CancellationToken cancellationToken)
+
+[class] IdentityService.Domain.Models.ActivationCodeModel
+    files: Models\ActivationCodeModel.cs
+    - Constructor public ActivationCodeModel() { ... }
+    - Constructor public ActivationCodeModel(string mobileNumber, string code) { ... }
+    - Constructor public ActivationCodeModel(string mobileNumber) { ... }
+    - Method      public void GenerateCode(bool isTest) { ... }
+    - Method      public void SetTime(DateTime datetime) { ... }
+    - Property    public ObjectId _id { ... }
+    - Property    public string Code { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string PersianDateTime { ... }
+    - Property    public long TimeStamp { ... }
+    - Property    public Enums.ActivationCode Type { ... }
+
+[class] IdentityService.Domain.Models.ActiveTokenModel : BaseModel, IAggregateRoot
+    files: Models\ActiveTokenModel.cs
+    - Constructor public ActiveTokenModel(string token, string mobileNumber, string deviceInfo, string version, string ip, long timeStamp) { ... }
+    - Constructor public ActiveTokenModel(string mobileNumber, string deviceInfo, string version, string ip, long timeStamp, bool isActive) { ... }
+    - Constructor public ActiveTokenModel() { ... }
+    - Constructor public ActiveTokenModel(string token, string mobileNumber) { ... }
+    - Method      public static ActiveTokenModel CreateToken(string token, string mobileNumber, string deviceInfo, string version, string ip, long timeStamp) => new ActiveTokenModel(token, mobileNumber, deviceInfo, version, ip, timeStamp)
+    - Method      public void GenerateToken() { ... }
+    - Property    public ObjectId _id { ... }
+    - Property    public string DeviceInfo { ... }
+    - Property    public string Ip { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public long TimeStamp { ... }
+    - Property    public string Token { ... }
+    - Property    public string Version { ... }
+
+[class] IdentityService.Domain.Models.ActiveTokenModelBeforeLogin : BaseModel, IAggregateRoot
+    files: Models\ActiveTokenModelBeforeLogin.cs
+    - Constructor public ActiveTokenModelBeforeLogin() { ... }
+    - Constructor public ActiveTokenModelBeforeLogin(string token, string mobileNumber) { ... }
+    - Constructor public ActiveTokenModelBeforeLogin(string mobileNumber, string oldMobileNumber, string deviceInfo, string version, string ip, long timeStamp, DateTime expiresAt, bool isActive) { ... }
+    - Method      public void GenerateToken() { ... }
+    - Property    public ObjectId _id { ... }
+    - Property    public string DeviceInfo { ... }
+    - Property    public DateTime ExpiresAt { ... }
+    - Property    public string Ip { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string OldMobileNumber { ... }
+    - Property    public long TimeStamp { ... }
+    - Property    public string Token { ... }
+    - Property    public string Version { ... }
+
+[class] IdentityService.Domain.Models.AddUserWalletModel
+    files: Models\AddUserWalletModel.cs
+    - Property    public string MobileNumber { ... }
+    - Property    public int UserId { ... }
+    - Property    public int WalletTypeId { ... }
+
+[class] IdentityService.Domain.Models.BaseModel
+    files: Models\BaseModel.cs
+
+[class] IdentityService.Domain.Models.FierbaseTokenViewModel : BaseModel
+    files: Models\FierbaseTokenViewModel.cs
+    - Property    public string FierbaseToken { ... }
+    - Property    public string MobileNumber { ... }
+
+[class] IdentityService.Domain.Models.ForgotPasswordOtpModel
+    files: Models\ForgotPasswordOtpModel.cs
+    - Constructor public ForgotPasswordOtpModel() { ... }
+    - Constructor public ForgotPasswordOtpModel(string userName, byte deliveryType, string deliveryAddress) { ... }
+    - Method      public void GenerateOtp(bool isTest) { ... }
+    - Method      public void GenerateRefrenceId() { ... }
+    - Method      public void SetOtp(string otp) { ... }
+    - Method      public void SetRefrenceId(string refrenceId) { ... }
+    - Method      public void SetTime(DateTime datetime) { ... }
+    - Method      public void SetUserName(string userName) { ... }
+    - Property    public ObjectId _id { ... }
+    - Property    public string DeliveryAddress { ... }
+    - Property    public byte DeliveryType { ... }
+    - Property    public string OtpCode { ... }
+    - Property    public string RefrenceId { ... }
+    - Property    public long TimeStamp { ... }
+    - Property    public string UserName { ... }
+
+[class] IdentityService.Domain.Models.GeneratePersonOpenAccountModel : BaseViewModel
+    files: Models\GeneratePersonOpenAccountModel.cs
+    - Property    public string MobileNumber { ... }
+    - Property    public string NationalCode { ... }
+
+[class] IdentityService.Domain.Models.GetPersonDetailModel
+    files: Models\GetPersonDetailModel.cs
+    - Property    public int PersonId { ... }
+
+[class] IdentityService.Domain.Models.OrganizationModel
+    files: Models\OrganizationModel.cs
+    - Property    public int Id { ... }
+    - Property    public string Title { ... }
+
+[class] IdentityService.Domain.Models.PersonDetailModel
+    files: Models\PersonDetailModel.cs
+    - Property    public int Id { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string NationalCode { ... }
+
+[class] IdentityService.Domain.Models.ReportUmRequestModel
+    files: Models\ReportUmRequestModel.cs
+    - Property    public string BirthDateFrom { ... }
+    - Property    public string BirthDateTo { ... }
+    - Property    public int Count { ... }
+    - Property    public string Description { ... }
+    - Property    public string Mobile { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public int Offset { ... }
+    - Property    public string RequestType { ... }
+    - Property    public string Status { ... }
+    - Property    public string Username { ... }
+
+[class] IdentityService.Domain.Models.RequestInfoModel : BaseModel
+    files: Models\RequestInfoModel.cs
+    - Constructor public RequestInfoModel() { ... }
+    - Constructor public RequestInfoModel(string url, string ip, string token, string version, byte appId, byte deviceTypeId, string deviceInfo, string userAgent, long executionTime, string body, long requestTime, string userName, int? serviceStatus, string? responseModel) { ... }
+    - Method      public void SetItemId() { ... }
+    - Property    public ObjectId _id { ... }
+    - Property    public byte AppId { ... }
+    - Property    public string Body { ... }
+    - Property    public string DeviceInfo { ... }
+    - Property    public byte DeviceTypeId { ... }
+    - Property    public long ExecutionTime { ... }
+    - Property    public string IP { ... }
+    - Property    public string ItemId { ... }
+    - Property    public long RequestTime { ... }
+    - Property    public string? ResponseModel { ... }
+    - Property    public int? ServiceStatus { ... }
+    - Property    public string Token { ... }
+    - Property    public string Url { ... }
+    - Property    public string UserAgent { ... }
+    - Property    public string UserName { ... }
+    - Property    public string Version { ... }
+
+[class] IdentityService.Domain.Models.Encryption.EncryptionDataModel : BaseModel
+    files: Models\Encryption\EncryptionDataModel.cs
+    - Property    public string EncryptedData { ... }
+    - Property    public string EncryptedKey { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllCardToCardInTodayClass
+    files: Models\MonitoringDashboard\CountAllCardToCardInTodayClass.cs
+    - Property    public string AllCardToCard { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllChargeWalletTransactionClass
+    files: Models\MonitoringDashboard\CountAllChargeWalletTransactionClass.cs
+    - Property    public string AllWalletTransaction { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllGetByIdClass
+    files: Models\MonitoringDashboard\CountAllGetByIdClass.cs
+    - Property    public string CountGetById { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllOnlineRejectTransactionClass
+    files: Models\MonitoringDashboard\CountAllOnlineRejectTransactionClass.cs
+    - Property    public string AllOnlineTransaction { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllOnlineTransactionClass
+    files: Models\MonitoringDashboard\CountAllOnlineTransactionClass.cs
+    - Property    public string AllOnlineTransaction { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllUserClass
+    files: Models\MonitoringDashboard\CountAllUserClass.cs
+    - Property    public string CountAllUser { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllWalletRejectTransactionClass
+    files: Models\MonitoringDashboard\CountAllWalletRejectTransactionClass.cs
+    - Property    public string CountGetAddress { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountAllWalletTransactionClass
+    files: Models\MonitoringDashboard\CountAllWalletTransactionClass.cs
+    - Property    public string AllWalletTransaction { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountChartClass
+    files: Models\MonitoringDashboard\CountChartClass.cs
+    - Property    public string Count { ... }
+    - Property    public string Dates { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountGetAddressClass
+    files: Models\MonitoringDashboard\CountGetAddressClass.cs
+    - Property    public string CountGetAddress { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountGetByIdCurrentDayClass
+    files: Models\MonitoringDashboard\CountGetByIdCurrentDayClass.cs
+    - Property    public string CountGetById { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.CountUserRegisterInCurrentDayClass
+    files: Models\MonitoringDashboard\CountUserRegisterInCurrentDayClass.cs
+    - Property    public string UserRegisterCurrentDay { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.SimpleReportViewModel
+    files: Models\MonitoringDashboard\SimpleReportViewModel.cs
+    - Property    public string DimensionOne { ... }
+    - Property    public string Quantity { ... }
+
+[class] IdentityService.Domain.Models.MonitoringDashboard.SUMAllBalanceUserWalletClass
+    files: Models\MonitoringDashboard\SUMAllBalanceUserWalletClass.cs
+    - Property    public long SumAmount { ... }
+
+[class] IdentityService.Domain.Models.Sms.SmsThirdPartyRequestModel : BaseModel
+    files: Models\Sms\SmsThirdPartyRequestModel.cs
+    - Property    public int AllowDelay { ... }
+    - Property    public string MessageBody { ... }
+    - Property    public List<string> MobileNumbers { ... }
+
+[class] IdentityService.Domain.Models.Sms.SmsThirdPartyResponseModel : BaseModel
+    files: Models\Sms\SmsThirdPartyResponseModel.cs
+    - Property    public long MessageId { ... }
+
+[class] IdentityService.Domain.Models.User.AddPersonStatusModel : BaseModel
+    files: Models\User\AddPersonStatusModel.cs
+    - Property    public bool IsNewPerson { ... }
+    - Property    public int PersonId { ... }
+
+[class] IdentityService.Domain.Models.User.DetailInviteResponse
+    files: Models\User\DetailInviteResponse.cs
+    - Property    public string InviteBannerUrl { ... }
+    - Property    public string InviteDescription { ... }
+    - Property    public string MyInviteCode { ... }
+
+[class] IdentityService.Domain.Models.User.FileModel : BaseModel
+    files: Models\User\FileModel.cs
+    - Property    public string BaseFileName { ... }
+    - Property    public int? CdnNumber { ... }
+    - Property    public string DisplaySize { ... }
+    - Property    public int? EntityId { ... }
+    - Property    public string EntityName { ... }
+    - Property    public string Extension { ... }
+    - Property    public int? FileTypeId { ... }
+    - Property    public int? FileUsageTypeId { ... }
+    - Property    #region Properties public int Id { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public bool IsDeleted { ... }
+    - Property    public string MimeType { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string Name { ... }
+    - Property    public string NameWithExtension { ... }
+    - Property    public int? ParentId { ... }
+    - Property    public DateTime? RegisterDate { ... }
+    - Property    public int? RegisterUserId { ... }
+    - Property    public long? Size { ... }
+    - Property    public string Title { ... }
+    - Property    public string UploadFileName { ... }
+    - Property    public string Url { ... }
+
+[class] IdentityService.Domain.Models.User.FirebaseResultModel : BaseModel
+    files: Models\User\FirebaseResultModel.cs
+    - Property    public string FirebaseKey { ... }
+
+[class] IdentityService.Domain.Models.User.GetMyInvitedResponse
+    files: Models\User\GetMyInvitedResponse.cs
+    - Property    public long CreationTime { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string Reason { ... }
+
+[class] IdentityService.Domain.Models.User.KycModel : BaseModel
+    files: Models\User\KycModel.cs
+    - Property    public string AuthenticationResponseReason { ... }
+    - Property    public string AuthenticationState { ... }
+    - Property    public string BirthdateDatetime { ... }
+    - Property    public string BirthdateFarsi { ... }
+    - Property    public string Gender { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public string NationalCodeSeries { ... }
+    - Property    public string VideoLink { ... }
+
+[class] IdentityService.Domain.Models.User.MobileNumberFormatted
+    files: Models\User\FormatedMobileNumber.cs
+    - Property    public string FormattedMobileNumber { ... }
+    - Property    public string MobileNumber { ... }
+
+[class] IdentityService.Domain.Models.User.PanelMenuModel : BaseModel
+    files: Models\User\PanelMenuModel.cs
+    - Constructor public PanelMenuModel() { ... }
+    - Constructor public PanelMenuModel(int id, int? parentId, string title, string action, string controller, bool isRoot, bool isInternal, bool isActive, string url, string iconName, DateTime creationTime, string enTitle) { ... }
+    - Property    public string ActionName { ... }
+    - Property    public string ControllerName { ... }
+    - Property    public DateTime CreationTime { ... }
+    - Property    public string EnTitle { ... }
+    - Property    public string IconName { ... }
+    - Property    public int Id { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public bool IsInternalMenu { ... }
+    - Property    public bool IsRootMenu { ... }
+    - Property    public int? ParentId { ... }
+    - Property    public string Title { ... }
+    - Property    public string Url { ... }
+
+[class] IdentityService.Domain.Models.User.PanelMenuRoleModel : BaseModel
+    files: Models\User\PanelMenuRoleModel.cs
+    - Property    public string ActionName { ... }
+    - Property    public string ControllerName { ... }
+    - Property    public long Id { ... }
+
+[class] IdentityService.Domain.Models.User.PersonModel : BaseModel
+    files: Models\User\PersonModel.cs
+    - Constructor public PersonModel(string mobileNumber) { ... }
+    - Constructor public PersonModel() { ... }
+    - Constructor public PersonModel(int id, string firstName, string lastName, string nationalCode, string mobileNumber) { ... }
+    - Constructor public PersonModel(int id, string firstName, string lastName, string nationalCode, string mobileNumber, DateTime creationTime) { ... }
+    - Property    public DateTime CreationTime { ... }
+    - Property    public string FirstName { ... }
+    - Property    public int Id { ... }
+    - Property    public string LastName { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public string UserName { ... }
+
+[class] IdentityService.Domain.Models.User.PersonTempModel : BaseModel
+    files: Models\User\PersonTempModel.cs
+    - Property    public int? ActivationCode { ... }
+    - Property    public string? ApplicationVersion { ... }
+    - Property    public int Id { ... }
+    - Property    public string InvitedCode { ... }
+    - Property    public bool IsDeleted { ... }
+    - Property    public bool? IsVerifiedActivationCode { ... }
+    - Property    public bool? IsVerifiedByShahkar { ... }
+    - Property    public string LastDeviceInfo { ... }
+    - Property    public string LastIpAddress { ... }
+    - Property    public DateTime? LastSentActivationCodeDateTime { ... }
+    - Property    public DateTime? LastValidateByShahkarDateTime { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public int? PersonId { ... }
+    - Property    public DateTime RegisterDate { ... }
+    - Property    public int? SentActivateionCodesCount { ... }
+    - Property    public int? TryValidateActivationCodeCount { ... }
+    - Property    public int? TryValidateByShahkarCount { ... }
+    - Property    public DateTime? VerifiedActivationCodeDateTime { ... }
+    - Property    public DateTime? VerifiedByShahkarDateTime { ... }
+
+[class] IdentityService.Domain.Models.User.ProfileModel : BaseModel
+    files: Models\User\ProfileModel.cs
+    - Property    public string Address { ... }
+    - Property    public string AvatarName { ... }
+    - Property    public long? Birthday { ... }
+    - Property    public string CdnUrl { ... }
+    - Property    public int? CityId { ... }
+    - Property    public string FirstName { ... }
+    - Property    public bool? Gender { ... }
+    - Property    public int Id { ... }
+    - Property    public string? InvitedCode { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public bool IsActiveProfile { ... }
+    - Property    public string LastName { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string? MyInviteCode { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public int PersonId { ... }
+
+[class] IdentityService.Domain.Models.User.ReadUserMessagesModel : BaseModel
+    files: Models\User\ReadUserMessagesModel.cs
+    - Property    public int MessageId { ... }
+    - Property    public bool Read { ... }
+
+[class] IdentityService.Domain.Models.User.RoleModel : BaseModel
+    files: Models\User\RoleModel.cs
+    - Constructor public RoleModel() { ... }
+    - Constructor public RoleModel(int id, string title, string persianTitle, bool isActive) { ... }
+    - Property    public int Id { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public string PersianTitle { ... }
+    - Property    public string Title { ... }
+
+[class] IdentityService.Domain.Models.User.UserMessageModel : BaseModel
+    files: Models\User\UserMessageModel.cs
+    - Constructor public UserMessageModel(int messageId, bool read) { ... }
+    - Constructor public UserMessageModel() { ... }
+    - Method      public void SetAuthorName(string name) { ... }
+    - Method      public void SetMessage(string title, string body, DateTime sentTime) { ... }
+    - Property    public string AuthorName { ... }
+    - Property    public string Body { ... }
+    - Property    public long DateTime { ... }
+    - Property    public int MessageId { ... }
+    - Property    public bool Read { ... }
+    - Property    public string Title { ... }
+
+[class] IdentityService.Domain.Models.User.UserModel : BaseModel, IAggregateRoot
+    files: Models\User\UserModel.cs
+    - Constructor public UserModel(string mobileNumber) { ... }
+    - Constructor public UserModel() { ... }
+    - Constructor public UserModel(int id, int personId, string firstName, string lastName, string mobileNumber, string userName, DateTime creationTime, string nationalCode = null, string avatarName = null, bool isActive = true, bool? isVerified = null, string password = null, string invitedCode = null, string email = null, int? cityId = null, string myInviteCode = null) { ... }
+    - Field       private List<string> menuUrls
+    - Field       private List<RoleMenuModel> roleMenuModels
+    - Field       private List<RoleModel> roles
+    - Method      public void AddRoleItem(int roleId, string title, string persianTitle, bool isActive) { ... }
+    - Method      public void GenerateAdminPanelToken() { ... }
+    - Method      public void GeneratePanelJwtToken(string token) { ... }
+    - Method      public void SetCreationTime(DateTime time) { ... }
+    - Method      public void SetLocation(string address, int? cityId, float? latitude, float? longitude) { ... }
+    - Method      public void SetPassword(string password) { ... }
+    - Method      public void SetRoleMenuModels(List<RoleMenuModel> roleMenuModels) { ... }
+    - Method      public void SetRoles(List<RoleModel> roles) { ... }
+    - Method      public void SetToken(string token) { ... }
+    - Property    public string Address { ... }
+    - Property    public string AvatarName { ... }
+    - Property    public long? BankCustomerNumber { ... }
+    - Property    public DateTime? BirthDate { ... }
+    - Property    public int? CityId { ... }
+    - Property    public DateTime CreationTime { ... }
+    - Property    public string Email { ... }
+    - Property    public string FirstName { ... }
+    - Property    public int Id { ... }
+    - Property    public string InvitedCode { ... }
+    - Property    public bool IsActive { ... }
+    - Property    public bool? IsVerified { ... }
+    - Property    public string LastName { ... }
+    - Property    public float? Lat { ... }
+    - Property    public float? Long { ... }
+    - Property    public IEnumerable<string> MenuUrls => menuUrls
+    - Property    public string MobileNumber { ... }
+    - Property    public string? MyInviteCode { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public string Password { ... }
+    - Property    public int PersonId { ... }
+    - Property    public IEnumerable<RoleMenuModel> RoleMenuModels => roleMenuModels
+    - Property    public IEnumerable<RoleModel> Roles => roles
+    - Property    public string Token { ... }
+    - Property    public string UserName { ... }
+
+[class] IdentityService.Domain.Models.User.UserOrganizationModel : BaseModel
+    files: Models\User\UserOrganizationModel.cs
+    - Constructor public UserOrganizationModel() { ... }
+    - Constructor public UserOrganizationModel(int id, int userId, int organizationId, string firstName, string lastName, string nationalCode, string mobileNumber) { ... }
+    - Method      public void SetOrganizationTitle(string organizationTitle) { ... }
+    - Property    public string FirstName { ... }
+    - Property    public int Id { ... }
+    - Property    public string LastName { ... }
+    - Property    public string MobileNumber { ... }
+    - Property    public string NationalCode { ... }
+    - Property    public int OrganizationId { ... }
+    - Property    public string OrganizationTitle { ... }
+    - Property    public int UserId { ... }
+
+[class] IdentityService.Domain.Models.UserBranchs.UserBranchModel : BaseModel
+    files: Models\UserBranchs\UserBranchModel.cs
+    - Property    public string? BranchCode { ... }
+    - Property    public int RegionId { ... }
+    - Property    public Enums.SupervisorType? SupervisorType { ... }
+    - Property    public int UserId { ... }
+
+[interface] IdentityService.Domain.Services.ContentManagement.IContentManagementRepository
+    files: Services\ContentManagement\IContentManagementRepository.cs
+    - Method      Task<int> AddAsync(ContentItemEntity item, CancellationToken cancellationToken)
+    - Method      Task<ContentItemEntity?> GetAsync(string category, int id, CancellationToken cancellationToken)
+    - Method      Task<List<ContentItemEntity>> ListAsync(string category, CancellationToken cancellationToken)
+    - Method      Task<bool> SetActiveAsync(string category, int id, bool isActive, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateAsync(ContentItemEntity item, CancellationToken cancellationToken)
+
+[interface] IdentityService.Domain.Services.UserManagementPanel.IPanelAccessControlRepository
+    files: Services\UserManagementPanel\IPanelAccessControlRepository.cs
+    - Method      Task<bool> AccessTitleExistsAsync(string title, int? exceptId, CancellationToken cancellationToken)
+    - Method      Task<int> AddAccessAsync(PanelMenuEntity access, CancellationToken cancellationToken)
+    - Method      Task<int> AddRoleAsync(RoleEntity role, List<int> menuIds, List<int> panelUserIds, CancellationToken cancellationToken)
+    - Method      Task<PanelMenuEntity?> GetAccessAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<PanelUserEntity?> GetPanelUserAsync(int id, CancellationToken cancellationToken)
+    - Method      Task<List<PanelUserEntity>> GetPanelUsersByUserNamesAsync(List<string> userNames, CancellationToken cancellationToken)
+    - Method      Task<RoleEntity?> GetRoleAsync(int id, int kind, CancellationToken cancellationToken)
+    - Method      Task<List<int>> GetRoleMenuIdsAsync(int roleId, CancellationToken cancellationToken)
+    - Method      Task<List<PanelUserEntity>> GetRoleUsersAsync(int roleId, CancellationToken cancellationToken)
+    - Method      Task<bool> RoleTitleExistsAsync(int kind, string title, int? exceptId, CancellationToken cancellationToken)
+    - Method      Task<bool> SetPanelUserActiveAsync(int id, bool isActive, CancellationToken cancellationToken)
+    - Method      Task<(List<PanelUserEntity> Items, int Total)> SearchPanelUsersAsync( string? term, int page, int pageSize, CancellationToken cancellationToken)
+    - Method      Task<(List<PanelMenuEntity> Items, int Total)> SearchAccessesAsync( string? term, int page, int pageSize, CancellationToken cancellationToken)
+    - Method      Task<(List<RoleEntity> Items, int Total)> SearchRolesAsync( int kind, string? term, int page, int pageSize, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateAccessAsync(PanelMenuEntity access, CancellationToken cancellationToken)
+    - Method      Task<bool> UpdateRoleAsync(RoleEntity role, List<int> menuIds, List<int> panelUserIds, CancellationToken cancellationToken)
+
+[class] IdentityService.Domian.DTO.Result
+    files: Models\DTO\Result.cs
+    - Property    public bool Data { ... }
+    - Property    public string Message { ... }
+
