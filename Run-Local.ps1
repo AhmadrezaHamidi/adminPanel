@@ -1,0 +1,185 @@
+﻿<#
+  Run-Local.ps1 - clone (or update) branch v2, create the Facility test database, insert fake data,
+  run all tests, start Admin.Api + FacilityService.Api + frontend, and smoke-test them.
+
+  Usage (PowerShell, from any folder):
+    powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -IdentityDb "IdentityDb_Dev"
+
+  Parameters (all optional except what your machine needs):
+    -Root               where the repo is cloned            (default D:\Projects\adminPanel-v2)
+    -SqlServer          SQL Server instance                  (default localhost)
+    -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
+    -IdentityDb         your DEV Identity database; empty = skip Identity SQL (test users)
+    -TemplateUser       existing panel user whose password the test.* users get (default admin)
+    -ApplyIdentitySchema  also run Identity scripts 01b..06 (schema + permissions). Use on a DEV copy only.
+                          01_deletions_data.sql is never run by this script.
+    -IdentityProject    your real identityservice folder (its Admin.Api appsettings are copied, because
+                        the ones in the repo have masked secrets) (default D:\Projects\Identity\identityservice)
+    -InternalKey        shared key between Admin.Api and Facility (default dev-internal-key-change-me)
+    -SkipTests / -SkipRun
+
+  Output: <Root>\local-run\  (logs, test results, summary.txt). Stop everything: .\local-run\stop.ps1
+#>
+param(
+  [string]$Root = 'D:\Projects\adminPanel-v2',
+  [string]$SqlServer = 'localhost',
+  [string]$FacilityDb = 'FacilityPanel_Test',
+  [string]$IdentityDb = '',
+  [string]$TemplateUser = 'admin',
+  [switch]$ApplyIdentitySchema,
+  [string]$IdentityProject = 'D:\Projects\Identity\identityservice',
+  [string]$InternalKey = 'dev-internal-key-change-me',
+  [switch]$SkipTests,
+  [switch]$SkipRun
+)
+$ErrorActionPreference = 'Stop'
+$results = [System.Collections.Generic.List[string]]::new()
+function Step($m) { Write-Host "`n=== $m ===" -ForegroundColor Cyan }
+function Ok($m)   { Write-Host "  OK   $m" -ForegroundColor Green;  $results.Add("OK    $m") }
+function Bad($m)  { Write-Host "  FAIL $m" -ForegroundColor Red;    $results.Add("FAIL  $m") }
+function Info($m) { Write-Host "  ..   $m";                          $results.Add("INFO  $m") }
+
+# ---------------------------------------------------------------- prerequisites
+Step 'Prerequisites'
+foreach ($t in 'git', 'dotnet', 'node', 'npm', 'sqlcmd') {
+  if (Get-Command $t -ErrorAction SilentlyContinue) { Ok "$t found" } else { Bad "$t not found in PATH"; throw "Install $t first." }
+}
+
+# ---------------------------------------------------------------- clone / update
+Step 'Repository'
+if (Test-Path "$Root\.git") {
+  git -C $Root fetch origin v2; git -C $Root checkout v2; git -C $Root pull --ff-only origin v2
+  Ok "updated $Root"
+} else {
+  git clone -b v2 https://github.com/AhmadrezaHamidi/adminPanel.git $Root
+  if ($LASTEXITCODE -ne 0) { throw 'git clone failed (check access to the repo).' }
+  Ok "cloned into $Root"
+}
+$out = Join-Path $Root 'local-run'; New-Item -ItemType Directory -Force $out | Out-Null
+$results.Add("commit $(git -C $Root rev-parse --short HEAD)")
+
+function Sql([string]$db, [string]$file, [string]$label) {
+  $log = Join-Path $out ("sql-" + [IO.Path]::GetFileNameWithoutExtension($file) + '.log')
+  & sqlcmd -S $SqlServer -E -d $db -b -I -f 65001 -i $file -o $log
+  if ($LASTEXITCODE -eq 0) { Ok "$label" } else { Bad "$label (see $log)"; throw "SQL failed: $file" }
+}
+function SqlScalar([string]$db, [string]$q) {
+  $v = & sqlcmd -S $SqlServer -E -d $db -b -h -1 -W -Q "SET NOCOUNT ON; $q"
+  return ($v | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1).Trim()
+}
+
+# ---------------------------------------------------------------- Facility database + fake data
+Step "Facility database [$FacilityDb] on $SqlServer"
+& sqlcmd -S $SqlServer -E -b -Q "IF DB_ID(N'$FacilityDb') IS NULL CREATE DATABASE [$FacilityDb]"
+if ($LASTEXITCODE -ne 0) { Bad 'cannot create/open the Facility database'; throw 'SQL Server not reachable?' }
+Ok 'database ready'
+Sql $FacilityDb "$Root\facilityservice\Database\facility_panel_migrations.sql" 'tables + Negin Misagh scheme (migrations)'
+Sql $FacilityDb "$Root\facilityservice\Database\02_test_data.sql" 'fake data: 3 companies, 14 personnel, 8 loan requests'
+$alfa  = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='10101010101' AND DeletedAt IS NULL"
+$gamma = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='30303030303' AND DeletedAt IS NULL"
+$loans = SqlScalar $FacilityDb "SELECT COUNT(*) FROM panel.LoanRequests"
+Ok "company ids: Alfa=$alfa Gamma=$gamma, loan requests=$loans"
+
+# ---------------------------------------------------------------- Identity: schema (optional) + test users
+if ($IdentityDb) {
+  Step "Identity database [$IdentityDb]"
+  $db = "$Root\identityservice\Database"
+  if ($ApplyIdentitySchema) {
+    foreach ($f in '01b_drop_legacy_indexes', '02_modifications', '03_new_tables', '04_seed_permissions', '05_seed_facility_permissions', '06_panel_user_branch') {
+      Sql $IdentityDb "$db\$f.sql" "Identity $f"
+    }
+  } else { Info 'schema scripts skipped (pass -ApplyIdentitySchema to run 01b..06)' }
+  $users = Join-Path $out '08_test_users.local.sql'
+  $text = [IO.File]::ReadAllText("$db\08_test_users.sql", [Text.Encoding]::UTF8)
+  $text = $text -replace "(@TemplateUserName NVARCHAR\(50\) = N')[^']*'", "`${1}$TemplateUser'"
+  $text = $text -replace "(@AlfaCompanyId\s+VARCHAR\(50\)\s+= ')[^']*'", "`${1}$alfa'"
+  $text = $text -replace "(@GammaCompanyId\s+VARCHAR\(50\)\s+= ')[^']*'", "`${1}$gamma'"
+  [IO.File]::WriteAllText($users, $text, [Text.UTF8Encoding]::new($true))
+  Sql $IdentityDb $users "test users test.admin / test.digital / test.branch / test.branch2 / test.manager / test.hr / test.manager3 (password = $TemplateUser's)"
+  $check = Join-Path $out 'sql-08_test_users.local.log'
+  if ((Get-Content $check -Raw -Encoding UTF8) -match 'کم است|اضافه است') { Bad "role matrix differs from the code (see $check)" } else { Ok 'role permission matrix matches the code' }
+} else { Info 'Identity SQL skipped (pass -IdentityDb to create the test.* users)' }
+
+# ---------------------------------------------------------------- tests
+if (-not $SkipTests) {
+  Step 'Tests'
+  function DotnetTest([string]$path, [string]$label) {
+    $name = ($label -replace '\W', '-')
+    dotnet test $path --logger "trx;LogFileName=$name.trx" --results-directory $out *> (Join-Path $out "$name.log")
+    $summary = Select-String -Path (Join-Path $out "$name.log") -Pattern '(Passed!|Failed!).*' | Select-Object -Last 1
+    if ($LASTEXITCODE -eq 0) { Ok "$label  $($summary.Line.Trim())" } else { Bad "$label  $($summary.Line.Trim())  (see local-run\$name.log)" }
+  }
+  DotnetTest "$Root\facilityservice\FacilityService.sln" 'Facility backend tests'
+  DotnetTest "$Root\identityservice\test\IdentityService.AdminPanel.Tests" 'Identity permission-rule tests'
+  Push-Location "$Root\frontend"
+  npm ci *> (Join-Path $out 'npm-ci.log')
+  npx vitest run *> (Join-Path $out 'frontend-tests.log')
+  $fe = Select-String -Path (Join-Path $out 'frontend-tests.log') -Pattern 'Tests\s+.*' | Select-Object -Last 1
+  if ($LASTEXITCODE -eq 0) { Ok "Frontend tests  $($fe.Line.Trim())" } else { Bad "Frontend tests  $($fe.Line.Trim())  (see local-run\frontend-tests.log)" }
+  Pop-Location
+}
+
+# ---------------------------------------------------------------- run services
+if (-not $SkipRun) {
+  Step 'Start services'
+  $adminSettings = Join-Path $IdentityProject 'Admin.Api\appsettings.Development.json'
+  if (Test-Path $adminSettings) {
+    Copy-Item $adminSettings "$Root\identityservice\Admin.Api\appsettings.Development.json" -Force
+    Ok "Admin.Api settings copied from $IdentityProject (repo copy has masked secrets)"
+  } else { Bad "no $adminSettings - Admin.Api will start with masked connection strings" }
+
+  $env:ASPNETCORE_ENVIRONMENT = 'Development'
+  $env:InternalApi__Key = $InternalKey
+  $env:FacilityPanel__Provider = 'SqlServer'
+  $env:FacilityPanel__SeedSampleData = 'false'       # data already inserted by 02_test_data.sql
+  $env:ConnectionStrings__FacilityPanel = "Server=$SqlServer;Database=$FacilityDb;Trusted_Connection=True;TrustServerCertificate=True"
+  $env:Identity__BaseUrl = 'http://localhost:5005'
+
+  $procs = @()
+  $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\identityservice\Admin.Api`" --urls http://localhost:5005" -PassThru -WindowStyle Minimized `
+            -RedirectStandardOutput "$out\admin-api.log" -RedirectStandardError "$out\admin-api.err.log"
+  $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\facilityservice\src\FacilityService.Api`" --urls http://localhost:55454" -PassThru -WindowStyle Minimized `
+            -RedirectStandardOutput "$out\facility-api.log" -RedirectStandardError "$out\facility-api.err.log"
+  $procs += Start-Process npm.cmd -ArgumentList 'run dev:real' -WorkingDirectory "$Root\frontend" -PassThru -WindowStyle Minimized `
+            -RedirectStandardOutput "$out\frontend.log" -RedirectStandardError "$out\frontend.err.log"
+  "Get-Process -Id $(($procs.Id) -join ',') -ErrorAction SilentlyContinue | Stop-Process -Force; Get-Process dotnet,node -ErrorAction SilentlyContinue | Where-Object { `$_.StartTime -gt (Get-Date '$((Get-Date).ToString('s'))') } | Stop-Process -Force" |
+    Set-Content "$out\stop.ps1"
+
+  function WaitUp([string]$url, [string]$label, [int]$seconds = 180) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+      try { $r = Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 5; Ok "$label up ($url -> $($r.StatusCode))"; return $true }
+      catch { if ($_.Exception.Response) { Ok "$label up ($url -> $([int]$_.Exception.Response.StatusCode))"; return $true } }
+      Start-Sleep 3
+    }
+    Bad "$label did not start in $seconds s (see local-run logs)"; return $false
+  }
+  $adminUp = WaitUp 'http://localhost:5005/swagger/index.html' 'Admin.Api'
+  $facUp   = WaitUp 'http://localhost:55454/swagger/index.html' 'FacilityService.Api'
+  $feUp    = WaitUp 'http://localhost:5173' 'Frontend'
+
+  Step 'Smoke tests'
+  function Status([scriptblock]$call) { try { & $call | Out-Null; return 200 } catch { if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode } else { return -1 } } }
+  if ($facUp) {
+    $s = Status { Invoke-WebRequest 'http://localhost:55454/Companies' -UseBasicParsing }
+    if ($s -eq 401) { Ok 'Facility without token -> 401 (permission filter active)' } else { Bad "Facility without token -> $s (expected 401)" }
+  }
+  if ($adminUp) {
+    $s = Status { Invoke-WebRequest 'http://localhost:5005/Authentication/Generate' -UseBasicParsing }
+    if ($s -eq 200) { Ok 'Admin.Api captcha -> 200' } else { Bad "Admin.Api captcha -> $s" }
+    $body = '{"token":"not-a-real-token"}'
+    $s = Status { Invoke-WebRequest 'http://localhost:5005/Internal/Authorization/Resolve' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Api-Key' = 'wrong-key' } -UseBasicParsing }
+    if ($s -eq 401 -or $s -eq 403) { Ok "Internal Resolve with wrong key -> $s (rejected)" } else { Bad "Internal Resolve with wrong key -> $s (expected 401/403)" }
+    $s = Status { Invoke-WebRequest 'http://localhost:5005/Internal/Authorization/Resolve' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Api-Key' = $InternalKey } -UseBasicParsing }
+    if ($s -ne 401 -and $s -ne 403 -and $s -gt 0) { Ok "Internal Resolve with shared key -> $s (key accepted)" } else { Bad "Internal Resolve with shared key -> $s (InternalApi:Key not applied?)" }
+  }
+  if ($feUp) { Start-Process 'http://localhost:5173' }
+}
+
+# ---------------------------------------------------------------- summary
+$results.Add('')
+$results.Add('Log in at http://localhost:5173 with test.admin / test.digital / test.branch / test.branch2 / test.manager / test.hr / test.manager3')
+$results.Add("Password of every test.* user = password of '$TemplateUser'.  Stop everything: $out\stop.ps1")
+$results | Set-Content "$out\summary.txt" -Encoding UTF8
+Step "Summary  ($out\summary.txt)"
+$results | ForEach-Object { Write-Host $_ }
