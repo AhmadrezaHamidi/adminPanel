@@ -22,6 +22,7 @@ cd frontend && npm install && npm run dev   # پنل React روی http://localho
 npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
 python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
 python3 tools/build-db-doc.py                   # Docs/Database-Tables.md (Facility از مدل EF، Identity از دیتابیس زندهٔ IdentityDev؛ نیاز به sqlcmd)
+powershell -ExecutionPolicy Bypass -File tools/export-identity-source.ps1   # خروجی کل پروژه در یک فایل identity-export.txt (فهرست تایپ‌ها + Endpointها + متن فایل‌ها، رمزها پاک‌شده)؛ برای بررسی پروژهٔ واقعی identityservice: اسکریپت را در ریشهٔ آن بگذار
 python3 tools/build-pdfs.py                     # همهٔ *.md ← pdf/ (راست‌به‌چپ؛ در Flowها آدرس کامل Routeها + ترتیب فراخوانی؛ نیاز: pip install markdown و Edge/Chrome)
 python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
 dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسانی facilityservice/docs/Facility-ER.md و .html از روی مدل EF
