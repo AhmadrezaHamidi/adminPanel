@@ -21,6 +21,11 @@
     -IdentityProject    your real identityservice folder (its Admin.Api appsettings are copied, because
                         the ones in the repo have masked secrets) (default <Projects>\Identity\identityservice)
     -InternalKey        shared key between Admin.Api and Facility (default dev-internal-key-change-me)
+    -DevIdentity        run the self-contained development Identity (tools\PanelBuildCheck\Admin.Api) instead of the
+                        real Admin.Api: no OmidBank.Common and no real appsettings needed. It creates its own database
+                        -DevIdentityDb (default IdentityPanel_Dev) with 7 users whose password = user name
+                        (admin, digital, branch, branch2, manager, hr.alfa, manager3). Used automatically when
+                        <IdentityProject>\Admin.Api\appsettings.Development.json does not exist.
     -SkipTests / -SkipRun
 
   Output: <Root>\local-run\  (logs, test results, summary.txt). Stop everything: .\local-run\stop.ps1
@@ -39,6 +44,8 @@ param(
   [string]$DockerSqlName = 'adminpanel-sql',
   [string]$IdentityProject = '',
   [string]$InternalKey = 'dev-internal-key-change-me',
+  [switch]$DevIdentity,
+  [string]$DevIdentityDb = 'IdentityPanel_Dev',
   [switch]$SkipTests,
   [switch]$SkipRun
 )
@@ -250,10 +257,24 @@ if (-not $SkipTests) {
 if (-not $SkipRun) {
   Step 'Start services'
   $adminSettings = Join-Path $IdentityProject 'Admin.Api\appsettings.Development.json'
-  if (Test-Path $adminSettings) {
+  if (-not $DevIdentity -and -not (Test-Path $adminSettings)) {
+    Info "no $adminSettings - using the development Identity instead (-DevIdentity)"
+    $DevIdentity = $true
+  }
+  if ($DevIdentity) {
+    # self-contained Identity: real permission code of this repo + small stand-ins for OmidBank.Common (Redis in memory)
+    $adminProject = "$Root\identityservice\tools\PanelBuildCheck\Admin.Api\Admin.Api.Check.csproj"
+    $env:ConnectionStrings__Identity = "Server=$SqlServer;Database=$DevIdentityDb;$connAuth;TrustServerCertificate=True"
+    $env:DevSeed__AlfaCompanyId = $alfa
+    $env:DevSeed__GammaCompanyId = $gamma
+    $env:DevSeed__DatabaseFolder = "$Root\identityservice\Database"
+    $env:ApiKeyInternal = $InternalKey
+    Ok "development Identity on database [$DevIdentityDb] (created on first start; manager -> company $alfa, manager3 -> company $gamma)"
+  } else {
+    $adminProject = "$Root\identityservice\Admin.Api"
     Copy-Item $adminSettings "$Root\identityservice\Admin.Api\appsettings.Development.json" -Force
     Ok "Admin.Api settings copied from $IdentityProject (repo copy has masked secrets)"
-  } else { Bad "no $adminSettings - Admin.Api will start with masked connection strings" }
+  }
 
   $env:ASPNETCORE_ENVIRONMENT = 'Development'
   $env:InternalApi__Key = $InternalKey
@@ -263,7 +284,7 @@ if (-not $SkipRun) {
   $env:Identity__BaseUrl = 'http://localhost:5005'
 
   $procs = @()
-  $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\identityservice\Admin.Api`" --urls http://localhost:5005" -PassThru -WindowStyle Minimized `
+  $procs += Start-Process dotnet -ArgumentList "run --project `"$adminProject`" --urls http://localhost:5005" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\admin-api.log" -RedirectStandardError "$out\admin-api.err.log"
   $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\facilityservice\src\FacilityService.Api`" --urls http://localhost:55454" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\facility-api.log" -RedirectStandardError "$out\facility-api.err.log"
@@ -281,7 +302,7 @@ if (-not $SkipRun) {
     }
     Bad "$label did not start in $seconds s (see local-run logs)"; return $false
   }
-  $adminUp = WaitUp 'http://localhost:5005/swagger/index.html' 'Admin.Api'
+  $adminUp = WaitUp 'http://localhost:5005/swagger/index.html' 'Admin.Api' 300
   $facUp   = WaitUp 'http://localhost:55454/swagger/index.html' 'FacilityService.Api'
   $feUp    = WaitUp 'http://localhost:5173' 'Frontend'
 
@@ -300,13 +321,36 @@ if (-not $SkipRun) {
     $s = Status { Invoke-WebRequest 'http://localhost:5005/Internal/Authorization/Resolve' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Api-Key' = $InternalKey } -UseBasicParsing }
     if ($s -ne 401 -and $s -ne 403 -and $s -gt 0) { Ok "Internal Resolve with shared key -> $s (key accepted)" } else { Bad "Internal Resolve with shared key -> $s (InternalApi:Key not applied?)" }
   }
+  if ($adminUp -and $facUp -and $DevIdentity) {
+    # real end-to-end login: captcha -> Login (cookie) -> Facility with that cookie -> only the manager's own company
+    try {
+      $web = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+      $cap = Invoke-RestMethod 'http://localhost:5005/Authentication/Generate' -WebSession $web
+      $capToken = $cap.data.token
+      $capValue = $cap.data.devValue            # the development captcha also returns its digits
+      if (-not $capValue) { Info 'captcha value is only an image here; log in from the browser instead' }
+      else {
+        $login = @{ username = 'manager'; password = 'manager'; captchaToken = $capToken; captchaValue = $capValue } | ConvertTo-Json
+        Invoke-RestMethod 'http://localhost:5005/Authentication/Login' -Method Post -Body $login -ContentType 'application/json; charset=utf-8' -WebSession $web | Out-Null   # sets cookie 'token' (sent to every localhost port)
+        $companies = Invoke-RestMethod 'http://localhost:55454/Companies' -WebSession $web
+        $json = $companies | ConvertTo-Json -Depth 8 -Compress
+        if ($json -match '10101010101' -and $json -notmatch '20202020202|30303030303') { Ok 'login as manager -> Facility /Companies -> only company Alfa (scope works end to end)' }
+        else { Bad "login as manager -> Facility /Companies returned other companies or none (see local-run\facility-api.log)" }
+      }
+    } catch { Info "automatic login check skipped: $($_.Exception.Message) - log in from the browser instead" }
+  }
   if ($feUp) { Start-Process 'http://localhost:5173' }
 }
 
 # ---------------------------------------------------------------- summary
 $results.Add('')
-$results.Add('Log in at http://localhost:5173 with test.admin / test.digital / test.branch / test.branch2 / test.manager / test.hr / test.manager3')
-$results.Add("Password of every test.* user = password of '$TemplateUser'.  Stop everything: $out\stop.ps1")
+if ($DevIdentity) {
+  $results.Add('Log in at http://localhost:5173 with admin / digital / branch / branch2 / manager / hr.alfa / manager3')
+  $results.Add("Password of each user = its user name (manager / manager = company manager of Alfa).  Stop everything: $out\stop.ps1")
+} else {
+  $results.Add('Log in at http://localhost:5173 with test.admin / test.digital / test.branch / test.branch2 / test.manager / test.hr / test.manager3')
+  $results.Add("Password of every test.* user = password of '$TemplateUser'.  Stop everything: $out\stop.ps1")
+}
 $results | Set-Content "$out\summary.txt" -Encoding UTF8
 Step "Summary  ($out\summary.txt)"
 $results | ForEach-Object { Write-Host $_ }

@@ -24,7 +24,7 @@ if (!app.Environment.IsProduction())   // ⚠ اگر Swagger در Production ه�
 
 if (app.Environment.IsDevelopment())                                   // فقط این ریپو: دیتابیس + اسکریپت‌های 02..06 + کاربران نمونه
     await app.Services.InitializeAdminDevelopmentDatabaseAsync(
-        Path.Combine(app.Environment.ContentRootPath, "..", "Database"),
+        app.Configuration["DevSeed:DatabaseFolder"] ?? Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "..", "Database")),   // identityservice\Database
         new Dictionary<string, string> { ["Alfa"] = app.Configuration["DevSeed:AlfaCompanyId"] ?? "1", ["Gamma"] = app.Configuration["DevSeed:GammaCompanyId"] ?? "3" });
 
 app.UseRouting();
