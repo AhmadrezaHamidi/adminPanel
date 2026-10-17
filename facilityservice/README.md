@@ -26,3 +26,10 @@ dotnet test  FacilityService.sln                                   # SQLite در
 dotnet run --project src\FacilityService.Api                       # http://localhost:55454/swagger
 ```
 در حالت Development، `Identity:BaseUrl` روی `http://localhost:5005` (Admin.Api) است و کلید `InternalApi:Key` باید با Admin.Api یکی باشد.
+
+## دادهٔ تست (SQL Server)
+1. `Database/facility_panel_migrations.sql` روی دیتابیس Facility (جداول + طرح نگین میثاق)
+2. `Database/02_test_data.sql` روی همان دیتابیس: ۳ شرکت، ۱۴ پرسنل، ۸ درخواست وام در همهٔ وضعیت‌ها، گزارش تغییرات.
+   شناسهٔ شرکت‌ها را در خروجی چاپ می‌کند.
+3. `../identityservice/Database/08_test_users.sql` روی دیتابیس Identity: هفت کاربر `test.*` برای ۵ نقش با دامنهٔ درست،
+   و بررسی اینکه ماتریس مجوز نقش‌ها دقیقاً همان کد است (خروجی خالی = درست).
