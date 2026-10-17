@@ -21,6 +21,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\IdentityService.Contracts\IdentityService.Contracts.csproj" />
 		<ProjectReference Include="..\IdentityService.Services\IdentityService.Services.csproj" />
+		<ProjectReference Include="..\IdentityService.Application\IdentityService.Application.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
