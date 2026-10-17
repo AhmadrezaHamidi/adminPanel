@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    همان ۲۶ تست قواعد مجوز (test/IdentityService.AdminPanel.Tests) ولی روی پروژه‌های mock پوشهٔ PanelBuildCheck،
+    یعنی بدون پکیج خصوصی OmidBank.Common. فقط برای سیستمی که به فید NuGet شرکت دسترسی ندارد.
+    Run-Local.ps1 وقتی پکیج OmidBank.Common در دسترس نیست، خودکار همین را اجرا می‌کند.
+    اجرا: dotnet test identityservice\tools\PanelBuildCheck\AdminPanel.Tests.Check
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="IdentityService.Domain.Authorization" />
+    <Using Include="IdentityService.Domain.Entity" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- خود فایل‌های تست از پروژهٔ اصلی لینک می‌شوند؛ کپی نیستند -->
+    <Compile Include="../../../test/IdentityService.AdminPanel.Tests/*.cs" Link="Tests/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../IdentityService.Domain/IdentityService.Domain.csproj" />
+    <ProjectReference Include="../IdentityService.Application/IdentityService.Application.csproj" />
+  </ItemGroup>
+</Project>

@@ -228,6 +228,14 @@ if (-not $SkipTests) {
   }
   DotnetTest "$Root\facilityservice\FacilityService.sln" 'Facility backend tests'
   DotnetTest "$Root\identityservice\test\IdentityService.AdminPanel.Tests" 'Identity permission-rule tests'
+  # Without access to the private OmidBank.Common feed the real Identity projects cannot restore;
+  # then the same tests run against the mock projects of tools\PanelBuildCheck (no OmidBank needed).
+  $identityLog = Join-Path $out 'Identity-permission-rule-tests.log'
+  if ((Test-Path $identityLog) -and (Select-String -Path $identityLog -Pattern 'OmidBank|NU1101|NU1301' -Quiet)) {
+    $results.RemoveAt($results.Count - 1)
+    Info 'OmidBank.Common is not available on this machine; running the same tests on the PanelBuildCheck mocks'
+    DotnetTest "$Root\identityservice\tools\PanelBuildCheck\AdminPanel.Tests.Check" 'Identity permission-rule tests (mock OmidBank)'
+  }
   Push-Location "$Root\frontend"
   Native { npm ci *> (Join-Path $out 'npm-ci.log') }
   Native { npx vitest run *> (Join-Path $out 'frontend-tests.log') }

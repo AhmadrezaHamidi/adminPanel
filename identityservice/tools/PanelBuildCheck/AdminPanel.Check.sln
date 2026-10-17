@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityService.Infrastruct
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Admin.Api.Check", "Admin.Api\Admin.Api.Check.csproj", "{104957BB-FD12-5FC4-96BD-202C9BE6E059}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdminPanel.Tests.Check", "AdminPanel.Tests.Check\AdminPanel.Tests.Check.csproj", "{D586BA2F-9B2C-58BC-9954-C9F2B8E05146}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -37,5 +39,9 @@ Global
 		{104957BB-FD12-5FC4-96BD-202C9BE6E059}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{104957BB-FD12-5FC4-96BD-202C9BE6E059}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{104957BB-FD12-5FC4-96BD-202C9BE6E059}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D586BA2F-9B2C-58BC-9954-C9F2B8E05146}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D586BA2F-9B2C-58BC-9954-C9F2B8E05146}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D586BA2F-9B2C-58BC-9954-C9F2B8E05146}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D586BA2F-9B2C-58BC-9954-C9F2B8E05146}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
