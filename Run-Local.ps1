@@ -6,7 +6,7 @@
     powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -IdentityDb "IdentityDb_Dev"
 
   Parameters (all optional except what your machine needs):
-    -Root               where the repo is cloned            (default D:\Projects\adminPanel-v2)
+    -Root               where the repo is cloned            (default D:\Projects\adminPanel-v2, or ~\Projects\adminPanel-v2 without D:)
     -SqlServer          SQL Server instance                  (default localhost)
     -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
     -IdentityDb         your DEV Identity database; empty = skip Identity SQL (test users)
@@ -14,25 +14,29 @@
     -ApplyIdentitySchema  also run Identity scripts 01b..06 (schema + permissions). Use on a DEV copy only.
                           01_deletions_data.sql is never run by this script.
     -IdentityProject    your real identityservice folder (its Admin.Api appsettings are copied, because
-                        the ones in the repo have masked secrets) (default D:\Projects\Identity\identityservice)
+                        the ones in the repo have masked secrets) (default <Projects>\Identity\identityservice)
     -InternalKey        shared key between Admin.Api and Facility (default dev-internal-key-change-me)
     -SkipTests / -SkipRun
 
   Output: <Root>\local-run\  (logs, test results, summary.txt). Stop everything: .\local-run\stop.ps1
 #>
 param(
-  [string]$Root = 'D:\Projects\adminPanel-v2',
+  [string]$Root = '',
   [string]$SqlServer = 'localhost',
   [string]$FacilityDb = 'FacilityPanel_Test',
   [string]$IdentityDb = '',
   [string]$TemplateUser = 'admin',
   [switch]$ApplyIdentitySchema,
-  [string]$IdentityProject = 'D:\Projects\Identity\identityservice',
+  [string]$IdentityProject = '',
   [string]$InternalKey = 'dev-internal-key-change-me',
   [switch]$SkipTests,
   [switch]$SkipRun
 )
 $ErrorActionPreference = 'Stop'
+# D:\Projects when the machine has a D: drive, otherwise the user's own Projects folder
+$projects = if (Test-Path 'D:\') { 'D:\Projects' } else { Join-Path $HOME 'Projects' }
+if (-not $Root) { $Root = Join-Path $projects 'adminPanel-v2' }
+if (-not $IdentityProject) { $IdentityProject = Join-Path $projects 'Identity\identityservice' }
 $results = [System.Collections.Generic.List[string]]::new()
 function Step($m) { Write-Host "`n=== $m ===" -ForegroundColor Cyan }
 function Ok($m)   { Write-Host "  OK   $m" -ForegroundColor Green;  $results.Add("OK    $m") }
@@ -51,8 +55,9 @@ if (Test-Path "$Root\.git") {
   git -C $Root fetch origin v2; git -C $Root checkout v2; git -C $Root pull --ff-only origin v2
   Ok "updated $Root"
 } else {
+  New-Item -ItemType Directory -Force (Split-Path $Root -Parent) | Out-Null
   git clone -b v2 https://github.com/AhmadrezaHamidi/adminPanel.git $Root
-  if ($LASTEXITCODE -ne 0) { throw 'git clone failed (check access to the repo).' }
+  if ($LASTEXITCODE -ne 0) { throw "git clone into $Root failed (folder or repo access)." }
   Ok "cloned into $Root"
 }
 $out = Join-Path $Root 'local-run'; New-Item -ItemType Directory -Force $out | Out-Null
