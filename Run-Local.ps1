@@ -105,7 +105,14 @@ function SqlScalar([string]$db, [string]$q) {
 }
 
 # ---------------------------------------------------------------- SQL Server in Docker (optional)
-function SqlReachable { Native { & sqlcmd -S $SqlServer @sqlAuth -b -l 5 -Q "SELECT 1" *> $null }; return ($LASTEXITCODE -eq 0) }
+$script:LastSqlError = ''
+function SqlReachable {
+  $text = Native { & sqlcmd -S $SqlServer @sqlAuth -b -l 5 -Q "SELECT 1" 2>&1 } | Out-String
+  $ok = ($LASTEXITCODE -eq 0)
+  # keep only the meaningful part of the ODBC message, e.g. "Login failed for user 'sa'."
+  $script:LastSqlError = (($text -split "`r?`n") | Where-Object { $_ -match 'Error|failed|refused' } | ForEach-Object { ($_ -replace '^.*Microsoft ODBC Driver \d+ for SQL Server\s*:\s*', '').Trim() } | Select-Object -First 2) -join ' | '
+  return $ok
+}
 if ($DockerSql -and -not (SqlReachable)) {
   Step "SQL Server container '$DockerSqlName'"
   if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Bad 'docker not found'; throw 'Install/start Docker Desktop or drop -DockerSql.' }
@@ -129,20 +136,43 @@ if ($DockerSql -and -not (SqlReachable)) {
     if ($LASTEXITCODE -ne 0) { Bad 'docker run failed'; throw 'Is Docker Desktop running? Is the port free?' }
     Info "created container $DockerSqlName (sa password: the -SqlPassword value)"
   }
-  function ContainerReport {
-    $state = Native { docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' $DockerSqlName }
-    Write-Host "  container state: $state" -ForegroundColor Yellow
-    Write-Host '  last log lines:' -ForegroundColor Yellow
-    Native { docker logs --tail 25 $DockerSqlName 2>&1 } | ForEach-Object { Write-Host "    $_" }
-    Native { docker logs --tail 200 $DockerSqlName *> (Join-Path $out 'sql-container.log') }
-    $mem = Native { docker info --format '{{.MemTotal}}' }
-    if ($mem -match '^\d+$') { Write-Host ("  Docker memory: {0:N1} GB (SQL Server needs at least 2 GB)" -f ([double]$mem / 1GB)) -ForegroundColor Yellow }
+  # SQL Server inside the container is ready when its log says so; then a failing login is a real error, not "still starting"
+  function ContainerReady { (Native { docker logs $DockerSqlName 2>&1 } | Out-String) -match 'Recovery is complete' }
+  function LoginInsideContainer {
+    foreach ($tool in '/opt/mssql-tools18/bin/sqlcmd', '/opt/mssql-tools/bin/sqlcmd') {
+      Native { docker exec $DockerSqlName $tool -S localhost -U $SqlUser -P $SqlPassword -C -l 5 -Q 'SELECT 1' *> $null }
+      if ($LASTEXITCODE -eq 0) { return $true }
+    }
+    return $false
   }
   $deadline = (Get-Date).AddSeconds(300)
+  $shown = $false
   while (-not (SqlReachable)) {
     $running = Native { docker inspect -f '{{.State.Running}}' $DockerSqlName }
-    if ($running -ne 'true') { Bad 'SQL Server container stopped'; ContainerReport; throw 'The container exited - see the log lines above (local-run\sql-container.log).' }
-    if ((Get-Date) -gt $deadline) { Bad 'SQL Server container did not accept logins in 300 s'; ContainerReport; throw 'See the log lines above (local-run\sql-container.log).' }
+    if ($running -ne 'true') {
+      Native { docker logs --tail 200 $DockerSqlName *> (Join-Path $out 'sql-container.log') }
+      Bad "SQL Server container stopped (log: local-run\sql-container.log)"
+      throw 'The container exited. Check local-run\sql-container.log (often: password too weak, or not enough memory).'
+    }
+    if (ContainerReady) {
+      if (-not $shown) {
+        Info 'SQL Server in the container is ready; checking the login'; $shown = $true
+        $soon = (Get-Date).AddSeconds(30); if ($soon -lt $deadline) { $deadline = $soon }
+      }
+      if ($script:LastSqlError -match 'Login failed') {
+        Bad "login refused: $($script:LastSqlError)"
+        throw "The sa password of container '$DockerSqlName' is not '$SqlPassword'. Pass the right one with -SqlPassword, or recreate it: docker rm -f $DockerSqlName"
+      }
+      if ((Get-Date) -gt $deadline) {
+        $inside = LoginInsideContainer
+        Bad "cannot connect from Windows: $($script:LastSqlError)"
+        if ($inside) { throw "The login works inside the container but not from Windows on $SqlServer. Check that port $SqlPort is published (docker ps) and not used by another SQL Server; try -SqlServer 127.0.0.1." }
+        throw "The login also fails inside the container: the sa password is not '$SqlPassword'. Use -SqlPassword or recreate: docker rm -f $DockerSqlName"
+      }
+    } elseif ((Get-Date) -gt $deadline) {
+      Bad 'SQL Server in the container did not finish starting in 300 s'
+      throw "Check: docker logs $DockerSqlName"
+    }
     Start-Sleep 5
   }
   Ok "SQL Server ready on $SqlServer"
