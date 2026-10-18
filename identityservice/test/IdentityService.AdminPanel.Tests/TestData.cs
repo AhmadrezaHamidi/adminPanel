@@ -8,8 +8,14 @@ internal static class TestData
 
     private static int _ids = 100;
 
-    public static PermissionEntity Permission(string key, bool active = true) =>
-        new() { Id = ++_ids, Key = key, ServiceName = key.StartsWith("admin.") ? "Admin" : "Facility", Kind = PermissionKind.Action, Title = key, IsActive = active, CreatedAt = Now };
+    // Key has a private setter (it never changes after publishing), so go through the factory
+    public static PermissionEntity Permission(string key, bool active = true)
+    {
+        var permission = PermissionEntity.Create(key, key.StartsWith("admin.") ? "Admin" : "Facility", PermissionKind.Action, key, null, Now);
+        permission.Id = ++_ids;
+        permission.IsActive = active;
+        return permission;
+    }
 
     public static RoleEntity Role(string title, AccessScopeType scope, params PermissionEntity[] permissions)
     {
