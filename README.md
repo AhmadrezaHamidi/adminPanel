@@ -36,3 +36,15 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 | `manager3` | مدیر شرکت گاما |
 
 اگر Admin.Api بالا نیامد: `Get-Content local-run\admin-api.log -Tail 30`
+
+## اعمال تغییرات Identity روی پروژهٔ اصلی
+`Apply-IdentityChanges.ps1` فایل‌های جدید و تغییرکردهٔ `identityservice` (از Base تا v2) را روی پروژهٔ واقعی شما می‌گذارد:
+فایل جدید کپی می‌شود؛ فایلی که شما بعد از export عوض نکرده‌اید جایگزین می‌شود؛ فایلی که هر دو طرف عوض کرده‌اند سه‌طرفه merge می‌شود
+(تداخل با `<<<<<<< yours`). پایان خط و BOM فایل‌های شما حفظ می‌شود و قبل از نوشتن از همه نسخهٔ پشتیبان گرفته می‌شود.
+```powershell
+# فقط گزارش (چیزی نوشته نمی‌شود)
+powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice"
+# اعمال
+powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
+```
+اگر پروژهٔ اصلی git است، اول commit کنید (یا یک branch جدید بسازید) تا بعد بتوانید diff را ببینید یا برگردانید.
