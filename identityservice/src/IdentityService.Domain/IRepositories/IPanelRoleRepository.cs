@@ -8,10 +8,10 @@ namespace IdentityService.Domain.IRepositories;
 /// </summary>
 public interface IPanelRoleRepository
 {
-    /// <summary>Tracked، همراه RolePermissions و PanelUserRoles.</summary>
+    /// <summary>Tracked، همراه RolePanelMenus.PanelMenu و PanelUserRoles.</summary>
     Task<RoleEntity?> GetForUpdateAsync(int id, int kind, CancellationToken cancellationToken);
 
-    /// <summary>همراه RolePermissions.Permission (برای انتساب و ضد ارتقا).</summary>
+    /// <summary>همراه RolePanelMenus.PanelMenu (برای انتساب و ضد ارتقا).</summary>
     Task<IReadOnlyList<RoleEntity>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
 
     Task<bool> TitleExistsAsync(int kind, string title, int? excludeId, CancellationToken cancellationToken);

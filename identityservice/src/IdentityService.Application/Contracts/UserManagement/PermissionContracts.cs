@@ -7,8 +7,9 @@ using OmidBank.Common.Interface;
 namespace IdentityService.Application.Contracts.UserManagement;
 
 // ── تب ۱: مدیریت دسترسی‌ها (کاتالوگ مجوز) ─────────────────────────────────
-// مجوزها با Seed ساخته می‌شوند (کد باید کلیدشان را بشناسد)؛ از UI فقط
-// عنوان، توضیح، ترتیب و فعال‌بودن قابل ویرایش است.
+// کاتالوگ = ردیف‌های PanelMenu که PermissionKey دارند (Id همان PanelMenu.Id است).
+// ردیف‌ها با Seed ساخته می‌شوند (کد باید کلیدشان را بشناسد)؛ از UI فقط
+// عنوان، توضیح و فعال‌بودن قابل ویرایش است.
 
 /// <summary>جستجوی مجوزها.</summary>
 public sealed record SearchPermissionsQuery : PagedQuery<BaseMessageResponse<PagedResponse<PermissionListItemDto>>>
@@ -43,9 +44,7 @@ public sealed record UpdatePermissionCommand : BaseQuery<BaseMessageResponse<Per
     [StringLength(500)]
     public string? Description { get; init; }
 
-    public int SortOrder { get; init; }
-
-    /// <summary>غیرفعال‌سازی، دسترسی همهٔ دارندگان را فوراً قطع می‌کند.</summary>
+    /// <summary>غیرفعال‌سازی، دسترسی همهٔ دارندگان را قطع می‌کند (حداکثر بعد از کش ۳۰ ثانیه‌ای مجوز).</summary>
     public bool IsActive { get; init; }
 }
 
@@ -58,4 +57,4 @@ public sealed record PermissionTreeNodeDto(
 
 public sealed record PermissionDetailsDto(
     int Id, string Key, string ServiceName, PermissionKind Kind, string Title, string? Description,
-    int? ParentId, int SortOrder, bool IsActive, DateTime CreatedAt);
+    int? ParentId, bool IsActive, DateTime CreatedAt);

@@ -1,211 +1,196 @@
 using IdentityService.Application.Common;
-using IdentityService.Application.Contracts.UserManagement;
 using static IdentityService.AdminPanel.Tests.TestData;
 
 namespace IdentityService.AdminPanel.Tests;
 
 /// <summary>
-/// قواعد کاربر و نقش: نسخهٔ دسترسی (ابطال نشست)، دامنهٔ مجاز نقش، نقش سیستمی، ضد ارتقای دسترسی، حفاظت آخرین ادمین.
+/// قواعد کاربر و نقش: یک دامنه برای هر کاربر، نقش سیستمی، ماتریس فقط روی کاتالوگ (منوهای فعلی دست‌نخورده)،
+/// دسترسی جدای کاربر، ضد ارتقای دسترسی، حفاظت آخرین ادمین.
 /// </summary>
 public class UserAndRoleRuleTests
 {
-    // ── ابطال نشست: هر تغییر مؤثر بر دسترسی PermissionVersion را +۱ می‌کند ──
+    // ── کاربر و دامنه ───────────────────────────────────────────
 
     [Fact]
-    public void R_V1_assigning_or_removing_a_role_invalidates_sessions()
+    public void R_U1_user_name_is_normalized_and_blank_email_is_null()
     {
-        var role = Role("branch_user", AccessScopeType.Branch, Permission("facility.companies.view"));
+        var user = PanelUserEntity.Create(1, "  Ali.Rezaei ", "hash", " علی رضایی ", " A1 ", "  ", Now);
+        Assert.Equal("ali.rezaei", user.UserName);
+        Assert.Equal("علی رضایی", user.FullName);
+        Assert.Equal("A1", user.UserCode);
+        Assert.Null(user.Email);
+        Assert.True(user.IsActive);
+    }
+
+    [Fact]
+    public void R_U2_all_roles_of_a_user_must_have_the_same_scope_type()
+    {
         var user = User();
-        var v = user.PermissionVersion;
-
-        user.AssignRole(role, AccessScope.ForBranch("150002"), Actor, Now);
-        Assert.Equal(v + 1, user.PermissionVersion);
-
-        user.RemoveRole(role.Id, AccessScope.ForBranch("150002"), Actor, Now);
-        Assert.Equal(v + 2, user.PermissionVersion);
-
-        user.RemoveRole(role.Id, AccessScope.ForBranch("150002"), Actor, Now);   // نبود ← تغییری نیست
-        Assert.Equal(v + 2, user.PermissionVersion);
+        var ex = Throws(() => user.ReplaceRoles([Role("g", AccessScopeType.Global), Role("b", AccessScopeType.Branch)], null),
+            IdentityDomainErrors.MixedScopes);
+        Assert.Contains("یک نوع دامنه", ex.Message);
+        Assert.Empty(user.PanelUserRoles);
     }
 
     [Fact]
-    public void R_V2_replacing_roles_with_the_same_set_keeps_the_version()
+    public void R_U3_branch_role_needs_the_users_branch_and_the_branch_cannot_be_cleared()
     {
-        var role = Role("branch_user", AccessScopeType.Branch);
-        var user = UserWith(role, AccessScope.ForBranch("150002"));
-        var v = user.PermissionVersion;
+        Throws(() => User(branchCode: null).ReplaceRoles([Role("b", AccessScopeType.Branch)], null), IdentityDomainErrors.ScopeMissing);
 
-        user.ReplaceRoles([(role, AccessScope.ForBranch("150002"))], Actor, Now);
-        Assert.Equal(v, user.PermissionVersion);
+        var user = UserWith(Role("b", AccessScopeType.Branch), branchCode: "150002");
+        Throws(() => user.SetBranch(null, null), IdentityDomainErrors.ScopeMissing);
 
-        user.ReplaceRoles([(role, AccessScope.ForBranch("150003"))], Actor, Now);
-        Assert.Equal(v + 1, user.PermissionVersion);
-        Assert.Equal("150003", Assert.Single(user.PanelUserRoles).ScopeId);
+        user.SetBranch("150003", "شعبه ونک");   // تغییر شعبه یعنی تغییر دامنه
+        Assert.Equal(AccessScope.ForBranch("150003"), user.DataScope());
     }
 
     [Fact]
-    public void R_V3_deactivate_password_change_and_override_invalidate_sessions_but_profile_does_not()
+    public void R_U4_company_role_stores_the_company_and_a_global_role_clears_it()
     {
-        var view = Permission("facility.companies.view");
         var user = User();
-        var v = user.PermissionVersion;
+        Throws(() => user.ReplaceRoles([Role("hr", AccessScopeType.Company)], null), IdentityDomainErrors.ScopeMissing);
 
-        user.SetBranch("150002", "شعبه بازار", Actor, Now);
-        user.UpdateProfile("نام جدید", "U1", null, Actor, Now);
-        Assert.Equal(v, user.PermissionVersion);
+        user.ReplaceRoles([Role("hr", AccessScopeType.Company)], " 1 ");
+        Assert.Equal("1", user.CompanyId);
+        Assert.Equal(AccessScope.ForCompany("1"), user.DataScope());
 
-        user.ChangePasswordHash("new-hash", Actor, Now);
-        Assert.Equal(v + 1, user.PermissionVersion);
-
-        user.SetPermissionOverride(view, PermissionEffect.Allow, AccessScope.Global, Actor, Now);
-        user.SetPermissionOverride(view, PermissionEffect.Allow, AccessScope.Global, Actor, Now);   // همان ← بی‌اثر
-        Assert.Equal(v + 2, user.PermissionVersion);
-        user.SetPermissionOverride(view, PermissionEffect.Deny, AccessScope.Global, Actor, Now);    // عوض شد
-        Assert.Equal(v + 3, user.PermissionVersion);
-
-        user.Deactivate(Actor, Now);
-        user.Deactivate(Actor, Now);                                                                // دوباره ← بی‌اثر
-        Assert.Equal(v + 4, user.PermissionVersion);
-        Assert.Equal(Now, user.LastPermissionChangeAt);
+        user.ReplaceRoles([Role("admin", AccessScopeType.Global)], "1");
+        Assert.Null(user.CompanyId);
+        Assert.Equal(AccessScope.Global, user.DataScope());
     }
 
     [Fact]
-    public void R_U1_inactive_user_cannot_log_in_and_user_name_is_normalized()
+    public void R_U5_replacing_roles_reports_whether_anything_changed()
     {
-        var user = PanelUserEntity.Create(1, "  Test.Admin ", "hash", "مدیر", null, null, Actor, Now);
-        Assert.Equal("test.admin", user.UserName);
-        user.EnsureCanLogin();
-
-        user.Deactivate(Actor, Now);
-        Throws(user.EnsureCanLogin, IdentityDomainErrors.UserInactive);
-        Throws(() => PanelUserEntity.Create(1, " ", "hash", "x", null, null, Actor, Now), IdentityDomainErrors.InvalidUserData);
-        Throws(() => user.ChangePasswordHash("", Actor, Now), IdentityDomainErrors.InvalidUserData);
+        var role = Role("b", AccessScopeType.Branch);
+        var user = User();
+        Assert.True(user.ReplaceRoles([role], null));
+        Assert.False(user.ReplaceRoles([role], null));
+        Assert.True(user.ReplaceRoles([Role("b2", AccessScopeType.Branch)], null));
+        Assert.Single(user.PanelUserRoles);
     }
 
-    // ── دامنهٔ مجاز نقش ──
+    [Fact]
+    public void R_U6_inactive_role_cannot_be_assigned()
+    {
+        var role = Role("b", AccessScopeType.Branch);
+        role.IsActive = false;
+        Throws(() => User().ReplaceRoles([role], null), IdentityDomainErrors.RoleInactive);
+    }
+
+    // ── نقش و ماتریس ─────────────────────────────────────────────
 
     [Fact]
-    public void R_R1_role_is_assignable_only_with_its_allowed_scope_type()
+    public void R_R1_system_roles_cannot_be_deactivated_or_change_scope()
     {
-        var branchRole = Role("branch_user", AccessScopeType.Branch);
-        var companyRole = Role("company_hr", AccessScopeType.Company);
+        var role = SystemRole("admin", AccessScopeType.Global);
+        Throws(role.Deactivate, IdentityDomainErrors.SystemRoleProtected);
+        Throws(() => role.ChangeAllowedScopeType(AccessScopeType.Branch), IdentityDomainErrors.SystemRoleProtected);
+        role.ChangeAllowedScopeType(AccessScopeType.Global);   // همان دامنه، بدون خطا
+    }
+
+    [Fact]
+    public void R_R2_scope_type_of_an_assigned_role_cannot_change()
+    {
+        var role = Role("b", AccessScopeType.Branch);
+        UserWith(role);
+        role.PanelUserRoles.Add(new PanelUserRoleEntity { RoleId = role.Id, Role = role });
+        Throws(() => role.ChangeAllowedScopeType(AccessScopeType.Global), IdentityDomainErrors.InvalidScope);
+    }
+
+    [Fact]
+    public void R_R3_saving_the_matrix_keeps_the_projects_current_menus_on_the_role()
+    {
+        // نقش ادمین فعلی پروژه با منوی «مدیریت مشتریان» (بدون کلید) + یک مجوز پنل
+        var customers = LegacyMenu("مدیریت مشتریان", "/customers");
+        var view = Menu("facility.companies.view", isInternal: false);
+        var create = Menu("facility.companies.create");
+        var role = Role("SuperAdmin", AccessScopeType.Global, customers, view);
+
+        Assert.True(role.SetMenus([create]));
+
+        var menuIds = role.RolePanelMenus.Select(rm => rm.PanelMenuId).ToList();
+        Assert.Contains(customers.Id, menuIds);   // منوی فعلی پروژه دست نخورد
+        Assert.Contains(create.Id, menuIds);
+        Assert.DoesNotContain(view.Id, menuIds);
+    }
+
+    [Fact]
+    public void R_R4_matrix_accepts_only_active_catalog_rows_and_reports_changes()
+    {
+        var view = Menu("facility.companies.view", isInternal: false);
+        var role = Role("r", AccessScopeType.Global, view);
+
+        Assert.False(role.SetMenus([view]));
+        Throws(() => role.SetMenus([LegacyMenu("x", "/x")]), IdentityDomainErrors.NotAPermission);
+        Throws(() => role.SetMenus([Menu("facility.audit.restore", active: false)]), IdentityDomainErrors.PermissionInactive);
+        Assert.True(role.SetMenus([]));
+        Assert.Empty(role.RolePanelMenus);
+    }
+
+    // ── دسترسی جدای کاربر ───────────────────────────────────────
+
+    [Fact]
+    public void R_O1_user_override_set_change_and_remove_report_changes()
+    {
+        var export = Menu("facility.dashboard.export");
         var user = User();
 
-        Throws(() => user.AssignRole(branchRole, AccessScope.Global, Actor, Now), IdentityDomainErrors.ScopeNotAllowedForRole);
-        Throws(() => user.AssignRole(companyRole, AccessScope.ForBranch("150002"), Actor, Now), IdentityDomainErrors.ScopeNotAllowedForRole);
-        user.AssignRole(companyRole, AccessScope.ForCompany("1"), Actor, Now);
-        Throws(() => user.AssignRole(companyRole, AccessScope.ForCompany("1"), Actor, Now), IdentityDomainErrors.RoleAlreadyAssigned);
-        Throws(() => user.ReplaceRoles([(branchRole, AccessScope.ForCompany("1"))], Actor, Now), IdentityDomainErrors.ScopeNotAllowedForRole);
+        Assert.True(user.SetMenuOverride(export, PermissionEffect.Allow, Actor, Now));
+        Assert.False(user.SetMenuOverride(export, PermissionEffect.Allow, Actor, Now));
+        Assert.True(user.SetMenuOverride(export, PermissionEffect.Deny, Actor, Now));
+        Assert.Equal(PermissionEffect.Deny, Assert.Single(user.PanelUserMenus).Effect);
+        Assert.True(user.RemoveMenuOverride(export.Id));
+        Assert.False(user.RemoveMenuOverride(export.Id));
+        Throws(() => user.SetMenuOverride(LegacyMenu("x", "/x"), PermissionEffect.Allow, Actor, Now), IdentityDomainErrors.NotAPermission);
     }
 
-    [Fact]
-    public void R_R2_inactive_role_cannot_be_assigned_and_inactive_permission_cannot_be_granted()
-    {
-        var role = Role("custom", AccessScopeType.Global);
-        role.Deactivate(Actor, Now);
-        Throws(() => User().AssignRole(role, AccessScope.Global, Actor, Now), IdentityDomainErrors.RoleInactive);
-
-        var off = Permission("facility.audit.restore", active: false);
-        Throws(() => User().SetPermissionOverride(off, PermissionEffect.Allow, AccessScope.Global, Actor, Now), IdentityDomainErrors.PermissionInactive);
-        Throws(() => Role("r", AccessScopeType.Global).SetPermissions([off], Actor, Now), IdentityDomainErrors.PermissionInactive);
-    }
-
-    [Fact]
-    public void R_R3_system_roles_cannot_be_deactivated_or_change_scope()
-    {
-        var admin = SystemRole("admin", AccessScopeType.Global);
-        Throws(() => admin.Deactivate(Actor, Now), IdentityDomainErrors.SystemRoleProtected);
-        Throws(() => admin.ChangeAllowedScopeType(AccessScopeType.Branch, Actor, Now), IdentityDomainErrors.SystemRoleProtected);
-    }
-
-    [Fact]
-    public void R_R4_scope_type_of_an_assigned_role_cannot_change()
-    {
-        var role = Role("custom", AccessScopeType.Branch);
-        role.PanelUserRoles.Add(new PanelUserRoleEntity { RoleId = role.Id, Role = role, ScopeType = AccessScopeType.Branch, ScopeId = "150002" });
-        Throws(() => role.ChangeAllowedScopeType(AccessScopeType.Company, Actor, Now), IdentityDomainErrors.InvalidScope);
-
-        var free = Role("free", AccessScopeType.Branch);
-        free.ChangeAllowedScopeType(AccessScopeType.Company, Actor, Now);
-        Assert.Equal(AccessScopeType.Company, free.AllowedScopeType);
-    }
-
-    [Fact]
-    public void R_R5_set_permissions_reports_whether_anything_changed()
-    {
-        var a = Permission("facility.loans.view");
-        var b = Permission("facility.loans.create");
-        var role = Role("custom", AccessScopeType.Company, a);
-
-        Assert.False(role.SetPermissions([a], Actor, Now));
-        Assert.True(role.SetPermissions([a, b], Actor, Now));
-        Assert.True(role.SetPermissions([b], Actor, Now));
-        Assert.Equal(new[] { b.Id }, role.RolePermissions.Select(rp => rp.PermissionId).ToArray());
-        Assert.True(role.SetPermissions([], Actor, Now));
-        Assert.Empty(role.RolePermissions);
-    }
-
-    // ── ضد ارتقای دسترسی (GrantGuard) ──
+    // ── ضد ارتقا و آخرین ادمین ───────────────────────────────────
 
     [Fact]
     public void R_G1_branch_user_can_grant_only_what_they_have_in_their_own_branch()
     {
-        var view = Permission("facility.companies.view");
-        var actor = EffectivePermissions.Build(UserWith(Role("branch_user", AccessScopeType.Branch, view), AccessScope.ForBranch("150002")));
+        var view = Menu("facility.companies.view", isInternal: false);
+        var actor = EffectivePermissions.Build(UserWith(Role("b", AccessScopeType.Branch, view), branchCode: "150002"));
 
-        Assert.Null(GrantGuard.FindUngrantable(actor, [view.Key], AccessScope.ForBranch("150002")));
-        Assert.Equal(view.Key, GrantGuard.FindUngrantable(actor, [view.Key], AccessScope.ForBranch("150003")));
-        Assert.Equal(view.Key, GrantGuard.FindUngrantable(actor, [view.Key], AccessScope.Global));
-        Assert.Equal("facility.companies.delete", GrantGuard.FindUngrantable(actor, [view.Key, "facility.companies.delete"], AccessScope.ForBranch("150002")));
+        Assert.Null(GrantGuard.FindUngrantable(actor, [view.PermissionKey!], AccessScope.ForBranch("150002")));
+        Assert.Equal(view.PermissionKey, GrantGuard.FindUngrantable(actor, [view.PermissionKey!], AccessScope.ForBranch("150003")));
+        Assert.Equal(view.PermissionKey, GrantGuard.FindUngrantable(actor, [view.PermissionKey!], AccessScope.Global));
+        Assert.Equal("facility.companies.create", GrantGuard.FindUngrantable(actor, ["facility.companies.create"], AccessScope.ForBranch("150002")));
     }
 
     [Fact]
     public void R_G2_global_admin_can_grant_in_any_scope()
     {
-        var view = Permission("facility.companies.view");
-        var actor = EffectivePermissions.Build(UserWith(Role("admin", AccessScopeType.Global, view), AccessScope.Global));
-
-        Assert.Null(GrantGuard.FindUngrantable(actor, [view.Key], AccessScope.Global));
-        Assert.Null(GrantGuard.FindUngrantable(actor, [view.Key], AccessScope.ForBranch("150003")));
-        Assert.Null(GrantGuard.FindUngrantable(actor, [view.Key], AccessScope.ForCompany("1")));
+        var view = Menu("facility.companies.view", isInternal: false);
+        var admin = EffectivePermissions.Build(UserWith(Role("admin", AccessScopeType.Global, view)));
+        Assert.Null(GrantGuard.FindUngrantable(admin, [view.PermissionKey!], AccessScope.ForBranch("150003")));
+        Assert.Null(GrantGuard.FindUngrantable(admin, [view.PermissionKey!], AccessScope.ForCompany("9")));
     }
 
     [Fact]
-    public void R_G3_reset_password_is_blocked_when_the_target_is_stronger_than_the_actor()
+    public void R_G3_target_stronger_than_the_actor_is_protected()
     {
-        var view = Permission("facility.companies.view");
-        var delete = Permission("facility.companies.delete");
-        var branch = EffectivePermissions.Build(UserWith(Role("branch_user", AccessScopeType.Branch, view), AccessScope.ForBranch("150002")));
-        var admin = EffectivePermissions.Build(UserWith(Role("admin", AccessScopeType.Global, view, delete), AccessScope.Global));
+        var read = Menu(AdminPermissionKeys.UsersRead, isInternal: false);
+        var assign = Menu(AdminPermissionKeys.UsersAssign);
+        var digital = EffectivePermissions.Build(UserWith(Role("digital", AccessScopeType.Global, read)));
+        var admin = EffectivePermissions.Build(UserWith(Role("admin", AccessScopeType.Global, read, assign)));
 
-        Assert.NotNull(GrantGuard.FindUncoveredGrant(branch, admin));
-        Assert.Null(GrantGuard.FindUncoveredGrant(admin, branch));
+        Assert.Contains(AdminPermissionKeys.UsersAssign, GrantGuard.FindUncoveredGrant(digital, admin));
+        Assert.Null(GrantGuard.FindUncoveredGrant(admin, digital));
+        Assert.Null(GrantGuard.FindUncoveredGrant(digital, EffectivePermissions.None));
     }
-
-    // ── حفاظت آخرین ادمین ──
 
     [Fact]
     public void R_L1_only_an_active_user_with_global_assign_counts_as_admin()
     {
-        var assign = Permission(AdminPermissionKeys.UsersAssign);
-        Assert.True(LastAdminGuard.HoldsGlobally(UserWith(Role("admin", AccessScopeType.Global, assign), AccessScope.Global)));
-        Assert.False(LastAdminGuard.HoldsGlobally(UserWith(Role("branch_user", AccessScopeType.Branch, assign), AccessScope.ForBranch("150002"))));
+        var assign = Menu(AdminPermissionKeys.UsersAssign);
+        var admin = UserWith(Role("admin", AccessScopeType.Global, assign));
+        var branch = UserWith(Role("b", AccessScopeType.Branch, assign));
 
-        var inactive = UserWith(Role("admin", AccessScopeType.Global, assign), AccessScope.Global);
-        inactive.Deactivate(Actor, Now);
-        Assert.False(LastAdminGuard.HoldsGlobally(inactive));
-    }
-
-    // ── هم‌زمانی ──
-
-    [Fact]
-    public void R_C1_row_version_must_match_what_the_form_loaded()
-    {
-        var current = new byte[] { 0, 0, 0, 0, 0, 0, 7, 209 };
-        Assert.True(RowVersionGuard.Matches(current, RowVersionConverter.ToToken(current)));
-        Assert.False(RowVersionGuard.Matches(current, RowVersionConverter.ToToken(new byte[] { 0, 0, 0, 0, 0, 0, 7, 210 })));
-        Assert.False(RowVersionGuard.Matches(current, null));
-        Assert.False(RowVersionGuard.Matches(current, "not-base64!"));
-        Assert.True(RowVersionGuard.Matches(null, null));   // قبل از اجرای 02 هنوز RowVersion نیست
+        Assert.True(LastAdminGuard.HoldsGlobally(admin));
+        Assert.False(LastAdminGuard.HoldsGlobally(branch));   // فقط در شعبهٔ خودش
+        admin.Deactivate();
+        Assert.False(LastAdminGuard.HoldsGlobally(admin));
     }
 }

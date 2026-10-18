@@ -101,8 +101,10 @@ export function grantsOf(state: MockState, user: MUser): Grant[] {
     if (!role) continue;
     for (const key of role.permissionKeys) grants.push({ key, effect: 1, scopeType: a.scopeType, scopeId: a.scopeId });
   }
-  for (const o of user.overrides) grants.push({ key: o.permissionKey, effect: o.effect, scopeType: o.scopeType, scopeId: o.scopeId });
-  return grants;
+  // مثل سرور: «اعطا» در دامنهٔ کاربر اضافه می‌شود؛ «سلب» کلید را کامل برمی‌دارد
+  const denied = new Set(user.overrides.filter((o) => o.effect === 2).map((o) => o.permissionKey.toLowerCase()));
+  for (const o of user.overrides.filter((x) => x.effect === 1)) grants.push({ key: o.permissionKey, effect: 1, scopeType: o.scopeType, scopeId: o.scopeId });
+  return grants.filter((g) => !denied.has(g.key.toLowerCase()));
 }
 
 // ─── Seed ───

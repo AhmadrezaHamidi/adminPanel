@@ -16,8 +16,8 @@
     -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
     -IdentityDb         your DEV Identity database; empty = skip Identity SQL (test users)
     -TemplateUser       existing panel user whose password the test.* users get (default admin)
-    -ApplyIdentitySchema  also run Identity scripts 01b..06 (schema + permissions). Use on a DEV copy only.
-                          01_deletions_data.sql is never run by this script.
+    -ApplyIdentitySchema  also run Identity scripts 01b..05 (schema + permissions). Use on a DEV copy only.
+                          They only add columns/tables/rows; nothing of Base is dropped or narrowed.
     -IdentityProject    your real identityservice folder (its Admin.Api appsettings are copied, because
                         the ones in the repo have masked secrets) (default <Projects>\Identity\identityservice)
     -InternalKey        shared key between Admin.Api and Facility (default dev-internal-key-change-me)
@@ -208,10 +208,10 @@ if ($IdentityDb) {
   Step "Identity database [$IdentityDb]"
   $db = "$Root\identityservice\Database"
   if ($ApplyIdentitySchema) {
-    foreach ($f in '01b_drop_legacy_indexes', '02_modifications', '03_new_tables', '04_seed_permissions', '05_seed_facility_permissions', '06_panel_user_branch') {
+    foreach ($f in '01b_drop_legacy_indexes', '02_modifications', '03_new_tables', '04_seed_permissions', '05_seed_facility_permissions') {
       Sql $IdentityDb "$db\$f.sql" "Identity $f"
     }
-  } else { Info 'schema scripts skipped (pass -ApplyIdentitySchema to run 01b..06)' }
+  } else { Info 'schema scripts skipped (pass -ApplyIdentitySchema to run 01b..05)' }
   $users = Join-Path $out '08_test_users.local.sql'
   $text = [IO.File]::ReadAllText("$db\08_test_users.sql", [Text.Encoding]::UTF8)
   $text = $text -replace "(@TemplateUserName NVARCHAR\(50\) = N')[^']*'", "`${1}$TemplateUser'"

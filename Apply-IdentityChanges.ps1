@@ -11,6 +11,8 @@
     changed file, yours == Base            -> replaced with the v2 version
     changed file, yours == v2              -> skipped (already applied)
     changed file, you changed it too       -> 3-way merge (git merge-file); conflicts are left as <<<<<<< markers
+    you applied the earlier v2 (commit 50fb867) -> files still equal to that version are replaced, and the files it
+                                                   added that are no longer used (Permission*, Outbox, 01, 06) are removed
   Line endings and UTF-8 BOM of your files are kept.
 
   Default is a DRY RUN: nothing is written, you get the report. Add -Apply to write.
@@ -40,6 +42,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $BaseCommit = 'ef14208'            # "Base: identityservice as exported on 2026-10-17"
 $BaseBranch = 'identityservice-base'
+$PrevCommit = '50fb867'            # earlier v2 (separate Permission tables); a project that applied it is upgraded too
 
 function Native([scriptblock]$Command) {
   $previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -92,6 +95,13 @@ if ($LASTEXITCODE -ne 0) { throw 'git archive of v2 failed.' }
 Expand-Archive "$work/base.zip" "$work/base" -Force
 Expand-Archive "$work/new.zip" "$work/new" -Force
 $newRoot = Join-Path $work 'new/identityservice'
+$prevRoot = $null
+Native { git -C $Repo cat-file -e "$PrevCommit^{commit}" 2>$null }
+if ($LASTEXITCODE -eq 0) {
+  Native { git -C $Repo archive --format=zip -o "$work/prev.zip" $PrevCommit identityservice }
+  if ($LASTEXITCODE -eq 0) { Expand-Archive "$work/prev.zip" "$work/prev" -Force; $prevRoot = Join-Path $work 'prev/identityservice' }
+}
+if (-not $prevRoot) { Say Yellow "Earlier v2 ($PrevCommit) not in this repo: files of that version are not detected." }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 function ReadNorm([string]$path) {
@@ -115,7 +125,17 @@ $binaryExt = '.png', '.jpg', '.jpeg', '.gif', '.ico', '.pdf', '.zip', '.dll', '.
 function IsBinary([string]$p) { $binaryExt -contains [IO.Path]::GetExtension($p).ToLowerInvariant() }
 
 # ---------------------------------------------------------------- classify
-$files = Get-ChildItem $newRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($newRoot.Length + 1) }
+function SameFile([string]$a, [string]$b) {
+  (Test-Path $a) -and (Test-Path $b) -and ((Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash)
+}
+function SameText([string]$a, [string]$b) {
+  (Test-Path $a) -and (Test-Path $b) -and ((ReadNorm $a) -ceq (ReadNorm $b))
+}
+$files = @(Get-ChildItem $newRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($newRoot.Length + 1) })
+if ($prevRoot) {
+  $files += @(Get-ChildItem $prevRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($prevRoot.Length + 1) })
+  $files = @($files | Sort-Object -Unique)
+}
 $rows = New-Object System.Collections.Generic.List[object]
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $backup = Join-Path $Repo "local-run/apply-backup-$stamp"
@@ -126,12 +146,30 @@ foreach ($rel in $files) {
   $np = Join-Path $newRoot $rel
   $bp = Join-Path "$work/base" $rel
   $tp = Join-Path $Target $rel
+  $pp = if ($prevRoot) { Join-Path $prevRoot $rel } else { '' }
   $inBase = Test-Path $bp
-  if ($inBase -and ([IO.File]::ReadAllBytes($bp).Length -eq [IO.File]::ReadAllBytes($np).Length) -and
-      ((Get-FileHash $bp).Hash -eq (Get-FileHash $np).Hash)) { continue }     # unchanged between Base and v2
+  $inPrev = $pp -and (Test-Path $pp)
+  $isText = -not (IsBinary $rel)
+
+  # file of the earlier v2 that is no longer used
+  if (-not (Test-Path $np)) {
+    if ($inBase -or -not (Test-Path $tp)) { continue }
+    if (($isText -and (SameText $tp $pp)) -or (SameFile $tp $pp)) {
+      $rows.Add([pscustomobject]@{ Action = 'REMOVE (earlier v2 file)'; File = $rel; Note = ''; Merged = $null; Style = $null })
+    } else {
+      $rows.Add([pscustomobject]@{ Action = 'REMOVE manually'; File = $rel; Note = 'earlier v2 file, changed by you; no longer used'; Merged = $null; Style = $null })
+    }
+    continue
+  }
+  $yoursIsPrev = $inPrev -and (Test-Path $tp) -and -not (SameFile $pp $np) -and
+                 (($isText -and (SameText $tp $pp)) -or (SameFile $tp $pp))
+  if ($inBase -and (SameFile $bp $np) -and -not $yoursIsPrev) { continue }     # unchanged between Base and v2
 
   $action = ''; $note = ''; $merged = $null; $style = $null
-  if (-not (Test-Path $tp)) {
+  if ($yoursIsPrev) {
+    $action = 'REPLACE'; $note = 'was the earlier v2 version'
+    if ($isText) { $merged = ReadNorm $np; $style = StyleOf $tp }
+  } elseif (-not (Test-Path $tp)) {
     $action = if ($inBase) { 'COPY (missing in target)' } else { 'ADD' }
   } elseif (IsBinary $rel) {
     if ((Get-FileHash $tp).Hash -eq (Get-FileHash $np).Hash) { $action = 'SKIP (same)' } else { $action = 'KEEP + .adminpanel-new'; $note = 'binary file differs' }
@@ -173,14 +211,15 @@ if ($Apply) {
       'ADD'            { New-Item -ItemType Directory -Force (Split-Path $tp -Parent) | Out-Null; Copy-Item $np $tp -Force }
       'COPY*'          { New-Item -ItemType Directory -Force (Split-Path $tp -Parent) | Out-Null; Copy-Item $np $tp -Force }
       'KEEP*'          { Copy-Item $np "$tp.adminpanel-new" -Force }
-      'REPLACE'        { WriteStyled $tp $r.Merged $r.Style }
+      'REPLACE'        { if ($null -eq $r.Merged) { Copy-Item $np $tp -Force } else { WriteStyled $tp $r.Merged $r.Style } }
+      'REMOVE (earlier*' { Remove-Item $tp -Force }
       'MERGE*'         { WriteStyled $tp $r.Merged $r.Style }
     }
   }
 }
 
 # ---------------------------------------------------------------- report
-$order = 'MERGE (CONFLICT)', 'KEEP + .adminpanel-new', 'MERGE (clean)', 'REPLACE', 'COPY (missing in target)', 'ADD', 'SKIP (already applied)', 'SKIP (same)'
+$order = 'MERGE (CONFLICT)', 'KEEP + .adminpanel-new', 'REMOVE manually', 'MERGE (clean)', 'REPLACE', 'REMOVE (earlier v2 file)', 'COPY (missing in target)', 'ADD', 'SKIP (already applied)', 'SKIP (same)'
 $report = New-Object System.Collections.Generic.List[string]
 $report.Add("Apply-IdentityChanges  $(Get-Date -Format s)  $(if ($Apply) { 'APPLIED' } else { 'DRY RUN' })")
 $report.Add("Repo $Repo (v2 $(git -C $Repo rev-parse --short HEAD), Base $BaseCommit)  ->  Target $Target")
@@ -192,22 +231,22 @@ foreach ($a in $order) {
   foreach ($r in $group) { $report.Add("   $($r.File)$(if ($r.Note) { "   <- $($r.Note)" })") }
   $report.Add('')
 }
-$conflictCount = @($rows | Where-Object { $_.Action -eq 'MERGE (CONFLICT)' -or $_.Action -like 'KEEP*' }).Count
+$conflictCount = @($rows | Where-Object { $_.Action -eq 'MERGE (CONFLICT)' -or $_.Action -like 'KEEP*' -or $_.Action -eq 'REMOVE manually' }).Count
 $report.Add('Next steps:')
 if (-not $Apply) { $report.Add('  1. Review the list above, then run again with -Apply.') }
 else {
   $report.Add("  1. Backup of overwritten files: $backup")
-  if ($conflictCount) { $report.Add("  2. Resolve $conflictCount file(s) marked CONFLICT / .adminpanel-new above.") }
+  if ($conflictCount) { $report.Add("  2. Resolve $conflictCount file(s) marked CONFLICT / .adminpanel-new / REMOVE manually above.") }
   $report.Add('  3. dotnet build IdentityService.sln  (OmidBank.Common feed needed)')
-  $report.Add('  4. On a DEV database run Database\01b, 02, 03, 04, 05, 06 in order (see Database\ and CHANGES-AdminPanel.md).')
-  $report.Add('     01_deletions_data.sql deletes data: run it only on purpose. 08_test_users.sql is for DEV only.')
+  $report.Add('  4. On a DEV database run Database\01b, 02, 03, 04, 05 in order (see Database\ and CHANGES-AdminPanel.md).')
+  $report.Add('     They only add; nothing of Base is dropped. 08_test_users.sql is for DEV only; 09 has ready-made access queries.')
   if ($targetIsGit) { $report.Add("  5. git -C `"$Target`" status   (review the diff; undo with git checkout / git clean)") }
 }
 New-Item -ItemType Directory -Force (Join-Path $Repo 'local-run') | Out-Null
 $reportPath = Join-Path $Repo "local-run/apply-identity-$stamp.txt"
 $report | Set-Content $reportPath -Encoding UTF8
 foreach ($line in $report) {
-  $color = if ($line -match 'CONFLICT|adminpanel-new') { 'Red' } elseif ($line -match '^== (MERGE|REPLACE|ADD|COPY)') { 'Green' } elseif ($line -match '^== SKIP') { 'DarkGray' } else { 'Gray' }
+  $color = if ($line -match 'CONFLICT|adminpanel-new|REMOVE manually') { 'Red' } elseif ($line -match '^== (MERGE|REPLACE|REMOVE|ADD|COPY)') { 'Green' } elseif ($line -match '^== SKIP') { 'DarkGray' } else { 'Gray' }
   Write-Host $line -ForegroundColor $color
 }
 Say Cyan "Report: $reportPath"

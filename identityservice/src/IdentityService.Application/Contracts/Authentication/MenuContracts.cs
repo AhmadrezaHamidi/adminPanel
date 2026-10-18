@@ -27,6 +27,5 @@ public sealed record PanelMenuRow(
     string? EnTitle,
     string? Url,
     string? IconName,
-    int SortOrder,
-    string? RequiredPermissionKey,
-    bool RequiredPermissionIsActive);
+    bool IsInternalMenu,
+    string? PermissionKey);

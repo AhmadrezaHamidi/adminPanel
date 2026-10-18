@@ -1,6 +1,8 @@
+using IdentityService.Application.Authorization;
 using IdentityService.Application.Common;
 using IdentityService.Application.Contracts.UserManagement;
 using IdentityService.Contracts.Transaction;
+using IdentityService.Domain.Authorization;
 using IdentityService.Domain.Entity;
 using IdentityService.Domain.IRepositories;
 using OmidBank.Common.Base.Shared;
@@ -8,42 +10,32 @@ using OmidBank.Common.Interface;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdatePermission;
 
-/// <summary>ویرایش نمایشی مجوز. فعال/غیرفعال کردن، نشست همهٔ دارندگان را باطل می‌کند (R9).</summary>
+/// <summary>ویرایش نمایشی یک ردیف کاتالوگ (عنوان، توضیح، فعال‌بودن). کلید قابل تغییر نیست.</summary>
 public sealed class UpdatePermissionCommandHandler(
     IPermissionRepository permissions,
     IPanelUserRepository users,
+    IPermissionProvider permissionProvider,
     IUserManagementReadRepository read,
     ISecurityAudit audit,
-    IUnitOfWork unitOfWork,
-    TimeProvider clock)
+    IUnitOfWork unitOfWork)
     : IBaseHandler<UpdatePermissionCommand, BaseMessageResponse<PermissionDetailsDto>>
 {
     public async Task<BaseMessageResponse<PermissionDetailsDto>> Handle(UpdatePermissionCommand request, CancellationToken cancellationToken)
     {
-        var permission = await permissions.GetForUpdateAsync(request.Id, cancellationToken);
-        if (permission is null)
+        var menu = await permissions.GetForUpdateAsync(request.Id, cancellationToken);
+        if (menu is null)
             return UserManagementResult.NotFound<PermissionDetailsDto>();
 
-        var before = new { permission.Title, permission.Description, permission.SortOrder, permission.IsActive };
-
-        permission.UpdateDisplay(request.Title.Trim(), request.Description, request.SortOrder);
-
-        if (permission.IsActive != request.IsActive)
-        {
-            if (request.IsActive) permission.Activate(); else permission.Deactivate();
-
-            var affected = await users.GetUserIdsByPermissionAsync(permission.Id, cancellationToken);
-            await users.BumpPermissionVersionAsync(affected, clock.GetUtcNow().UtcDateTime, cancellationToken);
-        }
+        var before = new { menu.Title, menu.Description, menu.IsActive };
+        menu.UpdateDisplay(request.Title, request.Description, request.IsActive);
 
         await audit.RecordAsync(
             request.IsActive == before.IsActive ? SecurityAuditActions.PermissionUpdated : SecurityAuditActions.PermissionDeactivated,
-            "Permission", permission.Id.ToString(), before,
-            new { permission.Title, permission.Description, permission.SortOrder, permission.IsActive },
-            cancellationToken);
-
+            "Permission", menu.Id.ToString(), before, new { menu.Title, menu.Description, menu.IsActive }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return UserManagementResult.Ok((await read.GetPermissionAsync(permission.Id, cancellationToken))!);
+        if (request.IsActive != before.IsActive)
+            permissionProvider.Invalidate(await users.GetUserIdsByMenuAsync(menu.Id, cancellationToken));
+        return UserManagementResult.Ok((await read.GetPermissionAsync(menu.Id, cancellationToken))!);
     }
 }

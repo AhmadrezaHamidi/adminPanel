@@ -76,10 +76,6 @@ public sealed record UpdateRoleCommand : BaseQuery<BaseMessageResponse<RoleDetai
     /// <summary>برای نقش سیستمی یا نقشی که انتساب دارد قابل تغییر نیست.</summary>
     [Required]
     public AccessScopeType AllowedScopeType { get; init; }
-
-    /// <summary>از GetRole دریافت و بدون تغییر برگردانده شود (کنترل هم‌زمانی).</summary>
-    [Required]
-    public string RowVersion { get; init; } = null!;
 }
 
 /// <summary>فعال/غیرفعال کردن نقش/گروه. نقش سیستمی قابل غیرفعال‌سازی نیست.</summary>
@@ -99,9 +95,6 @@ public sealed record UpdateRolePermissionsCommand : BaseQuery<BaseMessageRespons
 
     [Required]
     public IReadOnlyList<int> PermissionIds { get; init; } = [];
-
-    [Required]
-    public string RowVersion { get; init; } = null!;
 }
 
 /// <summary>ماتریس نقش × مجوز (فقط خواندنی).</summary>
@@ -122,16 +115,14 @@ public sealed record RoleDetailsDto(
     int Id, string Title, string PersianTitle, string? Description, PanelRoleKind Kind,
     AccessScopeType AllowedScopeType, bool IsSystem, bool IsActive,
     IReadOnlyList<int> PermissionIds, int UserCount,
-    DateTime? CreatedAt, string? CreatedBy, DateTime? UpdatedAt, string? UpdatedBy,
-    string RowVersion);
+    DateTime? CreatedAt, string? CreatedBy);
 
 public sealed record AccessMatrixDto(
     IReadOnlyList<AccessMatrixRoleDto> Roles,
     IReadOnlyList<PermissionListItemDto> Permissions);
 
-/// <param name="RowVersion">برای ذخیرهٔ گروهی ماتریس (PUT AccessMatrix) همین مقدار برگردانده شود.</param>
 public sealed record AccessMatrixRoleDto(int RoleId, string PersianTitle, PanelRoleKind Kind, bool IsSystem,
-    IReadOnlyList<int> PermissionIds, string RowVersion);
+    IReadOnlyList<int> PermissionIds);
 
 /// <summary>
 /// ذخیرهٔ گروهی ماتریس نقش × مجوز (دکمهٔ «ذخیرهٔ دسترسی نقش‌ها»). فقط نقش‌هایی که تغییر کرده‌اند را بفرست.
@@ -154,8 +145,4 @@ public sealed record AccessMatrixRoleInput
     /// <summary>فهرست کامل مجوزهای نقش بعد از ذخیره (نه فقط تغییرات).</summary>
     [Required]
     public IReadOnlyList<int> PermissionIds { get; init; } = [];
-
-    /// <summary>همان RowVersion دریافتی از GET AccessMatrix.</summary>
-    [Required]
-    public string RowVersion { get; init; } = null!;
 }

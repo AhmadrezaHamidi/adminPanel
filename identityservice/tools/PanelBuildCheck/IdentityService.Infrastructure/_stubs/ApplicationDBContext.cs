@@ -6,6 +6,13 @@ namespace IdentityService.Infrastructure.Contexts;   // namespace واقعی App
 
 public class ApplicationDBContext(DbContextOptions<ApplicationDBContext> options) : DbContext(options)
 {
+    // همان DbSetهای پروژه که کد فعلی تیم (PanelAccessControlRepository) با آن‌ها کار می‌کند
+    public DbSet<PanelMenuEntity> PanelMenu => Set<PanelMenuEntity>();
+    public DbSet<RolePanelMenuEntity> RolePanelMenu => Set<RolePanelMenuEntity>();
+    public DbSet<RoleEntity> Role => Set<RoleEntity>();
+    public DbSet<PanelUserEntity> PanelUser => Set<PanelUserEntity>();
+    public DbSet<PanelUserRoleEntity> PanelUserRole => Set<PanelUserRoleEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PersonEntity>(e => { e.ToTable("Person"); e.HasOne(p => p.PanelUser).WithOne(u => u.Person).HasForeignKey<PanelUserEntity>(u => u.PersonId); });

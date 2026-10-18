@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    همان ۲۶ تست قواعد مجوز (test/IdentityService.AdminPanel.Tests) ولی روی پروژه‌های mock پوشهٔ PanelBuildCheck،
+    همان تست‌های قواعد مجوز (test/IdentityService.AdminPanel.Tests) ولی روی پروژه‌های mock پوشهٔ PanelBuildCheck،
     یعنی بدون پکیج خصوصی OmidBank.Common. فقط برای سیستمی که به فید NuGet شرکت دسترسی ندارد.
     Run-Local.ps1 وقتی پکیج OmidBank.Common در دسترس نیست، خودکار همین را اجرا می‌کند.
     اجرا: dotnet test identityservice\tools\PanelBuildCheck\AdminPanel.Tests.Check

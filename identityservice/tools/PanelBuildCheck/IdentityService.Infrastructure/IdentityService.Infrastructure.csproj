@@ -15,10 +15,16 @@
     <Compile Include="_stubs/**/*.cs" />
     <Compile Include="../../../src/IdentityService.Infrastructure/AdminPanelServiceRegistration.cs" Link="AdminPanelServiceRegistration.cs" />
     <Compile Include="../../../src/IdentityService.Infrastructure/Configurations/AuthorizationEntityConfigurations.cs" Link="Configurations/AuthorizationEntityConfigurations.cs" />
+    <Compile Include="../../../src/IdentityService.Infrastructure/Configuration/PanelUserEntityConfiguration.cs" Link="Configuration/PanelUserEntityConfiguration.cs" />
+    <Compile Include="../../../src/IdentityService.Infrastructure/Configuration/RoleEntityConfiguration.cs" Link="Configuration/RoleEntityConfiguration.cs" />
+    <Compile Include="../../../src/IdentityService.Infrastructure/Configuration/PanelUserRoleEntityConfiguration.cs" Link="Configuration/PanelUserRoleEntityConfiguration.cs" />
+    <Compile Include="../../../src/IdentityService.Infrastructure/Configuration/PanelMenuEntityConfiguration.cs" Link="Configuration/PanelMenuEntityConfiguration.cs" />
+    <Compile Include="../../../src/IdentityService.Infrastructure/Configuration/RolePanelMenuEntityConfiguration.cs" Link="Configuration/RolePanelMenuEntityConfiguration.cs" />
     <Compile Include="../../../src/IdentityService.Infrastructure/Repositories/Directories.cs" Link="Repositories/Directories.cs" />
     <Compile Include="../../../src/IdentityService.Infrastructure/Repositories/PanelRoleRepository.cs" Link="Repositories/PanelRoleRepository.cs" />
     <Compile Include="../../../src/IdentityService.Infrastructure/Repositories/PanelUserRepository.cs" Link="Repositories/PanelUserRepository.cs" />
     <Compile Include="../../../src/IdentityService.Infrastructure/Repositories/PermissionRepository.cs" Link="Repositories/PermissionRepository.cs" />
     <Compile Include="../../../src/IdentityService.Infrastructure/Repositories/UserManagementReadRepository.cs" Link="Repositories/UserManagementReadRepository.cs" />
+    <Compile Include="../../../src/IdentityService.Infrastructure/Repositories/UserManagementPanel/PanelAccessControlRepository.cs" Link="Repositories/UserManagementPanel/PanelAccessControlRepository.cs" />
   </ItemGroup>
 </Project>

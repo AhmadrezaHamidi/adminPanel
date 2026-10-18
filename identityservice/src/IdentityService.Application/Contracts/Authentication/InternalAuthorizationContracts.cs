@@ -17,8 +17,7 @@ public sealed record ResolvePanelSessionQuery : BaseQuery<BaseMessageResponse<Pa
     public string Token { get; init; } = null!;
 }
 
-/// <param name="PermissionVersion">Facility می‌تواند پاسخ را با کلید (توکن، نسخه) چند ثانیه کش کند.</param>
-/// <param name="Grants">مجوزهای Allow و Deny با دامنه؛ با EffectivePermissions.FromSnapshot دوباره ساخته می‌شود.</param>
+/// <param name="Grants">هر کلید مجاز یک Allow با دامنهٔ کاربر (سراسری، شعبه یا شرکت). Facility نتیجه را چند ثانیه کش می‌کند.</param>
 public sealed record PanelSessionDto(
     int PanelUserId,
     string UserName,
@@ -26,7 +25,6 @@ public sealed record PanelSessionDto(
     string? UserCode,
     string? BranchCode,
     string? BranchName,
-    int PermissionVersion,
     IReadOnlyList<PanelSessionGrantDto> Grants);
 
 public sealed record PanelSessionGrantDto(string Key, PermissionEffect Effect, AccessScopeType ScopeType, string? ScopeId);

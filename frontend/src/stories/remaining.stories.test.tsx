@@ -165,18 +165,15 @@ describe('مدیریت کاربران — نقش جدید، استثنای دا�
     expect(backend.state.roles.find((r) => r.title === 'senior_branch')).toMatchObject({ allowedScopeType: 1, isSystem: false });
   });
 
-  it('US-A3: استثنای «اعطا» با دامنهٔ شرکت فقط همان شرکت را باز می‌کند', async () => {
+  it('US-A3: «اعطا» برای کاربر شرکت در دامنهٔ همان شرکت او اعمال می‌شود', async () => {
     const state = createSeed(TODAY);
     const { user } = await openPanelAs(USERS.admin, { state });
     await openTab(user, 'مدیریت کاربران');
     await user.click(await screen.findByRole('button', { name: 'دسترسی‌های hr.alfa' }));
     const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/شرکت ۱/)).toBeInTheDocument();   // دامنهٔ کاربر نمایش داده می‌شود، انتخاب نمی‌شود
     await user.selectOptions(await within(dialog).findByLabelText('دسترسی داشبورد مدیریتی — مشاهده'), 'اعطا');
-    await user.selectOptions(within(dialog).getByLabelText('دامنهٔ داشبورد مدیریتی — مشاهده'), 'شرکت');
-    await user.click(within(dialog).getByRole('button', { name: 'ذخیرهٔ دسترسی‌های کاربر' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('شناسهٔ دامنه');
-    await waitFor(() => expect(within(within(dialog).getByLabelText('شرکتِ داشبورد مدیریتی — مشاهده')).getAllByRole('option').length).toBeGreaterThan(1));
-    await user.selectOptions(within(dialog).getByLabelText('شرکتِ داشبورد مدیریتی — مشاهده'), 'شرکت آلفا');
+    expect(within(dialog).queryByLabelText('دامنهٔ داشبورد مدیریتی — مشاهده')).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'ذخیرهٔ دسترسی‌های کاربر' }));
     expect(await within(dialog).findByText('دسترسی‌های کاربر ذخیره شد.')).toBeInTheDocument();
 

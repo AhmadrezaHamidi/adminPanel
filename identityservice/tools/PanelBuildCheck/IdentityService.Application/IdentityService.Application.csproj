@@ -36,6 +36,11 @@
     <Compile Include="../../../src/IdentityService.Application/Contracts/UserManagement/PermissionContracts.cs" Link="Contracts/UserManagement/PermissionContracts.cs" />
     <Compile Include="../../../src/IdentityService.Application/Contracts/UserManagement/RoleContracts.cs" Link="Contracts/UserManagement/RoleContracts.cs" />
     <Compile Include="../../../src/IdentityService.Application/Handler/Admin/LoginHandler.cs" Link="Handler/Admin/LoginHandler.cs" />
+    <!-- کد فعلی تیم (Base): مدیریت دسترسی‌ها/نقش‌ها/ماتریس روی PanelMenu و RolePanelMenu -->
+    <Compile Include="../../../src/IdentityService.Application/Handler/Admin/UserManagementPanel/AccessHandlers.cs" Link="Handler/Admin/UserManagementPanel/AccessHandlers.cs" />
+    <Compile Include="../../../src/IdentityService.Application/Handler/Admin/UserManagementPanel/RoleGroupHandlers.cs" Link="Handler/Admin/UserManagementPanel/RoleGroupHandlers.cs" />
+    <Compile Include="../../../src/IdentityService.Application/Handler/Admin/UserManagementPanel/PanelUserHandlers.cs" Link="Handler/Admin/UserManagementPanel/PanelUserHandlers.cs" />
+    <Compile Include="../../../src/IdentityService.Application/Handler/Admin/UserManagementPanel/RoleAccessMatrixHandlers.cs" Link="Handler/Admin/UserManagementPanel/RoleAccessMatrixHandlers.cs" />
     <Compile Include="../../../src/IdentityService.Application/Handler/Admin/UserManagementPanel/CQS/Commands/ChangeOwnPassword/ChangeOwnPasswordCommandHandler.cs" Link="Handler/Admin/UserManagementPanel/CQS/Commands/ChangeOwnPassword/ChangeOwnPasswordCommandHandler.cs" />
     <Compile Include="../../../src/IdentityService.Application/Handler/Admin/UserManagementPanel/CQS/Commands/CreatePanelUser/CreatePanelUserCommandHandler.cs" Link="Handler/Admin/UserManagementPanel/CQS/Commands/CreatePanelUser/CreatePanelUserCommandHandler.cs" />
     <Compile Include="../../../src/IdentityService.Application/Handler/Admin/UserManagementPanel/CQS/Commands/CreateRole/CreateRoleCommandHandler.cs" Link="Handler/Admin/UserManagementPanel/CQS/Commands/CreateRole/CreateRoleCommandHandler.cs" />

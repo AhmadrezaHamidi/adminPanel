@@ -10,14 +10,17 @@ using OmidBank.Common.Interface;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.ResetPanelUserPassword;
 
-/// <summary>بازنشانی رمز توسط ادمین. همهٔ نشست‌های کاربر باطل می‌شود. رمز در لاگ ثبت نمی‌شود.</summary>
+/// <summary>
+/// بازنشانی رمز توسط ادمین. ضد ارتقا: کاربر هدف نباید مجوزی داشته باشد که کاربر جاری ندارد.
+/// همهٔ نشست‌های کاربر هدف بسته می‌شود.
+/// </summary>
 public sealed class ResetPanelUserPasswordCommandHandler(
     IPanelUserRepository users,
     IPasswordHasher passwordHasher,
+    IPanelSessionStore sessions,
     ICurrentPanelUser currentUser,
     ISecurityAudit audit,
-    IUnitOfWork unitOfWork,
-    TimeProvider clock)
+    IUnitOfWork unitOfWork)
     : IBaseHandler<ResetPanelUserPasswordCommand, BaseMessageResponse<bool>>
 {
     public async Task<BaseMessageResponse<bool>> Handle(ResetPanelUserPasswordCommand request, CancellationToken cancellationToken)
@@ -30,17 +33,15 @@ public sealed class ResetPanelUserPasswordCommandHandler(
         if (user is null)
             return UserManagementResult.NotFound<bool>();
 
-        // ضد ارتقا: با Reset رمز، کنترل حساب هدف دست کاربر جاری می‌افتد؛
-        // پس هدف نباید مجوزی داشته باشد که کاربر جاری در همان دامنه ندارد.
         var uncovered = GrantGuard.FindUncoveredGrant(actor.Permissions, EffectivePermissions.Build(user));
         if (uncovered is not null)
             return UserManagementResult.Forbidden<bool>($"این کاربر مجوز «{uncovered}» را دارد که شما ندارید؛ نمی‌توانید رمزش را بازنشانی کنید.");
 
-        user.ChangePasswordHash(passwordHasher.Hash(request.NewPassword), actor.Id, clock.GetUtcNow().UtcDateTime);
-
+        user.ChangePasswordHash(passwordHasher.Hash(request.NewPassword));
         await audit.RecordAsync(SecurityAuditActions.UserPasswordReset, "PanelUser", user.Id.ToString(), null, null, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        sessions.RevokeAll(user.Id);
         return UserManagementResult.Ok(true);
     }
 }

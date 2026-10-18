@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IdentityService.Infrastructure.Repositories;
 
+/// <summary>[AdminPanel] نوشتن نقش/گروه؛ مجوزهای نقش همان RolePanelMenu است.</summary>
 public sealed class PanelRoleRepository(ApplicationDBContext context) : IPanelRoleRepository
 {
     private DbSet<RoleEntity> Roles => context.Set<RoleEntity>();
@@ -12,7 +13,7 @@ public sealed class PanelRoleRepository(ApplicationDBContext context) : IPanelRo
     public Task<RoleEntity?> GetForUpdateAsync(int id, int kind, CancellationToken cancellationToken) =>
         Roles
             .AsSplitQuery()
-            .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
+            .Include(r => r.RolePanelMenus).ThenInclude(rm => rm.PanelMenu)
             .Include(r => r.PanelUserRoles)
             .FirstOrDefaultAsync(r => r.Id == id && r.Kind == kind, cancellationToken);
 
@@ -20,7 +21,8 @@ public sealed class PanelRoleRepository(ApplicationDBContext context) : IPanelRo
     {
         if (ids.Count == 0) return [];
         return await Roles
-            .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
+            .AsSplitQuery()
+            .Include(r => r.RolePanelMenus).ThenInclude(rm => rm.PanelMenu)
             .Where(r => ids.Contains(r.Id))
             .ToListAsync(cancellationToken);
     }

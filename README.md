@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 ```
 - SQL Server 2022 در Docker (`sa` / `Dev@Pass2026`، پورت 1433) + دیتابیس Facility و دادهٔ تست.
 - Identity توسعه (`identityservice\tools\PanelBuildCheck\Admin.Api`) روی 5005 با دیتابیس جدای `IdentityPanel_Dev`؛
-  در اولین اجرا اسکریپت‌های 02..06 و ۷ کاربر را خودش می‌سازد.
+  در اولین اجرا جدول‌های پنل Base را می‌سازد، اسکریپت‌های 01b..05 را اجرا می‌کند و ۷ کاربر را می‌سازد.
 - Facility روی 55454 و فرانت روی http://localhost:5173 (به هر دو وصل).
 - تست سرتاسری: ورود با `manager` ← Facility فقط شرکت آلفا را برمی‌گرداند.
 
@@ -47,4 +47,5 @@ powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:
 # اعمال
 powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
 ```
+اگر نسخهٔ قبلی v2 (با جدول‌های Permission جدا) را قبلاً گذاشته‌اید، همین اسکریپت فایل‌های آن را جایگزین یا حذف می‌کند (`REMOVE` در گزارش).
 اگر پروژهٔ اصلی git است، اول commit کنید (یا یک branch جدید بسازید) تا بعد بتوانید diff را ببینید یا برگردانید.

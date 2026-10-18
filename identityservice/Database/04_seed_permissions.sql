@@ -1,154 +1,138 @@
 /* =====================================================================
-   04 — Seed مجوزها، نقش‌های سیستمی و انتقال داده از RolePanelMenu
+   04 — تب‌های پنل، کاتالوگ مجوز «مدیریت کاربران» و نقش‌ها
    ---------------------------------------------------------------------
-   پیش‌نیاز: 02 و 03
-   idempotent: اجرای دوباره چیزی را تکراری نمی‌کند و تغییرات ادمین را بازنویسی نمی‌کند.
+   مجوز = ردیف PanelMenu با PermissionKey (جدول مجوز جدایی ساخته نمی‌شود):
+     تب      ← ردیف نمایشی (IsInternalMenu = 0)، کلیدش مجوز «دیدن» همان تب است
+     سرویس   ← ردیف فرزند همان تب با IsInternalMenu = 1 (دکمه/عملیات)
+   ماتریس نقش × مجوز همان RolePanelMenu است.
 
    سه کار:
-     A) کلیدهای ثابت مجوز ماژول مدیریت کاربران (AdminPermissionKeys در کد)
-     B) هر منوی موجود ← یک مجوز «menu.{Id}» و انتقال RolePanelMenu ← RolePermission
-        (دسترسی‌های فعلی دقیقاً حفظ می‌شود؛ هیچ کاربری دسترسی بیشتر یا کمتر نمی‌گیرد)
-     C) پنج نقش سیستمی سند + اعطای مجوزهای Admin به نقش‌های فعلی «SuperAdmin» و «Admin»
-        (همان رفتار فعلی [RequirePanelRole("SuperAdmin","Admin")])
-
-   ⚠ نام نقش‌های ادمین فعلی را در بخش C چک کن.
+     A) نُه تب سند: اگر ردیفی با همان Url هست کلید می‌گیرد، وگرنه ساخته می‌شود  ← ⚠ @tabs را با Url منوهای خودت تطبیق بده
+     B) سرویس‌های تب «مدیریت کاربران» (AdminPermissionKeys در کد)
+     C) پنج نقش سیستمی سند + دسترسی مدیریت کاربران برای ادمین، شعبهٔ دیجیتال و نقش‌های ادمین فعلی
+   منوها و نقش‌های فعلی پروژه دست نمی‌خورند؛ فقط ردیف اضافه می‌شود. idempotent.
+   پیش‌نیاز: 02 و 03
    ===================================================================== */
 
 SET XACT_ABORT ON;
+SET NOCOUNT ON;
 
-IF OBJECT_ID('dbo.Permission') IS NULL OR OBJECT_ID('dbo.RolePermission') IS NULL
-    THROW 50003, N'اول 03_new_tables.sql را اجرا کن.', 1;
+IF COL_LENGTH('dbo.PanelMenu', 'PermissionKey') IS NULL OR OBJECT_ID('dbo.PanelUserMenu') IS NULL
+    THROW 50401, N'اول 02 و 03 را اجرا کن.', 1;
 
 BEGIN TRAN;
 
-DECLARE @now DATETIME2(3) = SYSUTCDATETIME();
+DECLARE @now DATETIME = GETDATE();
 
 /* ---------------------------------------------------------------
-   A) کلیدهای ثابت Admin
+   A) تب‌ها — به ترتیب سند (ترتیب منو = ترتیب Id)
    --------------------------------------------------------------- */
-DECLARE @perm TABLE ([Key] VARCHAR(150), ParentKey VARCHAR(150), Kind TINYINT, Title NVARCHAR(150), SortOrder INT);
-INSERT @perm VALUES
- ('admin',                        NULL,           0, N'پنل مدیریت',                        0),
- ('admin.usermanagement',         'admin',        0, N'مدیریت کاربران',                    10),
- ('admin.permissions.read',       'admin.usermanagement', 1, N'مشاهدهٔ دسترسی‌ها',          11),
- ('admin.permissions.write',      'admin.usermanagement', 2, N'ویرایش دسترسی‌ها',           12),
- ('admin.roles.read',             'admin.usermanagement', 1, N'مشاهدهٔ نقش‌ها',             13),
- ('admin.roles.write',            'admin.usermanagement', 2, N'ایجاد و ویرایش نقش',         14),
- ('admin.groups.read',            'admin.usermanagement', 1, N'مشاهدهٔ گروه‌ها',            15),
- ('admin.groups.write',           'admin.usermanagement', 2, N'ایجاد و ویرایش گروه',        16),
- ('admin.users.read',             'admin.usermanagement', 1, N'مشاهدهٔ کاربران پنل',       17),
- ('admin.users.write',            'admin.usermanagement', 2, N'ایجاد، ویرایش و فعال‌سازی کاربر', 18),
- ('admin.users.assign',           'admin.usermanagement', 2, N'انتساب نقش و دسترسی به کاربر', 19),
- ('admin.users.reset-password',   'admin.usermanagement', 2, N'بازنشانی رمز کاربر',         20),
- ('admin.users.revoke-sessions',  'admin.usermanagement', 2, N'خروج اجباری کاربر',          21),
- ('admin.audit.read',             'admin.usermanagement', 1, N'مشاهدهٔ لاگ امنیتی',         22),
- ('admin.menus',                  'admin',        0, N'منوهای پنل (منتقل‌شده)',            90);
+DECLARE @tabs TABLE (Ord INT, Url VARCHAR(200), [Key] VARCHAR(150), Title NVARCHAR(100), EnTitle VARCHAR(100), IconName VARCHAR(50));
+INSERT @tabs VALUES
+ (1, '/basic-info',       'facility.basic-info.view',       N'اطلاعات پایه طرح', 'BasicInfo',       'settings'),
+ (2, '/companies',        'facility.companies.view',        N'مدیریت شرکت‌ها',   'Companies',       'building'),
+ (3, '/personnel',        'facility.personnel.view',        N'پرسنل شرکت',       'Personnel',       'users'),
+ (4, '/loan-allocation',  'facility.loans.view',            N'تخصیص وام',        'LoanAllocation',  'wallet'),
+ (5, '/manager-approval', 'facility.manager-approval.view', N'تأیید مدیر شرکت',  'ManagerApproval', 'check'),
+ (6, '/credit-approval',  'facility.credit-approval.view',  N'تأیید اعتبارات',   'CreditApproval',  'check-double'),
+ (7, '/dashboard',        'facility.dashboard.view',        N'داشبورد مدیریتی',  'Dashboard',       'chart'),
+ (8, '/user-management',  'admin.users.read',               N'مدیریت کاربران',   'UserManagement',  'user-shield'),
+ (9, '/change-log',       'facility.audit.view',            N'گزارش تغییرات',    'ChangeLog',       'history');
 
--- اول والدها، بعد فرزندها (دو دور کافی است چون عمق ۳ است)
-DECLARE @pass INT = 0;
-WHILE @pass < 3
-BEGIN
-    INSERT dbo.Permission ([Key], ServiceName, ParentId, Kind, Title, SortOrder, IsActive, CreatedAt)
-    SELECT p.[Key], 'Admin', parent.Id, p.Kind, p.Title, p.SortOrder, 1, @now
-    FROM @perm p
-    LEFT JOIN dbo.Permission parent ON parent.[Key] = p.ParentKey
-    WHERE NOT EXISTS (SELECT 1 FROM dbo.Permission x WHERE x.[Key] = p.[Key])
-      AND (p.ParentKey IS NULL OR parent.Id IS NOT NULL);
-    SET @pass += 1;
-END;
-
-/* ---------------------------------------------------------------
-   B) منوهای موجود ← مجوز «menu.{Id}» و انتقال RolePanelMenu
-   --------------------------------------------------------------- */
-DECLARE @menusRoot INT = (SELECT Id FROM dbo.Permission WHERE [Key] = 'admin.menus');
-
-INSERT dbo.Permission ([Key], ServiceName, ParentId, Kind, Title, Description, SortOrder, IsActive, CreatedAt)
-SELECT CONCAT('menu.', m.Id), 'Admin', @menusRoot, 1, LEFT(m.Title, 150), m.Description, m.Id, m.IsActive, @now
+-- ردیف فعلی با همان Url (اولین ردیف بدون کلید) فقط کلید می‌گیرد؛ عنوان و آیکونش دست نمی‌خورد
+UPDATE m SET m.PermissionKey = t.[Key]
 FROM dbo.PanelMenu m
-WHERE NOT EXISTS (SELECT 1 FROM dbo.Permission p WHERE p.[Key] = CONCAT('menu.', m.Id));
+JOIN @tabs t ON t.Url = m.Url
+WHERE m.PermissionKey IS NULL
+  AND NOT EXISTS (SELECT 1 FROM dbo.PanelMenu x WHERE x.PermissionKey = t.[Key])
+  AND m.Id = (SELECT MIN(y.Id) FROM dbo.PanelMenu y WHERE y.Url = t.Url AND y.PermissionKey IS NULL);
 
--- هر منو به مجوز خودش اشاره کند (فقط اگر هنوز چیزی تنظیم نشده)
-UPDATE m SET m.RequiredPermissionId = p.Id
-FROM dbo.PanelMenu m
-JOIN dbo.Permission p ON p.[Key] = CONCAT('menu.', m.Id)
-WHERE m.RequiredPermissionId IS NULL;
-
--- RolePanelMenu ← RolePermission
-INSERT dbo.RolePermission (RoleId, PermissionId, CreatedAt)
-SELECT DISTINCT rpm.RoleId, p.Id, @now
-FROM dbo.RolePanelMenu rpm
-JOIN dbo.Permission p ON p.[Key] = CONCAT('menu.', rpm.PanelMenuId)
-WHERE NOT EXISTS (SELECT 1 FROM dbo.RolePermission x WHERE x.RoleId = rpm.RoleId AND x.PermissionId = p.Id);
+INSERT dbo.PanelMenu (ParentId, Title, EnTitle, Url, IconName, IsRootMenu, IsInternalMenu, CreationTime, IsActive, PermissionKey)
+SELECT NULL, t.Title, t.EnTitle, t.Url, t.IconName, 1, 0, @now, 1, t.[Key]
+FROM @tabs t
+WHERE NOT EXISTS (SELECT 1 FROM dbo.PanelMenu x WHERE x.PermissionKey = t.[Key])
+ORDER BY t.Ord;
 
 /* ---------------------------------------------------------------
-   C) نقش‌ها
-   AllowedScopeType: 0 = Global  1 = Branch  2 = Company
+   B) سرویس‌های تب «مدیریت کاربران»
    --------------------------------------------------------------- */
+DECLARE @svc TABLE (Ord INT, [Key] VARCHAR(150), Title NVARCHAR(100));
+INSERT @svc VALUES
+ (1,  'admin.permissions.read',      N'مشاهدهٔ دسترسی‌ها'),
+ (2,  'admin.permissions.write',     N'ویرایش دسترسی‌ها'),
+ (3,  'admin.roles.read',            N'مشاهدهٔ نقش‌ها'),
+ (4,  'admin.roles.write',           N'ایجاد و ویرایش نقش'),
+ (5,  'admin.groups.read',           N'مشاهدهٔ گروه‌ها'),
+ (6,  'admin.groups.write',          N'ایجاد و ویرایش گروه'),
+ (7,  'admin.users.write',           N'ایجاد، ویرایش و فعال‌سازی کاربر'),
+ (8,  'admin.users.assign',          N'انتساب نقش و دسترسی به کاربر'),
+ (9,  'admin.users.reset-password',  N'بازنشانی رمز کاربر'),
+ (10, 'admin.users.revoke-sessions', N'خروج اجباری کاربر'),
+ (11, 'admin.audit.read',            N'مشاهدهٔ لاگ امنیتی');
 
--- C.1 نقش‌های ادمین فعلی: همهٔ مجوزهای Admin (رفتار فعلی RequirePanelRole("SuperAdmin","Admin"))
--- ⚠ اگر نام نقش‌های ادمین شما فرق دارد، این لیست را عوض کن.
-DECLARE @legacyAdmins TABLE (Title NVARCHAR(100));
-INSERT @legacyAdmins VALUES (N'SuperAdmin'), (N'Admin');
+DECLARE @userTab INT = (SELECT Id FROM dbo.PanelMenu WHERE PermissionKey = 'admin.users.read');
 
-INSERT dbo.RolePermission (RoleId, PermissionId, CreatedAt)
-SELECT r.Id, p.Id, @now
-FROM dbo.Role r
-JOIN @legacyAdmins a ON a.Title = r.Title
-CROSS JOIN dbo.Permission p
-WHERE p.ServiceName = 'Admin' AND p.Kind <> 0 AND p.[Key] LIKE 'admin.%'
-  AND NOT EXISTS (SELECT 1 FROM dbo.RolePermission x WHERE x.RoleId = r.Id AND x.PermissionId = p.Id);
+INSERT dbo.PanelMenu (ParentId, Title, IsRootMenu, IsInternalMenu, CreationTime, IsActive, PermissionKey)
+SELECT @userTab, s.Title, 0, 1, @now, 1, s.[Key]
+FROM @svc s
+WHERE NOT EXISTS (SELECT 1 FROM dbo.PanelMenu x WHERE x.PermissionKey = s.[Key])
+ORDER BY s.Ord;
+
+/* ---------------------------------------------------------------
+   C) نقش‌ها — AllowedScopeType: 0 سراسری، 1 شعبهٔ کاربر، 2 شرکت کاربر
+   ⚠ PersianTitle در Base یکتاست؛ اگر نقشی با همین عنوان فارسی دارید، عنوان را اینجا عوض کنید.
+   --------------------------------------------------------------- */
+DECLARE @roles TABLE (Title VARCHAR(100), PersianTitle NVARCHAR(100), Scope TINYINT, Description NVARCHAR(500));
+INSERT @roles VALUES
+ ('admin',           N'ادمین (مدیر سامانه)',  0, N'دسترسی کامل به همهٔ بخش‌ها و داده‌ها'),
+ ('digital_branch',  N'شعبهٔ دیجیتال',        0, N'مشاهدهٔ همهٔ بخش‌ها و داده‌ها؛ پیش‌فرض فقط مشاهده'),
+ ('branch_user',     N'کاربر شعبه',           1, N'مدیریت شرکت‌ها و تأیید اعتبارات شعبهٔ خود'),
+ ('company_manager', N'مدیر شرکت',            2, N'تأیید پرسنل و درخواست‌های وام شرکت خود'),
+ ('company_hr',      N'منابع انسانی شرکت',    2, N'معرفی پرسنل و ثبت اولیهٔ درخواست وام شرکت خود');
+
+INSERT dbo.Role (Title, PersianTitle, IsActive, Description, CreatedAt, Kind, AllowedScopeType, IsSystem)
+SELECT r.Title, r.PersianTitle, 1, r.Description, SYSUTCDATETIME(), 0, r.Scope, 1
+FROM @roles r
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Role x WHERE x.Title = r.Title);
+
+UPDATE x SET x.IsSystem = 1, x.AllowedScopeType = r.Scope
+FROM dbo.Role x JOIN @roles r ON r.Title = x.Title
+WHERE x.IsSystem = 0;
+
+-- نقش‌های ادمین فعلی پروژه (همان [RequirePanelRole("SuperAdmin","Admin")]): سراسری و محافظت‌شده
+-- ⚠ نام نقش‌های ادمین فعلی را چک کن.
+DECLARE @legacyAdmins TABLE (Title VARCHAR(100));
+INSERT @legacyAdmins VALUES ('SuperAdmin'), ('Admin');
 
 UPDATE r SET r.IsSystem = 1, r.AllowedScopeType = 0
 FROM dbo.Role r JOIN @legacyAdmins a ON a.Title = r.Title;
 
--- C.2 پنج نقش سیستمی سند (اگر وجود ندارند)
-DECLARE @roles TABLE (Title NVARCHAR(100), PersianTitle NVARCHAR(100), Scope TINYINT, Description NVARCHAR(500));
-INSERT @roles VALUES
- (N'admin',           N'ادمین (مدیر سامانه)',  0, N'دسترسی کامل به همهٔ بخش‌ها و داده‌ها'),
- (N'digital_branch',  N'شعبهٔ دیجیتال',        0, N'مشاهدهٔ همهٔ بخش‌ها و داده‌ها؛ پیش‌فرض فقط مشاهده'),
- (N'branch_user',     N'کاربر شعبه',           1, N'مدیریت شرکت‌ها و تأیید اعتبارات شعبهٔ خود'),
- (N'company_manager', N'مدیر شرکت',            2, N'تأیید پرسنل و درخواست‌های وام شرکت خود'),
- (N'company_hr',      N'منابع انسانی شرکت',    2, N'معرفی پرسنل و ثبت اولیهٔ درخواست وام شرکت خود');
-
-INSERT dbo.Role (Title, PersianTitle, IsActive, Description, CreatedAt, Kind, AllowedScopeType, IsSystem)
-SELECT r.Title, r.PersianTitle, 1, r.Description, @now, 0, r.Scope, 1
-FROM @roles r
-WHERE NOT EXISTS (SELECT 1 FROM dbo.Role x WHERE x.Kind = 0 AND x.Title = r.Title);
-
--- admin: همهٔ مجوزهای Admin
-INSERT dbo.RolePermission (RoleId, PermissionId, CreatedAt)
-SELECT r.Id, p.Id, @now
-FROM dbo.Role r CROSS JOIN dbo.Permission p
-WHERE r.Kind = 0 AND r.Title = N'admin'
-  AND p.ServiceName = 'Admin' AND p.Kind <> 0 AND p.[Key] LIKE 'admin.%'
-  AND NOT EXISTS (SELECT 1 FROM dbo.RolePermission x WHERE x.RoleId = r.Id AND x.PermissionId = p.Id);
-
--- digital_branch: فقط مشاهدهٔ مدیریت کاربران (طبق US-C4)
-INSERT dbo.RolePermission (RoleId, PermissionId, CreatedAt)
-SELECT r.Id, p.Id, @now
-FROM dbo.Role r CROSS JOIN dbo.Permission p
-WHERE r.Kind = 0 AND r.Title = N'digital_branch'
-  AND p.[Key] IN ('admin.permissions.read', 'admin.roles.read', 'admin.groups.read', 'admin.users.read', 'admin.audit.read')
-  AND NOT EXISTS (SELECT 1 FROM dbo.RolePermission x WHERE x.RoleId = r.Id AND x.PermissionId = p.Id);
-
--- branch_user / company_manager / company_hr: مجوزهای Facility بعداً (کلیدهای Facility هنوز تعریف نشده‌اند)
+-- ادمین سند و نقش‌های ادمین فعلی: همهٔ مجوزهای مدیریت کاربران
+-- شعبهٔ دیجیتال: فقط مشاهده
+;WITH grants AS (
+    SELECT r.Id AS RoleId, m.Id AS PanelMenuId
+    FROM dbo.Role r
+    JOIN dbo.PanelMenu m ON m.PermissionKey LIKE 'admin.%'
+    WHERE r.Title = 'admin' OR r.Title IN (SELECT Title FROM @legacyAdmins)
+    UNION
+    SELECT r.Id, m.Id
+    FROM dbo.Role r
+    JOIN dbo.PanelMenu m ON m.PermissionKey IN ('admin.users.read', 'admin.permissions.read', 'admin.roles.read',
+                                                'admin.groups.read', 'admin.audit.read')
+    WHERE r.Title = 'digital_branch'
+)
+INSERT dbo.RolePanelMenu (RoleId, PanelMenuId)
+SELECT g.RoleId, g.PanelMenuId
+FROM grants g
+WHERE NOT EXISTS (SELECT 1 FROM dbo.RolePanelMenu x WHERE x.RoleId = g.RoleId AND x.PanelMenuId = g.PanelMenuId);
 
 /* ---------------------------------------------------------------
    گزارش
    --------------------------------------------------------------- */
-SELECT N'مجوزها' AS [مورد], COUNT(*) AS [تعداد] FROM dbo.Permission
-UNION ALL SELECT N'RolePanelMenu (قدیمی)', COUNT(*) FROM dbo.RolePanelMenu
-UNION ALL SELECT N'RolePermission (جدید)', COUNT(*) FROM dbo.RolePermission
-UNION ALL SELECT N'منوهای بدون مجوز', COUNT(*) FROM dbo.PanelMenu WHERE RequiredPermissionId IS NULL
+SELECT N'تب‌های کلیددار' AS [مورد], COUNT(*) AS [تعداد] FROM dbo.PanelMenu WHERE PermissionKey IS NOT NULL AND IsInternalMenu = 0
+UNION ALL SELECT N'سرویس‌های مدیریت کاربران', COUNT(*) FROM dbo.PanelMenu WHERE PermissionKey LIKE 'admin.%' AND IsInternalMenu = 1
+UNION ALL SELECT N'منوهای فعلی بدون کلید (دست‌نخورده)', COUNT(*) FROM dbo.PanelMenu WHERE PermissionKey IS NULL
 UNION ALL SELECT N'نقش‌های سیستمی', COUNT(*) FROM dbo.Role WHERE IsSystem = 1;
-
--- کنترل: هر ردیف RolePanelMenu باید معادل در RolePermission داشته باشد (باید صفر باشد)
-SELECT COUNT(*) AS [ردیف‌های منتقل‌نشده]
-FROM dbo.RolePanelMenu rpm
-WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.RolePermission rp
-    JOIN dbo.Permission p ON p.Id = rp.PermissionId
-    WHERE rp.RoleId = rpm.RoleId AND p.[Key] = CONCAT('menu.', rpm.PanelMenuId));
 
 COMMIT;
 PRINT N'04 انجام شد.';

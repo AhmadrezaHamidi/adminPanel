@@ -4,7 +4,7 @@ namespace OmidBank.Common
 {
     public static class Enums
     {
-        public enum EResponseStatusCode { DoneSuccessfully, InvalidPassword, BadRequest, Unauthorized, Failed, ItemIsNotFound, WrongParameters, InternalServerError }
+        public enum EResponseStatusCode { DoneSuccessfully, InvalidPassword, BadRequest, Unauthorized, Failed, ItemIsNotFound, WrongParameters, InternalServerError, NotFound, DuplicateKey }
         // نام‌های enum واقعی پروژه (AnHour و ...) + OneHour نسخهٔ قدیمی stub
         public enum ECacheTime { OneMinutes, TwoMinutes, ThreeMinutes, FiveMinutes, OneQuarter, HalfAnHour, AnHour, OneHour, OneDay, OneWeek }
     }
@@ -35,6 +35,10 @@ namespace OmidBank.Common.Interface
 {
     public class RequestInfo { public string Token { get; set; } public string DeviceInfo { get; set; } public string Version { get; set; } public string IP { get; set; } }
     public abstract record BaseQuery<TResponse> : IRequest<TResponse>
+    {
+        [System.Text.Json.Serialization.JsonIgnore] public RequestInfo RequestInfo { get; set; } = new();
+    }
+    public abstract record BaseCommand<TResponse> : IRequest<TResponse>
     {
         [System.Text.Json.Serialization.JsonIgnore] public RequestInfo RequestInfo { get; set; } = new();
     }

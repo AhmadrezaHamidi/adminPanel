@@ -6,11 +6,11 @@
 
 | پاسخ | معنی | کار فرانت |
 |---|---|---|
-| `401` | نشست نامعتبر، منقضی یا **باطل‌شده بعد از تغییر دسترسی** | پاک کردن وضعیت و رفتن به صفحهٔ ورود |
+| `401` | نشست نامعتبر، منقضی یا **بسته‌شده** (غیرفعال‌سازی، ریست رمز، خروج اجباری) | پاک کردن وضعیت و رفتن به صفحهٔ ورود |
 | `403` | کاربر این مجوز را ندارد | پیام «دسترسی ندارید»؛ دکمه‌اش اصلاً نباید نمایش داده شده باشد |
-| پیام «هم‌زمان تغییر کرده» | RowVersion قدیمی است | دوباره GET و نمایش فرم با داده‌های جدید |
 
-**RowVersion:** هر GET جزئیات (نقش، کاربر) `rowVersion` برمی‌گرداند؛ در PUT همان را بی‌تغییر برگردان.
+**تغییر دسترسی** (نقش، ماتریس، انتساب، استثنای کاربر) بدون خروج اعمال می‌شود: همین سرور در درخواست بعدی، سرورهای دیگر حداکثر ۳۰ ثانیه بعد (کش مجوز).
+`rowVersion` دیگر لازم نیست؛ اگر فرانت بفرستد نادیده گرفته می‌شود.
 
 ---
 
@@ -37,17 +37,18 @@
 2. `POST /PanelUserManagement/Roles` ← `{ title, persianTitle, description, allowedScopeType, permissionIds[] }`
    - `allowedScopeType`: 0 سراسری، 1 شعبه، 2 شرکت.
    - فقط مجوزهایی را می‌توانی بدهی که خودت داری.
-3. پاسخ = جزئیات نقش (با `rowVersion`).
+3. پاسخ = جزئیات نقش.
 
 ### F5 — ویرایش چک‌باکس‌های یک نقش (R4، R9)
-1. `GET /PanelUserManagement/Roles/{id}` ← `permissionIds[]` + `rowVersion`
+1. `GET /PanelUserManagement/Roles/{id}` ← `permissionIds[]`
 2. `GET /PanelUserManagement/Accesses/Tree`
-3. `PUT /PanelUserManagement/Roles/{id}/Permissions` ← `{ permissionIds[] (لیست کامل), rowVersion }`
-4. **همهٔ کاربران این نقش** در درخواست بعدی 401 می‌گیرند و باید دوباره وارد شوند.
+3. `PUT /PanelUserManagement/Roles/{id}/Permissions` ← `{ permissionIds[] (لیست کامل) }`
+   - `permissionIds` = شناسهٔ ردیف‌های `PanelMenu` که `PermissionKey` دارند؛ منوهای فعلی پروژه (بدون کلید) روی نقش دست نمی‌خورند.
+4. مجوز همهٔ کاربران این نقش بدون خروج عوض می‌شود.
 
 ### F5b — جدول دسترسی همهٔ نقش‌ها با یک دکمه (نمونهٔ پنل)
-1. `GET /PanelUserManagement/AccessMatrix?kind=0` ← نقش‌ها با `permissionIds[]` و `rowVersion` + مجوزها
-2. `PUT /PanelUserManagement/AccessMatrix` ← `{ roles: [ { roleId, permissionIds[] (لیست کامل), rowVersion } ] }` فقط نقش‌های تغییرکرده
+1. `GET /PanelUserManagement/AccessMatrix?kind=0` ← نقش‌ها با `permissionIds[]` + مجوزها
+2. `PUT /PanelUserManagement/AccessMatrix` ← `{ roles: [ { roleId, permissionIds[] (لیست کامل) } ] }` فقط نقش‌های تغییرکرده
 3. همه یا هیچ: اگر یک نقش خطا داشته باشد هیچ نقشی تغییر نمی‌کند.
 
 ### F6 — غیرفعال کردن نقش
@@ -65,33 +66,34 @@
   "branchCode": "150002", "branchName": "شعبه بازار تهران",
   "assignments": [ { "roleId": 3, "scope": { "scopeType": 1, "scopeId": "150002" } } ] }
 ```
-`branchCode/branchName` پروفایل و «ثبت‌کننده» است؛ دسترسی از `scope` انتساب می‌آید.
+هر کاربر شعبه یک شعبه دارد: `scopeId` باید همان `branchCode` باشد. همهٔ نقش‌های یک کاربر یک نوع دامنه دارند.
 
 ### F8 — تعریف کاربر شرکت (مدیر شرکت / منابع انسانی) (R5، R7)
 1. `GET /Lookups/Roles` ← نقش با `allowedScopeType = 2`
 2. `GET /Lookups/Companies?term=...` ← شرکت‌ها از سرویس Facility
 3. `POST /PanelUserManagement/PanelUsers` با `scope: { scopeType: 2, scopeId: "<شناسهٔ شرکت>" }`
+   - کاربر شرکت فقط یک شرکت دارد (روی `PanelUser.CompanyId` ذخیره می‌شود).
 
 ### F9 — ویرایش اطلاعات کاربر
-1. `GET /PanelUserManagement/PanelUsers/{id}` ← `rowVersion`
-2. `PUT /PanelUserManagement/PanelUsers/{id}` ← `{ fullName, userCode, branchCode, branchName, email, rowVersion }`
+1. `GET /PanelUserManagement/PanelUsers/{id}`
+2. `PUT /PanelUserManagement/PanelUsers/{id}` ← `{ fullName, userCode, branchCode, branchName, email }`
+   - تغییر شعبهٔ کاربر شعبه یعنی تغییر دامنهٔ او؛ پاک کردن شعبه برای کاربر شعبه ممکن نیست.
 
 ### F10 — تغییر نقش‌ها/دامنه‌های کاربر (R7، R9)
-1. `GET /PanelUserManagement/PanelUsers/{id}` ← `roles[]` + `rowVersion`
+1. `GET /PanelUserManagement/PanelUsers/{id}` ← `roles[]`
 2. `GET /Lookups/Roles` (+ `Branches` یا `Companies`)
-3. `PUT /PanelUserManagement/PanelUsers/{id}/Assignments` ← `{ assignments[] (لیست کامل), rowVersion }`
-4. کاربر فوراً خارج می‌شود.
+3. `PUT /PanelUserManagement/PanelUsers/{id}/Assignments` ← `{ assignments[] (لیست کامل) }`
+4. مجوز کاربر بدون خروج عوض می‌شود.
 
 ### F11 — چک‌باکس دسترسی به‌ازای کاربر (R6، R9)
-1. `GET /PanelUserManagement/PanelUsers/{id}` ← `overrides[]` + `rowVersion`
+1. `GET /PanelUserManagement/PanelUsers/{id}` ← `overrides[]`
 2. `GET /PanelUserManagement/PanelUsers/{id}/EffectivePermissions` ← مجوزهای فعلی با منبع (نقش / استثنا)
 3. `GET /PanelUserManagement/Accesses/Tree`
 4. `PUT /PanelUserManagement/PanelUsers/{id}/Permissions`
 ```json
-{ "overrides": [ { "permissionId": 41, "effect": 2, "scope": { "scopeType": 1, "scopeId": "1234" } } ],
-  "rowVersion": "AAAAAAAACAE=" }
+{ "overrides": [ { "permissionId": 41, "effect": 2 } ] }
 ```
-   `effect`: 1 اعطا، 2 سلب (سلب بر نقش غلبه می‌کند).
+   `effect`: 1 اعطا، 2 سلب (سلب کلید را از نقش برمی‌دارد). استثنا دامنهٔ جدا ندارد؛ همان دامنهٔ کاربر است.
 
 ### F12 — غیرفعال کردن کاربر (R11، R9)
 1. `PUT /PanelUserManagement/PanelUsers/{id}/Active` ← `{ isActive: false }` (قبلاً QueryString بود)
@@ -121,5 +123,5 @@
 ---
 
 ### F16 — سرویس Facility (سرویس‌به‌سرویس)
-`POST /Internal/Authorization/Resolve` با هدر `X-Api-Key` ← `{ token }` → کاربر، شعبه، نسخهٔ دسترسی و `grants[]`.
+`POST /Internal/Authorization/Resolve` با هدر `X-Api-Key` ← `{ token }` → کاربر، شعبه و `grants[]` (هر کلید با دامنهٔ کاربر).
 Facility با همین پاسخ هر Endpoint را با کلید و دامنهٔ شرکت/شعبه چک می‌کند. Flowهای تب‌های دیگر در Swagger سرویس Facility است.
