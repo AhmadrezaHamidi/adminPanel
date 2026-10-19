@@ -105,6 +105,7 @@ INSERT @Matrix VALUES
  ('digital_branch','facility.credit-approval.view'), ('digital_branch','facility.digital-approval.decide'),
  ('digital_branch','facility.dashboard.view'), ('digital_branch','facility.dashboard.export'),
  ('digital_branch','admin.users.read'), ('digital_branch','admin.roles.read'),
+ ('digital_branch','admin.users.write'), ('digital_branch','admin.roles.write'),   -- ماتریس سند: «ویرایش/ افزودن/ غیرفعالسازی»
  ('digital_branch','facility.audit.view'), ('digital_branch','facility.audit.export');
 
 -- کاربر شعبه: مدیریت شرکت‌ها، مشاهدهٔ اعتبار و درخواست‌ها، تأیید اعتبارات، داشبورد و گزارش (همه فقط شعبهٔ خودش)

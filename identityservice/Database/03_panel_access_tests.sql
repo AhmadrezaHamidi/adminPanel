@@ -71,22 +71,22 @@ INSERT #R VALUES (N'ادمین همهٔ کلیدها را دارد', N'US-A1', I
 SELECT @n = COUNT(DISTINCT UserName) FROM #Access WHERE [Key] = 'facility.basic-info.edit' AND UserName <> 'admin.test';
 INSERT #R VALUES (N'فقط ادمین اطلاعات پایه را ویرایش می‌کند', N'US-A2', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'دیگران: ', @n));
 
-SELECT @n = COUNT(DISTINCT UserName) FROM #Access WHERE [Key] IN ('admin.users.write','admin.roles.write') AND UserName <> 'admin.test';
-INSERT #R VALUES (N'فقط ادمین نقش و دسترسی را تغییر می‌دهد', N'US-A3', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'دیگران: ', @n));
+SELECT @n = COUNT(DISTINCT UserName) FROM #Access WHERE [Key] IN ('admin.users.write','admin.roles.write') AND UserName NOT IN ('admin.test','digital.test');
+INSERT #R VALUES (N'فقط ادمین و دیجیتال نقش و دسترسی را تغییر می‌دهند', N'US-A3، ماتریس سند', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'دیگران: ', @n));
 
 SELECT @n = COUNT(DISTINCT UserName) FROM #Access WHERE [Key] = 'facility.audit.restore' AND UserName <> 'admin.test';
 INSERT #R VALUES (N'فقط ادمین دکمهٔ بازگردانی دارد', N'US-A4، معیار ۲', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'دیگران: ', @n));
 
 /* --- شعبهٔ دیجیتال --- */
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'digital.test'
-  AND [Key] NOT LIKE '%.view' AND [Key] NOT LIKE '%.read' AND [Key] NOT LIKE '%.export' AND [Key] <> 'facility.digital-approval.decide';
-INSERT #R VALUES (N'دیجیتال فقط مشاهده/خروجی (به‌جز تأیید شعبهٔ دیجیتال)', N'US-C1، C2', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'کلید نوشتنی: ', @n));
+  AND [Key] NOT LIKE '%.view' AND [Key] NOT LIKE '%.read' AND [Key] NOT LIKE '%.export' AND [Key] NOT IN ('facility.digital-approval.decide','admin.users.write','admin.roles.write');
+INSERT #R VALUES (N'دیجیتال فقط مشاهده/خروجی (به‌جز تأیید شعبهٔ دیجیتال و مدیریت کاربران)', N'US-C1، C2', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'کلید نوشتنی: ', @n));
 
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'digital.test' AND [Key] LIKE 'facility.basic-info.%';
 INSERT #R VALUES (N'دیجیتال اطلاعات پایه را نمی‌بیند', N'معیار دسترسی ۳', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
 
-SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'digital.test' AND [Key] IN ('admin.users.read','admin.roles.read');
-INSERT #R VALUES (N'دیجیتال ماتریس و کاربران را فقط می‌بیند', N'US-C4', IIF(@n = 2, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
+SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'digital.test' AND [Key] IN ('admin.users.read','admin.roles.read','admin.users.write','admin.roles.write');
+INSERT #R VALUES (N'دیجیتال کاربران و نقش‌ها را می‌بیند و ویرایش می‌کند', N'ماتریس سند (ویرایش/ افزودن/ غیرفعالسازی)', IIF(@n = 4, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
 
 SELECT @n = COUNT(*) FROM #Scope WHERE UserName = 'digital.test' AND ScopeType = 0;
 INSERT #R VALUES (N'دیجیتال دامنهٔ سراسری دارد (همهٔ شرکت‌ها)', N'US-C1', IIF(@n = 1, 'PASS', 'FAIL'), NULL);
