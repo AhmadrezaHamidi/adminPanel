@@ -1,4 +1,5 @@
 using Admin.Api.Filters;
+using IdentityService.Domain.Authorization;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
 using OmidBank.Common.Attribute;
 
@@ -22,89 +23,104 @@ namespace Admin.Api.Controllers.V2.UserManagement
     {
         // ── تب ۱: مدیریت دسترسی‌ها ────────────────────────────────────────────────
         [HttpGet("Accesses")]
+        [RequirePanelPermission(AdminPermissionKeys.PermissionsRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> SearchAccesses([FromQuery] string? term, [FromQuery] int page, [FromQuery] int pageSize, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new SearchAccessesQuery(term, page, pageSize), cancellationToken));
 
         [HttpGet("Accesses/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.PermissionsRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> GetAccess(int id, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new GetAccessQuery(id), cancellationToken));
 
         [HttpPost("Accesses")]
+        [RequirePanelPermission(AdminPermissionKeys.PermissionsWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> CreateAccess([FromBody] CreateAccessCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(command, cancellationToken));
 
         [HttpPut("Accesses/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.PermissionsWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> UpdateAccess(int id, [FromBody] UpdateAccessCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(command with { Id = id }, cancellationToken));
 
         // ── تب ۲: مدیریت مجوزها (نقش) ────────────────────────────────────────────
         [HttpGet("Roles")]
+        [RequirePanelPermission(AdminPermissionKeys.RolesRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> SearchRoles([FromQuery] string? term, [FromQuery] int page, [FromQuery] int pageSize, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new SearchRolesQuery(PanelRoleKind.Role, term, page, pageSize), cancellationToken));
 
         [HttpGet("Roles/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.RolesRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> GetRole(int id, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new GetRoleQuery(id, PanelRoleKind.Role), cancellationToken));
 
         [HttpPost("Roles")]
+        [RequirePanelPermission(AdminPermissionKeys.RolesWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> CreateRole([FromBody] CreateRoleCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(
                 command with { Kind = PanelRoleKind.Role, Token = _baseRequest.RequestInfo.Token }, cancellationToken));
 
         [HttpPut("Roles/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.RolesWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> UpdateRole(int id, [FromBody] UpdateRoleCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(command with { Id = id, Kind = PanelRoleKind.Role }, cancellationToken));
 
         // ── تب ۳: مدیریت گروه‌ها ─────────────────────────────────────────────────
         [HttpGet("Groups")]
+        [RequirePanelPermission(AdminPermissionKeys.GroupsRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> SearchGroups([FromQuery] string? term, [FromQuery] int page, [FromQuery] int pageSize, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new SearchRolesQuery(PanelRoleKind.Group, term, page, pageSize), cancellationToken));
 
         [HttpGet("Groups/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.GroupsRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> GetGroup(int id, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new GetRoleQuery(id, PanelRoleKind.Group), cancellationToken));
 
         [HttpPost("Groups")]
+        [RequirePanelPermission(AdminPermissionKeys.GroupsWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> CreateGroup([FromBody] CreateRoleCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(
                 command with { Kind = PanelRoleKind.Group, Token = _baseRequest.RequestInfo.Token }, cancellationToken));
 
         [HttpPut("Groups/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.GroupsWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> UpdateGroup(int id, [FromBody] UpdateRoleCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(command with { Id = id, Kind = PanelRoleKind.Group }, cancellationToken));
 
         // ── تب ۴: مدیریت کاربران پنل ─────────────────────────────────────────────
         [HttpGet("PanelUsers")]
+        [RequirePanelPermission(AdminPermissionKeys.UsersRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> SearchPanelUsers([FromQuery] string? term, [FromQuery] int page, [FromQuery] int pageSize, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new SearchPanelUsersQuery(term, page, pageSize), cancellationToken));
 
         [HttpGet("PanelUsers/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.UsersRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> GetPanelUser(int id, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new GetPanelUserQuery(id), cancellationToken));
 
         [HttpPut("PanelUsers/{id:int}/Active")]
+        [RequirePanelPermission(AdminPermissionKeys.UsersWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> SetPanelUserActive(int id, [FromQuery] bool isActive, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new SetPanelUserActiveCommand(id, isActive), cancellationToken));
 
         // ── ماتریس دسترسی: هر Role/Group به چه دسترسی‌هایی دسترسی دارد ──────────────
         [HttpGet("AccessMatrix")]
+        [RequirePanelPermission(AdminPermissionKeys.UsersRead)]
         [AuthenticationUserAdminByCookie]
-        [RequirePanelRole("SuperAdmin", "Admin")]
         public async Task<IActionResult> GetAccessMatrix(CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new GetRoleAccessMatrixQuery(), cancellationToken));
     }
