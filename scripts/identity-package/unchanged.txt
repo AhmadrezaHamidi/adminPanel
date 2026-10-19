@@ -455,7 +455,6 @@ src/IdentityService.Infrastructure/Repositories/UserManagement/UserManagementTok
 src/IdentityService.Infrastructure/Repositories/UserManagement/UserManagmentBiometricRepository.cs
 src/IdentityService.Infrastructure/Repositories/UserManagementPanel/PanelAccessControlRepository.cs
 src/IdentityService.Infrastructure/Repositories/UserRepository.cs
-src/IdentityService.IoC/DependencyContainer.cs
 src/IdentityService.IoC/IdentityService.IoC.csproj
 src/IdentityService.Services/Helper/AutoMapper.cs
 src/IdentityService.Services/IdentityService.Services.csproj
