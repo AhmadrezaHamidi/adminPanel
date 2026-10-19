@@ -285,6 +285,10 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
+// در Development مقدار «Captcha:DevBypass» به‌جای کپچا قبول می‌شود (LoginHandler) ← محیط تست/عملیات بانک نباید Development باشد
+if (app.Environment.IsDevelopment() && !string.IsNullOrEmpty(app.Configuration["Captcha:DevBypass"]))
+    app.Logger.LogWarning("Captcha:DevBypass فعال است: ورود بدون کپچای واقعی ممکن است. فقط برای توسعه/تست خودکار.");
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts(); // اجبار مرورگر به HTTPS برای دفعات بعد

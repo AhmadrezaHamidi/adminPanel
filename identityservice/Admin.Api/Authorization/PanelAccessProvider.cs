@@ -16,7 +16,8 @@ namespace Admin.Api.Authorization;
 public sealed class PanelAccessProvider(
     IPanelAccessQueryRepository repository,
     OmidBank.Common.JwtHelper.IJwtService jwtService,
-    IRedisCacheManager cache) : IPanelAccessProvider
+    IRedisCacheManager cache,
+    ILogger<PanelAccessProvider> logger) : IPanelAccessProvider
 {
     /// <summary>فقط ردیف‌هایی از PanelMenu که ActionName آن‌ها با این پیشوندها شروع شود کلید مجوز حساب می‌شوند.</summary>
     private static readonly string[] KeyPrefixes = ["facility.", "admin."];
@@ -62,11 +63,22 @@ public sealed class PanelAccessProvider(
         PanelScopeType scopeType;
         string? scopeId;
         if (types.Contains(PanelScopeType.Global)) { scopeType = PanelScopeType.Global; scopeId = null; }
-        else if (types.Count != 1) return null;                                            // داده ناسازگار ← بسته
+        else if (types.Count != 1)
+        {
+            // داده ناسازگار ← بسته؛ لاگ برای پشتیبانی (کاربر فقط 401 می‌بیند)
+            logger.LogWarning("Panel access closed: user {PanelUserId} has roles with different scope types {ScopeTypes}",
+                panelUserId, string.Join(",", types));
+            return null;
+        }
         else if (types[0] == PanelScopeType.Branch) { scopeType = PanelScopeType.Branch; scopeId = user.BranchCode; }
         else { scopeType = PanelScopeType.Company; scopeId = user.CompanyId; }
         if (scopeType != PanelScopeType.Global && string.IsNullOrWhiteSpace(scopeId))
-            return null;                                                                   // نقش شعبه/شرکت بدون شعبه/شرکت ← بسته
+        {
+            // نقش شعبه/شرکت بدون شعبه/شرکت ← بسته
+            logger.LogWarning("Panel access closed: user {PanelUserId} has a {ScopeType} role but no {Field}",
+                panelUserId, scopeType, scopeType == PanelScopeType.Branch ? "BranchCode" : "CompanyId");
+            return null;
+        }
 
         var fullName = user.Person is null ? null : $"{user.Person.FirstName} {user.Person.LastName}".Trim();
         return new PanelAccess(user.Id, user.UserName, fullName, user.UserCode, user.BranchCode, user.BranchName,
