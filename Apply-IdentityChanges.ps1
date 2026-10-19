@@ -18,13 +18,20 @@
   Default is a DRY RUN: nothing is written, you get the report. Add -Apply to write.
   Before writing, every file that will be overwritten is copied to <Repo>\local-run\apply-backup-<time>\.
 
-  Usage (from the repo folder):
-    powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice"
+  Usage (from the repo folder). The .cmd runs the script without changing the PowerShell execution policy
+  (fixes "cannot be loaded because running scripts is disabled on this system"):
+    .\Apply-IdentityChanges.cmd -Target "D:\Projects\Identity\identityservice"
+    .\Apply-IdentityChanges.cmd -Target "D:\Projects\Identity\identityservice" -Apply
+  or directly:
     powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
+  -Target may also be a folder inside the project (e.g. ...\identityservice\src\IdentityService.Infrastructure):
+  the project root is found by walking up to IdentityService.sln.
 
   Parameters:
-    -Target         your real identityservice folder (the one with IdentityService.sln)
+    -Target         your real identityservice folder (the one with IdentityService.sln), or any folder inside it
                     (default D:\Projects\Identity\identityservice, or ~\Projects\Identity\identityservice without D:)
+    -Only           apply only files under this path of identityservice (e.g. src\IdentityService.Infrastructure).
+                    Warning: the other projects changed too; applying one project alone usually does not build.
     -Repo           this repo (default: the folder of this script)
     -Apply          write the changes (otherwise dry run)
     -IncludeTools   also copy tools\PanelBuildCheck (mock OmidBank build; not needed in the real project)
@@ -35,6 +42,7 @@ param(
   [string]$Target = '',
   [string]$Repo = '',
   [switch]$Apply,
+  [string]$Only = '',
   [switch]$IncludeTools,
   [switch]$SkipDocs,
   [switch]$Force
@@ -58,8 +66,13 @@ if (-not $Target) {
 $Repo = (Resolve-Path $Repo).Path
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git is not in PATH.' }
 if (-not (Test-Path "$Repo/.git")) { throw "$Repo is not the adminPanel repo (no .git). Pass -Repo." }
-if (-not (Test-Path (Join-Path $Target 'IdentityService.sln'))) { throw "No IdentityService.sln in '$Target'. Pass -Target with your real identityservice folder." }
+if (-not (Test-Path $Target)) { throw "Folder '$Target' not found. Pass -Target with your real identityservice folder." }
 $Target = (Resolve-Path $Target).Path
+$given = $Target
+while ($Target -and -not (Test-Path (Join-Path $Target 'IdentityService.sln'))) { $Target = Split-Path $Target -Parent }
+if (-not $Target) { throw "No IdentityService.sln in '$given' or its parent folders. Pass -Target with your real identityservice folder." }
+if ($given -ne $Target) { Say Yellow "Project root (IdentityService.sln) found at $Target; all changed files of the project are applied (use -Only to limit)." }
+$Only = $Only.Trim().TrimStart('.', '\', '/').Replace('/', '\').TrimEnd('\')
 Say Cyan "Repo:   $Repo  (v2 = $(git -C $Repo rev-parse --short HEAD))"
 Say Cyan "Target: $Target"
 Say Cyan "Mode:   $(if ($Apply) { 'APPLY (files will be written)' } else { 'DRY RUN (nothing is written; add -Apply)' })"
@@ -146,6 +159,7 @@ $backup = Join-Path $Repo "local-run/apply-backup-$stamp"
 
 foreach ($rel in $files) {
   if (-not $IncludeTools -and $rel -match '^tools[\\/]') { continue }
+  if ($Only -and -not ($rel.Replace('/', '\') + '\').StartsWith($Only + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
   if ($SkipDocs -and $rel -like 'CHANGES-*.md') { continue }
   $np = Join-Path $newRoot $rel
   $bp = Join-Path "$work/base" $rel
