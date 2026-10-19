@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.9.34723.18
@@ -26,6 +26,8 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "IdentityService.Test.Common", "test\IdentityService.Test.Common\IdentityService.Test.Common.csproj", "{13A66454-1527-479A-A1AC-770F3EED6FE8}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "IdentityService.KycTest", "test\IdentityService.KycTest\IdentityService.KycTest.csproj", "{9C3FB11A-D094-428A-8530-FB85FC9BAC3B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityService.Common", "src\IdentityService.Common\IdentityService.Common.csproj", "{8BAFA35C-0F11-43A3-8379-113B07EB1234}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -73,6 +75,10 @@ Global
 		{9C3FB11A-D094-428A-8530-FB85FC9BAC3B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9C3FB11A-D094-428A-8530-FB85FC9BAC3B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9C3FB11A-D094-428A-8530-FB85FC9BAC3B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8BAFA35C-0F11-43A3-8379-113B07EB1234}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8BAFA35C-0F11-43A3-8379-113B07EB1234}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8BAFA35C-0F11-43A3-8379-113B07EB1234}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8BAFA35C-0F11-43A3-8379-113B07EB1234}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -88,6 +94,7 @@ Global
 		{D17AEDE8-15CC-42CE-8BA2-3A2BC6F2BF08} = {82B612CF-26D2-476E-BF1B-0B0B0EA8A5DF}
 		{13A66454-1527-479A-A1AC-770F3EED6FE8} = {677A551E-8CBD-4B02-BFC9-81B7BC83D7BF}
 		{9C3FB11A-D094-428A-8530-FB85FC9BAC3B} = {677A551E-8CBD-4B02-BFC9-81B7BC83D7BF}
+		{8BAFA35C-0F11-43A3-8379-113B07EB1234} = {82B612CF-26D2-476E-BF1B-0B0B0EA8A5DF}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {4F510A6D-254D-49BC-8F21-AF188A564DBC}

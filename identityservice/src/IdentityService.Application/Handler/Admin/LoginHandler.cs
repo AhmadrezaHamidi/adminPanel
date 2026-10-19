@@ -42,13 +42,19 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         _redisCacheManager = redisCacheManager;
         this.activeTokenRepository = activeTokenRepository;
         this.unitOfWork = unitOfWork;
+        _captchaDevBypass = env.IsDevelopment() ? configuration["Captcha:DevBypass"] : null;
     }
+
+    /// <summary>فقط در Development: مقدار «Captcha:DevBypass» به‌جای کپچا قبول می‌شود (تست خودکار scripts/Test-PanelAccess.ps1).</summary>
+    private readonly string? _captchaDevBypass;
 
     public async Task<BaseMessageResponse<LoginResponse>> Handle(LoginQuery query, CancellationToken cancellationToken)
     {
         // ۱. بررسی کپچا — قبلاً اصلاً چک نمی‌شد
         var captchaKey = string.Format(CacheKey.AdminCaptcha, query.CaptchaToken);
         var storedCaptcha = _redisCacheManager.Read(captchaKey); // یک‌بارمصرف: بعد پاک می‌شه
+        if (!string.IsNullOrEmpty(_captchaDevBypass) && query.CaptchaValue == _captchaDevBypass)
+            storedCaptcha = _captchaDevBypass;
 
         if (string.IsNullOrEmpty(storedCaptcha) ||
             !string.Equals(storedCaptcha, query.CaptchaValue, StringComparison.OrdinalIgnoreCase))

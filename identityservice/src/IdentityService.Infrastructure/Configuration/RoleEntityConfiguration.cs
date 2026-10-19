@@ -14,5 +14,6 @@ public class RoleEntityConfiguration : IEntityTypeConfiguration<RoleEntity>
         builder.Property(e => e.Title)
             .HasMaxLength(100)
             .IsUnicode(false);
+        builder.Property(e => e.AllowedScopeType).HasDefaultValue((byte)0);
     }
 }

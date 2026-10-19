@@ -41,6 +41,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <ProjectReference Include="..\src\IdentityService.Common\IdentityService.Common.csproj" />
 	  <ProjectReference Include="..\src\IdentityService.Application\IdentityService.Application.csproj" />
 	  <ProjectReference Include="..\src\IdentityService.Infrastructure\IdentityService.Infrastructure.csproj" />
 	  <ProjectReference Include="..\src\IdentityService.IoC\IdentityService.IoC.csproj" />

@@ -1,14 +1,33 @@
 # پنل مدیریت — Identity + Facility
 
+## مدل دسترسی پنل (اول این را بخوانید)
+سند کامل با نقشهٔ کسب‌وکار (هر تصمیم از کدام بخش سند)، ارتباط Identity و Facility و خروجی تست‌ها:
+**[`identityservice/docs/Panel-Access-Model.pdf`](identityservice/docs/Panel-Access-Model.pdf)** ([HTML](identityservice/docs/Panel-Access-Model.html))
+
+| | آدرس محلی |
+|---|---|
+| Swagger Identity (Admin.Api) | http://localhost:5005/swagger |
+| Swagger Facility | http://localhost:55454/swagger |
+| دسترسی کاربر جاری (برای تب‌های فرانت) | `GET http://localhost:5005/Panel/Me` |
+| Facility ← Identity | `POST http://localhost:5005/Internal/Authorization/Resolve` (هدر `X-Api-Key`) |
+
+- **بدون جدول جدید**؛ ۵ ستون: `PanelUser.UserCode/BranchCode/BranchName/CompanyId` و `Role.AllowedScopeType`.
+  کلید مجوز در `PanelMenu.ActionName`، ماتریس در `RolePanelMenu`، نقش کاربر در `PanelUserRole`.
+- چک دسترسی: `[RequirePermission("key")]` در پروژهٔ جدید `identityservice/src/IdentityService.Common`.
+- اجرا روی دیتابیس توسعهٔ Identity به ترتیب:
+  `Database/01_panel_access.sql` (ستون‌ها) ← `02_panel_access_seed.sql` (کاتالوگ، ۵ نقش، ماتریس، کاربران `*.test`) ← `03_panel_access_tests.sql` (۳۱ تست PASS/FAIL).
+- تست سرتاسری (ورود ← توکن ← Facility): در `appsettings.Development.json` مقدار `"Captcha": { "DevBypass": "<یک مقدار>" }` و `"InternalApi": { "Key": "<کلید>" }` را بگذارید، بعد:
+  `pwsh ./scripts/Test-PanelAccess.ps1 -Password <رمز کاربر الگو> -CaptchaBypass <همان مقدار>`
+
 ```
-identityservice/   IdentityService.sln  — دقیقاً نسخهٔ خام (شاخهٔ identityservice-base)، بدون تغییرات پنل
+identityservice/   IdentityService.sln  — نسخهٔ خام (شاخهٔ identityservice-base) + مدل دسترسی پنل بالا
 facilityservice/   FacilityService.sln  — پنل تسهیلات (شرکت، پرسنل، وام، تأییدها، داشبورد)
 frontend/          React — به هر دو سرویس وصل می‌شود
 ```
 هر Solution جداگانه بیلد و اجرا می‌شود. راهنمای هر کدام در README همان پوشه است.
 
 ## اجرای کامل روی سیستم خودتان
-> ⚠ `identityservice` به نسخهٔ خام برگشته است؛ بخش‌های Identity پنل در `Run-Local.ps1` (کاربران تست، `-DevIdentity`، تست‌های مجوز) دیگر کار نمی‌کنند.
+> ⚠ `Run-Local.ps1` هنوز برای نسخهٔ قبلی Identity نوشته شده؛ برای مدل جدید از بخش «مدل دسترسی پنل» بالا استفاده کنید.
 
 `Run-Local.ps1` در ریشهٔ ریپو: clone/به‌روزرسانی شاخهٔ v2، ساخت دیتابیس تست Facility، درج دادهٔ تست (و کاربران `test.*` در Identity)،
 اجرای همهٔ تست‌ها، بالا آوردن Admin.Api و Facility و فرانت، و تست دود. خلاصه در `local-run\summary.txt`.
