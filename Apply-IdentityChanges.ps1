@@ -239,7 +239,7 @@ else {
   if ($conflictCount) { $report.Add("  2. Resolve $conflictCount file(s) marked CONFLICT / .adminpanel-new / REMOVE manually above.") }
   $report.Add('  3. dotnet build IdentityService.sln  (OmidBank.Common feed needed)')
   $report.Add('  4. On a DEV database run Database\01b, 02, 03, 04, 05 in order (see Database\ and CHANGES-AdminPanel.md).')
-  $report.Add('     They only add; nothing of Base is dropped. 08_test_users.sql is for DEV only; 09 has ready-made access queries.')
+  $report.Add('     They only add; nothing of Base is dropped. 08_test_users.sql and 08b_more_test_data.sql are for DEV only; 09 has ready-made access queries.')
   if ($targetIsGit) { $report.Add("  5. git -C `"$Target`" status   (review the diff; undo with git checkout / git clean)") }
 }
 New-Item -ItemType Directory -Force (Join-Path $Repo 'local-run') | Out-Null

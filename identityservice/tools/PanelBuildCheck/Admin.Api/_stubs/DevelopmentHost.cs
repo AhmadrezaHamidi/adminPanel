@@ -50,8 +50,8 @@ public static class AdminDevelopmentHost
     ///   ۱. اگر نیست ساخته می‌شود و جدول‌های پنل «همان‌طور که در Base هستند» (tools/PanelBuildCheck/Database/00) با
     ///      داده‌ای شبیه پروژهٔ فعلی (00b: نُه تب، منوی مشتریان، نقش SuperAdmin) پر می‌شود.
     ///   ۲. اسکریپت‌های تحویلی identityservice/Database/01b..05 به ترتیب اجرا می‌شوند (همان که روی دیتابیس شما اجرا می‌شود).
-    ///   ۳. هفت کاربر نمونهٔ فرانت (رمز هر کاربر = نام کاربری).
-    /// اگر کاربر admin وجود دارد، کاری نمی‌کند.
+    ///   ۳. هفت کاربر نمونهٔ فرانت، بعد دادهٔ تست بیشتر (08b: ۱۱ کاربر، نقش و گروه، دسترسی جدا، لاگ امنیتی). رمز هر کاربر = نام کاربری.
+    /// اگر کاربر admin وجود دارد فقط 08b (اگر هنوز اجرا نشده) اجرا می‌شود.
     /// </summary>
     public static async Task InitializeAdminDevelopmentDatabaseAsync(this IServiceProvider services, string databaseFolder, IReadOnlyDictionary<string, string> companyIds)
     {
@@ -63,7 +63,10 @@ public static class AdminDevelopmentHost
         if (!await DatabaseExistsAsync(connectionString))
             await ExecuteOnMasterAsync(connectionString, name => $"CREATE DATABASE [{name}]");
         if (await TableExistsAsync(connectionString, "PanelUserMenu") && await db.Set<PanelUserEntity>().AnyAsync(u => u.UserName == "admin"))
+        {
+            await SeedMoreTestDataAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(), connectionString, databaseFolder, companyIds, log);
             return;
+        }
 
         var devFolder = Path.GetFullPath(Path.Combine(databaseFolder, "..", "tools", "PanelBuildCheck", "Database"));
         if (!await TableExistsAsync(connectionString, "PanelUser"))
@@ -74,7 +77,33 @@ public static class AdminDevelopmentHost
             await RunScriptAsync(connectionString, Path.Combine(databaseFolder, file), log);
 
         await SeedUsersAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(), companyIds);
+        await SeedMoreTestDataAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(), connectionString, databaseFolder, companyIds, log);
         log.LogInformation("کاربران نمونه ساخته شدند (رمز = نام کاربری)");
+    }
+
+    /// <summary>
+    /// همان اسکریپت تحویلی 08b_more_test_data.sql با پیشوند خالی و شناسهٔ شرکت‌های Facility.
+    /// اسکریپت هش رمز admin را کپی می‌کند؛ اینجا رمز هر کاربر تازه نام کاربری‌اش می‌شود.
+    /// </summary>
+    private static async Task SeedMoreTestDataAsync(ApplicationDBContext db, IPasswordHasher hasher, string connectionString, string databaseFolder,
+        IReadOnlyDictionary<string, string> companyIds, ILogger log)
+    {
+        if (await db.Set<PanelUserEntity>().AnyAsync(u => u.UserName == "branch3")) return;
+
+        var sql = await File.ReadAllTextAsync(Path.Combine(databaseFolder, "08b_more_test_data.sql"));
+        string Set(string text, string variable, string value) =>
+            System.Text.RegularExpressions.Regex.Replace(text, $@"(DECLARE @{variable}\s+N?VARCHAR\(\d+\)\s*=\s*N?')[^']*'", m => m.Groups[1].Value + value + "'");
+        sql = Set(sql, "Prefix", "");
+        sql = Set(sql, "TemplateUserName", "admin");
+        foreach (var (key, id) in companyIds) sql = Set(sql, key + "CompanyId", id);
+        var script = Path.Combine(Path.GetTempPath(), "08b_more_test_data.dev.sql");
+        await File.WriteAllTextAsync(script, sql);
+        await RunScriptAsync(connectionString, script, log);
+
+        var adminHash = await db.Set<PanelUserEntity>().Where(u => u.UserName == "admin").Select(u => u.PasswordHash).SingleAsync();
+        foreach (var user in await db.Set<PanelUserEntity>().Where(u => u.UserName != "admin" && u.PasswordHash == adminHash).ToListAsync())
+            user.ChangePasswordHash(hasher.Hash(user.UserName));
+        await db.SaveChangesAsync();
     }
 
     /// <summary>همان کاربران بک‌اند شبیه‌سازی‌شدهٔ فرانت (frontend/src/mock/state.ts).</summary>

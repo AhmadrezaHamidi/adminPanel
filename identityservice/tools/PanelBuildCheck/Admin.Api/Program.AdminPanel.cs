@@ -25,7 +25,11 @@ if (!app.Environment.IsProduction())   // ⚠ اگر Swagger در Production ه�
 if (app.Environment.IsDevelopment())                                   // فقط این ریپو: دیتابیس Base + اسکریپت‌های 01b..05 + کاربران نمونه
     await app.Services.InitializeAdminDevelopmentDatabaseAsync(
         app.Configuration["DevSeed:DatabaseFolder"] ?? Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "..", "..", "Database")),   // identityservice\Database
-        new Dictionary<string, string> { ["Alfa"] = app.Configuration["DevSeed:AlfaCompanyId"] ?? "1", ["Gamma"] = app.Configuration["DevSeed:GammaCompanyId"] ?? "3" });
+        new Dictionary<string, string>
+        {
+            ["Alfa"] = app.Configuration["DevSeed:AlfaCompanyId"] ?? "1", ["Gamma"] = app.Configuration["DevSeed:GammaCompanyId"] ?? "3",
+            ["Delta"] = app.Configuration["DevSeed:DeltaCompanyId"] ?? "4", ["Zeta"] = app.Configuration["DevSeed:ZetaCompanyId"] ?? "6",
+        });
 
 app.UseRouting();
 // app.UseCors(...)   ← اگر فرانت روی دامنهٔ دیگر است: AllowCredentials() لازم است چون احراز هویت با کوکی است

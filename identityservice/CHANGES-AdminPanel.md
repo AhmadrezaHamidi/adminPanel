@@ -1,7 +1,7 @@
 # تغییرات IdentityService برای پنل مدیریت
 
 مبنای مقایسه: Base (export پروژه در ۱۴۰۵/۰۷/۲۵، شاخهٔ `identityservice-base`).
-نتیجه: **۱۲ فایل تغییر کرده (یکی `IdentityService.sln`)، ۹۴ فایل جدید، هیچ فایل، جدول، ستون یا ردیفی از Base حذف نشده.**
+نتیجه: **۱۲ فایل تغییر کرده (یکی `IdentityService.sln`)، ۹۵ فایل جدید، هیچ فایل، جدول، ستون یا ردیفی از Base حذف نشده.**
 هر endpoint و رفتار Base با همان مسیر و ورودی و خروجی مانده؛ امکانات جدید **کنار** آن‌ها اضافه شده‌اند.
 
 > پوشهٔ `tools/PanelBuildCheck/` جزو تحویلی نیست؛ فقط برای بیلد و اجرای کد بدون پکیج خصوصی `OmidBank.Common` است.
@@ -57,7 +57,7 @@ Outbox کدی نداشت؛ ابطال نشست با نسخه جایش را به 
 | Domain (۱۳) | `AccessScope`، `EffectivePermissions`، `AdminPermissionKeys` (۱۲ کلید)، `FacilityPermissionKeys`، `IdentityDomainException`، `PanelUserMenuEntity`، `PanelSecurityAuditLogEntity`، `*.Behavior.cs` (قواعد روی خود Entity)، سه Repository interface | مدل مجوز و دامنه |
 | Application (۵۱) | `Authorization/` (Provider با کش، نشست Redis، Resolver)، `Common/` (GrantGuard ضد ارتقا، حفاظت آخرین ادمین، انتساب نقش، ساخت منو، لاگ امنیتی)، Contracts، ۳۰ Command/Query زیر `CQS/` | هر عملیات پنل یک Handler |
 | Infrastructure (۷) | ثبت DI، نگاشت EF جدول‌های جدید، Repositoryها | — |
-| Database (۸) | پایین | — |
+| Database (۹) | پایین | — |
 | تست (۵) | `test/IdentityService.AdminPanel.Tests` (۳۶ تست) | قواعد دامنه، مجوز، نشست، کش، منو |
 
 نکته: کلاس‌های پنل (`CreateRoleCommand`، `GetRoleQuery` و …) هم‌نام کلاس‌های فایل‌های تیم (`UserManagementPanel/*Handlers.cs`) هستند؛
@@ -74,6 +74,7 @@ Outbox کدی نداشت؛ ابطال نشست با نسخه جایش را به 
 | `05_seed_facility_permissions.sql` | ۲۷ سرویس Facility + ماتریس پیش‌فرض سند در `RolePanelMenu` |
 | `07_optional_prototype_roles.sql` | **اختیاری**: ۷ نقش نمونهٔ HTML پنل |
 | `08_test_users.sql` | **فقط دیتابیس تست**: کاربران `test.*` و بررسی ماتریس |
+| `08b_more_test_data.sql` | **فقط دیتابیس تست**: ۱۱ کاربر دیگر، نقش «منشی شرکت» و «ناظر ستاد»، دو گروه، دسترسی جدا، لاگ امنیتی (همراه `facilityservice/Database/03_more_test_data.sql`) |
 | `09_examples_access_queries.sql` | کوئری‌های آماده: مجوز مؤثر کاربر، چه کسی کلید X را دارد، ساخت نقش «منشی شرکت» از روی منابع انسانی، اعطا/سلب، تغییر شعبه/شرکت |
 
 همهٔ اسکریپت‌ها چندباره‌اجراشدنی‌اند. روی Base: ۵۱ ← ۵۹ ستون، ۲ جدول جدید، بدون حذف FK یا داده.
