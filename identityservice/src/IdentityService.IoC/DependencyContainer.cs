@@ -11,13 +11,14 @@ namespace IdentityService.IoC
         {
             //type 1 (اسکراتور)
             //اسکراتور
+            // نوع‌های تودرتو و recordها (مثل CacheEntry داخل یک کلاس) سرویس نیستند و ثبتشان خطای «Unable to resolve service» می‌دهد
             services.Scan(current => current
                 //اسمبلی جاری
                 //.FromCallingAssembly()
                 //اسمبلی که بیس ریپوزیتوری داخلش هست را جستجو کن
                 .FromAssemblies(typeof(BaseRepository).GetTypeInfo().Assembly)
                 //کلاس هایی را رجیستر کن که در نیم اسپیس بیس ریپوزیتوری هستند
-                .AddClasses(theClass => theClass.InNamespaceOf(typeof(BaseRepository)))
+                .AddClasses(theClass => theClass.InNamespaceOf(typeof(BaseRepository)).Where(t => !t.IsNested && t.GetMethod("<Clone>$") == null))
                 //برای بدون اینترفیس ها
                 .AsSelf()
                 //برای اینترفیس دارها
@@ -30,7 +31,7 @@ namespace IdentityService.IoC
                 //اسمبلی که بیس ریپوزیتوری داخلش هست را جستجو کن
                 .FromAssemblies(typeof(BaseService).GetTypeInfo().Assembly)
                 //کلاس هایی رو رجیستر کن که در نیم اسپیس بیس ریپوزیتوری هستند
-                .AddClasses(theClass => theClass.InNamespaceOf(typeof(BaseService)))
+                .AddClasses(theClass => theClass.InNamespaceOf(typeof(BaseService)).Where(t => !t.IsNested && t.GetMethod("<Clone>$") == null))
                 //برای بدون اینترفیس ها
                 .AsSelf()
                 //برای اینترفیس دارها

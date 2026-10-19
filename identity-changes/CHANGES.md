@@ -10,9 +10,14 @@ Base = export پروژه (commit ef14208). این پوشه فقط فایل‌ه�
 
 از خط فرمان: `Apply.cmd -Target "D:\Projects\Identity\identityservice"` (فقط گزارش) و با `-Apply` (اعمال).
 
+برای دیتابیس migration لازم نیست (پروژه migration ندارد)؛ تغییرات دیتابیس با اسکریپت‌های SQL پوشهٔ `Database` است.
+اگر خواستید `dotnet ef` اجرا کنید، DbContext در Infrastructure است: `dotnet ef ... --project src/IdentityService.Infrastructure --startup-project <پروژهٔ API>`.
+
 بعد از اعمال: `dotnet build IdentityService.sln`، سپس روی دیتابیس توسعه به ترتیب `Database\01b`، `02`، `03`، `04`، `05` (فقط اضافه می‌کنند).
 
-## تغییرکرده (12)
+## تغییرکرده (13)
+
+- `src/IdentityService.IoC/DependencyContainer.cs` — اسکن Scrutor نوع‌های تودرتو و recordها را ثبت نمی‌کند (رفع خطای `PanelSessionResolver+CacheEntry ... Unable to resolve service`)
 
 - `Admin.Api/Controllers/V2/Membership/AuthenticationApi.cs`
 - `Admin.Api/Controllers/V2/UserManagement/UserManagementController.cs`
