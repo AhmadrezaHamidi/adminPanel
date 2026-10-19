@@ -15,7 +15,8 @@
   کلید مجوز در `PanelMenu.ActionName`، ماتریس در `RolePanelMenu`، نقش کاربر در `PanelUserRole`.
 - چک دسترسی: `[RequirePermission("key")]` در پروژهٔ جدید `identityservice/src/IdentityService.Common`.
 - اجرا روی دیتابیس توسعهٔ Identity به ترتیب:
-  `Database/01_panel_access.sql` (ستون‌ها) ← `02_panel_access_seed.sql` (کاتالوگ، ۵ نقش، ماتریس، کاربران `*.test`) ← `03_panel_access_tests.sql` (۳۱ تست PASS/FAIL).
+  `Database/01_panel_access.sql` (ستون‌ها) ← `02_panel_access_seed.sql` (کاتالوگ، ۵ نقش، ماتریس) ← `02b_panel_access_test_users.sql` (کاربران `*.test`، فقط توسعه/تست؛ نه روی دیتابیس بانک) ← `03_panel_access_tests.sql` (۳۱ تست PASS/FAIL، به 02b نیاز دارد).
+  برگرداندن همه: `99_panel_access_rollback.sql` (02b، 02 و 01؛ دادهٔ قبلی Base می‌ماند).
 - تست سرتاسری (ورود ← توکن ← Facility): در `appsettings.Development.json` مقدار `"Captcha": { "DevBypass": "<یک مقدار>" }` و `"InternalApi": { "Key": "<کلید>" }` را بگذارید، بعد:
   `pwsh ./scripts/Test-PanelAccess.ps1 -Password <رمز کاربر الگو> -CaptchaBypass <همان مقدار>`
 
