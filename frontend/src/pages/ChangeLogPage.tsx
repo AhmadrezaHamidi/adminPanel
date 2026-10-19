@@ -24,8 +24,10 @@ const AUDIT_ACTIONS: Record<string, string> = {
  */
 export function ChangeLogPage() {
   const { can } = useAuth();
+  const api = useApi();
   const [category, setCategory] = useState<ChangeLogCategory | 0>(0);
-  const usersLog = can('admin.audit.read');
+  // لاگ امنیتی Identity فقط در Mock هست (Identity endpoint ندارد)
+  const usersLog = api.users.fullAdmin && can('admin.audit.read');
   return (
     <section className="card">
       <h2>گزارش تغییرات سامانه</h2>

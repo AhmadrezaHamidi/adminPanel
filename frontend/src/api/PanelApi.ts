@@ -23,6 +23,9 @@ export interface PanelApi {
     changePassword(input: { currentPassword: string; newPassword: string; confirmNewPassword: string }): Promise<void>;
   };
   users: {
+    /** true فقط در Mock: تعریف/ویرایش کاربر، نقش و دسترسی هر کاربر، بازنشانی رمز، خروج اجباری و لاگ امنیتی.
+     * Identity فعلاً این endpointها را ندارد، پس در حالت واقعی این دکمه‌ها نمایش داده نمی‌شوند. */
+    readonly fullAdmin: boolean;
     search(q: { term?: string; isActive?: boolean; page?: number; pageSize?: number }): Promise<T.Paged<T.PanelUserListItem>>;
     get(id: number): Promise<T.PanelUserDetails>;
     create(input: T.CreatePanelUserInput): Promise<T.PanelUserDetails>;

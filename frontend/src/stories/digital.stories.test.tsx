@@ -63,6 +63,20 @@ describe('شعبهٔ دیجیتال', () => {
     expect(screen.getByRole('button', { name: 'ذخیره دسترسی نقش‌ها' })).toBeInTheDocument();
   });
 
+  it('حالت واقعی (Identity): فقط عملیات دارای endpoint نمایش داده می‌شود، بدون لاگ امنیتی', async () => {
+    const { user } = await openPanelAs(USERS.admin, { fullAdmin: false });
+    await openTab(user, 'مدیریت کاربران');
+    expect(await screen.findByRole('table', { name: 'کاربران' })).toHaveTextContent('admin');
+    expect(screen.getAllByRole('button', { name: /^(غیرفعال‌سازی|فعال‌سازی) / }).length).toBeGreaterThan(0);
+    for (const name of ['افزودن کاربر', /^ویرایش /, /^دسترسی‌های /, /^بازنشانی رمز /, /^خروج اجباری /])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ذخیره دسترسی نقش‌ها' })).toBeInTheDocument();
+
+    await openTab(user, 'گزارش تغییرات');
+    const kind = await screen.findByRole('combobox', { name: 'نوع عملیات' });
+    expect(within(kind).queryByRole('option', { name: 'مربوط به کاربران' })).not.toBeInTheDocument();
+  });
+
   it('بدون admin.roles.write دکمه‌های نوشتن مخفی و ماتریس فقط‌خواندنی است', async () => {
     const state = createSeed(TODAY);
     const admin = await apiAs(state, USERS.admin);

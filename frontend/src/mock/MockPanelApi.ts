@@ -269,6 +269,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
 
     // ═══════════════ مدیریت کاربران ═══════════════
     users: {
+      fullAdmin: true,
       search: (q) => run(() => {
         const cx = ctx(); need(cx, 'admin.users.read');
         const term = q.term?.trim();

@@ -143,6 +143,7 @@ export function createHttpPanelApi(): PanelApi {
       changePassword: (input) => call('POST', `${ADMIN}/Authentication/ChangePassword`, input),
     },
     users: {
+      fullAdmin: false,
       // قرارداد Identity: PagedResult { items, total, page, pageSize } و PanelUserListItem بدون نقش/شعبه
       search: async (q) => {
         const r = await call<UmPaged<UmUser>>('GET', `${UM}/PanelUsers${qs({ term: q.term, page: q.page ?? 1, pageSize: q.pageSize ?? 20 })}`);
