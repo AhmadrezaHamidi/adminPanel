@@ -96,28 +96,3 @@ public sealed class PanelPermissionFilter(
     private static ObjectResult Error(int status, string message) =>
         new(new { statusCode = status, message }) { StatusCode = status };
 }
-
-/// <summary>کاربر پنل جاری با مجوزهای لحظه‌ای.</summary>
-public sealed record PanelSession(
-    int PanelUserId,
-    string UserName,
-    string? FullName,
-    string? UserCode,
-    string? BranchCode,
-    string? BranchName,
-    EffectivePermissions Permissions);
-
-/// <summary>
-/// توکن ← کاربر جاری. پیاده‌سازی باید:
-///   ۱. توکن را از کوکی بخواند و اعتبارسنجی کند،
-///   ۲. کاربر را با Include کامل (PanelUserRoles → Role → RolePanelMenus → PanelMenu) بخواند،
-///   ۳. EffectivePermissions.Build(user) را بسازد،
-///   ۴. PermissionVersion توکن را با نسخهٔ فعلی کاربر مقایسه کند و اگر قدیمی‌تر بود null بدهد (معیار ۶).
-///
-/// برای اینکه هر درخواست یک کوئری نزند، نتیجه را چند ثانیه در Redis (که پروژه از قبل دارد)
-/// با کلید هش توکن کش کن. تأخیر اعمال تغییر دسترسی = همان چند ثانیه.
-/// </summary>
-public interface IPanelSessionResolver
-{
-    Task<PanelSession?> ResolveAsync(CancellationToken cancellationToken);
-}

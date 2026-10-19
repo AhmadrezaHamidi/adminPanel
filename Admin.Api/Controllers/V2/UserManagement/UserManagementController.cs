@@ -115,14 +115,49 @@ namespace Admin.Api.Controllers.V2.UserManagement
         [RequirePanelPermission(AdminPermissionKeys.UsersWrite)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> SetPanelUserActive(int id, [FromQuery] bool isActive, CancellationToken cancellationToken)
-            => BaseResult(await _mediator.Send(new SetPanelUserActiveCommand(id, isActive), cancellationToken));
+            => BaseResult(await _mediator.Send(new SetPanelUserActiveCommand(id, isActive, CurrentPanelUserId), cancellationToken));
 
         // ── ماتریس دسترسی: هر Role/Group به چه دسترسی‌هایی دسترسی دارد ──────────────
+        // POST /UserManagement/PanelUsers — فرم سند: نام کاربری، رمز، نام کامل، کد کاربر،
+        // نام و کد شعبه، و انتساب نقش با دامنه.
+        [HttpPost("PanelUsers")]
+        [RequirePanelPermission(AdminPermissionKeys.UsersWrite)]
+        [AuthenticationUserAdminByCookie]
+        public async Task<IActionResult> CreatePanelUser([FromBody] CreatePanelUserCommand command, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(command with { ActorPanelUserId = CurrentPanelUserId }, cancellationToken));
+
+        [HttpPut("PanelUsers/{id:int}")]
+        [RequirePanelPermission(AdminPermissionKeys.UsersWrite)]
+        [AuthenticationUserAdminByCookie]
+        public async Task<IActionResult> UpdatePanelUser(int id, [FromBody] UpdatePanelUserCommand command, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(command with { Id = id, ActorPanelUserId = CurrentPanelUserId }, cancellationToken));
+
+        // انتساب نقش جدا از ویرایش کاربر، تا فرم بتواند فقط نقش‌ها را بفرستد.
+        [HttpPut("PanelUsers/{id:int}/Roles")]
+        [RequirePanelPermission(AdminPermissionKeys.UsersAssign)]
+        [AuthenticationUserAdminByCookie]
+        public async Task<IActionResult> AssignRoles(int id, [FromBody] List<RoleAssignmentDto> roles, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(new UpdatePanelUserRolesCommand(id, roles, CurrentPanelUserId), cancellationToken));
+
+        // ── لاگ امنیتی — دستهٔ «کاربران» در گزارش تغییرات ─────────────────────────
+        [HttpGet("SecurityAudit")]
+        [RequirePanelPermission(AdminPermissionKeys.AuditRead)]
+        [AuthenticationUserAdminByCookie]
+        public async Task<IActionResult> SearchSecurityAudit([FromQuery] string? action, [FromQuery] string? targetType, [FromQuery] int page, [FromQuery] int pageSize, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(new SearchSecurityAuditQuery(action, targetType, page, pageSize), cancellationToken));
+
         [HttpGet("AccessMatrix")]
         [RequirePanelPermission(AdminPermissionKeys.UsersRead)]
         [AuthenticationUserAdminByCookie]
         public async Task<IActionResult> GetAccessMatrix(CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new GetRoleAccessMatrixQuery(), cancellationToken));
+
+        /// <summary>شناسهٔ کاربر جاری از نشستی که PanelPermissionFilter گذاشته — برای لاگ امنیتی.</summary>
+        private int? CurrentPanelUserId =>
+            HttpContext.Items.TryGetValue(PanelPermissionFilter.CurrentUserKey, out var value)
+            && value is IdentityService.Domain.Authorization.PanelSession session
+                ? session.PanelUserId
+                : null;
     }
 
 }

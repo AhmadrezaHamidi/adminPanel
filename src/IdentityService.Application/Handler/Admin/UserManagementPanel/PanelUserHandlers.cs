@@ -74,9 +74,21 @@ public sealed class SetPanelUserActiveCommandHandler : IBaseHandler<SetPanelUser
 
     public async Task<BaseMessageResponse<bool>> Handle(SetPanelUserActiveCommand command, CancellationToken cancellationToken)
     {
+        var before = await _repository.GetPanelUserAsync(command.Id, cancellationToken);
+
         var updated = await _repository.SetPanelUserActiveAsync(command.Id, command.IsActive, cancellationToken);
         if (!updated)
             return MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.NotFound);
+
+        await _repository.WriteAuditAsync(new IdentityService.Domain.Entity.PanelSecurityAuditLogEntity
+        {
+            Action = "panel-user.active.change",
+            ActorPanelUserId = command.ActorPanelUserId,
+            TargetType = "PanelUser",
+            TargetId = command.Id.ToString(),
+            BeforeJson = System.Text.Json.JsonSerializer.Serialize(new { IsActive = before?.IsActive }),
+            AfterJson = System.Text.Json.JsonSerializer.Serialize(new { command.IsActive }),
+        }, cancellationToken);
 
         var response = MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.DoneSuccessfully);
         response.Data = true;
@@ -84,4 +96,5 @@ public sealed class SetPanelUserActiveCommandHandler : IBaseHandler<SetPanelUser
     }
 }
 
-public sealed record SetPanelUserActiveCommand(int Id, bool IsActive) : BaseCommand<BaseMessageResponse<bool>>;
+public sealed record SetPanelUserActiveCommand(int Id, bool IsActive, int? ActorPanelUserId = null)
+    : BaseCommand<BaseMessageResponse<bool>>;

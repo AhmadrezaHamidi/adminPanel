@@ -188,6 +188,21 @@ public sealed class UpdateRoleCommandHandler : IBaseHandler<UpdateRoleCommand, B
             IsActive = command.IsActive,
         }, command.AccessIds ?? [], userIds, cancellationToken);
 
+        if (updated)
+        {
+            // مجوزهای یک نقش عوض شد؛ bump نسخه در رپازیتوری انجام شده و این‌جا فقط ثبت می‌شود.
+            await _repository.WriteAuditAsync(new IdentityService.Domain.Entity.PanelSecurityAuditLogEntity
+            {
+                Action = "role.update",
+                TargetType = command.Kind == 0 ? "Role" : "Group",
+                TargetId = command.Id.ToString(),
+                AfterJson = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    command.PersianTitle, command.IsActive, command.AccessIds, command.UserNames,
+                }),
+            }, cancellationToken);
+        }
+
         if (!updated)
             return MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.NotFound);
 

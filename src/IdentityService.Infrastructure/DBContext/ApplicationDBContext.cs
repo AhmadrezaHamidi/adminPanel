@@ -35,6 +35,8 @@ public class ApplicationDBContext : DbContext
 
     public virtual DbSet<PanelUserRoleEntity> PanelUserRole { get; set; }
 
+    public virtual DbSet<PanelSecurityAuditLogEntity> PanelSecurityAuditLog { get; set; }
+
     public virtual DbSet<PersonEntity> People { get; set; }
 
     public virtual DbSet<PersonDetailEntity> PersonDetail { get; set; }

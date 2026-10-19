@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc;
+using Admin.Api.Filters;
 using AspNetCoreRateLimit;
 using IdentityService.Service.IService.MonitoringDashboard;
 using IdentityService.Service.Service.MonitoringDashboard;
@@ -60,6 +62,10 @@ builder.AddOmidTechBaseConfiguration();
 //var logger = NLogBuilder.ConfigureNLog("nlog.config").GetCurrentClassLogger();
 //builder.WebHost.UseSentry();
 builder.Services.AddMemoryCache();
+
+// یک فیلتر برای همهٔ اکشن‌ها: کلید لازم از [RequirePanelPermission] روی اکشن یا کنترلر
+// خوانده می‌شود و اکشن بر کنترلر مقدم است. اکشن بدون اعلان، بسته است.
+builder.Services.Configure<MvcOptions>(options => options.Filters.Add<PanelPermissionFilter>());
 builder.Services.AddRedisConfiguration(builder.Configuration);
 builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
 

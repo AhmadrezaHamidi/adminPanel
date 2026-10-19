@@ -4,6 +4,7 @@ using IdentityService.Contracts.Identities.Repositories.UsernameChangeActiveToke
 using IdentityService.Contracts.RegexValidation.Repositories;
 using IdentityService.Domain.Services.ContentManagement;
 using IdentityService.Domain.Services.UserManagementPanel;
+using IdentityService.Domain.Authorization;
 using IdentityService.Infrastructure.Contexts;
 using IdentityService.Infrastructure.Repositories.ContentManagement;
 using IdentityService.Infrastructure.Repositories.Identities.ActiveTokens;
@@ -44,6 +45,10 @@ public static class DependencyInjectionExtension
 
 
         services.AddScoped<IPanelAccessControlRepository, PanelAccessControlRepository>();
+
+        // توکن ← کاربر پنل با مجوزهای لحظه‌ای. PanelPermissionFilter بدون این، هر درخواست را
+        // رد می‌کند (جهت امن، ولی پنل کار نمی‌کند).
+        services.AddScoped<IPanelSessionResolver, PanelSessionResolver>();
 
 
 

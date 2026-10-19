@@ -1,3 +1,4 @@
+using IdentityService.Domain.Authorization;
 using IdentityService.Domain.Entity;
 
 namespace IdentityService.Domain.Services.UserManagementPanel;
@@ -52,4 +53,41 @@ public interface IPanelAccessControlRepository
     Task<PanelUserEntity?> GetPanelUserAsync(int id, CancellationToken cancellationToken);
 
     Task<bool> SetPanelUserActiveAsync(int id, bool isActive, CancellationToken cancellationToken);
+
+    // ── مجوزهای مؤثر و ابطال نشست ─────────────────────────────────────────────
+
+    /// <summary>کاربر با Includeهای لازم برای EffectivePermissions.Build.</summary>
+    Task<PanelUserEntity?> GetPanelUserWithPermissionsAsync(int panelUserId, CancellationToken cancellationToken);
+
+    /// <summary>معیار پذیرش ۶ — نسخهٔ مجوز را بالا می‌برد و کش نشست را دور می‌اندازد.</summary>
+    Task BumpPermissionVersionAsync(IReadOnlyCollection<int> panelUserIds, CancellationToken cancellationToken);
+
+    Task BumpPermissionVersionForRoleAsync(int roleId, CancellationToken cancellationToken);
+
+    // ── لاگ امنیتی ────────────────────────────────────────────────────────────
+
+    Task WriteAuditAsync(PanelSecurityAuditLogEntity entry, CancellationToken cancellationToken);
+
+    Task<(List<PanelSecurityAuditLogEntity> Items, int Total)> SearchAuditAsync(
+        string? action, string? targetType, int page, int pageSize, CancellationToken cancellationToken);
+
+    // ── ساخت و ویرایش کاربر پنل ───────────────────────────────────────────────
+
+    Task<bool> PanelUserNameExistsAsync(string userName, int? exceptId, CancellationToken cancellationToken);
+
+    Task<bool> PanelUserCodeExistsAsync(string userCode, int? exceptId, CancellationToken cancellationToken);
+
+    Task<int> AddPanelUserAsync(
+        PanelUserEntity user, IReadOnlyCollection<RoleAssignment> assignments, CancellationToken cancellationToken);
+
+    /// <param name="assignments">null یعنی نقش‌ها دست نخورند؛ فهرست خالی یعنی همه برداشته شوند.</param>
+    Task<bool> UpdatePanelUserAsync(
+        PanelUserEntity user, IReadOnlyCollection<RoleAssignment>? assignments, CancellationToken cancellationToken);
 }
+
+/// <summary>یک نقش با دامنه‌اش، همان‌طور که فرم «مدیریت کاربران» می‌فرستد.</summary>
+public sealed record RoleAssignment(
+    int RoleId,
+    AccessScopeType ScopeType,
+    string? ScopeId,
+    int? CreatedByPanelUserId = null);
