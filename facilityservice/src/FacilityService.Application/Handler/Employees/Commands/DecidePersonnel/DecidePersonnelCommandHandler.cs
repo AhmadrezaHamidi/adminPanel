@@ -16,8 +16,9 @@ public sealed class DecidePersonnelCommandHandler(IFacilityPanelDbContext db, IF
     {
         var approve = request.Decision == DecisionType.Approve;
         string? reasonTitle = null;
-        if (!approve)
-            reasonTitle = (await ReasonAsync(request.ReasonId, ReasonType.PersonnelReject, "برای رد، انتخاب دلیل الزامی است.", ct)).Title;
+        // سند (پرسنل شرکت ۲): «برای رد، توضیح اختیاری ثبت شود»؛ دلیل از فهرست هم اختیاری است، ولی اگر آمد باید معتبر باشد.
+        if (!approve && request.ReasonId is > 0)
+            reasonTitle = (await ReasonAsync(request.ReasonId, ReasonType.PersonnelReject, "دلیل رد انتخاب‌شده معتبر نیست.", ct)).Title;
 
         var ids = request.PersonnelIds.Distinct().ToList();
         var people = await Db.Personnel.Include(p => p.History).Where(p => ids.Contains(p.Id)).ToListAsync(ct);

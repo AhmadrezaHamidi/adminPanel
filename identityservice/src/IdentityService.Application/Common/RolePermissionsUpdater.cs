@@ -15,7 +15,8 @@ public sealed class RolePermissionsUpdater(
     IPanelRoleRepository roles,
     IPermissionRepository permissions,
     IPanelUserRepository users,
-    IPermissionProvider permissionProvider,
+    LastAdminGuard lastAdminGuard,
+    AccessChangeNotifier accessChanged,
     ISecurityAudit audit)
 {
     public enum Failure { None, NotFound, Invalid, Forbidden }
@@ -42,12 +43,14 @@ public sealed class RolePermissionsUpdater(
         var before = role.RolePanelMenus.Where(rm => rm.PanelMenu?.PermissionKey is not null).ToList();
         var beforeIds = before.Select(rm => rm.PanelMenuId).OrderBy(x => x).ToList();
 
-        var notOwned = selected.Where(p => !beforeIds.Contains(p.Id)).FirstOrDefault(p => !actor.Permissions.HasAnywhere(p.PermissionKey!));
+        // نقش در هر دامنه‌ای انتساب می‌شود؛ پس افزودن کلید به نقش، داشتن سراسری همان کلید را لازم دارد
+        var notOwned = selected.Where(p => !beforeIds.Contains(p.Id)).FirstOrDefault(p => !actor.Permissions.Can(p.PermissionKey!, ResourceScope.None));
         if (notOwned is not null)
             return new(null, Failure.Forbidden,
                 $"«{role.PersianTitle}»: شما مجوز «{notOwned.Title}» را ندارید و نمی‌توانید آن را به نقش بدهید.");
 
-        if (role.IsSystem && before.Any(rm => rm.PanelMenu.PermissionKey == LastAdminGuard.GuardKey && !ids.Contains(rm.PanelMenuId)))
+        if (before.Any(rm => string.Equals(rm.PanelMenu.PermissionKey, LastAdminGuard.GuardKey, StringComparison.OrdinalIgnoreCase) && !ids.Contains(rm.PanelMenuId)) &&
+            await lastAdminGuard.WouldRemoveLastAdminViaRoleAsync(role.Id, ct))
             return new(null, Failure.Forbidden, $"«{role.PersianTitle}»: {LastAdminGuard.Message}");
 
         return new(new Plan(role, selected, beforeIds, ids.OrderBy(x => x).ToList()), Failure.None, null);
@@ -59,7 +62,7 @@ public sealed class RolePermissionsUpdater(
         if (!plan.Role.SetMenus(plan.Selected))
             return false;
 
-        permissionProvider.Invalidate(await users.GetUserIdsByRoleAsync(plan.Role.Id, ct));
+        accessChanged.Changed(await users.GetUserIdsByRoleAsync(plan.Role.Id, ct));
         await audit.RecordAsync(SecurityAuditActions.RolePermissionsChanged, "Role", plan.Role.Id.ToString(),
             new { PermissionIds = plan.BeforeIds }, new { PermissionIds = plan.AfterIds }, ct);
         return true;

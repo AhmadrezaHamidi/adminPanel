@@ -42,6 +42,7 @@ public sealed class CreateLoanRequestsCommandHandler(IFacilityPanelDbContext db,
         if (CanOn(K.ManagerApprovalApprove, company))
             foreach (var r in batch.Requests)
                 r.TryDecide(ApprovalStage.Manager, true, false, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now);
+        company.ReserveCredit();
         Db.LoanBatches.Add(batch);
         Log(ChangeLogCategory.Loan, "ثبت درخواست وام",
             $"{company.Name}: {PersianText.Number(request.Items.Count)} نفر، {plan.Plan.Title}، مجموع {PersianText.Rial(total)}", company,

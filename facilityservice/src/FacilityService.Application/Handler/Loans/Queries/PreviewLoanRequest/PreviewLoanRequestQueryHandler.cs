@@ -16,7 +16,8 @@ public sealed class PreviewLoanRequestQueryHandler(IFacilityPanelDbContext db, I
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.LoansCreate);
         var credit = await CreditAsync(company, request.BaseDate ?? Today, ct);
         var plan = credit.Plans.FirstOrDefault(p => p.Plan.Id == request.PlanId) ?? throw Invalid("طرح انتخاب‌شده در تفاهم‌نامهٔ این شرکت نیست.");
-        var preview = CreditRules.Preview(plan.RemainingThisMonth, request.Mode, request.Amount, request.Items.Select(i => i.Amount).ToList());
+        var preview = CreditRules.Preview(plan.RemainingThisMonth, request.Mode, request.Amount, request.Items.Select(i => i.Amount).ToList(),
+            credit.Plans.Where(p => p.Plan.Id != plan.Plan.Id).ToList());
         return Ok(new LoanRequestPreviewDto(preview.SelectedCount, preview.Total, preview.RemainingCredit, preview.IsAllowed,
             preview.MaxCoverablePeople, preview.SuggestedMaxAmount, preview.Messages.Select(m => new HintDto(m.Level, m.Text)).ToList()));
     }

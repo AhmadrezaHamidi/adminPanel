@@ -11,10 +11,11 @@ const CATEGORY = ['', 'شرکت', 'پرسنل', 'وام', 'کاربر'];
 /** عنوان فارسی رویدادهای لاگ امنیتی Identity (بقیه با همان کد نمایش داده می‌شوند). */
 const AUDIT_ACTIONS: Record<string, string> = {
   'Login.Succeeded': 'ورود موفق', 'Login.Failed': 'ورود ناموفق', 'Login.Locked': 'قفل موقت ورود', Logout: 'خروج',
-  'PanelUser.Created': 'تعریف کاربر', 'PanelUser.Updated': 'ویرایش کاربر', 'PanelUser.Activated': 'فعال‌سازی کاربر', 'PanelUser.Deactivated': 'غیرفعال‌سازی کاربر',
-  'PanelUser.AssignmentsChanged': 'تغییر نقش‌های کاربر', 'PanelUser.OverridesChanged': 'تغییر دسترسی کاربر', 'PanelUser.PasswordReset': 'بازنشانی رمز',
-  'PanelUser.PasswordChanged': 'تغییر رمز', 'PanelUser.SessionsRevoked': 'بستن نشست‌ها',
+  'User.Created': 'تعریف کاربر', 'User.Updated': 'ویرایش کاربر', 'User.Activated': 'فعال‌سازی کاربر', 'User.Deactivated': 'غیرفعال‌سازی کاربر',
+  'User.RolesChanged': 'تغییر نقش‌های کاربر', 'User.OverridesChanged': 'تغییر دسترسی کاربر', 'User.PasswordReset': 'بازنشانی رمز',
+  'User.PasswordChanged': 'تغییر رمز', 'User.SessionsRevoked': 'بستن نشست‌ها',
   'Role.Created': 'تعریف نقش', 'Role.Updated': 'ویرایش نقش', 'Role.PermissionsChanged': 'تغییر دسترسی نقش', 'Role.Activated': 'فعال‌سازی نقش', 'Role.Deactivated': 'غیرفعال‌سازی نقش',
+  'Permission.Updated': 'ویرایش مجوز', 'Permission.Deactivated': 'غیرفعال‌سازی مجوز',
 };
 
 /**

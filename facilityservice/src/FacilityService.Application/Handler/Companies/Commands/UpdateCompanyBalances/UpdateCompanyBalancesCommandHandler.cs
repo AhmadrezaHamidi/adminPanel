@@ -17,7 +17,7 @@ public sealed class UpdateCompanyBalancesCommandHandler(IFacilityPanelDbContext 
         Require(K.CompaniesBalanceEdit, company, "فقط کاربر شعبهٔ همین شرکت و ادمین می‌توانند میانگین ثبت کنند.");
         company.EnsureBalancesVersion(request.RowVersion);
         var snapshot = company.BalanceSnapshot();
-        var changes = company.SetBalances(request.Months.Select(m => (m.Month, m.AverageBalance)).ToList(), Me, Now);
+        var changes = company.SetBalances(request.Months.Select(m => (m.Month, m.AverageBalance)).ToList(), Me, Now, Today);
         if (changes.Count > 0)
         {
             var details = string.Join("، ", changes.Select(c =>

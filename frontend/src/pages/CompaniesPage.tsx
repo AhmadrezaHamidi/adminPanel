@@ -236,7 +236,7 @@ function Balances({ companyId }: { companyId: number }) {
     <>
       <div className="table-wrap">
         <table aria-label="میانگین موجودی">
-          <thead><tr><th>ماه</th><th>میانگین موجودی (ریال)</th><th>مانده اعتبار تا این ماه</th><th>مستندات</th></tr></thead>
+          <thead><tr><th>ماه</th><th>میانگین موجودی (ریال)</th><th>مانده اعتبار تا این ماه</th><th>اعتبار مصرف‌شده</th><th>مستندات</th></tr></thead>
           <tbody>
             {data.months.map((m) => (
               <tr key={m.month}>
@@ -246,6 +246,7 @@ function Balances({ companyId }: { companyId: number }) {
                   {m.averageBalance != null && !m.hasDocuments && <div className="hint warn">برای این میانگین مستندی پیوست نشده است.</div>}
                 </td>
                 <td><Money value={m.remainingCredit} /></td>
+                <td><Money value={m.usedCredit ?? 0} /></td>
                 <td>{faDigits(m.documentCount)}</td>
               </tr>
             ))}

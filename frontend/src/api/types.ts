@@ -86,7 +86,7 @@ export interface CreateCompanyInput {
   agreementFile?: File | null;
 }
 export interface CancelContractInput { cancelDate: string; reasonId: number; description: string; letterFile?: File | null }
-export interface MonthlyBalance { month: string; averageBalance?: number | null; remainingCredit?: number | null; documentCount: number; hasDocuments: boolean; lastEditedBy?: Registrar | null; lastEditedAt?: string | null }
+export interface MonthlyBalance { month: string; averageBalance?: number | null; remainingCredit?: number | null; documentCount: number; hasDocuments: boolean; lastEditedBy?: Registrar | null; lastEditedAt?: string | null; usedCredit?: number }
 export interface CompanyBalances { companyId: number; months: MonthlyBalance[]; rowVersion: string }
 export interface BalanceDocument { id: number; month?: string | null; documentType: string; description?: string | null; file: StoredFile }
 

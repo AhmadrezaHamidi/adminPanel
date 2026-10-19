@@ -47,7 +47,8 @@ public sealed class PanelUserRepository(ApplicationDBContext context) : IPanelUs
         return await viaRoles.Union(viaOverrides).ToListAsync(cancellationToken);
     }
 
-    public async Task<int> CountActiveGlobalHoldersAsync(string permissionKey, int? excludeUserId, CancellationToken cancellationToken)
+    public async Task<int> CountActiveGlobalHoldersAsync(string permissionKey, int? excludeUserId, CancellationToken cancellationToken,
+        int? withoutRoleId = null)
     {
         // نامزدها با SQL، تصمیم نهایی با همان EffectivePermissions (تا قاعده دو جا نوشته نشود)
         var key = permissionKey.Trim().ToLowerInvariant();
@@ -56,7 +57,7 @@ public sealed class PanelUserRepository(ApplicationDBContext context) : IPanelUs
             .Where(u => u.PanelUserRoles.Any(ur => ur.Role.RolePanelMenus.Any(rm => rm.PanelMenu.PermissionKey == key)) ||
                         u.PanelUserMenus.Any(o => o.Effect == PermissionEffect.Allow && o.PanelMenu.PermissionKey == key))
             .ToListAsync(cancellationToken);
-        return candidates.Count(u => EffectivePermissions.Build(u).Can(key, ResourceScope.None));
+        return candidates.Count(u => EffectivePermissions.Build(u, asIfActive: false, withoutRoleId).Can(key, ResourceScope.None));
     }
 
     public async Task AddAsync(PanelUserEntity user, CancellationToken cancellationToken) =>

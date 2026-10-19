@@ -47,7 +47,7 @@ public static class FacilityPanelSampleData
             var c = Company.Create(settings.SchemeId, nid, branch,
                 new CompanyData(name, $"NM-{nid[..3]}", $"0100{nid[..6]}", contract, opening, sepah, plans), settings.MaxPlansPerCompany, by, now,
                 await Agreement(nid, by));
-            c.SetBalances(averages.Select((a, i) => (months[i], (long?)a)).ToList(), by, now);
+            c.SetBalances(averages.Select((a, i) => (months[i], (long?)a)).ToList(), by, now, today);
             db.Companies.Add(c);
             return c;
         }

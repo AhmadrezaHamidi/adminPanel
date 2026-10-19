@@ -15,8 +15,19 @@ public abstract class ChangeLogHandlerBase(IFacilityPanelDbContext db, IFacility
     /// <summary>Q16 (2026-10-16): بازگردانی فعلاً ساخته نمی‌شود؛ بعداً فقط ویرایش شرکت/پرسنل و تنظیمات طرح. با روشن‌کردن این مقدار، منطق قبلی دوباره فعال می‌شود.</summary>
     protected const bool RestoreEnabled = false;
 
-    protected IQueryable<ChangeLog> Scoped() =>
-        Permissions.ScopeFor(K.AuditView).Apply(Db.ChangeLogs.AsQueryable(), l => l.BranchCode, l => l.CompanyId.ToString());
+    /// <summary>
+    /// دامنهٔ گزارش تغییرات. ردیف‌های «پرسنل» (معرفی، رد و اصلاح افراد در انتظار) فقط برای کسی است که پرسنل تأییدنشدهٔ
+    /// همان شرکت را می‌بیند (سند، پرسنل شرکت ۳: ادمین، منابع انسانی و مدیر شرکت)؛ کاربر شعبه آن‌ها را نمی‌بیند.
+    /// </summary>
+    protected IQueryable<ChangeLog> Scoped()
+    {
+        IQueryable<ChangeLog> In(string key) =>
+            Permissions.ScopeFor(key).Apply(Db.ChangeLogs.AsQueryable(), l => l.BranchCode, l => l.CompanyId.ToString());
+        var personnel = In(K.PersonnelCreate).Select(l => l.Id)
+            .Union(In(K.PersonnelApprove).Select(l => l.Id))
+            .Union(In(K.PersonnelEdit).Select(l => l.Id));
+        return In(K.AuditView).Where(l => l.Category != ChangeLogCategory.Personnel || personnel.Contains(l.Id));
+    }
 
     protected IQueryable<ChangeLog> Filter(ChangeLogCategory? category, long? companyId, int? userId, DateTime? from, DateTime? to)
     {

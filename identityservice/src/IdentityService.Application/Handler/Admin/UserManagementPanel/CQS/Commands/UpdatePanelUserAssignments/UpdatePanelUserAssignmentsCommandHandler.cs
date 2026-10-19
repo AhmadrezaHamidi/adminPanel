@@ -17,7 +17,7 @@ public sealed class UpdatePanelUserAssignmentsCommandHandler(
     IPanelUserRepository users,
     AssignmentResolver assignmentResolver,
     LastAdminGuard lastAdminGuard,
-    IPermissionProvider permissionProvider,
+    AccessChangeNotifier accessChanged,
     IUserManagementReadRepository read,
     ICurrentPanelUser currentUser,
     ISecurityAudit audit,
@@ -31,10 +31,16 @@ public sealed class UpdatePanelUserAssignmentsCommandHandler(
         if (user is null)
             return UserManagementResult.NotFound<PanelUserDetailsDto>();
 
-        var beforePermissions = EffectivePermissions.Build(user);
+        // ضد ارتقا روی کاربر هدف: کسی که از هدف ضعیف‌تر است نقش‌هایش را عوض نمی‌کند (کاربر غیرفعال هم، با مجوز بالقوه‌اش)
+        var beforePermissions = EffectivePermissions.Potential(user);
+        if (GrantGuard.FindUncoveredGrant(actor.Permissions, beforePermissions) is { } uncovered)
+            return UserManagementResult.Forbidden<PanelUserDetailsDto>($"این کاربر مجوز «{uncovered}» را دارد که شما ندارید؛ نمی‌توانید نقش‌هایش را تغییر دهید.");
+
         var currentRoleIds = user.PanelUserRoles.Select(r => r.RoleId).ToList();
+        var allowOverrides = user.PanelUserMenus.Where(o => o.Effect == PermissionEffect.Allow && o.PanelMenu?.PermissionKey is not null)
+            .Select(o => o.PanelMenu.PermissionKey!).ToList();
         var resolved = await assignmentResolver.ResolveAsync(request.Assignments, user.BranchCode, actor.Permissions,
-            currentRoleIds, beforePermissions.Scope, cancellationToken);
+            currentRoleIds, beforePermissions.Scope, cancellationToken, allowOverrides);
         if (resolved.Error is not null)
             return UserManagementResult.Forbidden<PanelUserDetailsDto>(resolved.Error);
 
@@ -58,7 +64,7 @@ public sealed class UpdatePanelUserAssignmentsCommandHandler(
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        permissionProvider.Invalidate([user.Id]);
+        accessChanged.Changed([user.Id]);
         return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);
     }
 }

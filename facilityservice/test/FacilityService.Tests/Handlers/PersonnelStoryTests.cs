@@ -122,13 +122,23 @@ public class PersonnelStoryTests
         var pending = host.People["حسین رضایی"];
         var other = (await host.As("hr.alfa", New(host.Alfa))).Ok().Id;
 
-        (await host.As("manager", new DecidePersonnelCommand { PersonnelIds = [pending], Decision = DecisionType.Reject })).Fails(400, "دلیل");
+        (await host.As("manager", new DecidePersonnelCommand { PersonnelIds = [pending], Decision = DecisionType.Reject, ReasonId = 9999 })).Fails(400, "دلیل");
         Assert.Equal(0, (await host.As("manager3", new DecidePersonnelCommand { PersonnelIds = [pending, other], Decision = DecisionType.Approve })).Ok());
 
         Assert.Equal(2, (await host.As("manager", new DecidePersonnelCommand { PersonnelIds = [pending, other, host.People["علی محمدی"]], Decision = DecisionType.Approve })).Ok());
         var p = (await host.As("digital", new GetPersonnelQuery(pending))).Ok();
         Assert.Equal(PersonnelStatus.Approved, p.Status);
         Assert.Equal(5, p.History[^1].By.PanelUserId);
+    }
+
+    [Fact]
+    public async Task US_D1_reject_reason_and_description_are_optional()
+    {
+        await using var host = await FacilityTestHost.CreateAsync();
+        var pending = host.People["حسین رضایی"];
+        Assert.Equal(1, (await host.As("manager", new DecidePersonnelCommand { PersonnelIds = [pending], Decision = DecisionType.Reject })).Ok());
+        var p = (await host.As("hr.alfa", new GetPersonnelQuery(pending))).Ok();
+        Assert.Equal(PersonnelStatus.Rejected, p.Status);
     }
 
     [Fact]

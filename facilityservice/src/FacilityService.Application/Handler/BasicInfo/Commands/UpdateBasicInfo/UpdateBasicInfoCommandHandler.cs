@@ -14,7 +14,7 @@ public sealed class UpdateBasicInfoCommandHandler(IFacilityPanelDbContext db, IF
     {
         var settings = await SettingsAsync(request.SchemeId, ct);
         settings.EnsureRowVersion(request.RowVersion);
-        var before = new { settings.MaxPlansPerCompany, settings.QardHasanRate, settings.ContractDurationMonths, Plans = settings.Plans.Count(p => p.IsActive) };
+        var before = Snapshot(settings);
         settings.Update(
             request.ContractTypes, request.QardHasanRate, request.MurabahaRates, request.RepaymentTermsMonths,
             request.SalaryFromSepahMultiplierYes, request.SalaryFromSepahMultiplierNo, request.ContractDurationMonths,
@@ -22,9 +22,18 @@ public sealed class UpdateBasicInfoCommandHandler(IFacilityPanelDbContext db, IF
             request.WaitingPeriodDays, request.DigitalApprovalEnabled,
             request.UsableTable?.Select(u => new UsablePercentRow(u.TermMonths, u.ContractType, u.Rate, u.UsablePercent)).ToList());
         var scheme = await Db.Schemes.FirstAsync(s => s.Id == request.SchemeId, ct);
-        Log(ChangeLogCategory.Company, "ویرایش اطلاعات پایه", $"تنظیمات طرح {scheme.Title}", null, before,
-            new { settings.MaxPlansPerCompany, settings.QardHasanRate, settings.ContractDurationMonths, Plans = settings.Plans.Count(p => p.IsActive) });
+        Log(ChangeLogCategory.Company, "ویرایش اطلاعات پایه", $"تنظیمات طرح {scheme.Title}", null, before, Snapshot(settings));
         await Db.SaveChangesAsync(ct);
         return Ok(settings.ToDto());
     }
+
+    /// <summary>همهٔ پارامترهای US-A2 برای مقدار قبلی و جدید گزارش تغییرات (معیار پذیرش ۵).</summary>
+    private static object Snapshot(SchemeSettings s) => new
+    {
+        ContractTypes = s.ContractTypes.ToList(), s.QardHasanRate, MurabahaRates = s.MurabahaRates.ToList(),
+        RepaymentTermsMonths = s.RepaymentTermsMonths.ToList(), s.SalaryFromSepahMultiplierYes, s.SalaryFromSepahMultiplierNo,
+        s.ContractDurationMonths, s.GraceMonthsAfterExpiry, s.MaxPlansPerCompany, s.PersonnelIntroductionDelayMonths,
+        s.WaitingPeriodDays, s.DigitalApprovalEnabled,
+        UsableTable = s.Plans.Where(p => p.IsActive).Select(p => new { p.TermMonths, p.ContractType, p.Rate, p.UsablePercent }).ToList(),
+    };
 }

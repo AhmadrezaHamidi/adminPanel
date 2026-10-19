@@ -36,4 +36,15 @@ public abstract class ApprovalHandlerBase(IFacilityPanelDbContext db, IFacilityC
         ApprovalStage.Credit => [LoanRequestStatus.PendingCredit, LoanRequestStatus.RejectedByCredit, LoanRequestStatus.PendingDigital, LoanRequestStatus.Approved],
         _ => [LoanRequestStatus.PendingDigital],
     };
+
+    /// <summary>
+    /// وضعیت‌هایی که فیلتر صف هر مرحله می‌پذیرد. فیلتر خارج از مرحله رد می‌شود تا کاربر شعبه با «stage=Credit&amp;status=1»
+    /// درخواست‌های مرحلهٔ مدیر شرکت را نبیند (قاعدهٔ فرایندی ۱).
+    /// </summary>
+    protected static LoanRequestStatus[] StageStatuses(ApprovalStage stage) => stage switch
+    {
+        ApprovalStage.Manager => [LoanRequestStatus.PendingManager, LoanRequestStatus.RejectedByManager],
+        ApprovalStage.Credit => [.. DefaultStatuses(stage), LoanRequestStatus.RejectedByDigital],
+        _ => [LoanRequestStatus.PendingDigital, LoanRequestStatus.Approved, LoanRequestStatus.RejectedByDigital],
+    };
 }

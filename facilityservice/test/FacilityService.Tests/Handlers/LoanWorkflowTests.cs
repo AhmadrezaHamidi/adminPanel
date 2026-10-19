@@ -94,6 +94,9 @@ public class LoanWorkflowTests
         Assert.Empty((await host.As("branch", new SearchLoanRequestsQuery { Status = LoanRequestStatus.PendingManager })).Ok().Items);
         Assert.Empty((await host.As("branch", new SearchLoanRequestsQuery { Term = "علی محمدی" })).Ok().Items);
         (await host.As("branch", new GetLoanRequestQuery(ali.Id))).Fails(404);
+        // فیلتر وضعیت صف هم نباید مرحلهٔ مدیر را نشان دهد
+        (await host.As("branch", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit, Status = LoanRequestStatus.PendingManager })).Fails(400, "صف");
+        (await host.As("branch", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit, Status = LoanRequestStatus.Cancelled })).Fails(400, "صف");
 
         // ثبت‌کننده (منابع انسانی)، مدیر شرکت، شعبهٔ دیجیتال و ادمین می‌بینند
         foreach (var who in new[] { "hr.alfa", "manager", "digital", "admin" })

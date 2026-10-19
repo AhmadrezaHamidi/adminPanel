@@ -1,7 +1,7 @@
 # تغییرات IdentityService برای پنل مدیریت
 
 مبنای مقایسه: Base (export پروژه در ۱۴۰۵/۰۷/۲۵، شاخهٔ `identityservice-base`).
-نتیجه: **۱۲ فایل تغییر کرده (یکی `IdentityService.sln`)، ۹۵ فایل جدید، هیچ فایل، جدول، ستون یا ردیفی از Base حذف نشده.**
+نتیجه: **۱۲ فایل تغییر کرده (یکی `IdentityService.sln`)، ۹۴ فایل جدید، هیچ فایل، جدول، ستون یا ردیفی از Base حذف نشده.**
 هر endpoint و رفتار Base با همان مسیر و ورودی و خروجی مانده؛ امکانات جدید **کنار** آن‌ها اضافه شده‌اند.
 
 > پوشهٔ `tools/PanelBuildCheck/` جزو تحویلی نیست؛ فقط برای بیلد و اجرای کد بدون پکیج خصوصی `OmidBank.Common` است.
@@ -54,7 +54,7 @@ Outbox کدی نداشت؛ ابطال نشست با نسخه جایش را به 
 | بخش | فایل‌ها | چرا |
 |---|---|---|
 | Admin.Api (۷) | `PanelUserManagementController` (مسیر `/PanelUserManagement/...`)، `LookupsController`، `InternalAuthorizationController` (`/Internal/Authorization/Resolve` برای Facility)، `RequirePermission` + فیلترش، `InternalApiKey`، `HideIgnoredParametersFilter` | تب‌های مدیریت کاربران؛ سرویس Facility کاربر و مجوزها را از Identity می‌گیرد |
-| Domain (۱۳) | `AccessScope`، `EffectivePermissions`، `AdminPermissionKeys` (۱۲ کلید)، `FacilityPermissionKeys`، `IdentityDomainException`، `PanelUserMenuEntity`، `PanelSecurityAuditLogEntity`، `*.Behavior.cs` (قواعد روی خود Entity)، سه Repository interface | مدل مجوز و دامنه |
+| Domain (۱۲) | `AccessScope`، `EffectivePermissions`، `AdminPermissionKeys` (۱۲ کلید)، `IdentityDomainException`، `PanelUserMenuEntity`، `PanelSecurityAuditLogEntity`، `*.Behavior.cs` (قواعد روی خود Entity)، سه Repository interface | مدل مجوز و دامنه |
 | Application (۵۱) | `Authorization/` (Provider با کش، نشست Redis، Resolver)، `Common/` (GrantGuard ضد ارتقا، حفاظت آخرین ادمین، انتساب نقش، ساخت منو، لاگ امنیتی)، Contracts، ۳۰ Command/Query زیر `CQS/` | هر عملیات پنل یک Handler |
 | Infrastructure (۷) | ثبت DI، نگاشت EF جدول‌های جدید، Repositoryها | — |
 | Database (۹) | پایین | — |

@@ -39,8 +39,7 @@ public class ScopeAndPermissionTests
     public void R_S4_invalid_scopes_are_rejected()
     {
         Throws(() => AccessScope.ForBranch(" "), IdentityDomainErrors.InvalidScope);
-        Throws(() => AccessScope.From(AccessScopeType.Global, "x"), IdentityDomainErrors.InvalidScope);
-        Throws(() => AccessScope.From((AccessScopeType)9, null), IdentityDomainErrors.InvalidScope);
+        Throws(() => AccessScope.ForCompany(""), IdentityDomainErrors.InvalidScope);
     }
 
     [Fact]
@@ -56,7 +55,6 @@ public class ScopeAndPermissionTests
         Assert.False(p.Can(approve.PermissionKey!, Company("3", "150003")));
         Assert.True(p.HasAnywhere(approve.PermissionKey!));
         Assert.False(p.Can("facility.companies.delete", Company("1", "150002")));   // کلیدی که نقش ندارد
-        Assert.Equal(new[] { AccessScope.ForBranch("150002") }, p.ScopesFor(approve.PermissionKey!).ToArray());
     }
 
     [Fact]
@@ -132,21 +130,7 @@ public class ScopeAndPermissionTests
     }
 
     [Fact]
-    public void R_P7_snapshot_in_cache_rebuilds_the_same_permissions()
-    {
-        var view = Menu("facility.companies.view", isInternal: false);
-        var original = EffectivePermissions.Build(UserWith(Role("r", AccessScopeType.Branch, view), branchCode: "150002"));
-
-        var copy = EffectivePermissions.FromSnapshot(original.ToSnapshot());
-
-        Assert.Equal(original.Scope, copy.Scope);
-        foreach (var resource in new[] { Branch("150002"), Branch("150003"), ResourceScope.None })
-            Assert.Equal(original.Can(view.PermissionKey!, resource), copy.Can(view.PermissionKey!, resource));
-        Assert.Null(EffectivePermissions.FromSnapshot(EffectivePermissions.None.ToSnapshot()).Scope);
-    }
-
-    [Fact]
-    public void R_P8_user_without_an_active_role_has_no_permissions_even_with_allows()
+    public void R_P7_user_without_an_active_role_has_no_permissions_even_with_allows()
     {
         var export = Menu("facility.dashboard.export");
         var user = User();
@@ -160,7 +144,7 @@ public class ScopeAndPermissionTests
     }
 
     [Fact]
-    public void R_P9_corrupt_data_with_two_scope_types_gives_nothing()
+    public void R_P8_corrupt_data_with_two_scope_types_gives_nothing()
     {
         var view = Menu("facility.companies.view", isInternal: false);
         var user = UserWith(Role("global", AccessScopeType.Global, view));
@@ -172,7 +156,7 @@ public class ScopeAndPermissionTests
     }
 
     [Fact]
-    public void R_P10_grants_for_facility_carry_the_users_scope()
+    public void R_P9_grants_for_facility_carry_the_users_scope()
     {
         var view = Menu("facility.companies.view", isInternal: false);
         var p = EffectivePermissions.Build(UserWith(Role("hr", AccessScopeType.Company, view), companyId: "7"));

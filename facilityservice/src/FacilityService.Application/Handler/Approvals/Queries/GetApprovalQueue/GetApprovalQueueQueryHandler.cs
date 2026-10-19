@@ -15,7 +15,9 @@ public sealed class GetApprovalQueueQueryHandler(IFacilityPanelDbContext db, IFa
     {
         var query = ScopedLoans(ViewKey(request.Stage));
         if (request.CompanyId != null) query = query.Where(l => l.CompanyId == request.CompanyId);
-        var statuses = request.Status is { } s ? [s] : DefaultStatuses(request.Stage);
+        if (request.Status is { } s && !StageStatuses(request.Stage).Contains(s))
+            throw Invalid("این وضعیت در صف این مرحله نیست.");
+        var statuses = request.Status is { } st ? [st] : DefaultStatuses(request.Stage);
         query = query.Where(l => statuses.Contains(l.Status));
         var term = request.Term?.Trim();
         if (!string.IsNullOrEmpty(term))

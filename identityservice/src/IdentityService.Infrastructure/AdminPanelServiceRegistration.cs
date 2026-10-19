@@ -32,6 +32,7 @@ public static class AdminPanelServiceRegistration
         services.AddScoped<ISecurityAudit, SecurityAudit>();
         services.AddScoped<AssignmentResolver>();
         services.AddScoped<LastAdminGuard>();
+        services.AddScoped<AccessChangeNotifier>();
         services.AddScoped<RolePermissionsUpdater>();
         services.AddScoped<IPanelUserPersonFactory, DefaultPanelUserPersonFactory>();
 

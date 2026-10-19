@@ -4,7 +4,7 @@
 
 | بخش | تعداد | وضعیت |
 |---|---|---|
-| قواعد مجوز Identity (`IdentityService.AdminPanel.Tests`) | 26 | نوشته‌شده — روی سیستم شما اجرا شود |
+| قواعد مجوز Identity (`IdentityService.AdminPanel.Tests`) | 35 | 35/35 اجرا شد ✓ (روی PanelBuildCheck) |
 | Facility بک‌اند (`FacilityService.Tests`) | 52 سناریو | نوشته‌شده — روی سیستم شما اجرا شود |
 | فرانت — Story هر نقش (Vitest) | 83 | 83/83 اجرا شد ✓ |
 | فرانت — e2e در Chromium (Playwright) | 13 | 13/13 اجرا شد ✓ |
@@ -17,7 +17,7 @@ cd ..\facilityservice; dotnet test FacilityService.sln
 ```
 
 ## ۱. Identity — قواعد مجوز پنل
-پروژه: `IdentityService.AdminPanel.Tests` — وضعیت: نوشته‌شده — روی سیستم شما اجرا شود
+پروژه: `IdentityService.AdminPanel.Tests` — ۳۵ تست؛ بدون OmidBank با `tools/PanelBuildCheck/AdminPanel.Tests.Check` اجرا می‌شود.
 
 ### دامنه
 | شناسه | سناریو | نتیجهٔ مورد انتظار | تست |
@@ -25,45 +25,52 @@ cd ..\facilityservice; dotnet test FacilityService.sln
 | R-S1 | دامنهٔ سراسری | ادمین/دیجیتال هر منبعی را پوشش می‌دهد | `ScopeAndPermissionTests.R_S1_global_covers_every_resource` |
 | R-S2 | دامنهٔ شعبه | فقط منابع همان شعبه (شرکت‌های همان شعبه هم)؛ شعبهٔ دیگر و منبع بی‌دامنه نه | `ScopeAndPermissionTests.R_S2_branch_covers_only_resources_of_the_same_branch` |
 | R-S3 | دامنهٔ شرکت | فقط همان شرکت، حتی شرکت دیگرِ همان شعبه نه | `ScopeAndPermissionTests.R_S3_company_covers_only_the_same_company_even_in_the_same_branch` |
-| R-S4 | دامنهٔ نامعتبر | شعبه/شرکت بدون شناسه و سراسری با شناسه رد می‌شود | `ScopeAndPermissionTests.R_S4_invalid_scopes_are_rejected` |
+| R-S4 | دامنهٔ نامعتبر | شعبه یا شرکت بدون شناسه رد می‌شود | `ScopeAndPermissionTests.R_S4_invalid_scopes_are_rejected` |
 
-### مجوز مؤثر
+### مجوز مؤثر (کلیدهای RolePanelMenu نقش‌ها ± دسترسی جدای کاربر، در دامنهٔ کاربر)
 | شناسه | سناریو | نتیجهٔ مورد انتظار | تست |
 |---|---|---|---|
-| R-P1 | مجوز نقش با دامنهٔ انتساب | کاربر شعبهٔ 150002 فقط در همان شعبه تأیید می‌کند | `ScopeAndPermissionTests.R_P1_role_permission_applies_only_in_the_assignment_scope` |
-| R-P2 | یک نقش در دو شعبه | هر دو شعبه پوشش داده می‌شود، شعبهٔ سوم نه | `ScopeAndPermissionTests.R_P2_same_role_in_two_branches_gives_both_branches` |
-| R-P3 | Deny در یک دامنه | Deny فقط همان دامنه را می‌بندد | `ScopeAndPermissionTests.R_P3_deny_beats_allow_only_in_its_own_scope` |
-| R-P4 | Deny سراسری | کلید کاملاً حذف می‌شود (تب مخفی) | `ScopeAndPermissionTests.R_P4_global_deny_removes_the_key_everywhere` |
-| R-P5 | Allow مستقیم | کلیدی که نقش ندارد فقط در همان دامنه داده می‌شود | `ScopeAndPermissionTests.R_P5_direct_allow_adds_a_key_the_roles_do_not_have` |
-| R-P6 | غیرفعال‌ها | کاربر، نقش یا مجوز غیرفعال هیچ دسترسی نمی‌دهد | `ScopeAndPermissionTests.R_P6_inactive_user_role_or_permission_gives_nothing` |
-| R-P7 | حروف کلید | بزرگی/کوچکی حروف کلید مهم نیست | `ScopeAndPermissionTests.R_P7_keys_are_case_insensitive` |
-| R-P8 | کش نشست | Snapshot ذخیره‌شده همان مجوزها و نسخه را برمی‌گرداند | `ScopeAndPermissionTests.R_P8_snapshot_in_cache_rebuilds_the_same_permissions_and_version` |
+| R-P1 | نقش شعبه | فقط در شعبهٔ خود کاربر | `ScopeAndPermissionTests.R_P1_branch_role_applies_only_in_the_users_own_branch` |
+| R-P2 | نقش شرکت | فقط شرکت خود کاربر (PanelUser.CompanyId) | `ScopeAndPermissionTests.R_P2_company_role_uses_the_users_company` |
+| R-P3 | سلب جدای کاربر | کلیدی که نقش می‌دهد حذف می‌شود | `ScopeAndPermissionTests.R_P3_user_deny_removes_a_key_the_role_gives` |
+| R-P4 | اعطای جدای کاربر | کلید اضافه می‌شود، فقط در دامنهٔ خود کاربر | `ScopeAndPermissionTests.R_P4_user_allow_adds_a_key_only_inside_the_users_scope` |
+| R-P5 | غیرفعال‌ها و منوی بی‌کلید | کاربر، نقش یا ردیف PanelMenu غیرفعال و منوی فعلی پروژه (بدون کلید) مجوز نمی‌دهند | `ScopeAndPermissionTests.R_P5_inactive_user_role_menu_and_menus_without_key_give_nothing` |
+| R-P6 | حروف کلید | بزرگی/کوچکی حروف مهم نیست | `ScopeAndPermissionTests.R_P6_keys_are_case_insensitive` |
+| R-P7 | کاربر بی‌نقش | حتی با اعطای جدا هیچ مجوزی ندارد | `ScopeAndPermissionTests.R_P7_user_without_an_active_role_has_no_permissions_even_with_allows` |
+| R-P8 | دادهٔ خراب | دو نوع دامنه روی یک کاربر ← هیچ مجوز (بسته) | `ScopeAndPermissionTests.R_P8_corrupt_data_with_two_scope_types_gives_nothing` |
+| R-P9 | grant برای Facility | هر کلید با دامنهٔ کاربر فرستاده می‌شود | `ScopeAndPermissionTests.R_P9_grants_for_facility_carry_the_users_scope` |
 
-### ابطال نشست
+### کاربر و دامنه
 | شناسه | سناریو | نتیجهٔ مورد انتظار | تست |
 |---|---|---|---|
-| R-V1 | دادن/گرفتن نقش | نسخهٔ دسترسی +۱؛ گرفتن نقشی که نیست بی‌اثر | `UserAndRoleRuleTests.R_V1_assigning_or_removing_a_role_invalidates_sessions` |
-| R-V2 | ذخیرهٔ فرم بدون تغییر | نسخه ثابت می‌ماند؛ با تغییر دامنه +۱ | `UserAndRoleRuleTests.R_V2_replacing_roles_with_the_same_set_keeps_the_version` |
-| R-V3 | غیرفعال‌سازی، تغییر رمز، استثنا | هر کدام +۱؛ تغییر نام و شعبهٔ پروفایل بی‌اثر | `UserAndRoleRuleTests.R_V3_deactivate_password_change_and_override_invalidate_sessions_but_profile_does_not` |
-| R-U1 | ورود کاربر غیرفعال | رد می‌شود؛ نام کاربری کوچک و trim می‌شود؛ رمز خالی رد | `UserAndRoleRuleTests.R_U1_inactive_user_cannot_log_in_and_user_name_is_normalized` |
+| R-U1 | ساخت کاربر | نام کاربری کوچک و trim؛ ایمیل خالی = NULL | `UserAndRoleRuleTests.R_U1_user_name_is_normalized_and_blank_email_is_null` |
+| R-U2 | یک نوع دامنه | همهٔ نقش‌های یک کاربر یک نوع دامنه دارند | `UserAndRoleRuleTests.R_U2_all_roles_of_a_user_must_have_the_same_scope_type` |
+| R-U3 | شعبهٔ کاربر | نقش شعبه شعبهٔ کاربر را لازم دارد؛ شعبه پاک نمی‌شود؛ تغییر شعبه = تغییر دامنه | `UserAndRoleRuleTests.R_U3_branch_role_needs_the_users_branch_and_the_branch_cannot_be_cleared` |
+| R-U4 | شرکت کاربر | نقش شرکت شرکت را ذخیره می‌کند؛ نقش سراسری پاکش می‌کند | `UserAndRoleRuleTests.R_U4_company_role_stores_the_company_and_a_global_role_clears_it` |
+| R-U5 | ذخیرهٔ بی‌تغییر | گزارش می‌دهد چیزی عوض نشده (کش پاک نمی‌شود) | `UserAndRoleRuleTests.R_U5_replacing_roles_reports_whether_anything_changed` |
+| R-U6 | نقش غیرفعال | قابل انتساب نیست | `UserAndRoleRuleTests.R_U6_inactive_role_cannot_be_assigned` |
+| A1..A3 | انتساب از فرم | شعبهٔ دیگر، دو شرکت، دامنهٔ نادرست نقش و نقش‌های چنددامنه رد می‌شوند | `ApplicationRuleTests.A1..A3` |
 
-### نقش
+### نقش و ماتریس
 | شناسه | سناریو | نتیجهٔ مورد انتظار | تست |
 |---|---|---|---|
-| R-R1 | دامنهٔ مجاز نقش | کاربر شعبه فقط با دامنهٔ شعبه، منابع انسانی فقط با شرکت؛ تکراری رد | `UserAndRoleRuleTests.R_R1_role_is_assignable_only_with_its_allowed_scope_type` |
-| R-R2 | نقش/مجوز غیرفعال | قابل انتساب و اعطا نیست | `UserAndRoleRuleTests.R_R2_inactive_role_cannot_be_assigned_and_inactive_permission_cannot_be_granted` |
-| R-R3 | نقش سیستمی | غیرفعال نمی‌شود و دامنه‌اش عوض نمی‌شود | `UserAndRoleRuleTests.R_R3_system_roles_cannot_be_deactivated_or_change_scope` |
-| R-R4 | تغییر دامنهٔ نقش منتسب | تا وقتی به کسی داده شده ممنوع | `UserAndRoleRuleTests.R_R4_scope_type_of_an_assigned_role_cannot_change` |
-| R-R5 | چک‌باکس مجوزهای نقش | فقط وقتی چیزی عوض شده true (برای ابطال نشست کاربران نقش) | `UserAndRoleRuleTests.R_R5_set_permissions_reports_whether_anything_changed` |
+| R-R1 | نقش سیستمی | غیرفعال نمی‌شود و دامنه‌اش عوض نمی‌شود | `UserAndRoleRuleTests.R_R1_system_roles_cannot_be_deactivated_or_change_scope` |
+| R-R2 | نقش منتسب | تا وقتی به کسی داده شده دامنه‌اش عوض نمی‌شود | `UserAndRoleRuleTests.R_R2_scope_type_of_an_assigned_role_cannot_change` |
+| R-R3 | ذخیرهٔ ماتریس | منوهای فعلی پروژه (بدون کلید) روی نقش دست‌نخورده می‌مانند | `UserAndRoleRuleTests.R_R3_saving_the_matrix_keeps_the_projects_current_menus_on_the_role` |
+| R-R4 | ردیف‌های ماتریس | فقط ردیف فعال کاتالوگ؛ گزارش تغییر | `UserAndRoleRuleTests.R_R4_matrix_accepts_only_active_catalog_rows_and_reports_changes` |
+| R-O1 | دسترسی جدای کاربر | اعطا/سلب/حذف و فقط روی ردیف کاتالوگ | `UserAndRoleRuleTests.R_O1_user_override_set_change_and_remove_report_changes` |
+| M1 | منو | فقط تب‌هایی که کلیدشان را دارد؛ گروه بی‌کلید فقط با فرزند دیدنی | `ApplicationRuleTests.M1_menu_shows_only_visible_rows_whose_key_the_user_has` |
 
-### ضد ارتقا و حفاظت
+### ضد ارتقا، حفاظت، نشست و کش
 | شناسه | سناریو | نتیجهٔ مورد انتظار | تست |
 |---|---|---|---|
 | R-G1 | اعطا توسط کاربر شعبه | فقط مجوزی که دارد و فقط در شعبهٔ خودش | `UserAndRoleRuleTests.R_G1_branch_user_can_grant_only_what_they_have_in_their_own_branch` |
 | R-G2 | اعطا توسط ادمین | در هر دامنه | `UserAndRoleRuleTests.R_G2_global_admin_can_grant_in_any_scope` |
-| R-G3 | ریست رمز کاربر قوی‌تر | رد می‌شود (کنترل حساب قوی‌تر) | `UserAndRoleRuleTests.R_G3_reset_password_is_blocked_when_the_target_is_stronger_than_the_actor` |
-| R-L1 | آخرین ادمین | فقط کاربر فعال با انتساب نقش سراسری ادمین حساب می‌شود | `UserAndRoleRuleTests.R_L1_only_an_active_user_with_global_assign_counts_as_admin` |
-| R-C1 | ویرایش هم‌زمان | RowVersion متفاوت یا خالی رد می‌شود | `UserAndRoleRuleTests.R_C1_row_version_must_match_what_the_form_loaded` |
+| R-G3 | کاربر قوی‌تر | کسی که مجوزی بیشتر از بازیگر دارد محافظت می‌شود | `UserAndRoleRuleTests.R_G3_target_stronger_than_the_actor_is_protected` |
+| A4 | نقش با کلید بیشتر | بازیگر نقشی با کلیدی که ندارد نمی‌دهد | `ApplicationRuleTests.A4_actor_cannot_give_a_role_with_keys_they_do_not_have` |
+| R-L1 | آخرین ادمین | فقط کاربر فعال با assign سراسری حساب می‌شود | `UserAndRoleRuleTests.R_L1_only_an_active_user_with_global_assign_counts_as_admin` |
+| N1 | خروج اجباری | همهٔ نشست‌های کاربر بسته؛ نشست ثبت‌نشده رد؛ ورود تازه کار می‌کند | `ApplicationRuleTests.N1_revoke_all_closes_old_sessions_and_new_logins_work` |
+| C1 | کش مجوز | تا Invalidate از کش؛ بعد از آن دوباره خوانده می‌شود | `ApplicationRuleTests.C1_permissions_are_cached_and_invalidate_reloads_them` |
 
 ## ۲. Facility — بک‌اند
 پروژه: `FacilityService.Tests` — وضعیت: نوشته‌شده — روی سیستم شما اجرا شود

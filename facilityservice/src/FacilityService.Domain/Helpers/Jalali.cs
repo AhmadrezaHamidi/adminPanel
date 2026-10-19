@@ -51,10 +51,37 @@ public static class Jalali
         return td < fd ? months - 1 : months;
     }
 
-    /// <summary>۱۲ ماه شمسی سال جاری قرارداد از ماه انعقاد (ردیف‌های جدول میانگین موجودی).</summary>
-    public static IReadOnlyList<string> ContractMonths(DateOnly contractDate)
+    /// <summary>
+    /// شروع سال جاری قرارداد در تاریخ on. قرارداد تا لغو نشده هر سال خودکار تمدید می‌شود
+    /// (نمونهٔ پنل: «فعال (تمدید خودکار فعال)»)؛ پیش از تاریخ انعقاد همان سال اول است.
+    /// </summary>
+    public static DateOnly ContractYearStart(DateOnly contractDate, DateOnly on) =>
+        AddMonths(contractDate, 12 * (Math.Max(0, WholeMonthsBetween(contractDate, on)) / 12));
+
+    /// <summary>۱۲ ماه شمسی سال جاری قرارداد در تاریخ on (ردیف‌های جدول میانگین موجودی).</summary>
+    public static IReadOnlyList<string> ContractMonths(DateOnly contractDate, DateOnly on) =>
+        ContractMonths(ContractYearStart(contractDate, on));
+
+    /// <summary>
+    /// روز مجاز انتقال اعتبار در ماه شمسی تاریخ date: همان روز افتتاح حساب؛ اگر ماه کوتاه‌تر است (۳۰ و ۳۱)، آخرین روز ماه.
+    /// </summary>
+    public static int TransferDayIn(DateOnly accountOpeningDate, DateOnly date)
     {
-        var (y, m, _) = Of(contractDate);
+        var (y, m, _) = Of(date);
+        return Math.Min(DayOf(accountOpeningDate), Calendar.GetDaysInMonth(y, m));
+    }
+
+    /// <summary>کلید ماه شمسی قبل از ماه date.</summary>
+    public static string PreviousMonthKey(DateOnly date)
+    {
+        var (y, m, _) = Of(date);
+        return m == 1 ? MonthKey(y - 1, 12) : MonthKey(y, m - 1);
+    }
+
+    /// <summary>۱۲ ماه شمسی از ماه شروع (ماه انعقاد یا شروع سال تمدیدشده).</summary>
+    public static IReadOnlyList<string> ContractMonths(DateOnly yearStart)
+    {
+        var (y, m, _) = Of(yearStart);
         return Enumerable.Range(0, 12).Select(i =>
         {
             var index = y * 12 + (m - 1) + i;

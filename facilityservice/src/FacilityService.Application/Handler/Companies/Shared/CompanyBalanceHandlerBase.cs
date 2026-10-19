@@ -16,15 +16,15 @@ public abstract class CompanyBalanceHandlerBase(IFacilityPanelDbContext db, IFac
     protected async Task<CompanyBalancesDto> BalancesAsync(Company company, CancellationToken ct)
     {
         var settings = await SettingsAsync(company.SchemeId, ct);
-        var totalAllocated = (await AllocatedByPlanAsync(company.Id, ct)).Values.Sum();
-        var remaining = CreditRules.RemainingByMonth(settings, company, PlansOf(company, settings), totalAllocated);
+        var credit = CreditRules.CreditByMonth(settings, company, PlansOf(company, settings), await AllocationsAsync(company.Id, ct), Today);
         var docCounts = await Db.BalanceDocuments.Where(d => d.CompanyId == company.Id && d.Month != null)
             .GroupBy(d => d.Month!).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-        var months = Jalali.ContractMonths(company.ContractDate).Select(m =>
+        var months = Jalali.ContractMonths(company.ContractDate, Today).Select(m =>
         {
             var row = company.Balances.FirstOrDefault(b => b.Month == m);
             var docs = docCounts.GetValueOrDefault(m);
-            return new MonthlyBalanceDto(m, row?.Amount, row != null ? remaining[m] : null, docs, docs > 0, row?.EditedBy.ToDto(), row?.EditedAt);
+            var (remaining, used) = credit[m];
+            return new MonthlyBalanceDto(m, row?.Amount, row != null ? remaining : null, docs, docs > 0, row?.EditedBy.ToDto(), row?.EditedAt, used);
         }).ToList();
         return new CompanyBalancesDto(company.Id, months, company.BalancesVersion.ToString());
     }

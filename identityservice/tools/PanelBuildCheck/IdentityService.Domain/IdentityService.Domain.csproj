@@ -11,7 +11,6 @@
     <Compile Include="../../../src/IdentityService.Domain/Authorization/AccessScope.cs" Link="Authorization/AccessScope.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Authorization/AdminPermissionKeys.cs" Link="Authorization/AdminPermissionKeys.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Authorization/EffectivePermissions.cs" Link="Authorization/EffectivePermissions.cs" />
-    <Compile Include="../../../src/IdentityService.Domain/Authorization/FacilityPermissionKeys.cs" Link="Authorization/FacilityPermissionKeys.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Authorization/IdentityDomainException.cs" Link="Authorization/IdentityDomainException.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/PanelMenuEntity.cs" Link="Entity/PanelMenuEntity.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/PanelMenuEntity.Behavior.cs" Link="Entity/PanelMenuEntity.Behavior.cs" />

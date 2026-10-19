@@ -28,9 +28,19 @@ public sealed class EffectivePermissions
     public IReadOnlyCollection<string> Keys => _keys;
 
     /// <summary>PanelUserRoles ← Role ← RolePanelMenus ← PanelMenu و PanelUserMenus ← PanelMenu باید بارگذاری شده باشند.</summary>
-    public static EffectivePermissions Build(PanelUserEntity user)
+    public static EffectivePermissions Build(PanelUserEntity user) => Build(user, asIfActive: false, withoutRoleId: null);
+
+    /// <summary>
+    /// مجوزی که کاربر با فعال‌شدن دارد. برای ضد ارتقا روی کاربر غیرفعال: کسی که از او ضعیف‌تر است
+    /// نباید با ویرایش یا فعال‌کردنش کنترل حسابی قوی‌تر از خودش را بگیرد.
+    /// </summary>
+    public static EffectivePermissions Potential(PanelUserEntity user) => Build(user, asIfActive: true, withoutRoleId: null);
+
+    /// <param name="asIfActive">وضعیت غیرفعال کاربر نادیده گرفته شود</param>
+    /// <param name="withoutRoleId">«اگر این نقش چیزی ندهد» (غیرفعال‌شدن نقش یا برداشتن مجوز از آن، برای حفاظت آخرین ادمین)</param>
+    public static EffectivePermissions Build(PanelUserEntity user, bool asIfActive, int? withoutRoleId)
     {
-        if (!user.IsActive)
+        if (!user.IsActive && !asIfActive)
             return None;
 
         AccessScope? scope;
@@ -46,7 +56,7 @@ public sealed class EffectivePermissions
             return None;
 
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var assignment in user.PanelUserRoles.Where(a => a.Role is { IsActive: true }))
+        foreach (var assignment in user.PanelUserRoles.Where(a => a.Role is { IsActive: true } && a.RoleId != withoutRoleId))
             foreach (var rm in assignment.Role.RolePanelMenus.Where(rm => rm.PanelMenu is { IsGrantable: true }))
                 keys.Add(rm.PanelMenu.PermissionKey!);
 
@@ -58,21 +68,12 @@ public sealed class EffectivePermissions
         return new EffectivePermissions(keys, scope);
     }
 
-    public static EffectivePermissions FromSnapshot(EffectivePermissionsSnapshot snapshot) =>
-        snapshot.ScopeType is null
-            ? None
-            : new EffectivePermissions(new HashSet<string>(snapshot.Keys, StringComparer.OrdinalIgnoreCase),
-                AccessScope.From(snapshot.ScopeType.Value, snapshot.ScopeId));
-
     /// <summary>این کلید را روی این منبع دارد؟</summary>
     public bool Can(string key, ResourceScope resource) =>
         Scope is not null && _keys.Contains(key) && Scope.Value.Covers(resource);
 
     /// <summary>این کلید را در دامنهٔ خودش دارد؟ (چک اولیهٔ endpoint)</summary>
     public bool HasAnywhere(string key) => Scope is not null && _keys.Contains(key);
-
-    public IReadOnlyList<AccessScope> ScopesFor(string key) =>
-        HasAnywhere(key) ? [Scope!.Value] : [];
 
     /// <summary>به شکل grant با دامنه، برای Facility (Resolve) و فرانت (Me).</summary>
     public IReadOnlyList<GrantSnapshot> Grants =>
@@ -81,11 +82,6 @@ public sealed class EffectivePermissions
             : _keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
                 .Select(k => new GrantSnapshot(k, Scope.Value.Type, Scope.Value.Id, PermissionEffect.Allow))
                 .ToList();
-
-    public EffectivePermissionsSnapshot ToSnapshot() =>
-        new(Scope?.Type, Scope?.Id, _keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList());
 }
-
-public sealed record EffectivePermissionsSnapshot(AccessScopeType? ScopeType, string? ScopeId, IReadOnlyList<string> Keys);
 
 public sealed record GrantSnapshot(string Key, AccessScopeType ScopeType, string? ScopeId, PermissionEffect Effect);

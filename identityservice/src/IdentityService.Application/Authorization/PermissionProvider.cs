@@ -72,14 +72,12 @@ public sealed class RedisPanelSessionStore(IRedisCacheManager cache) : IPanelSes
         return string.IsNullOrEmpty(value) ? "0" : value;
     }
 
-    public void Save(string token, int panelUserId)
-    {
-        var generation = Generation(panelUserId);
-        // کلید نسل باید از هر نشستی که با آن ساخته می‌شود بیشتر عمر کند
-        if (generation != "0")
-            cache.Write(GenerationKey(panelUserId), generation, ECacheTime.OneDay);
-        cache.Write(Key(token), $"{panelUserId}:{generation}", ECacheTime.OneDay);
-    }
+    /// <summary>
+    /// کلید نسل اینجا بازنویسی نمی‌شود: اگر هم‌زمان RevokeAll نسل تازه نوشته باشد، بازنویسی نسل قدیم نشست‌های باطل‌شده را
+    /// زنده می‌کرد. نسل یک هفته عمر دارد (بیشتر از نشست یک‌روزه)؛ اگر زودتر تمام شود نشست رد می‌شود (بسته، نه باز).
+    /// </summary>
+    public void Save(string token, int panelUserId) =>
+        cache.Write(Key(token), $"{panelUserId}:{Generation(panelUserId)}", ECacheTime.OneDay);
 
     public PanelSession? Get(string token)
     {
@@ -95,7 +93,7 @@ public sealed class RedisPanelSessionStore(IRedisCacheManager cache) : IPanelSes
     public void Revoke(string token) => cache.Write(Key(token), RevokedMarker, ECacheTime.OneDay);
 
     public void RevokeAll(int panelUserId) =>
-        cache.Write(GenerationKey(panelUserId), Guid.NewGuid().ToString("N"), ECacheTime.OneDay);
+        cache.Write(GenerationKey(panelUserId), Guid.NewGuid().ToString("N"), ECacheTime.OneWeek);
 }
 
 public sealed class RedisLoginAttemptLimiter(IRedisCacheManager cache) : ILoginAttemptLimiter
