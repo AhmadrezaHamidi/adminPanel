@@ -20,15 +20,15 @@ Plan source: `docs/TEAM-LEAD-PLAN.md`. Code map: `identityservice/docs/ARCHITECT
 ## Tasks
 | # | Owner | Task | Depends | Acceptance test | Status |
 |---|---|---|---|---|---|
-| Q4 | facility-runner | Restart frontend, smoke new UI (mock + real-mode login page) | Q1 | `npm run dev` per role in mock: tabs/buttons match seed matrix; real mode: login page 200 | running |
-| Q5 | backend-dev | Test path -> `02_panel_access_seed.sql`; log Identity 401/403 in `IdentityAuthorizationClient.cs` | Q3 | `dotnet test facilityservice/FacilityService.sln` all green; Facility swagger 200 | running |
-| Q6 | db-dev | Re-run 03 + negative tests after any SQL change | T1,T2 | 03 31/31; injected wrong grant -> FAIL lines | open |
-| Q7 | frontend-dev | Real mode: hide/disable user-management actions Identity has no endpoint for (create/edit user, role assignment, per-user grant/deny, reset password, force logout) instead of 501; fix audit tab key `admin.audit.read` (not granted by Identity) | Q1 | vitest + tsc green; real mode shows no action that returns 501; audit tab visibility uses a seeded key | running |
-| T1 | db-dev | `identityservice/Database/99_panel_access_rollback.sql` (drop 5 columns/constraints/index, delete seed rows), re-runnable | - | on `IdentityPanel_Local`: 01->02->99 => `sys.columns` == `local-run/00_base_schema.local.sql` | running |
-| T2 | db-dev | Split 02: production seed (keys, roles, matrix) vs test users (`*.test`) | T1 | fresh DB: 02 creates no `*.test`; with test-user script 03 still 31/31 | running |
+| Q4 | facility-runner | Restart frontend, smoke new UI (mock + real-mode login page) | Q1 | `npm run dev` per role in mock: tabs/buttons match seed matrix; real mode: login page 200 | done (all 5 roles match matrix) |
+| Q5 | backend-dev | Test path -> `02_panel_access_seed.sql`; log Identity 401/403 in `IdentityAuthorizationClient.cs` | Q3 | `dotnet test facilityservice/FacilityService.sln` all green; Facility swagger 200 | done (67 pass; 9747e87) |
+| Q6 | db-dev | Re-run 03 + negative tests after any SQL change | T1,T2 | 03 31/31; injected wrong grant -> FAIL lines | running |
+| Q7 | frontend-dev | Real mode: hide/disable user-management actions Identity has no endpoint for (create/edit user, role assignment, per-user grant/deny, reset password, force logout) instead of 501; fix audit tab key `admin.audit.read` (not granted by Identity) | Q1 | vitest + tsc green; real mode shows no action that returns 501; audit tab visibility uses a seeded key | done (vitest 86/86; 13d3841) |
+| T1 | db-dev | `identityservice/Database/99_panel_access_rollback.sql` (drop 5 columns/constraints/index, delete seed rows), re-runnable | - | on `IdentityPanel_Local`: 01->02->99 => `sys.columns` == `local-run/00_base_schema.local.sql` | done (e3101c9) |
+| T2 | db-dev | Split 02: production seed (keys, roles, matrix) vs test users (`*.test`) | T1 | fresh DB: 02 creates no `*.test`; with test-user script 03 still 31/31 | done (e3101c9) |
 | T3 | team-lead | README deployment note: 01 -> 02 -> Admin.Api -> keys -> Facility; rollback = 99 | T1,T2 | reviewed by panel-hub | open |
-| T4 | frontend-dev | Production build against real APIs, no mock in bundle | Q7 | `npm run build` 0 errors; grep bundle: no mock | open |
-| T5 | backend-dev | Facility fixes from Q3 (= Q5) | Q3 | all Facility tests green | running (Q5) |
+| T4 | frontend-dev | Production build against real APIs, no mock in bundle | Q7 | `npm run build` 0 errors; grep bundle: no mock | done (.env.production, no mock in bundle) |
+| T5 | backend-dev | Facility fixes from Q3 (= Q5) | Q3 | all Facility tests green | done |
 | R3 | panel-hub | Ask bank: is `ActiveToken` shared with mobile app? (revoke by mobile logs out app too) | - | written answer; if shared -> R3 fix task | open (question) |
 | U1 | backend-dev | Local NuGet source for OmidBank (VPN or `C:\nuget-local`) | OmidBank package | `dotnet restore identityservice/IdentityService.sln` exit 0 | blocked: OmidBank package |
 | U2 | backend-dev | Full Identity build | U1 | `dotnet build ... -c Debug` 0 errors | blocked: U1 |
@@ -77,4 +77,4 @@ gantt
 4. Digital-branch approval step: is removing `facility.digital-approval.decide` from the role enough, or a global on/off in Basic Info?
 5. "Facility name like Identity": one example please.
 
-Last updated: 2026-10-20 01:40
+Last updated: 2026-10-20 02:00
