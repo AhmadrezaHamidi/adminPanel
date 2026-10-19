@@ -11,8 +11,8 @@
     changed file, yours == Base            -> replaced with the v2 version
     changed file, yours == v2              -> skipped (already applied)
     changed file, you changed it too       -> 3-way merge (git merge-file); conflicts are left as <<<<<<< markers
-    you applied the earlier v2 (commit 50fb867) -> files still equal to that version are replaced, and the files it
-                                                   added that are no longer used (Permission*, Outbox, 01, 06) are removed
+    you applied an earlier v2 (commit 50fb867 or ee5f463) -> files still equal to that version are replaced, and the
+                                       files it added that are no longer used (Permission*, Outbox, 01, 06, FacilityPermissionKeys) are removed
   Line endings and UTF-8 BOM of your files are kept.
 
   Default is a DRY RUN: nothing is written, you get the report. Add -Apply to write.
@@ -42,7 +42,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $BaseCommit = 'ef14208'            # "Base: identityservice as exported on 2026-10-17"
 $BaseBranch = 'identityservice-base'
-$PrevCommit = '50fb867'            # earlier v2 (separate Permission tables); a project that applied it is upgraded too
+$PrevCommits = '50fb867', 'ee5f463'   # earlier published v2 (separate Permission tables; first merge); a project that applied one is upgraded too
 
 function Native([scriptblock]$Command) {
   $previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -95,13 +95,13 @@ if ($LASTEXITCODE -ne 0) { throw 'git archive of v2 failed.' }
 Expand-Archive "$work/base.zip" "$work/base" -Force
 Expand-Archive "$work/new.zip" "$work/new" -Force
 $newRoot = Join-Path $work 'new/identityservice'
-$prevRoot = $null
-Native { git -C $Repo cat-file -e "$PrevCommit^{commit}" 2>$null }
-if ($LASTEXITCODE -eq 0) {
-  Native { git -C $Repo archive --format=zip -o "$work/prev.zip" $PrevCommit identityservice }
-  if ($LASTEXITCODE -eq 0) { Expand-Archive "$work/prev.zip" "$work/prev" -Force; $prevRoot = Join-Path $work 'prev/identityservice' }
+$prevRoots = @()
+foreach ($prev in $PrevCommits) {
+  Native { git -C $Repo cat-file -e "$prev^{commit}" 2>$null }
+  if ($LASTEXITCODE -ne 0) { Say Yellow "Earlier v2 ($prev) not in this repo: files of that version are not detected."; continue }
+  Native { git -C $Repo archive --format=zip -o "$work/prev-$prev.zip" $prev identityservice }
+  if ($LASTEXITCODE -eq 0) { Expand-Archive "$work/prev-$prev.zip" "$work/prev-$prev" -Force; $prevRoots += (Join-Path $work "prev-$prev/identityservice") }
 }
-if (-not $prevRoot) { Say Yellow "Earlier v2 ($PrevCommit) not in this repo: files of that version are not detected." }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 function ReadNorm([string]$path) {
@@ -131,11 +131,15 @@ function SameFile([string]$a, [string]$b) {
 function SameText([string]$a, [string]$b) {
   (Test-Path $a) -and (Test-Path $b) -and ((ReadNorm $a) -ceq (ReadNorm $b))
 }
-$files = @(Get-ChildItem $newRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($newRoot.Length + 1) })
-if ($prevRoot) {
-  $files += @(Get-ChildItem $prevRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($prevRoot.Length + 1) })
-  $files = @($files | Sort-Object -Unique)
+function MatchesAny([string]$file, [string[]]$candidates, [bool]$isText) {
+  foreach ($c in $candidates) { if (($isText -and (SameText $file $c)) -or (SameFile $file $c)) { return $true } }
+  return $false
 }
+$files = @(Get-ChildItem $newRoot -Recurse -File | ForEach-Object { $_.FullName.Substring($newRoot.Length + 1) })
+foreach ($root in $prevRoots) {
+  $files += @(Get-ChildItem $root -Recurse -File | ForEach-Object { $_.FullName.Substring($root.Length + 1) })
+}
+$files = @($files | Sort-Object -Unique)
 $rows = New-Object System.Collections.Generic.List[object]
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $backup = Join-Path $Repo "local-run/apply-backup-$stamp"
@@ -146,23 +150,21 @@ foreach ($rel in $files) {
   $np = Join-Path $newRoot $rel
   $bp = Join-Path "$work/base" $rel
   $tp = Join-Path $Target $rel
-  $pp = if ($prevRoot) { Join-Path $prevRoot $rel } else { '' }
+  $pps = @($prevRoots | ForEach-Object { Join-Path $_ $rel } | Where-Object { Test-Path $_ })
   $inBase = Test-Path $bp
-  $inPrev = $pp -and (Test-Path $pp)
   $isText = -not (IsBinary $rel)
 
   # file of the earlier v2 that is no longer used
   if (-not (Test-Path $np)) {
     if ($inBase -or -not (Test-Path $tp)) { continue }
-    if (($isText -and (SameText $tp $pp)) -or (SameFile $tp $pp)) {
+    if (MatchesAny $tp $pps $isText) {
       $rows.Add([pscustomobject]@{ Action = 'REMOVE (earlier v2 file)'; File = $rel; Note = ''; Merged = $null; Style = $null })
     } else {
       $rows.Add([pscustomobject]@{ Action = 'REMOVE manually'; File = $rel; Note = 'earlier v2 file, changed by you; no longer used'; Merged = $null; Style = $null })
     }
     continue
   }
-  $yoursIsPrev = $inPrev -and (Test-Path $tp) -and -not (SameFile $pp $np) -and
-                 (($isText -and (SameText $tp $pp)) -or (SameFile $tp $pp))
+  $yoursIsPrev = $pps.Count -and (Test-Path $tp) -and -not (MatchesAny $tp @($np) $isText) -and (MatchesAny $tp $pps $isText)
   if ($inBase -and (SameFile $bp $np) -and -not $yoursIsPrev) { continue }     # unchanged between Base and v2
 
   $action = ''; $note = ''; $merged = $null; $style = $null

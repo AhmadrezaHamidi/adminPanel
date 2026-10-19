@@ -58,21 +58,12 @@ public sealed class EffectivePermissions
         return new EffectivePermissions(keys, scope);
     }
 
-    public static EffectivePermissions FromSnapshot(EffectivePermissionsSnapshot snapshot) =>
-        snapshot.ScopeType is null
-            ? None
-            : new EffectivePermissions(new HashSet<string>(snapshot.Keys, StringComparer.OrdinalIgnoreCase),
-                AccessScope.From(snapshot.ScopeType.Value, snapshot.ScopeId));
-
     /// <summary>این کلید را روی این منبع دارد؟</summary>
     public bool Can(string key, ResourceScope resource) =>
         Scope is not null && _keys.Contains(key) && Scope.Value.Covers(resource);
 
     /// <summary>این کلید را در دامنهٔ خودش دارد؟ (چک اولیهٔ endpoint)</summary>
     public bool HasAnywhere(string key) => Scope is not null && _keys.Contains(key);
-
-    public IReadOnlyList<AccessScope> ScopesFor(string key) =>
-        HasAnywhere(key) ? [Scope!.Value] : [];
 
     /// <summary>به شکل grant با دامنه، برای Facility (Resolve) و فرانت (Me).</summary>
     public IReadOnlyList<GrantSnapshot> Grants =>
@@ -81,11 +72,6 @@ public sealed class EffectivePermissions
             : _keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
                 .Select(k => new GrantSnapshot(k, Scope.Value.Type, Scope.Value.Id, PermissionEffect.Allow))
                 .ToList();
-
-    public EffectivePermissionsSnapshot ToSnapshot() =>
-        new(Scope?.Type, Scope?.Id, _keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList());
 }
-
-public sealed record EffectivePermissionsSnapshot(AccessScopeType? ScopeType, string? ScopeId, IReadOnlyList<string> Keys);
 
 public sealed record GrantSnapshot(string Key, AccessScopeType ScopeType, string? ScopeId, PermissionEffect Effect);

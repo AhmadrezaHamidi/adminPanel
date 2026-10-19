@@ -1,6 +1,6 @@
 namespace IdentityService.Domain.Authorization;
 
-/// <summary>دامنهٔ یک انتساب نقش یا override: سراسری، یک شعبه، یا یک شرکت.</summary>
+/// <summary>دامنهٔ دادهٔ کاربر (از AllowedScopeType نقش‌هایش): سراسری، شعبهٔ خودش، یا شرکت خودش.</summary>
 public enum AccessScopeType : byte
 {
     Global = 0,
@@ -29,15 +29,6 @@ public readonly record struct AccessScope
 
     public static AccessScope ForCompany(string companyId) =>
         new(AccessScopeType.Company, Required(companyId, nameof(companyId)));
-
-    public static AccessScope From(AccessScopeType type, string? id) => type switch
-    {
-        AccessScopeType.Global when id is null => Global,
-        AccessScopeType.Global => throw new IdentityDomainException(IdentityDomainErrors.InvalidScope, "دامنهٔ سراسری شناسه ندارد."),
-        AccessScopeType.Branch => ForBranch(id!),
-        AccessScopeType.Company => ForCompany(id!),
-        _ => throw new IdentityDomainException(IdentityDomainErrors.InvalidScope, $"نوع دامنهٔ نامعتبر: {type}"),
-    };
 
     /// <summary>آیا این دامنه منبع هدف را پوشش می‌دهد؟</summary>
     public bool Covers(ResourceScope resource) => Type switch
