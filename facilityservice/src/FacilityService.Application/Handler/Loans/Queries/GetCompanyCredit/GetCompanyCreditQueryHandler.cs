@@ -16,7 +16,8 @@ public sealed class GetCompanyCreditQueryHandler(IFacilityPanelDbContext db, IFa
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.LoansCreditView);
         var credit = await CreditAsync(company, request.BaseDate ?? Today, ct);
         return Ok(new CompanyCreditDto(company.Id, credit.BaseDate,
-            new EligibilityBannerDto(credit.Banner.Status, credit.Banner.Message, credit.Banner.AllowedDayOfMonth),
+            new EligibilityBannerDto(credit.Banner.Status, credit.Banner.Message, credit.Banner.AllowedDayOfMonth,
+                credit.Banner.Status == EligibilityStatus.Allowed, [credit.Banner.Message]),
             credit.MonthRemainingCredit, credit.TotalAverageBase, credit.CurrentMonthAverage,
             credit.Plans.Select(p => new PlanCreditDto(p.Plan.Id, p.Plan.Title, p.Plan.ContractTitle, p.Plan.Rate, p.Plan.TermMonths,
                 p.ShareOfAverage, p.Plan.UsablePercent, p.CreatedCredit, p.Allocated, p.RemainingThisMonth)).ToList()));
