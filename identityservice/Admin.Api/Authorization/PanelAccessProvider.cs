@@ -1,7 +1,6 @@
 #nullable enable
 using IdentityService.Common.Authorization;
-using IdentityService.Infrastructure.Contexts;
-using Microsoft.EntityFrameworkCore;
+using IdentityService.Domain.Services.UserManagementPanel;
 using OmidBank.Common.Cache;
 using OmidBank.Common.Cookie;
 
@@ -12,9 +11,10 @@ namespace Admin.Api.Authorization;
 ///   کلیدها = PanelMenu.ActionName ردیف‌های فعالِ نقش‌های فعال کاربر (PanelUserRole ← Role ← RolePanelMenu ← PanelMenu)
 ///   دامنه  = Role.AllowedScopeType نقش‌ها، با PanelUser.BranchCode (شعبه) یا PanelUser.CompanyId (شرکت)
 /// نشست همان نشست ورود فعلی است: کلید Redis «TosanUserSessionId» و JWT (مثل AuthenticationUserAdminByCookie).
+/// کوئری‌ها در IPanelAccessQueryRepository (Infrastructure)؛ اینجا فقط قاعدهٔ دامنه.
 /// </summary>
 public sealed class PanelAccessProvider(
-    ApplicationDBContext db,
+    IPanelAccessQueryRepository repository,
     OmidBank.Common.JwtHelper.IJwtService jwtService,
     IRedisCacheManager cache) : IPanelAccessProvider
 {
@@ -44,23 +44,16 @@ public sealed class PanelAccessProvider(
 
     public async Task<PanelAccess?> GetByUserIdAsync(int panelUserId, CancellationToken cancellationToken)
     {
-        var user = await db.PanelUser.AsNoTracking().Include(u => u.Person)
-            .FirstOrDefaultAsync(u => u.Id == panelUserId && u.IsActive, cancellationToken);
+        var user = await repository.GetActivePanelUserAsync(panelUserId, cancellationToken);
         if (user is null)
             return null;
 
-        var roles = await db.PanelUserRole.AsNoTracking()
-            .Where(ur => ur.PanelUserId == panelUserId && ur.Role.IsActive)
-            .Select(ur => new { ur.RoleId, ur.Role.AllowedScopeType })
-            .ToListAsync(cancellationToken);
+        var roles = await repository.GetActiveRoleScopesAsync(panelUserId, cancellationToken);
         if (roles.Count == 0)
             return null;
 
         var roleIds = roles.Select(r => r.RoleId).ToList();
-        var keys = (await db.RolePanelMenu.AsNoTracking()
-                .Where(rm => roleIds.Contains(rm.RoleId) && rm.PanelMenu.IsActive && rm.PanelMenu.ActionName != null)
-                .Select(rm => rm.PanelMenu.ActionName!)
-                .ToListAsync(cancellationToken))
+        var keys = (await repository.GetActiveActionNamesAsync(roleIds, cancellationToken))
             .Where(k => KeyPrefixes.Any(p => k.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
