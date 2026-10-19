@@ -31,14 +31,38 @@ describe('HttpPanelApi.unwrap', () => {
 describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('SecurityAudit: createdAt / beforeJson / afterJson به نام‌های فرانت تبدیل می‌شوند', async () => {
-    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { isSuccess: true, data: { items: [
-      { id: 7, action: 'Login.Succeeded', actorPanelUserId: 1, actorName: 'مدیر', targetType: 'PanelUser', targetId: '1', beforeJson: null, afterJson: '{"a":1}', ip: '::1', createdAt: '2026-10-12T08:00:00Z' },
-    ], totalCount: 1, page: 1, pageSize: 50 } }));
+  const panelMe = {
+    panelUserId: 3, userName: 'branch.test', fullName: 'شعبه', userCode: 'T003', branchCode: '150002', branchName: 'بازار', scopeType: 1, scopeId: '150002',
+    keys: ['facility.companies.view', 'facility.companies.create', 'admin.users.read'],
+  };
+
+  it('Panel/Me: کلیدها با دامنهٔ کاربر به Me و منوی تب‌ها تبدیل می‌شوند', async () => {
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { isSuccess: true, statusCode: 200, data: panelMe }));
     vi.stubGlobal('fetch', fetch);
-    const r = await createHttpPanelApi().users.securityAudit({ page: 1, pageSize: 50 });
-    expect(r.items[0]).toEqual({ id: 7, at: '2026-10-12T08:00:00Z', action: 'Login.Succeeded', actorName: 'مدیر', targetType: 'PanelUser', targetId: '1', before: null, after: '{"a":1}' });
-    expect(fetch.mock.calls[0][0]).toBe('/api/admin/PanelUserManagement/SecurityAudit?page=1&pageSize=50');
+    const api = createHttpPanelApi();
+    const me = await api.auth.me();
+    expect(me).toMatchObject({ id: 3, userName: 'branch.test', branchCode: '150002' });
+    expect(me.permissions).toContainEqual({ key: 'facility.companies.create', scopes: [{ scopeType: 1, scopeId: '150002' }] });
+    expect((await api.auth.menu()).map((m) => [m.url, m.requiredPermission])).toEqual([
+      ['/companies', 'facility.companies.view'], ['/user-management', 'admin.users.read'],
+    ]);
+    expect(fetch.mock.calls.every((c) => c[0] === '/api/admin/Panel/Me')).toBe(true);
+  });
+
+  it('UserManagement: PagedResult و فعال/غیرفعال به مسیرهای Identity نگاشت می‌شوند', async () => {
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { isSuccess: true, data: { items: [
+      { id: 5, userName: 'hr.test', email: null, personId: 9, isActive: true, creationTime: '2026-10-01T00:00:00' },
+    ], total: 1, page: 1, pageSize: 20 } }));
+    vi.stubGlobal('fetch', fetch);
+    const api = createHttpPanelApi();
+    const r = await api.users.search({ term: 'hr' });
+    expect(r).toMatchObject({ totalCount: 1, items: [{ id: 5, userName: 'hr.test', isActive: true, roles: [] }] });
+    await api.users.setActive(5, false);
+    expect(fetch.mock.calls.map((c) => [c[1]?.method, c[0]])).toEqual([
+      ['GET', '/api/admin/UserManagement/PanelUsers?term=hr&page=1&pageSize=20'],
+      ['PUT', '/api/admin/UserManagement/PanelUsers/5/Active?isActive=false'],
+    ]);
+    await expect(api.users.resetPassword(5, 'x')).rejects.toMatchObject({ status: 501 });
   });
 
   it('صف و تصمیم شعبهٔ دیجیتال به Endpointهای DigitalApprovals می‌روند', async () => {

@@ -8,9 +8,54 @@ import type * as T from './types';
  * ⚠ قالب پاسخ پایهٔ OmidBank را با این تطبیق بده (unwrap پایین).
  */
 const ADMIN = '/api/admin';
-/** کنترلر جدید مدیریت کاربران پنل (کنترلر قدیمی UserManagement پروژه دست‌نخورده مانده است). */
-const UM = `${ADMIN}/PanelUserManagement`;
+/** کنترلر مدیریت کاربران Identity (Admin.Api/Controllers/V2/UserManagement) با [RequirePermission]. */
+const UM = `${ADMIN}/UserManagement`;
 const FAC = '/api/facility';
+
+/** تب‌های پنل و کلید دیدن هر کدام: همان ردیف‌های PanelMenu در identityservice/Database/02_panel_access_seed.sql. */
+export const PANEL_TABS = [
+  { id: 1, title: 'اطلاعات پایه طرح', url: '/basic-info', key: 'facility.basic-info.view' },
+  { id: 2, title: 'مدیریت شرکت‌ها', url: '/companies', key: 'facility.companies.view' },
+  { id: 3, title: 'پرسنل شرکت', url: '/personnel', key: 'facility.personnel.view' },
+  { id: 4, title: 'تخصیص وام', url: '/loan-allocation', key: 'facility.loans.view' },
+  { id: 5, title: 'تأیید مدیر شرکت', url: '/manager-approval', key: 'facility.manager-approval.view' },
+  { id: 6, title: 'تأیید اعتبارات', url: '/credit-approval', key: 'facility.credit-approval.view' },
+  { id: 7, title: 'داشبورد مدیریتی', url: '/dashboard', key: 'facility.dashboard.view' },
+  { id: 8, title: 'مدیریت کاربران', url: '/user-management', key: 'admin.users.read' },
+  { id: 9, title: 'گزارش تغییرات', url: '/change-log', key: 'facility.audit.view' },
+] as const;
+
+/** پاسخ GET Panel/Me (Admin.Api/Controllers/PanelAccessController.cs). */
+export interface PanelMe {
+  panelUserId: number; userName: string; fullName?: string | null; userCode?: string | null;
+  branchCode?: string | null; branchName?: string | null; scopeType: T.ScopeType; scopeId?: string | null; keys: string[];
+}
+
+/** Panel/Me ← Me فرانت: هر کلید یک دامنه دارد (دامنهٔ کاربر)، چون نقش‌های یک کاربر هم‌دامنه‌اند. */
+export function toMe(p: PanelMe): T.Me {
+  const scope: T.MeScope = { scopeType: p.scopeType, scopeId: p.scopeId ?? null };
+  return {
+    id: p.panelUserId, userName: p.userName, fullName: p.fullName, userCode: p.userCode, branchCode: p.branchCode, branchName: p.branchName,
+    roles: [], permissions: p.keys.map((key) => ({ key, scopes: [scope] })), permissionVersion: 0,
+  };
+}
+
+/** منو از روی کلیدها؛ Identity منوی جدا برنمی‌گرداند. */
+export function menuFromKeys(keys: string[]): T.MenuItem[] {
+  return PANEL_TABS.filter((t) => keys.includes(t.key)).map((t) => ({ id: t.id, title: t.title, url: t.url, requiredPermission: t.key, children: [] }));
+}
+
+/** متدهایی که Identity (مدل حداقلی) endpoint ندارد. */
+const notSupported = (): Promise<never> => Promise.reject(new ApiError('این عملیات در Identity پیاده نشده است.', 501));
+
+interface UmPaged<I> { items: I[]; total: number; page: number; pageSize: number }
+interface UmUser { id: number; userName: string; email?: string | null; personId: number; isActive: boolean; creationTime: string }
+interface UmRole { id: number; title: string; persianTitle: string; description?: string | null; isActive: boolean; accessIds?: number[]; userNames?: string[] }
+interface UmMatrix { menus: { id: number; title: string }[]; roles: { roleId: number; title: string; persianTitle: string; kind: number; menuIds: number[] }[] }
+
+const toUser = (u: UmUser): T.PanelUserDetails => ({
+  id: u.id, userName: u.userName, email: u.email, isActive: u.isActive, creationTime: u.creationTime, roles: [], overrides: [], rowVersion: '',
+});
 /** سقف PageSize در قرارداد Facility؛ صف‌ها و فهرست پرسنل یکجا نمایش داده می‌شوند. */
 const MAX_PAGE = 100;
 
@@ -91,34 +136,57 @@ export function createHttpPanelApi(): PanelApi {
     auth: {
       captcha: () => call('GET', `${ADMIN}/Authentication/Generate`),
       login: (input) => call('POST', `${ADMIN}/Authentication/Login`, input),
-      me: () => call('GET', `${ADMIN}/Authentication/Me`),
-      // منوی مبتنی بر مجوز؛ MainMenu قدیمی (POST) برای سازگاری با Base دست‌نخورده است.
-      menu: () => call('GET', `${ADMIN}/Authentication/PanelMenu`),
+      me: async () => toMe(await call<PanelMe>('GET', `${ADMIN}/Panel/Me`)),
+      menu: async () => menuFromKeys((await call<PanelMe>('GET', `${ADMIN}/Panel/Me`)).keys),
       // Logout پروژه GET است (مثل Base).
       logout: () => call('GET', `${ADMIN}/Authentication/Logout`),
       changePassword: (input) => call('POST', `${ADMIN}/Authentication/ChangePassword`, input),
     },
     users: {
-      search: (q) => call('GET', `${UM}/PanelUsers${qs(q)}`),
-      get: (id) => call('GET', `${UM}/PanelUsers/${id}`),
-      create: (input) => call('POST', `${UM}/PanelUsers`, input),
-      update: (id, input) => call('PUT', `${UM}/PanelUsers/${id}`, input),
-      setActive: (id, isActive) => call('PUT', `${UM}/PanelUsers/${id}/Active`, { isActive }),
-      updateAssignments: (id, assignments, rowVersion) => call('PUT', `${UM}/PanelUsers/${id}/Assignments`, { assignments, rowVersion }),
-      updateOverrides: (id, overrides, rowVersion) => call('PUT', `${UM}/PanelUsers/${id}/Permissions`, { overrides, rowVersion }),
-      resetPassword: (id, newPassword) => call('POST', `${UM}/PanelUsers/${id}/ResetPassword`, { newPassword }),
-      revokeSessions: (id) => call('POST', `${UM}/PanelUsers/${id}/RevokeSessions`),
-      roleLookup: () => call('GET', `${ADMIN}/Lookups/Roles`),
-      accessMatrix: () => call('GET', `${UM}/AccessMatrix?kind=0`),
-      saveAccessMatrix: (roles) => call('PUT', `${UM}/AccessMatrix`, { roles }),
-      // قرارداد Identity: createdAt / beforeJson / afterJson ← نام‌های فرانت
-      securityAudit: async (q) => {
-        const r = await call<T.Paged<{ id: number; action: string; actorName?: string | null; targetType: string; targetId?: string | null; beforeJson?: string | null; afterJson?: string | null; createdAt: string }>>('GET', `${UM}/SecurityAudit${qs({ page: q.page, pageSize: q.pageSize })}`);
-        return { ...r, items: r.items.map((a) => ({ id: a.id, at: a.createdAt, action: a.action, actorName: a.actorName, targetType: a.targetType, targetId: a.targetId, before: a.beforeJson, after: a.afterJson })) };
+      // قرارداد Identity: PagedResult { items, total, page, pageSize } و PanelUserListItem بدون نقش/شعبه
+      search: async (q) => {
+        const r = await call<UmPaged<UmUser>>('GET', `${UM}/PanelUsers${qs({ term: q.term, page: q.page ?? 1, pageSize: q.pageSize ?? 20 })}`);
+        return { items: r.items.map(toUser), totalCount: r.total, page: r.page, pageSize: r.pageSize };
       },
+      get: async (id) => toUser(await call<UmUser>('GET', `${UM}/PanelUsers/${id}`)),
+      create: notSupported,
+      update: notSupported,
+      setActive: (id, isActive) => call('PUT', `${UM}/PanelUsers/${id}/Active${qs({ isActive })}`),
+      updateAssignments: notSupported,
+      updateOverrides: notSupported,
+      resetPassword: notSupported,
+      revokeSessions: notSupported,
+      // نقش‌ها (Kind=0)؛ دامنه در فهرست نقش برنمی‌گردد ← سراسری
+      roleLookup: async () => {
+        const r = await call<UmPaged<UmRole>>('GET', `${UM}/Roles${qs({ page: 1, pageSize: MAX_PAGE })}`);
+        return r.items.map((x) => ({ id: x.id, persianTitle: x.persianTitle, kind: 0 as const, allowedScopeType: 0 as const }));
+      },
+      // ماتریس Identity: ستون‌ها ردیف‌های PanelMenu (تب و سرویس)، هر نقش menuIds
+      accessMatrix: async () => {
+        const m = await call<UmMatrix>('GET', `${UM}/AccessMatrix`);
+        return {
+          permissions: m.menus.map((p) => ({ id: p.id, key: p.title, serviceName: '', kind: 1 as const, title: p.title, isActive: true })),
+          roles: m.roles.map((r) => ({ roleId: r.roleId, persianTitle: r.persianTitle, kind: (r.kind === 1 ? 1 : 0) as T.RoleKind, isSystem: false, permissionIds: r.menuIds, rowVersion: '' })),
+        };
+      },
+      // ذخیرهٔ ماتریس = ویرایش هر نقش با AccessIds جدید (PUT Roles/{id})؛ نشست کاربران آن نقش باطل می‌شود
+      saveAccessMatrix: async (roles) => {
+        for (const r of roles) {
+          const role = await call<UmRole>('GET', `${UM}/Roles/${r.roleId}`);
+          await call('PUT', `${UM}/Roles/${r.roleId}`, {
+            id: r.roleId, kind: 0, persianTitle: role.persianTitle, title: role.title, description: role.description,
+            isActive: role.isActive, accessIds: r.permissionIds, userNames: role.userNames ?? [],
+          });
+        }
+        return createHttpPanelApi().users.accessMatrix();
+      },
+      // Identity لاگ امنیتی ندارد
+      securityAudit: async (q) => ({ items: [], totalCount: 0, page: q.page ?? 1, pageSize: q.pageSize ?? 20 }),
       createRole: async (input) => {
-        const r = await call<{ id: number; persianTitle: string; kind: T.RoleKind; allowedScopeType: T.ScopeType }>('POST', `${UM}/Roles`, input);
-        return { id: r.id, persianTitle: r.persianTitle, kind: r.kind, allowedScopeType: r.allowedScopeType };
+        const id = await call<number>('POST', `${UM}/Roles`, {
+          kind: 0, persianTitle: input.persianTitle, title: input.title, description: input.description ?? null, isActive: true, accessIds: input.permissionIds, userNames: [],
+        });
+        return { id, persianTitle: input.persianTitle, kind: 0, allowedScopeType: input.allowedScopeType };
       },
     },
     basicInfo: {

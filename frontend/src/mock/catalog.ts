@@ -50,17 +50,11 @@ export const CATALOG: CatalogEntry[] = [
   au('facility.audit.view', 'مشاهده', 1),
   au('facility.audit.export', 'خروجی اکسل', 2),
   au('facility.audit.restore', 'بازگردانی', 2),
-  A('admin.permissions.read', 'مشاهدهٔ دسترسی‌ها', 1),
-  A('admin.permissions.write', 'ویرایش دسترسی‌ها', 2),
-  A('admin.roles.read', 'مشاهدهٔ نقش‌ها', 1),
-  A('admin.roles.write', 'تعریف و ویرایش نقش', 2),
-  A('admin.groups.read', 'مشاهدهٔ گروه‌ها', 1),
-  A('admin.groups.write', 'تعریف و ویرایش گروه', 2),
+  // همان چهار کلید Identity (02_panel_access_seed.sql)؛ لاگ امنیتی فقط در Mock است.
+  A('admin.roles.read', 'مشاهدهٔ نقش‌ها و ماتریس', 1),
+  A('admin.roles.write', 'تعریف نقش و اعطا/سلب دسترسی', 2),
   A('admin.users.read', 'مشاهدهٔ کاربران', 1),
-  A('admin.users.write', 'ثبت/ویرایش/غیرفعال‌سازی کاربر', 2),
-  A('admin.users.assign', 'انتساب نقش و دسترسی', 2),
-  A('admin.users.reset-password', 'بازنشانی رمز', 2),
-  A('admin.users.revoke-sessions', 'خروج اجباری', 2),
+  A('admin.users.write', 'تعریف/ویرایش کاربر', 2),
   A('admin.audit.read', 'لاگ امنیتی', 1),
 ];
 
@@ -112,7 +106,8 @@ export function defaultKeys(role: SystemRole): string[] {
   const facility = Object.entries(M).filter(([, v]) => v[i] === 1).map(([k]) => k);
   const admin = CATALOG.filter((c) => c.service === 'Admin').map((c) => c.key);
   if (role === 'admin') return [...facility, ...admin];
-  if (role === 'digital_branch') return [...facility, ...admin.filter((k) => k.endsWith('.read'))]; // US-C4: فقط مشاهده
+  // ماتریس سند: «ویرایش/ افزودن/ غیرفعالسازی» (بر US-C4 «فقط مشاهده» مقدم است)
+  if (role === 'digital_branch') return [...facility, ...admin];
   return facility;
 }
 

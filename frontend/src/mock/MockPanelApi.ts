@@ -278,7 +278,6 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       get: (id) => run(() => { const cx = ctx(); need(cx, 'admin.users.read'); const u = state.users.find((x) => x.id === id) ?? fail(404, 'کاربر یافت نشد.'); return userDto(u); }),
       create: (input) => run(() => {
         const cx = ctx(); need(cx, 'admin.users.write');
-        need(cx, 'admin.users.assign');
         if (!/^[a-zA-Z0-9_.-]{4,30}$/.test(input.userName)) fail(400, 'نام کاربری: ۴ تا ۳۰ حرف و عدد لاتین.');
         if (state.users.some((u) => u.userName === input.userName.toLowerCase())) fail(400, 'این نام کاربری قبلاً ثبت شده است.');
         if (state.users.some((u) => u.userCode === input.userCode)) fail(400, 'این کد کاربری قبلاً ثبت شده است.');
@@ -318,7 +317,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         log(cx, 4, isActive ? 'فعال‌سازی کاربر' : 'غیرفعال‌سازی کاربر', u.fullName, null);
       }),
       updateAssignments: (id, assignments, rowVersion) => run(() => {
-        const cx = ctx(); need(cx, 'admin.users.assign');
+        const cx = ctx(); need(cx, 'admin.users.write');
         const u = state.users.find((x) => x.id === id) ?? fail(404, 'کاربر یافت نشد.');
         if (String(u.rowVersion) !== rowVersion) fail(400, 'این رکورد هم‌زمان توسط کاربر دیگری تغییر کرده است.');
         u.assignments = assignments.map((a) => ({ roleId: a.roleId, scopeType: a.scope.scopeType, scopeId: a.scope.scopeId ?? null }));
@@ -326,7 +325,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         return userDto(u);
       }),
       updateOverrides: (id, overrides, rowVersion) => run(() => {
-        const cx = ctx(); need(cx, 'admin.users.assign');
+        const cx = ctx(); need(cx, 'admin.roles.write');
         const u = state.users.find((x) => x.id === id) ?? fail(404, 'کاربر یافت نشد.');
         if (String(u.rowVersion) !== rowVersion) fail(400, 'این رکورد هم‌زمان توسط کاربر دیگری تغییر کرده است.');
         // مثل سرور: دسترسی جدا دامنه ندارد و در دامنهٔ خود کاربر (دامنهٔ نقشش) اعمال می‌شود
@@ -338,19 +337,19 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         return userDto(u);
       }),
       resetPassword: (id, newPassword) => run(() => {
-        const cx = ctx(); need(cx, 'admin.users.reset-password');
+        const cx = ctx(); need(cx, 'admin.users.write');
         if (id === cx.user.id) fail(400, 'برای تغییر رمز خودتان از «تغییر رمز» استفاده کنید.');
         const u = state.users.find((x) => x.id === id) ?? fail(404, 'کاربر یافت نشد.');
         u.password = newPassword;
         bump([u.id]);
       }),
-      revokeSessions: (id) => run(() => { const cx = ctx(); need(cx, 'admin.users.revoke-sessions'); bump([id]); }),
+      revokeSessions: (id) => run(() => { const cx = ctx(); need(cx, 'admin.users.write'); bump([id]); }),
       roleLookup: () => run(() => {
-        const cx = ctx(); need(cx, 'admin.users.write', 'admin.users.assign');
+        const cx = ctx(); need(cx, 'admin.users.write', 'admin.roles.write');
         return state.roles.map((r) => ({ id: r.id, persianTitle: r.persianTitle, kind: 0 as const, allowedScopeType: r.allowedScopeType }));
       }),
       accessMatrix: () => run(() => {
-        const cx = ctx(); need(cx, 'admin.roles.read', 'admin.groups.read');
+        const cx = ctx(); need(cx, 'admin.roles.read');
         return {
           roles: state.roles.map((r) => ({ roleId: r.id, persianTitle: r.persianTitle, kind: 0 as const, isSystem: r.isSystem, permissionIds: r.permissionKeys.map(permissionId), rowVersion: String(r.rowVersion) })),
           permissions: CATALOG.map((c, i) => ({ id: i + 1, key: c.key, serviceName: c.service, parentId: null, kind: c.kind, title: `${c.group} — ${c.title}`, description: null, isActive: true })),
@@ -366,8 +365,9 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
           const added = keys.filter((k) => !role.permissionKeys.includes(k));
           const notOwned = added.find((k) => !hasAnywhere(cx.grants, k));
           if (notOwned) fail(400, `«${role.persianTitle}»: شما مجوز «${notOwned}» را ندارید و نمی‌توانید آن را به نقش بدهید.`);
-          if (role.isSystem && role.permissionKeys.includes('admin.users.assign') && !keys.includes('admin.users.assign'))
-            fail(400, `«${role.persianTitle}»: این تغییر آخرین مدیر دارای مجوز «انتساب نقش» را حذف می‌کند و مجاز نیست.`);
+          if (role.isSystem && role.permissionKeys.includes('admin.roles.write') && !keys.includes('admin.roles.write')
+            && !state.roles.some((r) => r.id !== role.id && r.permissionKeys.includes('admin.roles.write')))
+            fail(400, `«${role.persianTitle}»: این تغییر آخرین مدیر دارای مجوز «اعطا/سلب دسترسی» را حذف می‌کند و مجاز نیست.`);
           return { role, keys };
         });
         for (const { role, keys } of plan) {

@@ -8,7 +8,7 @@ import { IconBrand, IconCheckCircle, IconEye, IconEyeOff, IconRefresh } from '..
 /** کاربران نمونهٔ توسعه (رمز = نام کاربری). فقط وقتی سرور مقدار کپچا را بدهد (توسعه) نمایش داده می‌شوند. */
 const DEV_USERS = [
   { username: 'admin', title: 'ادمین (مدیر سامانه)', scope: 'سراسری' },
-  { username: 'digital', title: 'شعبهٔ دیجیتال', scope: 'سراسری، فقط مشاهده' },
+  { username: 'digital', title: 'شعبهٔ دیجیتال', scope: 'سراسری، مشاهده + مدیریت کاربران' },
   { username: 'branch', title: 'کاربر شعبه', scope: 'شعبهٔ ۱۵۰۰۰۲' },
   { username: 'branch2', title: 'کاربر شعبه', scope: 'شعبهٔ ۱۵۰۰۰۳' },
   { username: 'manager', title: 'مدیر شرکت', scope: 'شرکت آلفا' },

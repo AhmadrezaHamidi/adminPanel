@@ -6,7 +6,8 @@ import { Alert, Can, Field, Modal, Pager, useSubmit } from '../components/ui';
 import { faDigits } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
-/** تب «مدیریت کاربران» — US-A3 (ادمین)، US-C4 (شعبهٔ دیجیتال: فقط مشاهده). */
+/** تب «مدیریت کاربران» — US-A3 (ادمین)، شعبهٔ دیجیتال (ماتریس سند: ویرایش/افزودن/غیرفعال‌سازی).
+ * کلیدها همان چهار کلید Identity: admin.users.read/write، admin.roles.read/write. */
 export function UsersPage() {
   const api = useApi();
   const [term, setTerm] = useState('');
@@ -41,13 +42,13 @@ export function UsersPage() {
                         {u.isActive ? `غیرفعال‌سازی ${u.userName}` : `فعال‌سازی ${u.userName}`}
                       </button>
                     </Can>
-                    <Can perm="admin.users.assign">
+                    <Can perm="admin.roles.write">
                       <button type="button" className="btn small ghost" onClick={async () => setOverrides(await api.users.get(u.id))}>دسترسی‌های {u.userName}</button>
                     </Can>
-                    <Can perm="admin.users.reset-password">
+                    <Can perm="admin.users.write">
                       <button type="button" className="btn small ghost" onClick={() => setResetting(u)}>بازنشانی رمز {u.userName}</button>
                     </Can>
-                    <Can perm="admin.users.revoke-sessions">
+                    <Can perm="admin.users.write">
                       <button type="button" className="btn small ghost" onClick={() => {
                         if (!window.confirm(`همهٔ نشست‌های ${u.userName} بسته شود؟ کاربر باید دوباره وارد شود.`)) return;
                         void s.submit(async () => { await api.users.revokeSessions(u.id); }, `نشست‌های ${u.userName} بسته شد.`);
