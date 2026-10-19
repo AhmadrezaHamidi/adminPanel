@@ -14,7 +14,8 @@ namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Comm
 public sealed class SetRoleActiveCommandHandler(
     IPanelRoleRepository roles,
     IPanelUserRepository users,
-    IPermissionProvider permissionProvider,
+    LastAdminGuard lastAdminGuard,
+    AccessChangeNotifier accessChanged,
     ISecurityAudit audit,
     IUnitOfWork unitOfWork)
     : IBaseHandler<SetRoleActiveCommand, BaseMessageResponse<bool>>
@@ -26,6 +27,9 @@ public sealed class SetRoleActiveCommandHandler(
             return UserManagementResult.NotFound<bool>();
         if (role.IsActive == request.IsActive)
             return UserManagementResult.Ok(true);
+
+        if (!request.IsActive && await lastAdminGuard.WouldRemoveLastAdminViaRoleAsync(role.Id, cancellationToken))
+            return UserManagementResult.Forbidden<bool>(LastAdminGuard.Message);
 
         try
         {
@@ -40,7 +44,7 @@ public sealed class SetRoleActiveCommandHandler(
             "Role", role.Id.ToString(), new { IsActive = !request.IsActive }, new { request.IsActive }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        permissionProvider.Invalidate(await users.GetUserIdsByRoleAsync(role.Id, cancellationToken));
+        accessChanged.Changed(await users.GetUserIdsByRoleAsync(role.Id, cancellationToken));
         return UserManagementResult.Ok(true);
     }
 }

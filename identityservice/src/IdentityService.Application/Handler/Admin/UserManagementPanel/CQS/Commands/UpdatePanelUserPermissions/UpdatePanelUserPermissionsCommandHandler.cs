@@ -18,7 +18,7 @@ public sealed class UpdatePanelUserPermissionsCommandHandler(
     IPanelUserRepository users,
     IPermissionRepository permissions,
     LastAdminGuard lastAdminGuard,
-    IPermissionProvider permissionProvider,
+    AccessChangeNotifier accessChanged,
     IUserManagementReadRepository read,
     ICurrentPanelUser currentUser,
     ISecurityAudit audit,
@@ -43,7 +43,12 @@ public sealed class UpdatePanelUserPermissionsCommandHandler(
         if (loaded.Count != ids.Count)
             return UserManagementResult.Invalid<PanelUserDetailsDto>("بعضی از مجوزهای انتخاب‌شده وجود ندارند.");
 
-        var scope = EffectivePermissions.Build(user).Scope;
+        var potential = EffectivePermissions.Potential(user);
+        if (GrantGuard.FindUncoveredGrant(actor.Permissions, potential) is { } uncovered)
+            return UserManagementResult.Forbidden<PanelUserDetailsDto>($"این کاربر مجوز «{uncovered}» را دارد که شما ندارید؛ نمی‌توانید دسترسی‌اش را تغییر دهید.");
+
+        // کاربر غیرفعال هم دامنه دارد (از نقش‌هایش)؛ اعطا در همان دامنه بررسی می‌شود
+        var scope = potential.Scope;
         if (scope is null && request.Overrides.Any(o => o.Effect == PermissionEffect.Allow))
             return UserManagementResult.Invalid<PanelUserDetailsDto>("کاربر نقش فعالی ندارد؛ اول نقش او را تعیین کنید.");
 
@@ -79,7 +84,7 @@ public sealed class UpdatePanelUserPermissionsCommandHandler(
             request.Overrides.Select(o => new { o.PermissionId, o.Effect }).OrderBy(p => p.PermissionId).ToList(), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        permissionProvider.Invalidate([user.Id]);
+        accessChanged.Changed([user.Id]);
         return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);
     }
 }

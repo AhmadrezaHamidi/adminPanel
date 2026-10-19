@@ -17,7 +17,7 @@ namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Comm
 public sealed class UpdatePanelUserCommandHandler(
     IPanelUserRepository users,
     IUserManagementReadRepository read,
-    IPermissionProvider permissionProvider,
+    AccessChangeNotifier accessChanged,
     ICurrentPanelUser currentUser,
     ISecurityAudit audit,
     IUnitOfWork unitOfWork)
@@ -32,7 +32,7 @@ public sealed class UpdatePanelUserCommandHandler(
         if (await users.UserCodeExistsAsync(request.UserCode, user.Id, cancellationToken))
             return UserManagementResult.Conflict<PanelUserDetailsDto>("این کد کاربری قبلاً ثبت شده است.");
 
-        var uncovered = GrantGuard.FindUncoveredGrant(actor.Permissions, EffectivePermissions.Build(user));
+        var uncovered = GrantGuard.FindUncoveredGrant(actor.Permissions, EffectivePermissions.Potential(user));
         if (uncovered is not null)
             return UserManagementResult.Forbidden<PanelUserDetailsDto>($"این کاربر مجوز «{uncovered}» را دارد که شما ندارید؛ نمی‌توانید ویرایشش کنید.");
 
@@ -47,7 +47,7 @@ public sealed class UpdatePanelUserCommandHandler(
             return UserManagementResult.FromDomain<PanelUserDetailsDto>(ex);
         }
 
-        var after = EffectivePermissions.Build(user);
+        var after = EffectivePermissions.Potential(user);
         if (after.Scope is not null && GrantGuard.FindUngrantable(actor.Permissions, after.Keys, after.Scope.Value) is { } denied)
             return UserManagementResult.Forbidden<PanelUserDetailsDto>($"شما مجوز «{denied}» را در دامنهٔ {after.Scope} ندارید.");
 
@@ -55,7 +55,9 @@ public sealed class UpdatePanelUserCommandHandler(
             new { user.FullName, user.UserCode, user.BranchCode, user.BranchName, user.Email }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        permissionProvider.Invalidate([user.Id]);
+        // تغییر شعبه دامنهٔ کاربر شعبه را عوض می‌کند ← خروج و ورود دوباره با دسترسی جدید
+        if (before.BranchCode != user.BranchCode)
+            accessChanged.Changed([user.Id]);
         return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);
     }
 }

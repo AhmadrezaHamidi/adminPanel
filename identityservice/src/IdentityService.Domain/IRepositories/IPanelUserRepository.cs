@@ -23,7 +23,8 @@ public interface IPanelUserRepository : IBaseRepository
     Task<IReadOnlyList<int>> GetUserIdsByMenuAsync(int panelMenuId, CancellationToken cancellationToken);
 
     /// <summary>کاربران فعال دیگری که این کلید را در دامنهٔ سراسری دارند (حفاظت از آخرین ادمین).</summary>
-    Task<int> CountActiveGlobalHoldersAsync(string permissionKey, int? excludeUserId, CancellationToken cancellationToken);
+    Task<int> CountActiveGlobalHoldersAsync(string permissionKey, int? excludeUserId, CancellationToken cancellationToken,
+        int? withoutRoleId = null);
 
     Task AddAsync(PanelUserEntity user, CancellationToken cancellationToken);
 }

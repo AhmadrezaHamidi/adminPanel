@@ -21,7 +21,7 @@ public sealed class GetDashboardQueryHandler(IFacilityPanelDbContext db, IFacili
         var plans = d.Settings.Values.SelectMany(s => s.Plans).ToDictionary(p => p.Id);
 
         long Created(Company c) => d.Settings.TryGetValue(c.SchemeId, out var s)
-            ? CreditRules.Calculate(s, c, PlansOf(c, s), new Dictionary<int, long>(), Today).Plans.Sum(p => p.CreatedCredit)
+            ? CreditRules.Calculate(s, c, PlansOf(c, s), [], Today).Plans.Sum(p => p.CreatedCredit)
             : 0;
 
         var byBranch = Permissions.Can(K.DashboardView, FacilityResource.None);

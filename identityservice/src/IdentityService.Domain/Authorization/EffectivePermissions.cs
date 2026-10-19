@@ -28,9 +28,19 @@ public sealed class EffectivePermissions
     public IReadOnlyCollection<string> Keys => _keys;
 
     /// <summary>PanelUserRoles ← Role ← RolePanelMenus ← PanelMenu و PanelUserMenus ← PanelMenu باید بارگذاری شده باشند.</summary>
-    public static EffectivePermissions Build(PanelUserEntity user)
+    public static EffectivePermissions Build(PanelUserEntity user) => Build(user, asIfActive: false, withoutRoleId: null);
+
+    /// <summary>
+    /// مجوزی که کاربر با فعال‌شدن دارد. برای ضد ارتقا روی کاربر غیرفعال: کسی که از او ضعیف‌تر است
+    /// نباید با ویرایش یا فعال‌کردنش کنترل حسابی قوی‌تر از خودش را بگیرد.
+    /// </summary>
+    public static EffectivePermissions Potential(PanelUserEntity user) => Build(user, asIfActive: true, withoutRoleId: null);
+
+    /// <param name="asIfActive">وضعیت غیرفعال کاربر نادیده گرفته شود</param>
+    /// <param name="withoutRoleId">«اگر این نقش چیزی ندهد» (غیرفعال‌شدن نقش یا برداشتن مجوز از آن، برای حفاظت آخرین ادمین)</param>
+    public static EffectivePermissions Build(PanelUserEntity user, bool asIfActive, int? withoutRoleId)
     {
-        if (!user.IsActive)
+        if (!user.IsActive && !asIfActive)
             return None;
 
         AccessScope? scope;
@@ -46,7 +56,7 @@ public sealed class EffectivePermissions
             return None;
 
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var assignment in user.PanelUserRoles.Where(a => a.Role is { IsActive: true }))
+        foreach (var assignment in user.PanelUserRoles.Where(a => a.Role is { IsActive: true } && a.RoleId != withoutRoleId))
             foreach (var rm in assignment.Role.RolePanelMenus.Where(rm => rm.PanelMenu is { IsGrantable: true }))
                 keys.Add(rm.PanelMenu.PermissionKey!);
 

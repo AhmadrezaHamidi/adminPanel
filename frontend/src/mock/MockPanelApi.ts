@@ -295,7 +295,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
           assignments: input.assignments.map((a) => ({ roleId: a.roleId, scopeType: a.scope.scopeType, scopeId: a.scope.scopeId ?? null })), overrides: [],
         };
         state.users.push(u);
-        audit(cx, 'PanelUser.Created', 'PanelUser', String(u.id), undefined, { userName: u.userName });
+        audit(cx, 'User.Created', 'PanelUser', String(u.id), undefined, { userName: u.userName });
         log(cx, 4, 'تعریف کاربر', `کاربر «${u.fullName}» (${u.userName})`, null);
         return userDto(u);
       }),
@@ -333,7 +333,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         const scope = u.assignments[0] ?? fail(400, 'کاربر نقشی ندارد؛ اول نقش او را تعیین کنید.');
         u.overrides = overrides.map((o) => ({ permissionKey: permissionKeyById(o.permissionId) ?? fail(400, 'مجوز یافت نشد.'), effect: o.effect, scopeType: scope.scopeType, scopeId: scope.scopeId ?? null }));
         bump([u.id]);
-        audit(cx, 'PanelUser.OverridesChanged', 'PanelUser', String(id));
+        audit(cx, 'User.OverridesChanged', 'PanelUser', String(id));
         log(cx, 4, 'تغییر دسترسی کاربر', u.fullName, null);
         return userDto(u);
       }),
@@ -529,7 +529,10 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
           companyId: id, rowVersion: String(c.balancesRowVersion),
           months: contractMonths(c.contractDate).map((m) => {
             const docs = state.documents.filter((d) => d.companyId === id && d.month === m).length;
-            return { month: m, averageBalance: c.balances[m] ?? null, remainingCredit: c.balances[m] ? remaining[m] : null, documentCount: docs, hasDocuments: docs > 0 };
+            // اعتبار مصرف‌شده: درخواست‌های ردنشده/لغونشدهٔ ثبت‌شده در همین ماه (ماک: تاریخ ثبت به‌جای تاریخ مبنا)
+            const usedCredit = state.loans.filter((l) => l.companyId === id && ![2, 4, 6, 8].includes(l.status) && jalaliMonth(l.createdAt) === m)
+              .reduce((sum, l) => sum + l.amount, 0);
+            return { month: m, averageBalance: c.balances[m] ?? null, remainingCredit: c.balances[m] ? remaining[m] : null, documentCount: docs, hasDocuments: docs > 0, usedCredit };
           }),
         };
       }),
@@ -675,7 +678,6 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       },
       decide: (input) => run(() => {
         const cx = ctx(); need(cx, 'facility.personnel.approve');
-        if (input.decision === 2 && !input.reasonId) fail(400, 'برای رد، انتخاب دلیل الزامی است.');
         let processed = 0;
         for (const id of input.personnelIds) {
           const p = state.personnel.find((x) => x.id === id);
@@ -683,7 +685,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
           const to: T.PersonnelStatus = input.decision === 1 ? 2 : 3;
           const reason = state.reasons.find((r) => r.id === input.reasonId)?.title ?? null;
           p.history.push({ from: 1, to, reason, description: input.description ?? null, by: reg(cx.user), at: nowIso() });
-          p.status = to; p.decidedAt = nowIso(); p.rejectReason = to === 3 ? reason : null;
+          p.status = to; p.decidedAt = nowIso(); p.rejectReason = to === 3 ? reason ?? input.description ?? null : null;
           processed++;
           log(cx, 2, to === 2 ? 'تأیید پرسنل' : 'رد پرسنل', p.fullName, companyOf(p.companyId));
         }

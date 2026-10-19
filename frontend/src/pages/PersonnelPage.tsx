@@ -114,7 +114,7 @@ function PersonnelOfCompany({ companyId }: { companyId: number }) {
       {editing && <PersonnelForm state={editing} companyId={companyId} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
       {deleting && <DeletePersonnel person={deleting} onClose={() => setDeleting(null)} onDone={async () => { setDeleting(null); await reload(); }} />}
       {decision && (
-        <DecisionModal decision={decision} count={selected.length} reasonType={ReasonType.PersonnelReject} onCancel={() => setDecision(null)}
+        <DecisionModal decision={decision} count={selected.length} reasonType={ReasonType.PersonnelReject} optionalReject onCancel={() => setDecision(null)}
           onConfirm={async ({ reasonId, description }) => {
             await api.personnel.decide({ personnelIds: selected, decision, reasonId, description });
             setDecision(null); setSelected([]); await reload();

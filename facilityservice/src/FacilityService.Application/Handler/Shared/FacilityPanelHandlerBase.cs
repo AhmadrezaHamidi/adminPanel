@@ -97,16 +97,18 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
     protected static IReadOnlyList<SchemePlan> PlansOf(Company company, SchemeSettings settings) =>
         company.Plans.Select(cp => settings.Plans.FirstOrDefault(p => p.Id == cp.PlanId)).Where(p => p != null).Cast<SchemePlan>().ToList();
 
-    /// <summary>مجموع درخواست‌های ردنشده/لغونشده به تفکیک طرح (کسر از اعتبار).</summary>
-    protected async Task<Dictionary<int, long>> AllocatedByPlanAsync(long companyId, CancellationToken ct) =>
-        (await Db.LoanRequests.Where(l => l.CompanyId == companyId && !LoanRequest.ReleasedStatuses.Contains(l.Status))
-            .Select(l => new { l.PlanId, l.Amount }).ToListAsync(ct))
-        .GroupBy(x => x.PlanId).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+    /// <summary>درخواست‌های ردنشده/لغونشدهٔ شرکت با تاریخ مبنای ثبتشان (کسر از اعتبار).</summary>
+    protected async Task<IReadOnlyList<Allocation>> AllocationsAsync(long companyId, CancellationToken ct) =>
+        (await (from l in Db.LoanRequests
+                join b in Db.LoanBatches on l.BatchId equals b.Id
+                where l.CompanyId == companyId && !LoanRequest.ReleasedStatuses.Contains(l.Status)
+                select new { l.PlanId, l.Amount, b.BaseDate }).ToListAsync(ct))
+        .Select(x => new Allocation(x.PlanId, x.Amount, x.BaseDate)).ToList();
 
     protected async Task<CompanyCredit> CreditAsync(Company company, DateOnly baseDate, CancellationToken ct)
     {
         var settings = await SettingsAsync(company.SchemeId, ct);
-        return CreditRules.Calculate(settings, company, PlansOf(company, settings), await AllocatedByPlanAsync(company.Id, ct), baseDate);
+        return CreditRules.Calculate(settings, company, PlansOf(company, settings), await AllocationsAsync(company.Id, ct), baseDate);
     }
 
     // ── فایل ──

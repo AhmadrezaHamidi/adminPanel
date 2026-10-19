@@ -14,7 +14,7 @@ namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Comm
 public sealed class UpdatePermissionCommandHandler(
     IPermissionRepository permissions,
     IPanelUserRepository users,
-    IPermissionProvider permissionProvider,
+    AccessChangeNotifier accessChanged,
     IUserManagementReadRepository read,
     ISecurityAudit audit,
     IUnitOfWork unitOfWork)
@@ -26,6 +26,9 @@ public sealed class UpdatePermissionCommandHandler(
         if (menu is null)
             return UserManagementResult.NotFound<PermissionDetailsDto>();
 
+        if (!request.IsActive && menu.PermissionKey is not null && LastAdminGuard.CatalogProtectedKeys.Contains(menu.PermissionKey))
+            return UserManagementResult.Forbidden<PermissionDetailsDto>(LastAdminGuard.CatalogMessage);
+
         var before = new { menu.Title, menu.Description, menu.IsActive };
         menu.UpdateDisplay(request.Title, request.Description, request.IsActive);
 
@@ -35,7 +38,7 @@ public sealed class UpdatePermissionCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (request.IsActive != before.IsActive)
-            permissionProvider.Invalidate(await users.GetUserIdsByMenuAsync(menu.Id, cancellationToken));
+            accessChanged.Changed(await users.GetUserIdsByMenuAsync(menu.Id, cancellationToken));
         return UserManagementResult.Ok((await read.GetPermissionAsync(menu.Id, cancellationToken))!);
     }
 }

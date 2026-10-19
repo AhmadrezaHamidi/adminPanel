@@ -34,6 +34,7 @@ public class Company : VersionedEntity
 
     public static readonly DateOnly MinContractDate = Jalali.ToDate(1400, 1, 1);
     public static readonly DateOnly MaxContractDate = Jalali.ToDate(1450, 12, 29);
+    public static readonly DateOnly MinAccountOpeningDate = Jalali.ToDate(1380, 1, 1);
 
     public static Company Create(int schemeId, string nationalId, string branchCode, CompanyData data, int maxPlans,
         Registrar by, DateTime now, StoredFile? agreementFile)
@@ -70,7 +71,8 @@ public class Company : VersionedEntity
         if (!Regex.IsMatch(d.AgreementNumber ?? "", @"^[\p{L}0-9/\-.]{3,50}$")) throw new FacilityDomainException("شمارهٔ تفاهم‌نامه: ۳ تا ۵۰ حرف، عدد، / - .");
         if (!Regex.IsMatch(d.AccountNumber ?? "", @"^\d{8,24}$")) throw new FacilityDomainException("شمارهٔ حساب باید ۸ تا ۲۴ رقم باشد.");
         if (d.ContractDate < MinContractDate || d.ContractDate > MaxContractDate) throw new FacilityDomainException("تاریخ انعقاد قرارداد باید بین ۱۴۰۰/۰۱/۰۱ و ۱۴۵۰/۱۲/۲۹ باشد.");
-        if (d.AccountOpeningDate < MinContractDate || d.AccountOpeningDate > MaxContractDate) throw new FacilityDomainException("تاریخ افتتاح حساب سپرده نامعتبر است.");
+        if (d.AccountOpeningDate < MinAccountOpeningDate || d.AccountOpeningDate > MaxContractDate)
+            throw new FacilityDomainException("تاریخ افتتاح حساب سپرده باید بین ۱۳۸۰/۰۱/۰۱ و ۱۴۵۰/۱۲/۲۹ باشد.");
         var planIds = (d.PlanIds ?? []).Distinct().ToList();
         if (planIds.Count == 0) throw new FacilityDomainException("حداقل یک طرح باید انتخاب شود.");
         if (planIds.Count > maxPlans) throw new FacilityDomainException($"حداکثر {PersianText.Number(maxPlans)} طرح قابل انتخاب است.");
@@ -112,13 +114,13 @@ public class Company : VersionedEntity
         Bump();
     }
 
-    /// <summary>US-B4: ثبت میانگین موجودی ماه‌های سال جاری قرارداد. null یعنی خالی کردن ماه.</summary>
+    /// <summary>US-B4: ثبت میانگین موجودی ماه‌های سال جاری قرارداد (در تاریخ today). null یعنی خالی کردن ماه.</summary>
     /// <returns>ماه‌هایی که واقعاً عوض شدند با مقدار قبلی و جدید (برای گزارش تغییرات).</returns>
     public IReadOnlyList<(string Month, long? Before, long? After)> SetBalances(
-        IReadOnlyList<(string Month, long? Amount)> months, Registrar by, DateTime now)
+        IReadOnlyList<(string Month, long? Amount)> months, Registrar by, DateTime now, DateOnly today)
     {
         EnsureNotDeleted();
-        var valid = Jalali.ContractMonths(ContractDate);
+        var valid = Jalali.ContractMonths(ContractDate, today);
         foreach (var (month, amount) in months)
         {
             if (!valid.Contains(month)) throw new FacilityDomainException($"ماه {PersianText.Digits(month)} در سال جاری قرارداد نیست.");
@@ -156,6 +158,12 @@ public class Company : VersionedEntity
     {
         if (rowVersion != BalancesVersion.ToString()) throw FacilityDomainException.Conflict("میانگین‌ها هم‌زمان توسط کاربر دیگری تغییر کرده است.");
     }
+
+    /// <summary>
+    /// تخصیص اعتبار: نسخهٔ شرکت بالا می‌رود تا دو ثبت هم‌زمان روی یک شرکت با هم از اعتبار طرح بیشتر برندارند
+    /// (دومی هنگام ذخیره Conflict می‌گیرد و با اعتبار تازه دوباره بررسی می‌شود).
+    /// </summary>
+    public void ReserveCredit() => Bump();
 
     public IReadOnlyDictionary<string, long> BalanceSnapshot() => Balances.ToDictionary(b => b.Month, b => b.Amount);
 

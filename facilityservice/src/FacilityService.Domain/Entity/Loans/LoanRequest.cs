@@ -97,10 +97,11 @@ public class LoanRequest : VersionedEntity
         Description = $"{reason.Title} — {description}";
     }
 
-    /// <summary>US-D4: حذف فرد از ثبت، فقط قبل از هر تصمیم.</summary>
+    /// <summary>US-D4: حذف فرد از ثبت «قبل از تأیید اعتبارات» (در انتظار مدیر شرکت یا در انتظار اعتبارات).</summary>
     public void RemoveFromBatch(Registrar by, DateTime at)
     {
-        if (Status != LoanRequestStatus.PendingManager) throw new FacilityDomainException("فقط قبل از هر تصمیمی می‌توان فرد را از درخواست حذف کرد.");
+        if (Status is not (LoanRequestStatus.PendingManager or LoanRequestStatus.PendingCredit))
+            throw new FacilityDomainException("پس از تصمیم تأیید اعتبارات، حذف فرد از درخواست ممکن نیست.");
         Transition(LoanRequestStatus.Cancelled, null, null, "حذف از درخواست", by, at);
     }
 

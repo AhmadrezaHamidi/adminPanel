@@ -23,7 +23,7 @@ public sealed class GetCompanyRankingQueryHandler(IFacilityPanelDbContext db, IF
         {
             var loans = d.Loans.Where(l => l.CompanyId == c.Id && !LoanRequest.ReleasedStatuses.Contains(l.Status)
                                            && (request.Month == null || Jalali.MonthKey(DateOnly.FromDateTime(l.CreatedAt)) == request.Month)).ToList();
-            var average = request.Month == null ? CreditRules.LastAverage(c) : c.Balances.FirstOrDefault(b => b.Month == request.Month)?.Amount;
+            var average = request.Month == null ? CreditRules.LastAverage(c, Today) : c.Balances.FirstOrDefault(b => b.Month == request.Month)?.Amount;
             return (Company: c, Average: average, Allocated: loans.Sum(l => l.Amount), Requests: loans.Count, Personnel: personnel.GetValueOrDefault(c.Id));
         });
         rows = request.SortBy switch

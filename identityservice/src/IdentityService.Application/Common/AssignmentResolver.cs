@@ -9,7 +9,8 @@ namespace IdentityService.Application.Common;
 /// ورودی انتساب نقش فرم ← نقش‌ها و دامنهٔ کاربر، با سه قاعده:
 ///   ۱. دامنهٔ هر انتساب همان AllowedScopeType نقش است.
 ///   ۲. یک کاربر فقط یک دامنه دارد: همهٔ نقش‌ها یک نوع، شعبه = شعبهٔ خود کاربر، و یک شرکت.
-///   ۳. ضد ارتقا: کاربر جاری همهٔ مجوزهای نقش را در همان دامنه دارد (برای نقش تازه یا دامنهٔ تازه).
+///   ۳. ضد ارتقا: کاربر جاری همهٔ مجوزهای نقش را در همان دامنه دارد (برای نقش تازه یا دامنهٔ تازه)؛
+///      با تغییر دامنه، دسترسی‌های جدای «اعطا»ی کاربر هم به دامنهٔ تازه می‌روند و همین بررسی را لازم دارند.
 /// </summary>
 public sealed class AssignmentResolver(IPanelRoleRepository roles)
 {
@@ -20,8 +21,10 @@ public sealed class AssignmentResolver(IPanelRoleRepository roles)
 
     /// <param name="branchCode">کد شعبهٔ کاربر (بعد از ذخیرهٔ فرم).</param>
     /// <param name="current">نقش‌ها و دامنهٔ فعلی کاربر؛ برای کاربر تازه خالی.</param>
+    /// <param name="allowOverrideKeys">کلیدهای دسترسی جدای «اعطا»ی کاربر</param>
     public async Task<Result> ResolveAsync(IReadOnlyList<RoleAssignmentInput> input, string? branchCode,
-        EffectivePermissions actor, IReadOnlyCollection<int> currentRoleIds, AccessScope? currentScope, CancellationToken ct)
+        EffectivePermissions actor, IReadOnlyCollection<int> currentRoleIds, AccessScope? currentScope, CancellationToken ct,
+        IReadOnlyCollection<string>? allowOverrideKeys = null)
     {
         var ids = input.Select(a => a.RoleId).Distinct().ToList();
         if (ids.Count != input.Count)
@@ -77,6 +80,10 @@ public sealed class AssignmentResolver(IPanelRoleRepository roles)
             if (denied is not null)
                 return Result.Fail($"شما مجوز «{denied}» را در دامنهٔ {scope} ندارید و نمی‌توانید نقش «{role.PersianTitle}» را بدهید.");
         }
+
+        if (scope is { } newScope && newScope != currentScope && allowOverrideKeys is { Count: > 0 } &&
+            GrantGuard.FindUngrantable(actor, allowOverrideKeys, newScope) is { } deniedOverride)
+            return Result.Fail($"کاربر دسترسی جدای «{deniedOverride}» دارد که شما در دامنهٔ {newScope} ندارید؛ دامنه‌اش را نمی‌توانید عوض کنید.");
 
         return new Result(selected, scope, companyId, null);
     }

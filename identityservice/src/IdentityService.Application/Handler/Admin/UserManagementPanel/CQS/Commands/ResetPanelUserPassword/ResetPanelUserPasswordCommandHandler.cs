@@ -33,7 +33,7 @@ public sealed class ResetPanelUserPasswordCommandHandler(
         if (user is null)
             return UserManagementResult.NotFound<bool>();
 
-        var uncovered = GrantGuard.FindUncoveredGrant(actor.Permissions, EffectivePermissions.Build(user));
+        var uncovered = GrantGuard.FindUncoveredGrant(actor.Permissions, EffectivePermissions.Potential(user));
         if (uncovered is not null)
             return UserManagementResult.Forbidden<bool>($"این کاربر مجوز «{uncovered}» را دارد که شما ندارید؛ نمی‌توانید رمزش را بازنشانی کنید.");
 

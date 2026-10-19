@@ -16,7 +16,7 @@ public sealed class UploadBalanceDocumentsCommandHandler(IFacilityPanelDbContext
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.CompaniesView, K.CompaniesDocumentsUpload);
         Require(K.CompaniesDocumentsUpload, company, "به الصاق مستند برای این شرکت دسترسی ندارید.");
         if (request.Files.Count == 0) throw Invalid("حداقل یک فایل انتخاب کنید.");
-        if (request.Month != null && !Jalali.ContractMonths(company.ContractDate).Contains(request.Month))
+        if (request.Month != null && !Jalali.ContractMonths(company.ContractDate, Today).Contains(request.Month))
             throw Invalid($"ماه {PersianText.Digits(request.Month)} در سال جاری قرارداد نیست.");
         await ReasonAsync(request.DocumentTypeId, ReasonType.DocumentType, "نوع مستند را انتخاب کنید.", ct);
         foreach (var f in request.Files)

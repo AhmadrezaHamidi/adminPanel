@@ -36,7 +36,8 @@ public abstract class DashboardHandlerBase(IFacilityPanelDbContext db, IFacility
         {
             var loans = d.Loans.Where(l => l.CompanyId == c.Id).ToList();
             var removedAt = c.DeletedAt ?? c.Cancellation?.CancelledAt ?? c.CreatedAt;
-            return new RemovedCompanyDto(c.Id, c.Name, DateOnly.FromDateTime(removedAt), CreditRules.LastAverage(c),
+            var removedOn = DateOnly.FromDateTime(removedAt);
+            return new RemovedCompanyDto(c.Id, c.Name, removedOn, CreditRules.LastAverage(c, removedOn),
                 allocated.GetValueOrDefault(c.Id), loans.Count,
                 loans.Count == 0 ? 0 : Math.Round(100m * loans.Count(l => l.Status == LoanRequestStatus.Approved) / loans.Count, 1));
         }).ToList();
