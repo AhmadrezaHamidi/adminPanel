@@ -138,8 +138,9 @@ SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'hr2.test' AND [Key] = 'facil
 SELECT @d = CONCAT(N'loans.create: ', @n, N'، personnel.create: ', (SELECT COUNT(*) FROM #Access WHERE UserName = 'hr2.test' AND [Key] = 'facility.personnel.create'));
 INSERT #R VALUES (N'نقش شخصی: سلب «ثبت وام» فقط برای یک کاربر', N'US-A3', IIF(@n = 0 AND @d LIKE N'%personnel.create: 1', 'PASS', 'FAIL'), @d);
 
-SELECT @n = COUNT(*) FROM dbo.PanelUser WHERE IsActive = 1 GROUP BY Email HAVING COUNT(*) > 1;
-INSERT #R VALUES (N'ایمیل کاربران فعال یکتاست (قید Base)', N'ساختار', IIF(ISNULL(@n, 0) = 0, 'PASS', 'FAIL'), NULL);
+SET @n = (SELECT COUNT(*) FROM (SELECT Email FROM dbo.PanelUser
+          WHERE IsActive = 1 AND Email IS NOT NULL GROUP BY Email HAVING COUNT(*) > 1) d);
+INSERT #R VALUES (N'ایمیل کاربران فعال یکتاست (قید Base)', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'تکراری: ', @n));
 
 /* --- تب‌های هر نقش مطابق ماتریس سند --- */
 DECLARE @Tabs TABLE (UserName NVARCHAR(100), Expected NVARCHAR(400));
