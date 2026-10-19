@@ -94,14 +94,15 @@ public class FacilityPermissionKeysParityTests
         .Select(f => (string)f.GetRawConstantValue()).OrderBy(x => x).ToArray();
 
     [Fact]
-    public void Every_key_is_seeded_in_sql_05()
+    public void Every_key_is_seeded_in_sql_02()
     {
         // ریشهٔ ریپو (کنار facilityservice/): اسکریپت‌های Identity در identityservice/Database/ هستند، نه Database/ این سرویس
         var root = AppContext.BaseDirectory;
         while (root != null && !File.Exists(Path.Combine(root, "facilityservice", "FacilityService.sln"))) root = Path.GetDirectoryName(root);
         Assert.NotNull(root);
-        var sql = File.ReadAllText(Path.Combine(root, "identityservice", "Database", "05_seed_facility_permissions.sql"));
+        var sql = File.ReadAllText(Path.Combine(root, "identityservice", "Database", "02_panel_access_seed.sql"));
         foreach (var key in Keys(typeof(FacilityPermissionKeys)))
-            Assert.True(sql.Split('\n').Count(l => l.Contains($"'{key}'")) >= 2, $"{key} باید هم در کاتالوگ و هم در ماتریس ۰۵ باشد");
+            // ادمین همهٔ کلیدهای کاتالوگ را با یک SELECT می‌گیرد، پس کلید فقط-ادمین (مثل audit.restore) یک بار می‌آید
+            Assert.True(sql.Contains($"'{key}'"), $"{key} باید در کاتالوگ ۰۲ باشد");
     }
 }

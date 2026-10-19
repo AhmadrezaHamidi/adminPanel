@@ -47,6 +47,9 @@ public sealed class IdentityAuthorizationClient(HttpClient http, IMemoryCache ca
 
         if (!response.IsSuccessStatusCode)
         {
+            // 401/403 از خود Resolve یعنی X-Api-Key («InternalApi:Key») دو سرویس یکی نیست، نه توکن کاربر.
+            if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+                logger.LogError("Identity rejected the internal API key ({StatusCode}); check InternalApi:Key on both services", (int)response.StatusCode);
             cache.Set(key, (FacilityPanelUser?)null, CacheDuration);
             return null;
         }
