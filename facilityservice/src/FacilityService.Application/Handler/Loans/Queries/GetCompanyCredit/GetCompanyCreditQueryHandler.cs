@@ -20,6 +20,8 @@ public sealed class GetCompanyCreditQueryHandler(IFacilityPanelDbContext db, IFa
                 credit.Banner.Status == EligibilityStatus.Allowed, [credit.Banner.Message]),
             credit.MonthRemainingCredit, credit.TotalAverageBase, credit.CurrentMonthAverage,
             credit.Plans.Select(p => new PlanCreditDto(p.Plan.Id, p.Plan.Title, p.Plan.ContractTitle, p.Plan.Rate, p.Plan.TermMonths,
-                p.ShareOfAverage, p.Plan.UsablePercent, p.CreatedCredit, p.Allocated, p.RemainingThisMonth)).ToList()));
+                p.ShareOfAverage, p.Plan.UsablePercent, p.CreatedCredit, p.Allocated, p.RemainingThisMonth)).ToList(),
+            // همان بازه‌ای که CreateLoanRequests اعتبارسنجی می‌کند: یک ماه شمسی گذشته تا امروز.
+            Today, Jalali.AddMonths(Today, -1), Today));
     }
 }

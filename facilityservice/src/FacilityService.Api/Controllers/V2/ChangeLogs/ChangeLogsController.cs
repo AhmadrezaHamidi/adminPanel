@@ -19,9 +19,18 @@ public class ChangeLogsController(ILogger<ChangeLogsController> logger) : Facili
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<FacilityPagedResponse<ChangeLogItemDto>>))]
     public async Task<IActionResult> Search([FromQuery] SearchChangeLogsQuery query, CancellationToken ct) => HandleResult(await _mediator.Send(query, ct));
 
+    [HttpGet("Users")]
+    [RequireFacilityPermission(K.AuditView)]
+    [SwaggerOperation(OperationId = "ChangeLogs_Users", Summary = "کاربران دارای ردیف در گزارش (برای سلکت فیلتر)",
+        Description = "فقط کاربرانی که ردیف‌هایشان در دامنهٔ کاربر جاری دیده می‌شود؛ panelUserId همان چیزی است که به فیلتر داده می‌شود.")]
+    [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<IReadOnlyList<RegistrarDto>>))]
+    public async Task<IActionResult> Users(CancellationToken ct) => HandleResult(await _mediator.Send(new GetChangeLogUsersQuery(), ct));
+
     [HttpGet("Export")]
     [RequireFacilityPermission(K.AuditExport)]
-    [SwaggerOperation(OperationId = "ChangeLogs_Export", Summary = "خروجی اکسل گزارش")]
+    [SwaggerOperation(OperationId = "ChangeLogs_Export", Summary = "خروجی گزارش (CSV با UTF-8 BOM، قابل باز شدن در Excel)",
+        Description = "فیلترها دقیقاً همان فیلترهای لیست‌اند (شامل جستجوی متنی و فیلتر کاربر). ⚠ اگر xlsx لازم است باید تصمیم گرفته شود.")]
+    [SwaggerResponse(200, "فایل CSV")]
     public async Task<IActionResult> Export([FromQuery] ExportChangeLogsQuery query, CancellationToken ct) => FileResult(await _mediator.Send(query, ct));
 
     [HttpPost("{id:long}/Restore")]

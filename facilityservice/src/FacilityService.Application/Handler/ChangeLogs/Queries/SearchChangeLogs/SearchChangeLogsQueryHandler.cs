@@ -14,9 +14,7 @@ public sealed class SearchChangeLogsQueryHandler(IFacilityPanelDbContext db, IFa
 {
     public async Task<FacilityBaseMessageResponse<FacilityPagedResponse<ChangeLogItemDto>>> Handle(SearchChangeLogsQuery request, CancellationToken ct)
     {
-        var query = Filter(request.Category, request.CompanyId, request.PanelUserId, request.From, request.To);
-        var term = request.Term?.Trim();
-        if (!string.IsNullOrEmpty(term)) query = query.Where(l => l.Action.Contains(term) || l.Details.Contains(term));
+        var query = Filter(request.Category, request.CompanyId, request.PanelUserId, request.From, request.To, request.Term);
         var (page, size) = Paging(request.Page, request.PageSize, defaultSize: 50);
         var total = await query.CountAsync(ct);
         var items = await query.OrderByDescending(l => l.Id).Skip((page - 1) * size).Take(size).ToListAsync(ct);

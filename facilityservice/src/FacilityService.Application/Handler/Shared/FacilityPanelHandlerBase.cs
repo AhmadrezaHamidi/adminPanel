@@ -167,13 +167,20 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
         var companies = await Db.Companies.Where(c => companyIds.Contains(c.Id)).Select(c => new { c.Id, c.Name }).ToDictionaryAsync(c => c.Id, c => c.Name, ct);
         var people = await Db.Personnel.Where(p => personnelIds.Contains(p.Id)).Select(p => new { p.Id, p.FullName, p.PersonnelCode }).ToDictionaryAsync(p => p.Id, ct);
         var plans = await Db.SchemePlans.Where(p => planIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
-        var docs = await Db.LoanRequests.Where(l => ids.Contains(l.Id)).Select(l => new { l.Id, Count = l.Documents.Count }).ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+        // فرانت در هر ردیف خود فایل مستند مدیر شرکت را نشان می‌دهد، نه فقط تعدادش؛ تا امروز
+        // باید برای هر ردیف جزئیات درخواست را جدا می‌گرفت.
+        var docs = (await Db.LoanRequests.Where(l => ids.Contains(l.Id))
+                .SelectMany(l => l.Documents.Select(d => new { RequestId = l.Id, d.File }))
+                .ToListAsync(ct))
+            .GroupBy(x => x.RequestId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<StoredFileDto>)g.Select(x => x.File.ToDto()).ToList());
         return loans.Select(l => new LoanRequestListItemDto(
             l.Id, l.BatchId, l.CompanyId, companies.GetValueOrDefault(l.CompanyId, "—"), l.BranchCode, l.PersonnelId,
             people.TryGetValue(l.PersonnelId, out var p) ? p.FullName : "—", p?.PersonnelCode ?? "",
             plans.TryGetValue(l.PlanId, out var plan) ? plan.Title : "", l.Amount, l.PaymentOrder, l.CreatedAt, l.DecidedAt,
-            l.Status, l.PostStage, l.Description, docs.GetValueOrDefault(l.Id),
-            l.Status is LoanRequestStatus.PendingManager or LoanRequestStatus.PendingCredit && CanOn(FacilityPermissionKeys.LoansCancel, l))).ToList();
+            l.Status, l.PostStage, l.Description, docs.GetValueOrDefault(l.Id, []).Count,
+            l.Status is LoanRequestStatus.PendingManager or LoanRequestStatus.PendingCredit && CanOn(FacilityPermissionKeys.LoansCancel, l),
+            docs.GetValueOrDefault(l.Id, []))).ToList();
     }
 
     protected static FacilityPagedResponse<T> Page<T>(IReadOnlyList<T> items, int total, int page, int pageSize) => new(items, total, page, pageSize);

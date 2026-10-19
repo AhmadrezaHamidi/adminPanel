@@ -29,4 +29,20 @@ public sealed record DecideLoanRequestsCommand : FacilityBaseCommand<FacilityBas
 
     /// <summary>پیوست سند/مصوبهٔ تصمیم (pdf, jpg, jpeg, png تا ۵ مگابایت)؛ اختیاری</summary>
     [JsonIgnore, BindNever] public FileUpload? Attachment { get; init; }
+
+    /// <summary>
+    /// «مرحلهٔ پس از تأیید»، در همین تصمیم — تکی یا گروهی.
+    ///
+    /// در فرانت این انتخاب داخل همان مودال تأیید است؛ قبلاً فقط سرویس جدا و فقط برای یک
+    /// درخواست وجود داشت، پس تأیید گروهی با مرحله ممکن نبود و درخواست تأییدشدهٔ بدون مرحله
+    /// هم می‌توانست بماند. خالی گذاشتن همان رفتار قبلی است.
+    ///
+    /// فقط با Decision = Approve معنی دارد، فقط برای درخواستی که با همین تصمیم به «تأییدشده»
+    /// می‌رسد (اگر تأیید شعبهٔ دیجیتال فعال باشد، مرحله در همان تصمیم آخر ثبت می‌شود)،
+    /// و کلید facility.credit-approval.stage لازم دارد.
+    /// </summary>
+    public PostApprovalStage? PostStage { get; init; }
+
+    /// <summary>برای PostStage = RemoteGrantDenied الزامی؛ از «دلایل عدم اعطای تسهیلات غیرحضوری».</summary>
+    public int? PostStageReasonId { get; init; }
 }
