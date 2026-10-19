@@ -15,6 +15,9 @@
                                        files it added that are no longer used (Permission*, Outbox, 01, 06, FacilityPermissionKeys) are removed
   Line endings and UTF-8 BOM of your files are kept.
 
+  Works from a git clone (uses the git history) or from a ZIP download without .git (uses the Base and earlier-v2
+  files shipped in scripts\identity-package; git is then optional and only used for 3-way merges).
+
   Default is a DRY RUN: nothing is written, you get the report. Add -Apply to write.
   Before writing, every file that will be overwritten is copied to <Repo>\local-run\apply-backup-<time>\.
 
@@ -37,6 +40,7 @@
     -IncludeTools   also copy tools\PanelBuildCheck (mock OmidBank build; not needed in the real project)
     -SkipDocs       do not copy CHANGES-*.md
     -Force          apply even if the target git repo has uncommitted changes
+    -BuildPackage   (maintainers, in a git clone) rewrite scripts\identity-package from the git history, then exit
 #>
 param(
   [string]$Target = '',
@@ -45,7 +49,8 @@ param(
   [string]$Only = '',
   [switch]$IncludeTools,
   [switch]$SkipDocs,
-  [switch]$Force
+  [switch]$Force,
+  [switch]$BuildPackage
 )
 $ErrorActionPreference = 'Stop'
 $BaseCommit = 'ef14208'            # "Base: identityservice as exported on 2026-10-17"
@@ -64,8 +69,55 @@ if (-not $Target) {
   $Target = Join-Path $projects 'Identity\identityservice'
 }
 $Repo = (Resolve-Path $Repo).Path
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git is not in PATH.' }
-if (-not (Test-Path "$Repo/.git")) { throw "$Repo is not the adminPanel repo (no .git). Pass -Repo." }
+$HasGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
+$UseGit = $HasGit -and (Test-Path "$Repo/.git")
+$Package = Join-Path $PSScriptRoot 'identity-package'
+if (-not (Test-Path (Join-Path $Repo 'identityservice'))) { throw "No identityservice folder in '$Repo'. Pass -Repo with the adminPanel folder." }
+
+# ---------------------------------------------------------------- -BuildPackage: files needed to run without git
+if ($BuildPackage) {
+  if (-not $UseGit) { throw '-BuildPackage needs a git clone of the repo and git in PATH.' }
+  $tmp = Join-Path ([IO.Path]::GetTempPath()) ("identity-package-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  New-Item -ItemType Directory -Force $tmp | Out-Null
+  Native { git -C $Repo archive --format=zip -o "$tmp/base.zip" $BaseCommit }
+  if ($LASTEXITCODE -ne 0) { throw "Base commit $BaseCommit not found. Run: git -C `"$Repo`" fetch origin $BaseBranch" }
+  Native { git -C $Repo archive --format=zip -o "$tmp/new.zip" HEAD identityservice }
+  Expand-Archive "$tmp/base.zip" "$tmp/base" -Force; Expand-Archive "$tmp/new.zip" "$tmp/new" -Force
+  $nr = Join-Path $tmp 'new/identityservice'
+  if (Test-Path $Package) { Remove-Item $Package -Recurse -Force }
+  New-Item -ItemType Directory -Force $Package | Out-Null
+  $same = New-Object System.Collections.Generic.List[string]
+  foreach ($f in Get-ChildItem $nr -Recurse -File) {
+    $rel = $f.FullName.Substring($nr.Length + 1).Replace('\', '/')
+    if ($rel -like 'tools/*') { continue }
+    $b = Join-Path "$tmp/base" $rel
+    if (-not (Test-Path $b)) { continue }
+    if ((Get-FileHash $b).Hash -eq (Get-FileHash $f.FullName).Hash) { $same.Add($rel); continue }
+    $dst = Join-Path "$Package/base" $rel; New-Item -ItemType Directory -Force (Split-Path $dst -Parent) | Out-Null; Copy-Item $b $dst
+  }
+  $same | Sort-Object | Set-Content (Join-Path $Package 'unchanged.txt') -Encoding UTF8
+  foreach ($prev in $PrevCommits) {
+    Native { git -C $Repo archive --format=zip -o "$tmp/prev-$prev.zip" $prev identityservice }
+    if ($LASTEXITCODE -ne 0) { continue }
+    Expand-Archive "$tmp/prev-$prev.zip" "$tmp/prev-$prev" -Force
+    $pr = Join-Path $tmp "prev-$prev/identityservice"
+    foreach ($f in Get-ChildItem $pr -Recurse -File) {
+      $rel = $f.FullName.Substring($pr.Length + 1).Replace('\', '/')
+      if ($rel -like 'tools/*') { continue }   # tools are not applied without -IncludeTools
+      $n = Join-Path $nr $rel
+      if ((Test-Path $n) -and (Get-FileHash $n).Hash -eq (Get-FileHash $f.FullName).Hash) { continue }   # same as v2: not needed
+      $dst = Join-Path "$Package/prev-$prev" $rel; New-Item -ItemType Directory -Force (Split-Path $dst -Parent) | Out-Null; Copy-Item $f.FullName $dst
+    }
+  }
+  "$(git -C $Repo rev-parse --short HEAD)" | Set-Content (Join-Path $Package 'version.txt') -Encoding UTF8
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  Say Green "Package written to $Package"
+  return
+}
+if (-not $UseGit -and -not (Test-Path (Join-Path $Package 'unchanged.txt'))) {
+  throw "No .git in '$Repo' and no package in '$Package'. Download the whole repo again (it includes scripts\identity-package) or clone it with git."
+}
+$Version = if ($UseGit) { "$(git -C $Repo rev-parse --short HEAD)" } else { (Get-Content (Join-Path $Package 'version.txt') -TotalCount 1).Trim() + ' (ZIP copy)' }
 if (-not (Test-Path $Target)) { throw "Folder '$Target' not found. Pass -Target with your real identityservice folder." }
 $Target = (Resolve-Path $Target).Path
 $given = $Target
@@ -73,13 +125,13 @@ while ($Target -and -not (Test-Path (Join-Path $Target 'IdentityService.sln'))) 
 if (-not $Target) { throw "No IdentityService.sln in '$given' or its parent folders. Pass -Target with your real identityservice folder." }
 if ($given -ne $Target) { Say Yellow "Project root (IdentityService.sln) found at $Target; all changed files of the project are applied (use -Only to limit)." }
 $Only = $Only.Trim().TrimStart('.', '\', '/').Replace('/', '\').TrimEnd('\')
-Say Cyan "Repo:   $Repo  (v2 = $(git -C $Repo rev-parse --short HEAD))"
+Say Cyan "Repo:   $Repo  (v2 = $Version)"
 Say Cyan "Target: $Target"
 Say Cyan "Mode:   $(if ($Apply) { 'APPLY (files will be written)' } else { 'DRY RUN (nothing is written; add -Apply)' })"
 
 # ---------------------------------------------------------------- base commit available?
-Native { git -C $Repo cat-file -e "$BaseCommit^{commit}" 2>$null }
-if ($LASTEXITCODE -ne 0) {
+if ($UseGit) { Native { git -C $Repo cat-file -e "$BaseCommit^{commit}" 2>$null } }
+if ($UseGit -and $LASTEXITCODE -ne 0) {
   Native { git -C $Repo fetch origin $BaseBranch 2>&1 | Out-Null }
   Native { git -C $Repo cat-file -e "$BaseCommit^{commit}" 2>$null }
   if ($LASTEXITCODE -ne 0) { throw "Base commit $BaseCommit not found. Run: git -C `"$Repo`" fetch origin $BaseBranch" }
@@ -87,8 +139,8 @@ if ($LASTEXITCODE -ne 0) {
 
 # ---------------------------------------------------------------- target git state
 $targetIsGit = $false
-Native { git -C $Target rev-parse --is-inside-work-tree *> $null }
-if ($LASTEXITCODE -eq 0) {
+if ($HasGit) { Native { git -C $Target rev-parse --is-inside-work-tree *> $null } }
+if ($HasGit -and $LASTEXITCODE -eq 0) {
   $targetIsGit = $true
   $dirty = Native { git -C $Target status --porcelain }
   if ($dirty) {
@@ -101,6 +153,16 @@ if ($LASTEXITCODE -eq 0) {
 # ---------------------------------------------------------------- extract Base and v2 (binary safe)
 $work = Join-Path ([IO.Path]::GetTempPath()) ("apply-identity-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Force "$work/base", "$work/new", "$work/merge" | Out-Null
+$unchanged = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+$prevRoots = @()
+if (-not $UseGit) {
+  # ZIP copy: v2 = this folder; Base and earlier v2 = only the files that differ, shipped in scripts\identity-package
+  $baseDir = Join-Path $Package 'base'
+  $newRoot = Join-Path $Repo 'identityservice'
+  foreach ($l in Get-Content (Join-Path $Package 'unchanged.txt')) { if ($l.Trim()) { [void]$unchanged.Add($l.Trim().Replace('\', '/')) } }
+  foreach ($prev in $PrevCommits) { $pd = Join-Path $Package "prev-$prev"; if (Test-Path $pd) { $prevRoots += $pd } }
+} else {
+$baseDir = "$work/base"
 Native { git -C $Repo archive --format=zip -o "$work/base.zip" $BaseCommit }
 if ($LASTEXITCODE -ne 0) { throw 'git archive of Base failed.' }
 Native { git -C $Repo archive --format=zip -o "$work/new.zip" HEAD identityservice }
@@ -108,12 +170,12 @@ if ($LASTEXITCODE -ne 0) { throw 'git archive of v2 failed.' }
 Expand-Archive "$work/base.zip" "$work/base" -Force
 Expand-Archive "$work/new.zip" "$work/new" -Force
 $newRoot = Join-Path $work 'new/identityservice'
-$prevRoots = @()
 foreach ($prev in $PrevCommits) {
   Native { git -C $Repo cat-file -e "$prev^{commit}" 2>$null }
   if ($LASTEXITCODE -ne 0) { Say Yellow "Earlier v2 ($prev) not in this repo: files of that version are not detected."; continue }
   Native { git -C $Repo archive --format=zip -o "$work/prev-$prev.zip" $prev identityservice }
   if ($LASTEXITCODE -eq 0) { Expand-Archive "$work/prev-$prev.zip" "$work/prev-$prev" -Force; $prevRoots += (Join-Path $work "prev-$prev/identityservice") }
+}
 }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -162,7 +224,7 @@ foreach ($rel in $files) {
   if ($Only -and -not ($rel.Replace('/', '\') + '\').StartsWith($Only + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
   if ($SkipDocs -and $rel -like 'CHANGES-*.md') { continue }
   $np = Join-Path $newRoot $rel
-  $bp = Join-Path "$work/base" $rel
+  $bp = if ($unchanged.Contains($rel.Replace('\', '/'))) { $np } else { Join-Path $baseDir $rel }   # unchanged: Base = v2
   $tp = Join-Path $Target $rel
   $pps = @($prevRoots | ForEach-Object { Join-Path $_ $rel } | Where-Object { Test-Path $_ })
   $inBase = Test-Path $bp
@@ -196,6 +258,7 @@ foreach ($rel in $files) {
     else {
       $baseText = ReadNorm $bp
       if ($yoursText -ceq $baseText) { $action = 'REPLACE'; $merged = $newText }
+      elseif (-not $HasGit) { $action = 'KEEP + .adminpanel-new'; $note = 'you changed this file too; install git for an automatic 3-way merge, or merge by hand' }
       else {
         # git merge-file writes the result into the first file itself (no console re-encoding of Persian text)
         $mo = Join-Path "$work/merge" 'yours'; $mb = Join-Path "$work/merge" 'base'; $mn = Join-Path "$work/merge" 'new'
@@ -238,7 +301,7 @@ if ($Apply) {
 $order = 'MERGE (CONFLICT)', 'KEEP + .adminpanel-new', 'REMOVE manually', 'MERGE (clean)', 'REPLACE', 'REMOVE (earlier v2 file)', 'COPY (missing in target)', 'ADD', 'SKIP (already applied)', 'SKIP (same)'
 $report = New-Object System.Collections.Generic.List[string]
 $report.Add("Apply-IdentityChanges  $(Get-Date -Format s)  $(if ($Apply) { 'APPLIED' } else { 'DRY RUN' })")
-$report.Add("Repo $Repo (v2 $(git -C $Repo rev-parse --short HEAD), Base $BaseCommit)  ->  Target $Target")
+$report.Add("Repo $Repo (v2 $Version, Base $BaseCommit)  ->  Target $Target")
 $report.Add('')
 foreach ($a in $order) {
   $group = @($rows | Where-Object Action -eq $a)

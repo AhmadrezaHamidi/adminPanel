@@ -61,7 +61,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Apply-IdentityChanges.ps1 -Ta
 # اعمال
 powershell -ExecutionPolicy Bypass -File .\scripts\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
 ```
-اگر ویندوز خطای «cannot be loaded because running scripts is disabled» داد، از `scripts\Apply-IdentityChanges.cmd` با همین پارامترها استفاده کنید.
+**ساده‌ترین راه:** روی `scripts\Apply-IdentityChanges.cmd` دوبار کلیک کنید. مسیر پروژه را می‌پرسد، گزارش را نشان می‌دهد و قبل از نوشتن تأیید می‌گیرد.
+(دوبار کلیک روی `.ps1` فقط Notepad را باز می‌کند.) نسخهٔ ZIP دانلودشده از GitHub هم کار می‌کند و git لازم نیست؛ فایل‌های لازم در `scripts\identity-package` هستند.
 `-Target` می‌تواند هر پوشه‌ای داخل پروژه باشد (مثلاً `...\src\IdentityService.Infrastructure`)؛ ریشهٔ پروژه با `IdentityService.sln` پیدا می‌شود.
 سند نحوهٔ ذخیرهٔ کاربران (ادمین، شعبه، شرکت، پرسنل): `identityservice/docs/User-Storage.pdf`.
 
