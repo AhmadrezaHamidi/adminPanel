@@ -52,14 +52,18 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 اگر Admin.Api بالا نیامد: `Get-Content local-run\admin-api.log -Tail 30`
 
 ## اعمال تغییرات Identity روی پروژهٔ اصلی
-`Apply-IdentityChanges.ps1` فایل‌های جدید و تغییرکردهٔ `identityservice` (از Base تا v2) را روی پروژهٔ واقعی شما می‌گذارد:
+`scripts/Apply-IdentityChanges.ps1` فایل‌های جدید و تغییرکردهٔ `identityservice` (از Base تا v2) را روی پروژهٔ واقعی شما می‌گذارد:
 فایل جدید کپی می‌شود؛ فایلی که شما بعد از export عوض نکرده‌اید جایگزین می‌شود؛ فایلی که هر دو طرف عوض کرده‌اند سه‌طرفه merge می‌شود
 (تداخل با `<<<<<<< yours`). پایان خط و BOM فایل‌های شما حفظ می‌شود و قبل از نوشتن از همه نسخهٔ پشتیبان گرفته می‌شود.
 ```powershell
 # فقط گزارش (چیزی نوشته نمی‌شود)
-powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice"
+powershell -ExecutionPolicy Bypass -File .\scripts\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice"
 # اعمال
-powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
+powershell -ExecutionPolicy Bypass -File .\scripts\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
 ```
+اگر ویندوز خطای «cannot be loaded because running scripts is disabled» داد، از `scripts\Apply-IdentityChanges.cmd` با همین پارامترها استفاده کنید.
+`-Target` می‌تواند هر پوشه‌ای داخل پروژه باشد (مثلاً `...\src\IdentityService.Infrastructure`)؛ ریشهٔ پروژه با `IdentityService.sln` پیدا می‌شود.
+سند نحوهٔ ذخیرهٔ کاربران (ادمین، شعبه، شرکت، پرسنل): `identityservice/docs/User-Storage.pdf`.
+
 اگر نسخهٔ قبلی v2 (با جدول‌های Permission جدا) را قبلاً گذاشته‌اید، همین اسکریپت فایل‌های آن را جایگزین یا حذف می‌کند (`REMOVE` در گزارش).
 اگر پروژهٔ اصلی git است، اول commit کنید (یا یک branch جدید بسازید) تا بعد بتوانید diff را ببینید یا برگردانید.

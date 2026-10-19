@@ -18,12 +18,12 @@
   Default is a DRY RUN: nothing is written, you get the report. Add -Apply to write.
   Before writing, every file that will be overwritten is copied to <Repo>\local-run\apply-backup-<time>\.
 
-  Usage (from the repo folder). The .cmd runs the script without changing the PowerShell execution policy
+  Usage (from the repo folder; the script is in scripts\). The .cmd runs the script without changing the PowerShell execution policy
   (fixes "cannot be loaded because running scripts is disabled on this system"):
-    .\Apply-IdentityChanges.cmd -Target "D:\Projects\Identity\identityservice"
-    .\Apply-IdentityChanges.cmd -Target "D:\Projects\Identity\identityservice" -Apply
+    .\scripts\Apply-IdentityChanges.cmd -Target "D:\Projects\Identity\identityservice"
+    .\scripts\Apply-IdentityChanges.cmd -Target "D:\Projects\Identity\identityservice" -Apply
   or directly:
-    powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
+    powershell -ExecutionPolicy Bypass -File .\scripts\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
   -Target may also be a folder inside the project (e.g. ...\identityservice\src\IdentityService.Infrastructure):
   the project root is found by walking up to IdentityService.sln.
 
@@ -32,7 +32,7 @@
                     (default D:\Projects\Identity\identityservice, or ~\Projects\Identity\identityservice without D:)
     -Only           apply only files under this path of identityservice (e.g. src\IdentityService.Infrastructure).
                     Warning: the other projects changed too; applying one project alone usually does not build.
-    -Repo           this repo (default: the folder of this script)
+    -Repo           this repo (default: the parent of this script's scripts folder)
     -Apply          write the changes (otherwise dry run)
     -IncludeTools   also copy tools\PanelBuildCheck (mock OmidBank build; not needed in the real project)
     -SkipDocs       do not copy CHANGES-*.md
@@ -58,7 +58,7 @@ function Native([scriptblock]$Command) {
 }
 function Say($color, $text) { Write-Host $text -ForegroundColor $color }
 
-if (-not $Repo) { $Repo = $PSScriptRoot }
+if (-not $Repo) { $Repo = Split-Path $PSScriptRoot -Parent }   # script lives in <repo>\scripts
 if (-not $Target) {
   $projects = if (Test-Path 'D:\') { 'D:\Projects' } else { Join-Path $HOME 'Projects' }
   $Target = Join-Path $projects 'Identity\identityservice'
