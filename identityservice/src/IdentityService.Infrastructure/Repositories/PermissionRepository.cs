@@ -5,15 +5,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IdentityService.Infrastructure.Repositories;
 
+/// <summary>[AdminPanel] کاتالوگ مجوز = ردیف‌های PanelMenu با PermissionKey.</summary>
 public sealed class PermissionRepository(ApplicationDBContext context) : IPermissionRepository
 {
-    public Task<PermissionEntity?> GetForUpdateAsync(int id, CancellationToken cancellationToken) =>
-        context.Set<PermissionEntity>().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+    private IQueryable<PanelMenuEntity> Catalog => context.Set<PanelMenuEntity>().Where(m => m.PermissionKey != null);
 
-    public async Task<IReadOnlyList<PermissionEntity>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    public Task<PanelMenuEntity?> GetForUpdateAsync(int panelMenuId, CancellationToken cancellationToken) =>
+        Catalog.FirstOrDefaultAsync(m => m.Id == panelMenuId, cancellationToken);
+
+    public async Task<IReadOnlyList<PanelMenuEntity>> GetByIdsAsync(IReadOnlyCollection<int> panelMenuIds, CancellationToken cancellationToken)
     {
-        if (ids.Count == 0) return [];
-        return await context.Set<PermissionEntity>().Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+        if (panelMenuIds.Count == 0) return [];
+        return await Catalog.Where(m => panelMenuIds.Contains(m.Id)).ToListAsync(cancellationToken);
     }
 }
 

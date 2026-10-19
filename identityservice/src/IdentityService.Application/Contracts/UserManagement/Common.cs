@@ -51,11 +51,3 @@ public sealed record PagedResponse<T>(IReadOnlyList<T> Items, int TotalCount, in
 
 /// <summary>یک گزینهٔ ساده برای Dropdown.</summary>
 public sealed record LookupItemDto(string Id, string Title);
-
-/// <summary>کمک‌کار: تبدیل RowVersion به رشته و برعکس (برای کنترل هم‌زمانی در فرم‌های ویرایش).</summary>
-public static class RowVersionConverter
-{
-    public static string? ToToken(byte[]? rowVersion) => rowVersion is null ? null : Convert.ToBase64String(rowVersion);
-
-    public static byte[]? FromToken(string? token) => string.IsNullOrWhiteSpace(token) ? null : Convert.FromBase64String(token);
-}

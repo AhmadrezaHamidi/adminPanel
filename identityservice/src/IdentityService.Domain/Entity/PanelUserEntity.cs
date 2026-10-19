@@ -1,54 +1,43 @@
+
+
+
 namespace IdentityService.Domain.Entity;
 
 public partial class PanelUserEntity
 {
     public int Id { get; set; }
 
-    /// <summary>⚠ منتظر تصمیم D3: اگر کاربر پنل Person لازم ندارد، int? شود.</summary>
     public int PersonId { get; set; }
 
     public string UserName { get; set; } = null!;
 
     public string PasswordHash { get; set; } = null!;
 
-    /// <summary>[تغییر] اختیاری شد؛ در فرم کاربر سند وجود ندارد.</summary>
+    /// <summary>[تغییر] اختیاری شد؛ فرم «تعریف کاربر» سند ایمیل ندارد. یکتایی فقط بین ایمیل‌های پرشدهٔ کاربران فعال.</summary>
     public string? Email { get; set; }
 
     public bool IsActive { get; set; }
 
     public DateTime CreationTime { get; set; }
 
-    // ── جدید ──
+    // ── [جدید] فیلدهای فرم «تعریف کاربر» سند ──
 
     /// <summary>نام و نام خانوادگی (۳ تا ۶۰ حرف فارسی).</summary>
     public string? FullName { get; set; }
 
-    /// <summary>کد پرسنلی/کاربری سازمانی (۳ تا ۲۰ حرف و عدد لاتین)، یکتا.</summary>
+    /// <summary>کد کاربر (۳ تا ۲۰ حرف و عدد لاتین)، یکتا.</summary>
     public string? UserCode { get; set; }
 
-    /// <summary>
-    /// کد شعبهٔ کاربر (جدول ورودی‌ها، فیلد ۲۵۷). فقط اطلاعات پروفایل و «ثبت‌کننده» است؛
-    /// دامنهٔ دسترسی از انتساب نقش (PanelUserRole.ScopeId) می‌آید، نه از این فیلد.
-    /// </summary>
+    /// <summary>کد شعبهٔ کاربر. برای نقش با دامنهٔ «شعبه»، همین کد دامنهٔ داده است.</summary>
     public string? BranchCode { get; set; }
 
-    /// <summary>نام شعبهٔ کاربر (در نمونهٔ پنل دستی وارد می‌شود).</summary>
     public string? BranchName { get; set; }
 
-    /// <summary>با هر تغییر مؤثر بر دسترسی +۱ می‌شود؛ نشستی با نسخهٔ قدیمی‌تر رد می‌شود.</summary>
-    public int PermissionVersion { get; set; } = 1;
+    /// <summary>شناسهٔ شرکت در Facility؛ فقط برای نقش با دامنهٔ «شرکت» (مدیر و منابع انسانی شرکت).</summary>
+    public string? CompanyId { get; set; }
 
-    public DateTime? LastPermissionChangeAt { get; set; }
-
-    public DateTime? LastLoginAt { get; set; }
-
-    public DateTime? UpdatedAt { get; set; }
-
-    public int? UpdatedByPanelUserId { get; set; }
-
-    public byte[] RowVersion { get; set; } = null!;
-
-    public virtual ICollection<PanelUserPermissionEntity> PanelUserPermissions { get; set; } = new List<PanelUserPermissionEntity>();
+    /// <summary>[جدید] اعطا یا سلب جدا برای همین کاربر، روی ردیف‌های PanelMenu.</summary>
+    public virtual ICollection<PanelUserMenuEntity> PanelUserMenus { get; set; } = new List<PanelUserMenuEntity>();
 
     // ──────────
 

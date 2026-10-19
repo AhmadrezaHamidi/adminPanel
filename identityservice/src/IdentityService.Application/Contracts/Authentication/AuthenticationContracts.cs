@@ -20,8 +20,7 @@ public sealed record MeDto(
     string? BranchCode,
     string? BranchName,
     IReadOnlyList<MeRoleDto> Roles,
-    IReadOnlyList<MePermissionDto> Permissions,
-    int PermissionVersion);
+    IReadOnlyList<MePermissionDto> Permissions);
 
 public sealed record MeRoleDto(int RoleId, string PersianTitle, AccessScopeType ScopeType, string? ScopeId);
 

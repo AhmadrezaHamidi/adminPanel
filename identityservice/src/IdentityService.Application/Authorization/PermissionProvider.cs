@@ -1,50 +1,41 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using IdentityService.Domain.Authorization;
 using IdentityService.Domain.IRepositories;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using OmidBank.Common.Cache;
 using static OmidBank.Common.Enums;
 
 namespace IdentityService.Application.Authorization;
 
 /// <summary>
-/// هر درخواست:
-///   ۱. یک کوئری سبک: IsActive + PermissionVersion با کلید اصلی.
-///   ۲. مجوزها از Redis با کلید نسخه‌دار panel:perm:{userId}:v{version}؛ با تغییر نسخه، کش قدیمی خودبه‌خود بی‌اثر است.
-///   ۳. اگر در Redis نبود، از دیتابیس ساخته و کش می‌شود.
+/// مجوز مؤثر از دیتابیس (PanelUserRole ← RolePanelMenu ← PanelMenu، و PanelUserMenu)،
+/// با کش ۳۰ ثانیه‌ای در حافظه. تأخیر حداکثر یک دقیقه برای اثر تغییر دسترسی قابل‌قبول است (تصمیم کسب‌وکار).
 /// </summary>
-public sealed class PermissionProvider(IPanelUserRepository panelUserRepository, IRedisCacheManager cache) : IPermissionProvider
+public sealed class PermissionProvider(IPanelUserRepository panelUserRepository, IMemoryCache cache) : IPermissionProvider
 {
-    private static string CacheKey(int userId, int version) => $"panel:perm:{userId}:v{version}";
+    public static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(30);
+
+    private static string CacheKey(int userId) => $"panel:perm:{userId}";
 
     public async Task<CurrentPanelUser?> GetAsync(int panelUserId, CancellationToken cancellationToken)
     {
-        var state = await panelUserRepository.GetAccessStateAsync(panelUserId, cancellationToken);
-        if (state is null || !state.IsActive)
-            return null;
-
-        var key = CacheKey(panelUserId, state.PermissionVersion);
-
-        var cached = cache.Read(key);
-        if (!string.IsNullOrEmpty(cached))
-        {
-            var snapshot = JsonSerializer.Deserialize<EffectivePermissionsSnapshot>(cached);
-            if (snapshot is not null && snapshot.PermissionVersion == state.PermissionVersion)
-                return new CurrentPanelUser(panelUserId, state.UserName, EffectivePermissions.FromSnapshot(snapshot));
-        }
+        if (cache.TryGetValue(CacheKey(panelUserId), out CurrentPanelUser? cached))
+            return cached;
 
         var user = await panelUserRepository.GetWithPermissionsAsync(panelUserId, cancellationToken);
-        if (user is null || !user.IsActive)
-            return null;
+        var current = user is { IsActive: true }
+            ? new CurrentPanelUser(user.Id, user.UserName, EffectivePermissions.Build(user))
+            : null;
+        cache.Set(CacheKey(panelUserId), current, CacheDuration);
+        return current;
+    }
 
-        var permissions = EffectivePermissions.Build(user);
-
-        // ⚠ ECacheTime را با enum پروژه تطبیق بده؛ کلید نسخه‌دار است، پس TTL فقط برای پاک‌سازی حافظه است.
-        cache.Write(key, JsonSerializer.Serialize(permissions.ToSnapshot()), ECacheTime.OneDay);
-
-        return new CurrentPanelUser(panelUserId, user.UserName, permissions);
+    public void Invalidate(IEnumerable<int> panelUserIds)
+    {
+        foreach (var id in panelUserIds.Distinct())
+            cache.Remove(CacheKey(id));
     }
 }
 
@@ -60,37 +51,53 @@ public sealed class CurrentPanelUserAccessor(IHttpContextAccessor httpContextAcc
             "Endpoint باید [RequirePermission] یا [RequirePanelSession] داشته باشد تا کاربر جاری بارگذاری شود.");
 }
 
-/// <summary>نشست‌ها در Redis با کلید هش‌شدهٔ توکن (خود JWT کلید نمی‌شود).</summary>
+/// <summary>
+/// نشست پنل در Redis (همان IRedisCacheManager پروژه):
+///   panel:session:{sha256(token)} = "{userId}:{generation}"
+///   panel:session-gen:{userId}    = نسل فعلی نشست‌های کاربر (خالی = "0")
+/// اگر Redis پاک شود هر دو کلید با هم از بین می‌روند و کاربر دوباره وارد می‌شود (بسته، نه باز).
+/// </summary>
 public sealed class RedisPanelSessionStore(IRedisCacheManager cache) : IPanelSessionStore
 {
+    private const string RevokedMarker = "revoked";
+
     private static string Key(string token) =>
         "panel:session:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
-    // ⚠ ECacheTime باید برابر یا بیشتر از عمر توکن باشد (الان یک روز).
-    public void Save(string token, int panelUserId, int permissionVersion) =>
-        cache.Write(Key(token), $"{panelUserId}:{permissionVersion}", ECacheTime.OneDay);
+    private static string GenerationKey(int userId) => $"panel:session-gen:{userId}";
 
-    private const string RevokedMarker = "revoked";
+    private string Generation(int userId)
+    {
+        var value = cache.Read(GenerationKey(userId));
+        return string.IsNullOrEmpty(value) ? "0" : value;
+    }
+
+    public void Save(string token, int panelUserId)
+    {
+        var generation = Generation(panelUserId);
+        // کلید نسل باید از هر نشستی که با آن ساخته می‌شود بیشتر عمر کند
+        if (generation != "0")
+            cache.Write(GenerationKey(panelUserId), generation, ECacheTime.OneDay);
+        cache.Write(Key(token), $"{panelUserId}:{generation}", ECacheTime.OneDay);
+    }
 
     public PanelSession? Get(string token)
     {
         var value = cache.Read(Key(token));
-        if (string.IsNullOrEmpty(value)) return null;
-        if (value == RevokedMarker) return new PanelSession(0, 0, Revoked: true);
-        var parts = value.Split(':');
-        return parts.Length == 2 && int.TryParse(parts[0], out var id) && int.TryParse(parts[1], out var version)
-            ? new PanelSession(id, version)
-            : null;
+        if (string.IsNullOrEmpty(value) || value == RevokedMarker) return null;
+
+        var separator = value.IndexOf(':');
+        if (separator <= 0 || !int.TryParse(value[..separator], out var userId)) return null;
+
+        return value[(separator + 1)..] == Generation(userId) ? new PanelSession(userId) : null;
     }
 
-    // ⚠ ECacheTime باید برابر یا بیشتر از عمر توکن باشد تا علامت قبل از انقضای توکن پاک نشود.
     public void Revoke(string token) => cache.Write(Key(token), RevokedMarker, ECacheTime.OneDay);
+
+    public void RevokeAll(int panelUserId) =>
+        cache.Write(GenerationKey(panelUserId), Guid.NewGuid().ToString("N"), ECacheTime.OneDay);
 }
 
-/// <summary>
-/// قفل موقت بعد از MaxFailures تلاش ناموفق. ⚠ عدد و مدت قفل منتظر تصمیم است (فعلاً ۵ بار، ECacheTime.AnHour).
-/// شمارش اتمیک نیست؛ برای این کاربرد کافی است.
-/// </summary>
 public sealed class RedisLoginAttemptLimiter(IRedisCacheManager cache) : ILoginAttemptLimiter
 {
     public const int MaxFailures = 5;

@@ -4,88 +4,88 @@ using IdentityService.Domain.Entity;
 namespace IdentityService.Domain.Authorization;
 
 /// <summary>
-/// مجوزهای مؤثر یک کاربر به‌صورت (کلید ← دامنه‌ها).
-/// قاعده: مجوز روی منبع داده می‌شود اگر یک Allow (از نقش یا override) آن را پوشش دهد
-/// و هیچ Deny آن را پوشش ندهد. «گسترده‌ترین دامنه» وجود ندارد؛ هر مجوز با دامنهٔ خودش سنجیده می‌شود.
+/// مجوز مؤثر یک کاربر پنل:
+///   کلیدها = ⋃ RolePanelMenu نقش‌های فعال ∪ PanelUserMenu(Allow) − PanelUserMenu(Deny)
+///            (فقط ردیف‌های فعال PanelMenu که PermissionKey دارند)
+///   دامنه  = یک دامنه برای همهٔ کلیدها: AllowedScopeType نقش‌ها با شعبه یا شرکت خود کاربر
+/// کاربر غیرفعال، کاربر بدون نقش فعال و دادهٔ ناسازگار ← هیچ مجوزی (بسته).
 /// </summary>
 public sealed class EffectivePermissions
 {
-    private readonly Dictionary<string, List<AccessScope>> _allows;
-    private readonly Dictionary<string, List<AccessScope>> _denies;
+    private readonly HashSet<string> _keys;
 
-    public int PermissionVersion { get; }
-
-    private EffectivePermissions(Dictionary<string, List<AccessScope>> allows,
-        Dictionary<string, List<AccessScope>> denies, int permissionVersion)
+    private EffectivePermissions(HashSet<string> keys, AccessScope? scope)
     {
-        _allows = allows;
-        _denies = denies;
-        PermissionVersion = permissionVersion;
+        _keys = keys;
+        Scope = scope;
     }
 
-    /// <summary>
-    /// پیش‌نیاز بارگذاری: PanelUserRoles.Role.RolePermissions.Permission و PanelUserPermissions.Permission.
-    /// </summary>
+    public static EffectivePermissions None { get; } = new([], null);
+
+    /// <summary>دامنهٔ دادهٔ کاربر؛ null یعنی هیچ مجوزی ندارد.</summary>
+    public AccessScope? Scope { get; }
+
+    public IReadOnlyCollection<string> Keys => _keys;
+
+    /// <summary>PanelUserRoles ← Role ← RolePanelMenus ← PanelMenu و PanelUserMenus ← PanelMenu باید بارگذاری شده باشند.</summary>
     public static EffectivePermissions Build(PanelUserEntity user)
     {
-        var allows = new Dictionary<string, List<AccessScope>>(StringComparer.OrdinalIgnoreCase);
-        var denies = new Dictionary<string, List<AccessScope>>(StringComparer.OrdinalIgnoreCase);
-
         if (!user.IsActive)
-            return new EffectivePermissions(allows, denies, user.PermissionVersion);
+            return None;
 
-        foreach (var assignment in user.PanelUserRoles.Where(a => a.Role.IsActive))
-            foreach (var rp in assignment.Role.RolePermissions.Where(rp => rp.Permission.IsActive))
-                Add(allows, rp.Permission.Key, assignment.Scope);
+        AccessScope? scope;
+        try
+        {
+            scope = user.DataScope();
+        }
+        catch (IdentityDomainException)
+        {
+            return None;
+        }
+        if (scope is null)
+            return None;
 
-        foreach (var ov in user.PanelUserPermissions.Where(o => o.Permission.IsActive))
-            Add(ov.Effect == PermissionEffect.Deny ? denies : allows, ov.Permission.Key, ov.Scope);
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var assignment in user.PanelUserRoles.Where(a => a.Role is { IsActive: true }))
+            foreach (var rm in assignment.Role.RolePanelMenus.Where(rm => rm.PanelMenu is { IsGrantable: true }))
+                keys.Add(rm.PanelMenu.PermissionKey!);
 
-        return new EffectivePermissions(allows, denies, user.PermissionVersion);
+        foreach (var o in user.PanelUserMenus.Where(o => o.Effect == PermissionEffect.Allow && o.PanelMenu is { IsGrantable: true }))
+            keys.Add(o.PanelMenu.PermissionKey!);
+        foreach (var o in user.PanelUserMenus.Where(o => o.Effect == PermissionEffect.Deny && o.PanelMenu?.PermissionKey is not null))
+            keys.Remove(o.PanelMenu.PermissionKey!);
+
+        return new EffectivePermissions(keys, scope);
     }
 
-    /// <summary>بازسازی از snapshot ذخیره‌شده در session (Redis).</summary>
-    public static EffectivePermissions FromSnapshot(EffectivePermissionsSnapshot snapshot)
-    {
-        var allows = new Dictionary<string, List<AccessScope>>(StringComparer.OrdinalIgnoreCase);
-        var denies = new Dictionary<string, List<AccessScope>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var g in snapshot.Grants)
-            Add(g.Effect == PermissionEffect.Deny ? denies : allows, g.Key, AccessScope.From(g.ScopeType, g.ScopeId));
-        return new EffectivePermissions(allows, denies, snapshot.PermissionVersion);
-    }
+    public static EffectivePermissions FromSnapshot(EffectivePermissionsSnapshot snapshot) =>
+        snapshot.ScopeType is null
+            ? None
+            : new EffectivePermissions(new HashSet<string>(snapshot.Keys, StringComparer.OrdinalIgnoreCase),
+                AccessScope.From(snapshot.ScopeType.Value, snapshot.ScopeId));
 
-    /// <summary>چک کامل روی منبع هدف (در Handler).</summary>
+    /// <summary>این کلید را روی این منبع دارد؟</summary>
     public bool Can(string key, ResourceScope resource) =>
-        _allows.TryGetValue(key, out var allowed) && allowed.Any(s => s.Covers(resource)) &&
-        !(_denies.TryGetValue(key, out var denied) && denied.Any(s => s.Covers(resource)));
+        Scope is not null && _keys.Contains(key) && Scope.Value.Covers(resource);
 
-    /// <summary>
-    /// چک اولیه در Attribute: کاربر این مجوز را در حداقل یک دامنه دارد؟
-    /// (چک واقعی روی منبع بعداً با <see cref="Can"/> انجام می‌شود.)
-    /// </summary>
-    public bool HasAnywhere(string key) =>
-        _allows.TryGetValue(key, out var allowed) && allowed.Count > 0 &&
-        !(_denies.TryGetValue(key, out var denied) && denied.Contains(AccessScope.Global));
+    /// <summary>این کلید را در دامنهٔ خودش دارد؟ (چک اولیهٔ endpoint)</summary>
+    public bool HasAnywhere(string key) => Scope is not null && _keys.Contains(key);
 
-    /// <summary>دامنه‌های مجاز یک مجوز، برای فیلتر کردن Query قبل از صفحه‌بندی.</summary>
     public IReadOnlyList<AccessScope> ScopesFor(string key) =>
-        _allows.TryGetValue(key, out var allowed) ? allowed : [];
+        HasAnywhere(key) ? [Scope!.Value] : [];
 
-    public EffectivePermissionsSnapshot ToSnapshot() => new(
-        PermissionVersion,
-        _allows.SelectMany(kv => kv.Value.Select(s => new GrantSnapshot(kv.Key, s.Type, s.Id, PermissionEffect.Allow)))
-            .Concat(_denies.SelectMany(kv => kv.Value.Select(s => new GrantSnapshot(kv.Key, s.Type, s.Id, PermissionEffect.Deny))))
-            .ToList());
+    /// <summary>به شکل grant با دامنه، برای Facility (Resolve) و فرانت (Me).</summary>
+    public IReadOnlyList<GrantSnapshot> Grants =>
+        Scope is null
+            ? []
+            : _keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
+                .Select(k => new GrantSnapshot(k, Scope.Value.Type, Scope.Value.Id, PermissionEffect.Allow))
+                .ToList();
 
-    private static void Add(Dictionary<string, List<AccessScope>> map, string key, AccessScope scope)
-    {
-        if (!map.TryGetValue(key, out var list))
-            map[key] = list = [];
-        if (!list.Contains(scope))
-            list.Add(scope);
-    }
+    public EffectivePermissionsSnapshot ToSnapshot() =>
+        new(Scope?.Type, Scope?.Id, _keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList());
 }
 
-public sealed record EffectivePermissionsSnapshot(int PermissionVersion, IReadOnlyList<GrantSnapshot> Grants);
+public sealed record EffectivePermissionsSnapshot(AccessScopeType? ScopeType, string? ScopeId, IReadOnlyList<string> Keys);
 
 public sealed record GrantSnapshot(string Key, AccessScopeType ScopeType, string? ScopeId, PermissionEffect Effect);

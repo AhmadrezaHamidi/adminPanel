@@ -6,6 +6,8 @@ public class PanelUserRoleEntityConfiguration : IEntityTypeConfiguration<PanelUs
     {
         builder.ToTable("PanelUserRole");
 
+        builder.HasIndex(e => new { e.PanelUserId, e.RoleId }, "UX_PanelUserRole_PanelUserId_RoleOd").IsUnique();
+
         builder.HasOne(d => d.PanelUser).WithMany(p => p.PanelUserRoles)
             .HasForeignKey(d => d.PanelUserId)
             .OnDelete(DeleteBehavior.ClientSetNull)

@@ -22,13 +22,12 @@ namespace IdentityService.Application.Handler.Admin;
 ///   - کپچا قبل از مقایسه پاک می‌شود (یک‌بارمصرف حتی وقتی اشتباه است)
 ///   - قفل موقت بعد از چند تلاش ناموفق (ILoginAttemptLimiter)
 ///   - کاربر غیرفعال وارد نمی‌شود؛ پیام خطا با «رمز اشتباه» یکی است تا وجود حساب لو نرود
-///   - نسخهٔ دسترسی نشست ثبت می‌شود تا بعد از تغییر دسترسی، نشست باطل شود (R9)
+///   - نشست پنل در Redis ثبت می‌شود تا خروج اجباری و غیرفعال‌سازی فوراً اثر کند
 ///   - ورود موفق/ناموفق در لاگ امنیتی ثبت می‌شود
 ///   - SetTokenCookie دیگر async بی‌استفاده نیست
 /// </summary>
 public sealed class LoginHandler(
     IUserRepository userRepository,
-    IPanelUserRepository panelUserRepository,
     IJwtService jwtService,
     IHttpContextAccessor httpContextAccessor,
     IRedisCacheManager redisCacheManager,
@@ -62,13 +61,13 @@ public sealed class LoginHandler(
         var user = await userRepository.CheckPanelUserByUserNameAsync(query.Username, cancellationToken);
         if (user is not null && !passwordHasher.Verify(query.Password, user.Password))
             user = null;
-        var state = user is null ? null : await panelUserRepository.GetAccessStateAsync(user.Id, cancellationToken);
 
-        if (user is null || state is null || !state.IsActive)
+        // CheckPanelUserByUserNameAsync فقط کاربر فعال را برمی‌گرداند (مثل نسخهٔ فعلی پروژه)
+        if (user is null)
         {
             attemptLimiter.RegisterFailure(query.Username);
-            await audit.RecordAsync(SecurityAuditActions.LoginFailed, "PanelUser", user?.Id.ToString() ?? query.Username,
-                null, new { query.Username, Reason = state is { IsActive: false } ? "inactive" : "credentials" }, cancellationToken);
+            await audit.RecordAsync(SecurityAuditActions.LoginFailed, "PanelUser", query.Username,
+                null, new { query.Username }, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
         }
@@ -99,13 +98,12 @@ public sealed class LoginHandler(
             timeStamp: now.AddDays(1).ToUnixTimeMilliseconds());   // مثل نسخهٔ فعلی: زمان انقضا به میلی‌ثانیه (IsTokenActiveAsync همین را مقایسه می‌کند)
 
         await activeTokenRepository.InsertTokenAsync(activeToken, cancellationToken);
-        await panelUserRepository.TouchLastLoginAsync(user.Id, now.UtcDateTime, cancellationToken);
         await audit.RecordAsync(SecurityAuditActions.LoginSucceeded, "PanelUser", user.Id.ToString(), null, null,
             cancellationToken, actorIdOverride: user.Id);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         // ۵. نشست + کوکی
-        sessions.Save(token, user.Id, state.PermissionVersion);
+        sessions.Save(token, user.Id);
         attemptLimiter.Reset(query.Username);
         SetTokenCookie(token);
 

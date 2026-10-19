@@ -1,10 +1,8 @@
+
+
+
 namespace IdentityService.Domain.Entity;
 
-/// <summary>
-/// [تغییر] منو فقط برای نمایش در sidebar است و دیگر نقش «کلید دسترسی» را ندارد.
-/// منو وقتی نمایش داده می‌شود که کاربر RequiredPermission را در حداقل یک دامنه داشته باشد.
-/// حذف منو هیچ مجوزی را حذف نمی‌کند.
-/// </summary>
 public partial class PanelMenuEntity
 {
     public int Id { get; set; }
@@ -31,20 +29,22 @@ public partial class PanelMenuEntity
 
     public bool IsActive { get; set; }
 
+    /// <summary>توضیحات دسترسی — طبق طرح تب «مدیریت دسترسی‌ها» (Figma). قبلاً روی این جدول نبود.</summary>
     public string? Description { get; set; }
 
-    // ── جدید ──
-    public int? RequiredPermissionId { get; set; }
+    // ── [جدید] ──
 
-    public int SortOrder { get; set; }
+    /// <summary>
+    /// کلید ثابت مجوز (مثل facility.loans.create) که کد و Facility با آن کار می‌کنند.
+    /// ردیف بدون کلید (منوهای فعلی پروژه) در مجوزدهی پنل جدید شرکت نمی‌کند و دست‌نخورده می‌ماند.
+    /// </summary>
+    public string? PermissionKey { get; set; }
 
-    public virtual PermissionEntity? RequiredPermission { get; set; }
     // ──────────
 
     public virtual ICollection<PanelMenuEntity> InverseParent { get; set; } = new List<PanelMenuEntity>();
 
     public virtual PanelMenuEntity? Parent { get; set; }
 
-    [Obsolete("از RequiredPermission استفاده کن. بعد از مهاجرت داده حذف می‌شود.")]
     public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { get; set; } = new List<RolePanelMenuEntity>();
 }

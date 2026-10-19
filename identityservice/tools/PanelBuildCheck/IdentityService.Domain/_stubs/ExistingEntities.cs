@@ -1,13 +1,18 @@
 // stub: کلاس‌های موجود پروژه که اینجا فقط برای کامپایل لازم‌اند
 namespace IdentityService.Domain.Entity
 {
+    /// <summary>همان ستون‌های PersonEntity پروژه (بدون ناوبری به جدول‌های دیگر).</summary>
     public partial class PersonEntity
     {
         public int Id { get; set; }
         public string? FirstName { get; set; }
         public string? LastName { get; set; }
+        public string? NationalCode { get; set; }
         public string MobileNumber { get; set; } = null!;
+        public DateTime? BirthDate { get; set; }
+        public string NationalCardSeries { get; set; } = null!;
         public DateTime CreationTime { get; set; }
+        public bool? IsVerified { get; set; }
         public virtual PanelUserEntity? PanelUser { get; set; }
     }
     public partial class RolePanelMenuEntity

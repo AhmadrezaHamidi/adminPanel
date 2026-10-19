@@ -12,39 +12,38 @@ public partial class RoleEntity
 
     public bool IsActive { get; set; }
 
-    /// <summary>توضیحات نقش — طبق طرح پنل مدیریت مجوزها (Figma).</summary>
+    /// <summary>توضیحات نقش — طبق طرح پنل مدیریت مجوزها (Figma). قبلاً روی این جدول نبود.</summary>
     public string? Description { get; set; }
 
-    /// <summary>تاریخ ایجاد. رکوردهای قدیمی مقدار NULL دارند.</summary>
+    /// <summary>تاریخ ایجاد — طبق طرح پنل مدیریت مجوزها. رکوردهای قدیمی مقدار NULL دارند.</summary>
     public DateTime? CreatedAt { get; set; }
 
+    /// <summary>شناسهٔ کاربر پنلی که این نقش را ایجاد کرده — طبق طرح پنل مدیریت مجوزها.</summary>
     public int? CreatedByPanelUserId { get; set; }
 
-    /// <summary>نقش (0) یا گروه (1). هر دو از همین جدول و همین جدول‌های واسط استفاده می‌کنند.</summary>
+    /// <summary>
+    /// نقش (0) یا گروه (1).
+    ///
+    /// در طرح Figma تب «مدیریت مجوزها» و تب «مدیریت گروه‌ها» دقیقاً یک فرم دارند
+    /// (نام، کاربران، دسترسی‌ها، توضیحات، وضعیت) و هر دو همان نگاشت
+    /// «صاحب دسترسی ← دسترسی‌ها» هستند. پس به‌جای سه جدول جدید، همین جدول با یک
+    /// ستون تفکیک‌کننده هر دو را پوشش می‌دهد و جدول‌های واسط موجود
+    /// (PanelUserRole و RolePanelMenu) بدون تغییر برای هر دو کار می‌کنند.
+    /// یکتایی نام هم به‌ازای هر Kind جداگانه بررسی می‌شود.
+    /// </summary>
     public int Kind { get; set; }
 
-    // ── جدید ──
+    // ── [جدید] ──
 
-    /// <summary>دامنه‌ای که انتساب این نقش باید داشته باشد (سراسری، شعبه یا شرکت).</summary>
+    /// <summary>دامنهٔ دادهٔ این نقش: سراسری، شعبهٔ کاربر، یا شرکت کاربر.</summary>
     public AccessScopeType AllowedScopeType { get; set; }
 
-    /// <summary>نقش‌های پیش‌فرض سامانه؛ حذف و تغییر دامنه‌شان ممنوع است.</summary>
+    /// <summary>پنج نقش سند (و نقش‌های ادمین فعلی) حذف، غیرفعال یا تغییر دامنه نمی‌شوند.</summary>
     public bool IsSystem { get; set; }
-
-    public DateTime? UpdatedAt { get; set; }
-
-    public int? UpdatedByPanelUserId { get; set; }
-
-    /// <summary>کنترل هم‌زمانی: دو ادمین تغییرات هم را بازنویسی نکنند.</summary>
-    public byte[] RowVersion { get; set; } = null!;
-
-    public virtual ICollection<RolePermissionEntity> RolePermissions { get; set; } = new List<RolePermissionEntity>();
 
     // ──────────
 
     public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
 
-    /// <summary>[منسوخ] بعد از مهاجرت داده به RolePermissions حذف می‌شود (فایل 05).</summary>
-    [Obsolete("از RolePermissions استفاده کن. بعد از مهاجرت داده حذف می‌شود.")]
     public virtual ICollection<RolePanelMenuEntity> RolePanelMenus { get; set; } = new List<RolePanelMenuEntity>();
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApi } from '../api/ApiContext';
-import type { AccessMatrix, CreatePanelUserInput, Effect, PanelUserDetails, PanelUserListItem, RoleLookup, ScopeType } from '../api/types';
+import type { AccessMatrix, CreatePanelUserInput, Effect, PanelUserDetails, PanelUserListItem, MeScope, RoleLookup, ScopeType } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Can, Field, Modal, Pager, useSubmit } from '../components/ui';
 import { faDigits } from '../lib/format';
@@ -124,58 +124,38 @@ function UserForm({ user, onClose, onSaved }: { user: PanelUserDetails | null; o
   );
 }
 
-type OverrideRow = { effect: 0 | Effect; scopeType: ScopeType; scopeId: string };
 const SCOPE_TITLE = ['سراسری', 'شعبه', 'شرکت'];
 
 /**
- * دسترسی به‌ازای هر کاربر (نکات تکمیلی سند): طبق نقش / اعطا / سلب، هر کدام با دامنه (US-A3):
- * سراسری، یک شعبه (کد شعبه) یا یک شرکت.
+ * دسترسی به‌ازای هر کاربر (نکات تکمیلی سند، US-A3): برای هر مجوز «طبق نقش»، «اعطا» یا «سلب».
+ * دامنه انتخاب نمی‌شود: هر کاربر یک دامنه دارد (سراسری، شعبهٔ خودش یا شرکت خودش) که از نقشش می‌آید.
  */
 function UserOverrides({ user, onClose }: { user: PanelUserDetails; onClose: () => void }) {
   const api = useApi();
   const matrix = useLoad(() => api.users.accessMatrix(), []);
-  const companies = useLoad(() => api.companies.lookup().catch(() => []), []);
-  const [state, setState] = useState<Record<number, OverrideRow>>(() =>
-    Object.fromEntries(user.overrides.map((o) => [o.permissionId, { effect: o.effect, scopeType: o.scopeType, scopeId: o.scopeId ?? '' }])));
+  const [state, setState] = useState<Record<number, 0 | Effect>>(() =>
+    Object.fromEntries(user.overrides.map((o) => [o.permissionId, o.effect])));
   const s = useSubmit();
-  const row = (pid: number): OverrideRow => state[pid] ?? { effect: 0, scopeType: 0, scopeId: '' };
-  const set = (pid: number, patch: Partial<OverrideRow>) => setState({ ...state, [pid]: { ...row(pid), ...patch } });
+  const scope: MeScope = user.roles[0] ? { scopeType: user.roles[0].scopeType, scopeId: user.roles[0].scopeId ?? null } : { scopeType: 0, scopeId: null };
+  const scopeText = user.roles[0] ? `${SCOPE_TITLE[scope.scopeType]}${scope.scopeId ? ` ${faDigits(scope.scopeId)}` : ''}` : 'بدون نقش';
   return (
     <Modal title={`دسترسی‌های اختصاصی ${user.fullName}`} onClose={onClose}>
-      <p className="muted">«اعطا» و «سلب» روی دسترسی نقش کاربر اعمال می‌شود و دامنه دارد؛ «سلب» در همان دامنه بر «اعطا» مقدم است. بعد از ذخیره، کاربر از سامانه خارج می‌شود.</p>
+      <p className="muted">«اعطا» و «سلب» علاوه بر نقش کاربر و در دامنهٔ خود او ({scopeText}) اعمال می‌شود؛ «سلب» بر نقش و «اعطا» مقدم است.</p>
       <div className="overrides">
-        {matrix.data?.permissions.map((p) => {
-          const r = row(p.id);
-          return (
-            <div key={p.id} className="override-row">
-              <span>{p.title}</span>
-              <select aria-label={`دسترسی ${p.title}`} value={r.effect} onChange={(e) => set(p.id, { effect: Number(e.target.value) as 0 | Effect })}>
-                <option value={0}>طبق نقش</option><option value={1}>اعطا</option><option value={2}>سلب</option>
-              </select>
-              {r.effect !== 0 && (
-                <>
-                  <select aria-label={`دامنهٔ ${p.title}`} value={r.scopeType} onChange={(e) => set(p.id, { scopeType: Number(e.target.value) as ScopeType, scopeId: '' })}>
-                    {SCOPE_TITLE.map((t, i) => <option key={t} value={i}>{t}</option>)}
-                  </select>
-                  {r.scopeType === 1 && <input aria-label={`کد شعبهٔ ${p.title}`} dir="ltr" value={r.scopeId} onChange={(e) => set(p.id, { scopeId: e.target.value })} />}
-                  {r.scopeType === 2 && (
-                    <select aria-label={`شرکتِ ${p.title}`} value={r.scopeId} onChange={(e) => set(p.id, { scopeId: e.target.value })}>
-                      <option value="">— انتخاب شرکت —</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                    </select>
-                  )}
-                </>
-              )}
-            </div>
-          );
-        })}
+        {matrix.data?.permissions.map((p) => (
+          <div key={p.id} className="override-row">
+            <span>{p.title}</span>
+            <select aria-label={`دسترسی ${p.title}`} value={state[p.id] ?? 0} onChange={(e) => setState({ ...state, [p.id]: Number(e.target.value) as 0 | Effect })}>
+              <option value={0}>طبق نقش</option><option value={1}>اعطا</option><option value={2}>سلب</option>
+            </select>
+          </div>
+        ))}
       </div>
       <Alert>{s.error}</Alert>
       <Alert kind="success">{s.message}</Alert>
       <button type="button" className="btn" onClick={() => void s.submit(async () => {
-        const list = Object.entries(state).filter(([, v]) => v.effect).map(([id, v]) => {
-          if (v.scopeType !== 0 && !v.scopeId.trim()) throw new Error('برای دامنهٔ شعبه یا شرکت، شناسهٔ دامنه را وارد کنید.');
-          return { permissionId: Number(id), effect: v.effect as Effect, scope: { scopeType: v.scopeType, scopeId: v.scopeType === 0 ? null : v.scopeId.trim() } };
-        });
+        if (!user.roles[0] && Object.values(state).some((e) => e === 1)) throw new Error('کاربر نقشی ندارد؛ اول نقش او را تعیین کنید.');
+        const list = Object.entries(state).filter(([, e]) => e).map(([id, e]) => ({ permissionId: Number(id), effect: e as Effect, scope }));
         await api.users.updateOverrides(user.id, list, user.rowVersion);
       }, 'دسترسی‌های کاربر ذخیره شد.')}>ذخیرهٔ دسترسی‌های کاربر</button>
     </Modal>

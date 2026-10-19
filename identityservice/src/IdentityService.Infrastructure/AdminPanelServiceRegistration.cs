@@ -19,7 +19,8 @@ public static class AdminPanelServiceRegistration
         services.AddHttpContextAccessor();
         services.AddSingleton(TimeProvider.System);
 
-        // مجوز و نشست
+        // مجوز و نشست (کش مجوز در حافظه، نشست در Redis)
+        services.AddMemoryCache();
         services.AddScoped<IPermissionProvider, PermissionProvider>();
         services.AddScoped<ICurrentPanelUser, CurrentPanelUserAccessor>();
         services.AddScoped<IPanelSessionStore, RedisPanelSessionStore>();

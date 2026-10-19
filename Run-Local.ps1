@@ -16,14 +16,14 @@
     -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
     -IdentityDb         your DEV Identity database; empty = skip Identity SQL (test users)
     -TemplateUser       existing panel user whose password the test.* users get (default admin)
-    -ApplyIdentitySchema  also run Identity scripts 01b..06 (schema + permissions). Use on a DEV copy only.
-                          01_deletions_data.sql is never run by this script.
+    -ApplyIdentitySchema  also run Identity scripts 01b..05 (schema + permissions). Use on a DEV copy only.
+                          They only add columns/tables/rows; nothing of Base is dropped or narrowed.
     -IdentityProject    your real identityservice folder (its Admin.Api appsettings are copied, because
                         the ones in the repo have masked secrets) (default <Projects>\Identity\identityservice)
     -InternalKey        shared key between Admin.Api and Facility (default dev-internal-key-change-me)
     -DevIdentity        run the self-contained development Identity (tools\PanelBuildCheck\Admin.Api) instead of the
                         real Admin.Api: no OmidBank.Common and no real appsettings needed. It creates its own database
-                        -DevIdentityDb (default IdentityPanel_Dev) with 7 users whose password = user name
+                        -DevIdentityDb (default IdentityPanel_Dev) with 18 users whose password = user name
                         (admin, digital, branch, branch2, manager, hr.alfa, manager3). Used automatically when
                         <IdentityProject>\Admin.Api\appsettings.Development.json does not exist.
     -SkipTests / -SkipRun
@@ -198,20 +198,23 @@ if ($LASTEXITCODE -ne 0) {
 Ok 'database ready'
 Sql $FacilityDb "$Root\facilityservice\Database\facility_panel_migrations.sql" 'tables + Negin Misagh scheme (migrations)'
 Sql $FacilityDb "$Root\facilityservice\Database\02_test_data.sql" 'fake data: 3 companies, 14 personnel, 8 loan requests'
+Sql $FacilityDb "$Root\facilityservice\Database\03_more_test_data.sql" 'more fake data: 7 companies in 4 branches, 44 personnel, 33 loan requests, change log'
 $alfa  = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='10101010101' AND DeletedAt IS NULL"
 $gamma = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='30303030303' AND DeletedAt IS NULL"
+$delta = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='40404040404' AND DeletedAt IS NULL"
+$zeta  = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='60606060606' AND DeletedAt IS NULL"
 $loans = SqlScalar $FacilityDb "SELECT COUNT(*) FROM panel.LoanRequests"
-Ok "company ids: Alfa=$alfa Gamma=$gamma, loan requests=$loans"
+Ok "company ids: Alfa=$alfa Gamma=$gamma Delta=$delta Zeta=$zeta, loan requests=$loans"
 
 # ---------------------------------------------------------------- Identity: schema (optional) + test users
 if ($IdentityDb) {
   Step "Identity database [$IdentityDb]"
   $db = "$Root\identityservice\Database"
   if ($ApplyIdentitySchema) {
-    foreach ($f in '01b_drop_legacy_indexes', '02_modifications', '03_new_tables', '04_seed_permissions', '05_seed_facility_permissions', '06_panel_user_branch') {
+    foreach ($f in '01b_drop_legacy_indexes', '02_modifications', '03_new_tables', '04_seed_permissions', '05_seed_facility_permissions') {
       Sql $IdentityDb "$db\$f.sql" "Identity $f"
     }
-  } else { Info 'schema scripts skipped (pass -ApplyIdentitySchema to run 01b..06)' }
+  } else { Info 'schema scripts skipped (pass -ApplyIdentitySchema to run 01b..05)' }
   $users = Join-Path $out '08_test_users.local.sql'
   $text = [IO.File]::ReadAllText("$db\08_test_users.sql", [Text.Encoding]::UTF8)
   $text = $text -replace "(@TemplateUserName NVARCHAR\(50\) = N')[^']*'", "`${1}$TemplateUser'"
@@ -221,6 +224,14 @@ if ($IdentityDb) {
   Sql $IdentityDb $users "test users test.admin / test.digital / test.branch / test.branch2 / test.manager / test.hr / test.manager3 (password = $TemplateUser's)"
   $check = Join-Path $out 'sql-08_test_users.local.log'
   if ((Get-Content $check -Raw -Encoding UTF8) -match 'کم است|اضافه است') { Bad "role matrix differs from the code (see $check)" } else { Ok 'role permission matrix matches the code' }
+  $more = Join-Path $out '08b_more_test_data.local.sql'
+  $text = [IO.File]::ReadAllText("$db\08b_more_test_data.sql", [Text.Encoding]::UTF8)
+  $text = $text -replace "(@TemplateUserName NVARCHAR\(50\) = N')[^']*'", "`${1}$TemplateUser'"
+  foreach ($c in @{ Alfa = $alfa; Gamma = $gamma; Delta = $delta; Zeta = $zeta }.GetEnumerator()) {
+    $text = $text -replace "(@$($c.Key)CompanyId\s+VARCHAR\(50\)\s+= ')[^']*'", "`${1}$($c.Value)'"
+  }
+  [IO.File]::WriteAllText($more, $text, [Text.UTF8Encoding]::new($true))
+  Sql $IdentityDb $more "more test users (test.branch3, test.manager.delta, test.secretary.alfa, test.auditor, ...), 2 roles, 2 groups, overrides, audit log"
 } else { Info 'Identity SQL skipped (pass -IdentityDb to create the test.* users)' }
 
 # ---------------------------------------------------------------- tests
@@ -268,6 +279,8 @@ if (-not $SkipRun) {
     $env:ConnectionStrings__Identity = "Server=$SqlServer;Database=$DevIdentityDb;$connAuth;TrustServerCertificate=True"
     $env:DevSeed__AlfaCompanyId = $alfa
     $env:DevSeed__GammaCompanyId = $gamma
+    $env:DevSeed__DeltaCompanyId = $delta
+    $env:DevSeed__ZetaCompanyId = $zeta
     $env:DevSeed__DatabaseFolder = "$Root\identityservice\Database"
     $env:ApiKeyInternal = $InternalKey
     Ok "development Identity on database [$DevIdentityDb] (created on first start; manager -> company $alfa, manager3 -> company $gamma)"

@@ -24,6 +24,7 @@
     <Compile Include="../../../Admin.Api/Controllers/LookupsController.cs" Link="Controllers/LookupsController.cs" />
     <Compile Include="../../../Admin.Api/Controllers/PanelUserManagementController.cs" Link="Controllers/PanelUserManagementController.cs" />
     <Compile Include="../../../Admin.Api/Controllers/V2/Membership/AuthenticationApi.cs" Link="Controllers/V2/Membership/AuthenticationApi.cs" />
+    <Compile Include="../../../Admin.Api/Controllers/V2/UserManagement/UserManagementController.cs" Link="Controllers/V2/UserManagement/UserManagementController.cs" />
     <Compile Include="../../../Admin.Api/Swagger/HideIgnoredParametersFilter.cs" Link="Swagger/HideIgnoredParametersFilter.cs" />
   </ItemGroup>
 </Project>

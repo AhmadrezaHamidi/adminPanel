@@ -1,9 +1,12 @@
 using IdentityService.Application.Common;
-using IdentityService.Application.Contracts.UserManagement;
 using OmidBank.Common.Base.Shared;
 using OmidBank.Common.Interface;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Queries.SearchRoles;
+
+// داخل namespace: CreateRoleCommand، GetRoleQuery و ... هم‌نامِ نوع‌های فایل‌های تیم (UserManagementPanel/*Handlers.cs) هستند
+// و using بالای فایل بعد از namespaceهای دربرگیرنده بررسی می‌شود.
+using IdentityService.Application.Contracts.UserManagement;
 
 /// <summary>R4 — جستجوی نقش‌ها/گروه‌ها (Kind از مسیر).</summary>
 public sealed class SearchRolesQueryHandler(IUserManagementReadRepository read)

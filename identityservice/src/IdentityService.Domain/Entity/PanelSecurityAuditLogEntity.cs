@@ -8,9 +8,6 @@ public partial class PanelSecurityAuditLogEntity
 {
     public long Id { get; private set; }
 
-    /// <summary>یکتا؛ برای کنترل تکرار وقتی رویداد به Facility ارسال می‌شود.</summary>
-    public Guid EventId { get; private set; }
-
     public string Action { get; private set; } = null!;
 
     public int? ActorPanelUserId { get; private set; }
@@ -32,7 +29,6 @@ public partial class PanelSecurityAuditLogEntity
     public static PanelSecurityAuditLogEntity Create(string action, int? actorId, string targetType, string? targetId,
         string? beforeJson, string? afterJson, string? ip, string? userAgent, DateTime now) => new()
     {
-        EventId = Guid.NewGuid(),
         Action = action,
         ActorPanelUserId = actorId,
         TargetType = targetType,

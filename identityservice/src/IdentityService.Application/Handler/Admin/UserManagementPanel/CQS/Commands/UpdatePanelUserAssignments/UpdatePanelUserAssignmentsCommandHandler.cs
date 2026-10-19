@@ -10,41 +10,40 @@ using OmidBank.Common.Interface;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdatePanelUserAssignments;
 
-/// <summary>R7، R9 — جایگزینی کامل نقش‌ها و دامنه‌های کاربر. کاربر فوراً خارج می‌شود.</summary>
+/// <summary>
+/// جایگزینی نقش‌های کاربر. همهٔ نقش‌ها یک دامنه دارند: شعبهٔ خود کاربر، یک شرکت، یا سراسری.
+/// </summary>
 public sealed class UpdatePanelUserAssignmentsCommandHandler(
     IPanelUserRepository users,
     AssignmentResolver assignmentResolver,
     LastAdminGuard lastAdminGuard,
+    IPermissionProvider permissionProvider,
     IUserManagementReadRepository read,
     ICurrentPanelUser currentUser,
     ISecurityAudit audit,
-    IUnitOfWork unitOfWork,
-    TimeProvider clock)
+    IUnitOfWork unitOfWork)
     : IBaseHandler<UpdatePanelUserAssignmentsCommand, BaseMessageResponse<PanelUserDetailsDto>>
 {
     public async Task<BaseMessageResponse<PanelUserDetailsDto>> Handle(UpdatePanelUserAssignmentsCommand request, CancellationToken cancellationToken)
     {
         var actor = currentUser.Value;
-        var now = clock.GetUtcNow().UtcDateTime;
-
         var user = await users.GetForUpdateAsync(request.Id, cancellationToken);
         if (user is null)
             return UserManagementResult.NotFound<PanelUserDetailsDto>();
 
-        if (!RowVersionGuard.Matches(user.RowVersion, request.RowVersion))
-            return UserManagementResult.Conflict<PanelUserDetailsDto>(UserManagementResult.ConcurrencyMessage);
-
-        var current = user.PanelUserRoles.Select(r => (r.RoleId, r.Scope)).ToList();
-        var resolved = await assignmentResolver.ResolveAsync(request.Assignments, actor.Permissions, current, cancellationToken);
+        var beforePermissions = EffectivePermissions.Build(user);
+        var currentRoleIds = user.PanelUserRoles.Select(r => r.RoleId).ToList();
+        var resolved = await assignmentResolver.ResolveAsync(request.Assignments, user.BranchCode, actor.Permissions,
+            currentRoleIds, beforePermissions.Scope, cancellationToken);
         if (resolved.Error is not null)
             return UserManagementResult.Forbidden<PanelUserDetailsDto>(resolved.Error);
 
         var heldBefore = LastAdminGuard.HoldsGlobally(user);
-        var before = current.Select(a => new { a.RoleId, Scope = a.Scope.ToString() }).ToList();
-
+        var before = new { RoleIds = currentRoleIds.OrderBy(x => x), user.CompanyId };
         try
         {
-            user.ReplaceRoles(resolved.Assignments, actor.Id, now);
+            if (!user.ReplaceRoles(resolved.Roles, resolved.CompanyId))
+                return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);
         }
         catch (IdentityDomainException ex)
         {
@@ -55,9 +54,11 @@ public sealed class UpdatePanelUserAssignmentsCommandHandler(
             return UserManagementResult.Forbidden<PanelUserDetailsDto>(LastAdminGuard.Message);
 
         await audit.RecordAsync(SecurityAuditActions.UserRolesChanged, "PanelUser", user.Id.ToString(), before,
-            resolved.Assignments.Select(a => new { RoleId = a.Role.Id, Scope = a.Scope.ToString() }).ToList(), cancellationToken);
+            new { RoleIds = resolved.Roles.Select(r => r.Id).OrderBy(x => x), user.CompanyId, Scope = resolved.Scope?.ToString() },
+            cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        permissionProvider.Invalidate([user.Id]);
         return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);
     }
 }

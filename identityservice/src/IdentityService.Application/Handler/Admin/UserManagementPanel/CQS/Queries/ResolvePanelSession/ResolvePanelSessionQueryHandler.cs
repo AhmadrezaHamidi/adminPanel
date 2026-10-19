@@ -8,7 +8,7 @@ using static OmidBank.Common.Enums;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Queries.ResolvePanelSession;
 
-/// <summary>Endpoint داخلی برای Facility: همان قواعد نشست Admin.Api (کاربر فعال، نسخهٔ دسترسی).</summary>
+/// <summary>Endpoint داخلی برای Facility: همان قواعد نشست Admin.Api (نشست معتبر، کاربر فعال).</summary>
 public sealed class ResolvePanelSessionQueryHandler(PanelSessionResolver resolver, IUserManagementReadRepository read)
     : IBaseHandler<ResolvePanelSessionQuery, BaseMessageResponse<PanelSessionDto>>
 {
@@ -24,8 +24,6 @@ public sealed class ResolvePanelSessionQueryHandler(PanelSessionResolver resolve
 
         var current = resolution.User!;
         var profile = await read.GetPanelUserAsync(current.Id, cancellationToken);
-        var snapshot = current.Permissions.ToSnapshot();
-
         return UserManagementResult.Ok(new PanelSessionDto(
             current.Id,
             current.UserName,
@@ -33,7 +31,6 @@ public sealed class ResolvePanelSessionQueryHandler(PanelSessionResolver resolve
             profile?.UserCode,
             profile?.BranchCode,
             profile?.BranchName,
-            snapshot.PermissionVersion,
-            snapshot.Grants.Select(g => new PanelSessionGrantDto(g.Key, g.Effect, g.ScopeType, g.ScopeId)).ToList()));
+            current.Permissions.Grants.Select(g => new PanelSessionGrantDto(g.Key, g.Effect, g.ScopeType, g.ScopeId)).ToList()));
     }
 }

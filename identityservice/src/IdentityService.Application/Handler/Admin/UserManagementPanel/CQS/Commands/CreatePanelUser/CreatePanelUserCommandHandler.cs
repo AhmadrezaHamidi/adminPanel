@@ -10,7 +10,10 @@ using OmidBank.Common.Interface;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.CreatePanelUser;
 
-/// <summary>R5، R7 — تعریف کاربر پنل با نقش + دامنه.</summary>
+/// <summary>
+/// تعریف کاربر (نکات تکمیلی سند): نام کاربری، رمز، نام کامل، کد کاربر، نام و کد شعبه، و نقش.
+/// دامنهٔ کاربر از نقش می‌آید: شعبهٔ خود کاربر یا شرکت انتخاب‌شده.
+/// </summary>
 public sealed class CreatePanelUserCommandHandler(
     IPanelUserRepository users,
     AssignmentResolver assignmentResolver,
@@ -30,14 +33,12 @@ public sealed class CreatePanelUserCommandHandler(
 
         if (!actor.Permissions.HasAnywhere(AdminPermissionKeys.UsersAssign))
             return UserManagementResult.Forbidden<PanelUserDetailsDto>("برای تعریف کاربر، مجوز انتساب نقش هم لازم است.");
-
         if (await users.UserNameExistsAsync(request.UserName, null, cancellationToken))
             return UserManagementResult.Conflict<PanelUserDetailsDto>("این نام کاربری قبلاً ثبت شده است.");
-
         if (await users.UserCodeExistsAsync(request.UserCode, null, cancellationToken))
             return UserManagementResult.Conflict<PanelUserDetailsDto>("این کد کاربری قبلاً ثبت شده است.");
 
-        var resolved = await assignmentResolver.ResolveAsync(request.Assignments, actor.Permissions, [], cancellationToken);
+        var resolved = await assignmentResolver.ResolveAsync(request.Assignments, request.BranchCode, actor.Permissions, [], null, cancellationToken);
         if (resolved.Error is not null)
             return UserManagementResult.Forbidden<PanelUserDetailsDto>(resolved.Error);
 
@@ -45,10 +46,10 @@ public sealed class CreatePanelUserCommandHandler(
         try
         {
             user = PanelUserEntity.Create(0, request.UserName, passwordHasher.Hash(request.Password),
-                request.FullName, request.UserCode, request.Email, actor.Id, now);
-            user.SetBranch(request.BranchCode, request.BranchName, actor.Id, now);
+                request.FullName, request.UserCode, request.Email, now);
+            user.SetBranch(request.BranchCode, request.BranchName);
             user.Person = personFactory.Create(request.FullName, now);   // ⚠ تصمیم D3
-            user.ReplaceRoles(resolved.Assignments, actor.Id, now);
+            user.ReplaceRoles(resolved.Roles, resolved.CompanyId);
         }
         catch (IdentityDomainException ex)
         {
@@ -61,8 +62,8 @@ public sealed class CreatePanelUserCommandHandler(
         await audit.RecordAsync(SecurityAuditActions.UserCreated, "PanelUser", user.Id.ToString(), null,
             new
             {
-                user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, user.Email,
-                Roles = resolved.Assignments.Select(a => new { RoleId = a.Role.Id, Scope = a.Scope.ToString() }),
+                user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, user.CompanyId, user.Email,
+                RoleIds = resolved.Roles.Select(r => r.Id), Scope = resolved.Scope?.ToString(),
             }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

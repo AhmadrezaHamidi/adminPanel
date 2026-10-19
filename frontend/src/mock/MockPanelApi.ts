@@ -329,7 +329,9 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         const cx = ctx(); need(cx, 'admin.users.assign');
         const u = state.users.find((x) => x.id === id) ?? fail(404, 'کاربر یافت نشد.');
         if (String(u.rowVersion) !== rowVersion) fail(400, 'این رکورد هم‌زمان توسط کاربر دیگری تغییر کرده است.');
-        u.overrides = overrides.map((o) => ({ permissionKey: permissionKeyById(o.permissionId) ?? fail(400, 'مجوز یافت نشد.'), effect: o.effect, scopeType: o.scope.scopeType, scopeId: o.scope.scopeId ?? null }));
+        // مثل سرور: دسترسی جدا دامنه ندارد و در دامنهٔ خود کاربر (دامنهٔ نقشش) اعمال می‌شود
+        const scope = u.assignments[0] ?? fail(400, 'کاربر نقشی ندارد؛ اول نقش او را تعیین کنید.');
+        u.overrides = overrides.map((o) => ({ permissionKey: permissionKeyById(o.permissionId) ?? fail(400, 'مجوز یافت نشد.'), effect: o.effect, scopeType: scope.scopeType, scopeId: scope.scopeId ?? null }));
         bump([u.id]);
         audit(cx, 'PanelUser.OverridesChanged', 'PanelUser', String(id));
         log(cx, 4, 'تغییر دسترسی کاربر', u.fullName, null);

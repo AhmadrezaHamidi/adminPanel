@@ -13,20 +13,19 @@
     <Compile Include="../../../src/IdentityService.Domain/Authorization/EffectivePermissions.cs" Link="Authorization/EffectivePermissions.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Authorization/FacilityPermissionKeys.cs" Link="Authorization/FacilityPermissionKeys.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Authorization/IdentityDomainException.cs" Link="Authorization/IdentityDomainException.cs" />
-    <Compile Include="../../../src/IdentityService.Domain/Entity/OutboxMessageEntity.cs" Link="Entity/OutboxMessageEntity.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/PanelMenuEntity.cs" Link="Entity/PanelMenuEntity.cs" />
+    <Compile Include="../../../src/IdentityService.Domain/Entity/PanelMenuEntity.Behavior.cs" Link="Entity/PanelMenuEntity.Behavior.cs" />
+    <Compile Include="../../../src/IdentityService.Domain/Entity/PanelUserMenuEntity.cs" Link="Entity/PanelUserMenuEntity.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/PanelSecurityAuditLogEntity.cs" Link="Entity/PanelSecurityAuditLogEntity.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/PanelUserEntity.Behavior.cs" Link="Entity/PanelUserEntity.Behavior.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/PanelUserEntity.cs" Link="Entity/PanelUserEntity.cs" />
-    <Compile Include="../../../src/IdentityService.Domain/Entity/PanelUserPermissionEntity.cs" Link="Entity/PanelUserPermissionEntity.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/PanelUserRoleEntity.cs" Link="Entity/PanelUserRoleEntity.cs" />
-    <Compile Include="../../../src/IdentityService.Domain/Entity/PermissionEntity.cs" Link="Entity/PermissionEntity.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/RoleEntity.Behavior.cs" Link="Entity/RoleEntity.Behavior.cs" />
     <Compile Include="../../../src/IdentityService.Domain/Entity/RoleEntity.cs" Link="Entity/RoleEntity.cs" />
-    <Compile Include="../../../src/IdentityService.Domain/Entity/RolePermissionEntity.cs" Link="Entity/RolePermissionEntity.cs" />
     <Compile Include="../../../src/IdentityService.Domain/IRepositories/IPanelRoleRepository.cs" Link="IRepositories/IPanelRoleRepository.cs" />
     <Compile Include="../../../src/IdentityService.Domain/IRepositories/IPanelSecurityAuditRepository.cs" Link="IRepositories/IPanelSecurityAuditRepository.cs" />
     <Compile Include="../../../src/IdentityService.Domain/IRepositories/IPanelUserRepository.cs" Link="IRepositories/IPanelUserRepository.cs" />
     <Compile Include="../../../src/IdentityService.Domain/IRepositories/IPermissionRepository.cs" Link="IRepositories/IPermissionRepository.cs" />
+    <Compile Include="../../../src/IdentityService.Domain/Services/UserManagementPanel/IPanelAccessControlRepository.cs" Link="Services/UserManagementPanel/IPanelAccessControlRepository.cs" />
   </ItemGroup>
 </Project>

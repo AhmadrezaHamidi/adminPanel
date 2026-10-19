@@ -1,6 +1,5 @@
 using IdentityService.Application.Authorization;
 using IdentityService.Application.Common;
-using IdentityService.Application.Contracts.UserManagement;
 using IdentityService.Contracts.Transaction;
 using IdentityService.Domain.Authorization;
 using IdentityService.Domain.Entity;
@@ -10,7 +9,11 @@ using OmidBank.Common.Interface;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.CreateRole;
 
-/// <summary>R4 — ایجاد نقش/گروه با مجوزهای اولیه.</summary>
+// داخل namespace: CreateRoleCommand، GetRoleQuery و ... هم‌نامِ نوع‌های فایل‌های تیم (UserManagementPanel/*Handlers.cs) هستند
+// و using بالای فایل بعد از namespaceهای دربرگیرنده بررسی می‌شود.
+using IdentityService.Application.Contracts.UserManagement;
+
+/// <summary>ساخت نقش یا گروه با مجوزهای اولیه (ردیف‌های کاتالوگ PanelMenu).</summary>
 public sealed class CreateRoleCommandHandler(
     IPanelRoleRepository roles,
     IPermissionRepository permissions,
@@ -35,8 +38,7 @@ public sealed class CreateRoleCommandHandler(
         if (selected.Count != ids.Count)
             return UserManagementResult.Invalid<RoleDetailsDto>("بعضی از مجوزهای انتخاب‌شده وجود ندارند.");
 
-        // ضد ارتقا: نقشی نسازد که مجوزی دارد که خودش ندارد
-        var notOwned = selected.FirstOrDefault(p => !actor.Permissions.HasAnywhere(p.Key));
+        var notOwned = selected.FirstOrDefault(p => !actor.Permissions.HasAnywhere(p.PermissionKey!));
         if (notOwned is not null)
             return UserManagementResult.Forbidden<RoleDetailsDto>($"شما مجوز «{notOwned.Title}» را ندارید و نمی‌توانید آن را به نقش بدهید.");
 
@@ -45,7 +47,7 @@ public sealed class CreateRoleCommandHandler(
         {
             role = RoleEntity.Create(kind, request.Title, request.PersianTitle, request.Description,
                 request.AllowedScopeType, actor.Id, now);
-            role.SetPermissions(selected, actor.Id, now);
+            role.SetMenus(selected);
         }
         catch (IdentityDomainException ex)
         {

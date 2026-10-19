@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 ```
 - SQL Server 2022 در Docker (`sa` / `Dev@Pass2026`، پورت 1433) + دیتابیس Facility و دادهٔ تست.
 - Identity توسعه (`identityservice\tools\PanelBuildCheck\Admin.Api`) روی 5005 با دیتابیس جدای `IdentityPanel_Dev`؛
-  در اولین اجرا اسکریپت‌های 02..06 و ۷ کاربر را خودش می‌سازد.
+  در اولین اجرا جدول‌های پنل Base را می‌سازد، اسکریپت‌های 01b..05 را اجرا می‌کند و ۷ کاربر را می‌سازد.
 - Facility روی 55454 و فرانت روی http://localhost:5173 (به هر دو وصل).
 - تست سرتاسری: ورود با `manager` ← Facility فقط شرکت آلفا را برمی‌گرداند.
 
@@ -34,6 +34,20 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 | `manager` | مدیر شرکت آلفا |
 | `hr.alfa` | منابع انسانی آلفا |
 | `manager3` | مدیر شرکت گاما |
+
+و دادهٔ تست بیشتر (`08b` و `03`؛ رمز هم همان نام کاربری):
+
+| کاربر | نقش |
+|---|---|
+| `branch3` | کاربر شعبهٔ تجریش (150004) + گروه «تیم اعتبارات شعب» |
+| `branch.bazar2` | کاربر شعبهٔ بازار + همان گروه؛ «لغو قرارداد» از او گرفته شده |
+| `manager.delta`، `hr.delta` | مدیر و منابع انسانی شرکت دلتا؛ «ثبت وام» از `hr.delta` گرفته شده |
+| `manager.zeta`، `hr.zeta` | مدیر و منابع انسانی شرکت زتا؛ `manager.zeta` «مشاهدهٔ شرکت‌ها» را جدا دارد |
+| `secretary.alfa` | منشی شرکت آلفا (نقش تازه: منابع انسانی بدون حذف پرسنل و ثبت وام، با داشبورد) |
+| `hr.gamma` | منابع انسانی گاما |
+| `digital2` | شعبهٔ دیجیتال دوم + گروه «گزارش ستاد» |
+| `auditor` | ناظر ستاد (فقط مشاهده، سراسری) |
+| `branch.old` | غیرفعال (ورود ممکن نیست) |
 
 اگر Admin.Api بالا نیامد: `Get-Content local-run\admin-api.log -Tail 30`
 
@@ -47,4 +61,5 @@ powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:
 # اعمال
 powershell -ExecutionPolicy Bypass -File .\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
 ```
+اگر نسخهٔ قبلی v2 (با جدول‌های Permission جدا) را قبلاً گذاشته‌اید، همین اسکریپت فایل‌های آن را جایگزین یا حذف می‌کند (`REMOVE` در گزارش).
 اگر پروژهٔ اصلی git است، اول commit کنید (یا یک branch جدید بسازید) تا بعد بتوانید diff را ببینید یا برگردانید.

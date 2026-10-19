@@ -92,9 +92,6 @@ public sealed record UpdatePanelUserCommand : BaseQuery<BaseMessageResponse<Pane
 
     [EmailAddress, StringLength(256)]
     public string? Email { get; init; }
-
-    [Required]
-    public string RowVersion { get; init; } = null!;
 }
 
 /// <summary>فعال/غیرفعال کردن کاربر. غیرفعال‌سازی، کاربر را فوراً خارج می‌کند.</summary>
@@ -122,9 +119,6 @@ public sealed record UpdatePanelUserAssignmentsCommand : BaseQuery<BaseMessageRe
 
     [Required, MinLength(1)]
     public IReadOnlyList<RoleAssignmentInput> Assignments { get; init; } = [];
-
-    [Required]
-    public string RowVersion { get; init; } = null!;
 }
 
 /// <summary>یک استثنای مجوز برای کاربر.</summary>
@@ -148,9 +142,6 @@ public sealed record UpdatePanelUserPermissionsCommand : BaseQuery<BaseMessageRe
 
     [Required]
     public IReadOnlyList<PermissionOverrideInput> Overrides { get; init; } = [];
-
-    [Required]
-    public string RowVersion { get; init; } = null!;
 }
 
 public sealed record GetPanelUserEffectivePermissionsQuery(int Id) : BaseQuery<BaseMessageResponse<EffectivePermissionsDto>>;
@@ -176,10 +167,9 @@ public sealed record PanelUserListItemDto(
 
 public sealed record PanelUserDetailsDto(
     int Id, string UserName, string? FullName, string? UserCode, string? BranchCode, string? BranchName,
-    string? Email, bool IsActive, DateTime CreationTime, DateTime? LastLoginAt, DateTime? LastPermissionChangeAt,
+    string? Email, string? CompanyId, bool IsActive, DateTime CreationTime, DateTime? LastLoginAt,
     IReadOnlyList<RoleAssignmentDto> Roles,
-    IReadOnlyList<PermissionOverrideDto> Overrides,
-    string RowVersion);
+    IReadOnlyList<PermissionOverrideDto> Overrides);
 
 public sealed record RoleAssignmentDto(
     int RoleId, string RoleTitle, AccessScopeType ScopeType, string? ScopeId, string? ScopeTitle);
@@ -188,7 +178,7 @@ public sealed record PermissionOverrideDto(
     int PermissionId, string Key, string Title, PermissionEffect Effect, AccessScopeType ScopeType, string? ScopeId);
 
 /// <summary>مجوزهای مؤثر: برای هر کلید، دامنه‌های مجاز و ممنوع.</summary>
-public sealed record EffectivePermissionsDto(int PermissionVersion, IReadOnlyList<EffectiveGrantDto> Grants);
+public sealed record EffectivePermissionsDto(AccessScopeType? ScopeType, string? ScopeId, IReadOnlyList<EffectiveGrantDto> Grants);
 
 public sealed record EffectiveGrantDto(
     string Key, PermissionEffect Effect, AccessScopeType ScopeType, string? ScopeId, string Source);

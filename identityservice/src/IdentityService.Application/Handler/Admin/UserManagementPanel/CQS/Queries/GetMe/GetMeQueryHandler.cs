@@ -2,7 +2,6 @@ using IdentityService.Application.Authorization;
 using IdentityService.Application.Common;
 using IdentityService.Application.Contracts.Authentication;
 using IdentityService.Application.Contracts.UserManagement;
-using IdentityService.Domain.Entity;
 using OmidBank.Common.Base.Shared;
 using OmidBank.Common.Interface;
 
@@ -19,20 +18,14 @@ public sealed class GetMeQueryHandler(ICurrentPanelUser currentUser, IUserManage
         if (user is null)
             return UserManagementResult.NotFound<MeDto>();
 
-        var snapshot = current.Permissions.ToSnapshot();
-
-        var permissions = snapshot.Grants
-            .Where(g => g.Effect == PermissionEffect.Allow)
-            .GroupBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new MePermissionDto(g.Key, g.Select(x => new MeScopeDto(x.ScopeType, x.ScopeId)).ToList()))
-            .OrderBy(p => p.Key)
+        var permissions = current.Permissions.Grants
+            .Select(g => new MePermissionDto(g.Key, [new MeScopeDto(g.ScopeType, g.ScopeId)]))
             .ToList();
-
         var roles = user.Roles
             .Select(r => new MeRoleDto(r.RoleId, r.RoleTitle, r.ScopeType, r.ScopeId))
             .ToList();
 
         return UserManagementResult.Ok(new MeDto(
-            user.Id, user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, roles, permissions, snapshot.PermissionVersion));
+            user.Id, user.UserName, user.FullName, user.UserCode, user.BranchCode, user.BranchName, roles, permissions));
     }
 }

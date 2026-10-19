@@ -11,13 +11,14 @@ using OmidBank.Common.Interface;
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel.CQS.Commands.UpdatePanelUserPermissions;
 
 /// <summary>
-/// R6، R9 — جایگزینی کامل استثناهای مجوز کاربر (اعطا/سلب، دامنه‌دار). کاربر فوراً خارج می‌شود.
-/// اعطا (Allow) فقط وقتی مجاز است که خود ویرایشگر همان مجوز را در همان دامنه داشته باشد.
+/// دسترسی جدا برای یک کاربر (US-A3): برای هر ردیف کاتالوگ «طبق نقش»، «اعطا» یا «سلب».
+/// دامنه ندارد و در دامنهٔ خود کاربر اعمال می‌شود؛ دامنهٔ ارسالی فرم نادیده گرفته می‌شود.
 /// </summary>
 public sealed class UpdatePanelUserPermissionsCommandHandler(
     IPanelUserRepository users,
     IPermissionRepository permissions,
     LastAdminGuard lastAdminGuard,
+    IPermissionProvider permissionProvider,
     IUserManagementReadRepository read,
     ICurrentPanelUser currentUser,
     ISecurityAudit audit,
@@ -34,60 +35,51 @@ public sealed class UpdatePanelUserPermissionsCommandHandler(
         if (user is null)
             return UserManagementResult.NotFound<PanelUserDetailsDto>();
 
-        if (!RowVersionGuard.Matches(user.RowVersion, request.RowVersion))
-            return UserManagementResult.Conflict<PanelUserDetailsDto>(UserManagementResult.ConcurrencyMessage);
+        if (request.Overrides.Select(o => o.PermissionId).Distinct().Count() != request.Overrides.Count)
+            return UserManagementResult.Invalid<PanelUserDetailsDto>("یک مجوز دو بار آمده است.");
 
-        var ids = request.Overrides.Select(o => o.PermissionId).Distinct().ToList();
+        var ids = request.Overrides.Select(o => o.PermissionId).ToList();
         var loaded = (await permissions.GetByIdsAsync(ids, cancellationToken)).ToDictionary(p => p.Id);
         if (loaded.Count != ids.Count)
             return UserManagementResult.Invalid<PanelUserDetailsDto>("بعضی از مجوزهای انتخاب‌شده وجود ندارند.");
 
-        // ورودی ← (مجوز، اثر، دامنه) + ضد ارتقا
-        var target = new List<(PermissionEntity Permission, PermissionEffect Effect, AccessScope Scope)>();
-        foreach (var o in request.Overrides)
+        var scope = EffectivePermissions.Build(user).Scope;
+        if (scope is null && request.Overrides.Any(o => o.Effect == PermissionEffect.Allow))
+            return UserManagementResult.Invalid<PanelUserDetailsDto>("کاربر نقش فعالی ندارد؛ اول نقش او را تعیین کنید.");
+
+        foreach (var o in request.Overrides.Where(o => o.Effect == PermissionEffect.Allow))
         {
-            AccessScope scope;
-            try { scope = AccessScope.From(o.Scope.ScopeType, o.Scope.ScopeId); }
-            catch (IdentityDomainException ex) { return UserManagementResult.FromDomain<PanelUserDetailsDto>(ex); }
-
-            var permission = loaded[o.PermissionId];
-            if (target.Any(t => t.Permission.Id == permission.Id && t.Scope == scope))
-                return UserManagementResult.Invalid<PanelUserDetailsDto>($"مجوز «{permission.Title}» با دامنهٔ {scope} دو بار آمده است.");
-
-            if (o.Effect == PermissionEffect.Allow &&
-                GrantGuard.FindUngrantable(actor.Permissions, [permission.Key], scope) is not null)
+            var menu = loaded[o.PermissionId];
+            if (GrantGuard.FindUngrantable(actor.Permissions, [menu.PermissionKey!], scope!.Value) is not null)
                 return UserManagementResult.Forbidden<PanelUserDetailsDto>(
-                    $"شما مجوز «{permission.Title}» را در دامنهٔ {scope} ندارید و نمی‌توانید آن را اعطا کنید.");
-
-            target.Add((permission, o.Effect, scope));
+                    $"شما مجوز «{menu.Title}» را در دامنهٔ {scope} ندارید و نمی‌توانید آن را اعطا کنید.");
         }
 
         var heldBefore = LastAdminGuard.HoldsGlobally(user);
-        var before = user.PanelUserPermissions
-            .Select(p => new { p.PermissionId, p.Effect, Scope = p.Scope.ToString() }).ToList();
-
+        var before = user.PanelUserMenus.Select(p => new { PermissionId = p.PanelMenuId, p.Effect }).OrderBy(p => p.PermissionId).ToList();
+        var changed = false;
         try
         {
-            foreach (var existing in user.PanelUserPermissions.ToList())
-                if (!target.Any(t => t.Permission.Id == existing.PermissionId && t.Scope == existing.Scope))
-                    user.RemovePermissionOverride(existing.PermissionId, existing.Scope, actor.Id, now);
-
-            foreach (var (permission, effect, scope) in target)
-                user.SetPermissionOverride(permission, effect, scope, actor.Id, now);
+            foreach (var existing in user.PanelUserMenus.Select(p => p.PanelMenuId).Where(id => !loaded.ContainsKey(id)).ToList())
+                changed |= user.RemoveMenuOverride(existing);
+            foreach (var o in request.Overrides)
+                changed |= user.SetMenuOverride(loaded[o.PermissionId], o.Effect, actor.Id, now);
         }
         catch (IdentityDomainException ex)
         {
             return UserManagementResult.FromDomain<PanelUserDetailsDto>(ex);
         }
+        if (!changed)
+            return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);
 
         if (await lastAdminGuard.WouldRemoveLastAdminAsync(user.Id, heldBefore, LastAdminGuard.HoldsGlobally(user), cancellationToken))
             return UserManagementResult.Forbidden<PanelUserDetailsDto>(LastAdminGuard.Message);
 
         await audit.RecordAsync(SecurityAuditActions.UserOverridesChanged, "PanelUser", user.Id.ToString(), before,
-            target.Select(t => new { PermissionId = t.Permission.Id, t.Effect, Scope = t.Scope.ToString() }).ToList(),
-            cancellationToken);
+            request.Overrides.Select(o => new { o.PermissionId, o.Effect }).OrderBy(p => p.PermissionId).ToList(), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        permissionProvider.Invalidate([user.Id]);
         return UserManagementResult.Ok((await read.GetPanelUserAsync(user.Id, cancellationToken))!);
     }
 }

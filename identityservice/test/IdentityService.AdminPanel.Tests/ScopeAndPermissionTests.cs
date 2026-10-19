@@ -2,17 +2,18 @@ using static IdentityService.AdminPanel.Tests.TestData;
 
 namespace IdentityService.AdminPanel.Tests;
 
-/// <summary>قاعدهٔ دامنه و مجوز مؤثر: هر نقش فقط در دامنهٔ انتساب خودش اثر دارد؛ Deny بر Allow مقدم است.</summary>
+/// <summary>
+/// مجوز مؤثر: کلیدها از RolePanelMenu نقش‌ها ± دسترسی جدای کاربر، و یک دامنه برای کاربر
+/// (سراسری، شعبهٔ خودش، یا شرکت خودش).
+/// </summary>
 public class ScopeAndPermissionTests
 {
-    // ── AccessScope ──
-
     [Fact]
     public void R_S1_global_covers_every_resource()
     {
-        Assert.True(AccessScope.Global.Covers(ResourceScope.None));
         Assert.True(AccessScope.Global.Covers(Branch("150002")));
-        Assert.True(AccessScope.Global.Covers(Company("1", "150002")));
+        Assert.True(AccessScope.Global.Covers(Company("1")));
+        Assert.True(AccessScope.Global.Covers(ResourceScope.None));
     }
 
     [Fact]
@@ -20,10 +21,9 @@ public class ScopeAndPermissionTests
     {
         var scope = AccessScope.ForBranch("150002");
         Assert.True(scope.Covers(Branch("150002")));
-        Assert.True(scope.Covers(Company("1", "150002")));     // شرکتِ همان شعبه
+        Assert.True(scope.Covers(Company("1", "150002")));
         Assert.False(scope.Covers(Branch("150003")));
-        Assert.False(scope.Covers(Company("1")));               // شرکت بدون کد شعبه
-        Assert.False(scope.Covers(ResourceScope.None));         // منبع بی‌دامنه (مثل نقش‌ها) فقط با سراسری
+        Assert.False(scope.Covers(ResourceScope.None));
     }
 
     [Fact]
@@ -39,121 +39,146 @@ public class ScopeAndPermissionTests
     public void R_S4_invalid_scopes_are_rejected()
     {
         Throws(() => AccessScope.ForBranch(" "), IdentityDomainErrors.InvalidScope);
-        Throws(() => AccessScope.ForCompany(""), IdentityDomainErrors.InvalidScope);
-        Throws(() => AccessScope.From(AccessScopeType.Global, "1"), IdentityDomainErrors.InvalidScope);
-        Assert.Equal(AccessScope.ForBranch("150002"), AccessScope.From(AccessScopeType.Branch, " 150002 "));
+        Throws(() => AccessScope.From(AccessScopeType.Global, "x"), IdentityDomainErrors.InvalidScope);
+        Throws(() => AccessScope.From((AccessScopeType)9, null), IdentityDomainErrors.InvalidScope);
     }
 
-    // ── EffectivePermissions ──
-
     [Fact]
-    public void R_P1_role_permission_applies_only_in_the_assignment_scope()
+    public void R_P1_branch_role_applies_only_in_the_users_own_branch()
     {
-        var approve = Permission("facility.credit-approval.approve");
-        var user = UserWith(Role("branch_user", AccessScopeType.Branch, approve), AccessScope.ForBranch("150002"));
+        var approve = Menu("facility.credit-approval.approve");
+        var user = UserWith(Role("branch_user", AccessScopeType.Branch, approve), branchCode: "150002");
+
         var p = EffectivePermissions.Build(user);
 
-        Assert.True(p.Can(approve.Key, Company("1", "150002")));
-        Assert.False(p.Can(approve.Key, Company("3", "150003")));
-        Assert.True(p.HasAnywhere(approve.Key));
+        Assert.Equal(AccessScope.ForBranch("150002"), p.Scope);
+        Assert.True(p.Can(approve.PermissionKey!, Company("1", "150002")));
+        Assert.False(p.Can(approve.PermissionKey!, Company("3", "150003")));
+        Assert.True(p.HasAnywhere(approve.PermissionKey!));
         Assert.False(p.Can("facility.companies.delete", Company("1", "150002")));   // کلیدی که نقش ندارد
-        Assert.Equal(new[] { AccessScope.ForBranch("150002") }, p.ScopesFor(approve.Key).ToArray());
+        Assert.Equal(new[] { AccessScope.ForBranch("150002") }, p.ScopesFor(approve.PermissionKey!).ToArray());
     }
 
     [Fact]
-    public void R_P2_same_role_in_two_branches_gives_both_branches()
+    public void R_P2_company_role_uses_the_users_company()
     {
-        var view = Permission("facility.companies.view");
-        var role = Role("branch_user", AccessScopeType.Branch, view);
-        var user = UserWith(role, AccessScope.ForBranch("150002"));
-        user.AssignRole(role, AccessScope.ForBranch("150003"), Actor, Now);
+        var view = Menu("facility.personnel.view", isInternal: false);
+        var user = UserWith(Role("company_hr", AccessScopeType.Company, view), companyId: "1");
+
         var p = EffectivePermissions.Build(user);
 
-        Assert.True(p.Can(view.Key, Branch("150002")));
-        Assert.True(p.Can(view.Key, Branch("150003")));
-        Assert.False(p.Can(view.Key, Branch("150004")));
+        Assert.Equal("1", user.CompanyId);
+        Assert.True(p.Can(view.PermissionKey!, Company("1", "150002")));
+        Assert.False(p.Can(view.PermissionKey!, Company("2", "150002")));
     }
 
     [Fact]
-    public void R_P3_deny_beats_allow_only_in_its_own_scope()
+    public void R_P3_user_deny_removes_a_key_the_role_gives()
     {
-        var view = Permission("facility.companies.view");
-        var role = Role("branch_user", AccessScopeType.Branch, view);
-        var user = UserWith(role, AccessScope.ForBranch("150002"));
-        user.AssignRole(role, AccessScope.ForBranch("150003"), Actor, Now);
-        user.SetPermissionOverride(view, PermissionEffect.Deny, AccessScope.ForBranch("150003"), Actor, Now);
+        var view = Menu("facility.companies.view", isInternal: false);
+        var create = Menu("facility.companies.create");
+        var user = UserWith(Role("branch_user", AccessScopeType.Branch, view, create));
+        user.SetMenuOverride(create, PermissionEffect.Deny, Actor, Now);
+
         var p = EffectivePermissions.Build(user);
 
-        Assert.True(p.Can(view.Key, Branch("150002")));
-        Assert.False(p.Can(view.Key, Branch("150003")));
-        Assert.True(p.HasAnywhere(view.Key));
+        Assert.True(p.HasAnywhere(view.PermissionKey!));
+        Assert.False(p.HasAnywhere(create.PermissionKey!));
+        Assert.DoesNotContain(p.Grants, g => g.Key == create.PermissionKey);
     }
 
     [Fact]
-    public void R_P4_global_deny_removes_the_key_everywhere()
+    public void R_P4_user_allow_adds_a_key_only_inside_the_users_scope()
     {
-        var view = Permission("facility.companies.view");
-        var user = UserWith(Role("admin", AccessScopeType.Global, view), AccessScope.Global);
-        user.SetPermissionOverride(view, PermissionEffect.Deny, AccessScope.Global, Actor, Now);
+        var view = Menu("facility.companies.view", isInternal: false);
+        var export = Menu("facility.dashboard.export");
+        var user = UserWith(Role("branch_user", AccessScopeType.Branch, view), branchCode: "150002");
+        user.SetMenuOverride(export, PermissionEffect.Allow, Actor, Now);
+
         var p = EffectivePermissions.Build(user);
 
-        Assert.False(p.HasAnywhere(view.Key));
-        Assert.False(p.Can(view.Key, Branch("150002")));
+        Assert.True(p.Can(export.PermissionKey!, Branch("150002")));
+        Assert.False(p.Can(export.PermissionKey!, Branch("150003")));
     }
 
     [Fact]
-    public void R_P5_direct_allow_adds_a_key_the_roles_do_not_have()
+    public void R_P5_inactive_user_role_menu_and_menus_without_key_give_nothing()
     {
-        var export = Permission("facility.dashboard.export");
-        var user = User();
-        user.SetPermissionOverride(export, PermissionEffect.Allow, AccessScope.ForCompany("1"), Actor, Now);
+        var view = Menu("facility.companies.view", isInternal: false);
+        var off = Menu("facility.companies.create", active: false);
+        var legacy = LegacyMenu("مدیریت مشتریان", "/customers");
+        var role = Role("branch_user", AccessScopeType.Branch, view, off, legacy);
+        var user = UserWith(role);
+
         var p = EffectivePermissions.Build(user);
-
-        Assert.True(p.Can(export.Key, Company("1")));
-        Assert.False(p.Can(export.Key, Company("2")));
-    }
-
-    [Fact]
-    public void R_P6_inactive_user_role_or_permission_gives_nothing()
-    {
-        var view = Permission("facility.companies.view");
-        var off = Permission("facility.companies.create", active: true);
-        var role = Role("branch_user", AccessScopeType.Branch, view, off);
-        var user = UserWith(role, AccessScope.ForBranch("150002"));
-
-        off.IsActive = false;
-        Assert.False(EffectivePermissions.Build(user).Can(off.Key, Branch("150002")));   // مجوز غیرفعال
-        Assert.True(EffectivePermissions.Build(user).Can(view.Key, Branch("150002")));
+        Assert.True(p.HasAnywhere(view.PermissionKey!));
+        Assert.False(p.HasAnywhere(off.PermissionKey!));      // ردیف غیرفعال
+        Assert.Single(p.Keys);                                  // منوی بدون کلید مجوز نیست
 
         role.IsActive = false;
-        Assert.False(EffectivePermissions.Build(user).HasAnywhere(view.Key));            // نقش غیرفعال
+        Assert.False(EffectivePermissions.Build(user).HasAnywhere(view.PermissionKey!));   // نقش غیرفعال
 
         role.IsActive = true;
-        user.Deactivate(Actor, Now);
-        Assert.False(EffectivePermissions.Build(user).HasAnywhere(view.Key));            // کاربر غیرفعال
+        user.Deactivate();
+        Assert.False(EffectivePermissions.Build(user).HasAnywhere(view.PermissionKey!));   // کاربر غیرفعال
     }
 
     [Fact]
-    public void R_P7_keys_are_case_insensitive()
+    public void R_P6_keys_are_case_insensitive()
     {
-        var view = Permission("facility.companies.view");
-        var p = EffectivePermissions.Build(UserWith(Role("admin", AccessScopeType.Global, view), AccessScope.Global));
+        var view = Menu("facility.companies.view", isInternal: false);
+        var p = EffectivePermissions.Build(UserWith(Role("r", AccessScopeType.Global, view)));
         Assert.True(p.HasAnywhere("Facility.Companies.View"));
     }
 
     [Fact]
-    public void R_P8_snapshot_in_cache_rebuilds_the_same_permissions_and_version()
+    public void R_P7_snapshot_in_cache_rebuilds_the_same_permissions()
     {
-        var view = Permission("facility.companies.view");
-        var role = Role("branch_user", AccessScopeType.Branch, view);
-        var user = UserWith(role, AccessScope.ForBranch("150002"));
-        user.SetPermissionOverride(view, PermissionEffect.Deny, AccessScope.ForBranch("150003"), Actor, Now);
-        var original = EffectivePermissions.Build(user);
+        var view = Menu("facility.companies.view", isInternal: false);
+        var original = EffectivePermissions.Build(UserWith(Role("r", AccessScopeType.Branch, view), branchCode: "150002"));
 
         var copy = EffectivePermissions.FromSnapshot(original.ToSnapshot());
 
-        Assert.Equal(original.PermissionVersion, copy.PermissionVersion);
-        foreach (var resource in new[] { Branch("150002"), Branch("150003"), Branch("150004"), ResourceScope.None })
-            Assert.Equal(original.Can(view.Key, resource), copy.Can(view.Key, resource));
+        Assert.Equal(original.Scope, copy.Scope);
+        foreach (var resource in new[] { Branch("150002"), Branch("150003"), ResourceScope.None })
+            Assert.Equal(original.Can(view.PermissionKey!, resource), copy.Can(view.PermissionKey!, resource));
+        Assert.Null(EffectivePermissions.FromSnapshot(EffectivePermissions.None.ToSnapshot()).Scope);
+    }
+
+    [Fact]
+    public void R_P8_user_without_an_active_role_has_no_permissions_even_with_allows()
+    {
+        var export = Menu("facility.dashboard.export");
+        var user = User();
+        user.SetMenuOverride(export, PermissionEffect.Allow, Actor, Now);
+
+        var p = EffectivePermissions.Build(user);
+
+        Assert.Null(p.Scope);
+        Assert.False(p.HasAnywhere(export.PermissionKey!));
+        Assert.Empty(p.Grants);
+    }
+
+    [Fact]
+    public void R_P9_corrupt_data_with_two_scope_types_gives_nothing()
+    {
+        var view = Menu("facility.companies.view", isInternal: false);
+        var user = UserWith(Role("global", AccessScopeType.Global, view));
+        // دادهٔ خراب (مثلاً دستی در دیتابیس): نقش دوم با دامنهٔ دیگر
+        var branchRole = Role("branch", AccessScopeType.Branch, view);
+        user.PanelUserRoles.Add(new PanelUserRoleEntity { RoleId = branchRole.Id, Role = branchRole, PanelUser = user });
+
+        Assert.Same(EffectivePermissions.None, EffectivePermissions.Build(user));
+    }
+
+    [Fact]
+    public void R_P10_grants_for_facility_carry_the_users_scope()
+    {
+        var view = Menu("facility.companies.view", isInternal: false);
+        var p = EffectivePermissions.Build(UserWith(Role("hr", AccessScopeType.Company, view), companyId: "7"));
+
+        var grant = Assert.Single(p.Grants);
+        Assert.Equal(("facility.companies.view", AccessScopeType.Company, "7", PermissionEffect.Allow),
+            (grant.Key, grant.ScopeType, grant.ScopeId, grant.Effect));
     }
 }
