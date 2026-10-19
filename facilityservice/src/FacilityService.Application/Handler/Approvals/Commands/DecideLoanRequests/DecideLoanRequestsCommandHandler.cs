@@ -34,6 +34,18 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
             if (request.Attachment == null) throw Invalid("برای تصمیم ادمین، الصاق فایل الزامی است.");
         }
 
+        // مرحلهٔ پس از تأیید در همین تصمیم (درخواست فرانت): کلید جدا دارد و فقط در تأیید معنی دارد.
+        Reason? postReason = null;
+        if (request.PostStage is { } postStage)
+        {
+            if (!approve) throw Invalid("«مرحلهٔ پس از تأیید» فقط در تأیید قابل ثبت است.");
+            if (!Permissions.HasAnywhere(K.CreditApprovalStage))
+                throw FacilityDomainException.Forbidden("به ثبت «مرحلهٔ پس از تأیید» دسترسی ندارید.");
+            if (postStage == PostApprovalStage.RemoteGrantDenied)
+                postReason = await ReasonAsync(request.PostStageReasonId, ReasonType.RemoteGrantDenied,
+                    "برای «عدم اعطای تسهیلات غیرحضوری» انتخاب دلیل الزامی است.", ct);
+        }
+
         var loans = await Db.LoanRequests.Include(l => l.History).Where(l => ids.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
         var inScope = loans.Values.Where(l => CanOn(key, l)).ToList();
         var companyIds = inScope.Select(l => l.CompanyId).Distinct().ToList();
@@ -59,6 +71,10 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
                 continue;
             }
             if (attachment != null) loan.AttachDocument(attachment);
+            // فقط درخواستی که با همین تصمیم تأییدشده شد؛ اگر تأیید شعبهٔ دیجیتال فعال باشد
+            // وضعیت PendingDigital است و مرحله در تصمیم آن مرحله ثبت می‌شود.
+            if (request.PostStage is { } stage && loan.Status == LoanRequestStatus.Approved && CanOn(K.CreditApprovalStage, loan))
+                loan.SetPostStage(stage, postReason, description, Me, Now);
             processed++;
             Log(ChangeLogCategory.Loan, approve ? "تأیید درخواست" : "رد درخواست",
                 $"{stageTitle}: درخواست {PersianText.Number(loan.Id)}" + (reasonTitle != null ? $" — {reasonTitle}" : ""), company,

@@ -34,8 +34,9 @@ public class BasicInfoController(ILogger<BasicInfoController> logger) : Facility
 
     [HttpGet("{schemeId:int}/Plans")]
     [RequireFacilityPermission(K.BasicInfoView, K.CompaniesView, K.LoansCreditView)]
-    [SwaggerOperation(OperationId = "BasicInfo_Plans", Summary = "طرح‌های قابل انتخاب (عقد × نرخ × مدت)", Description = "برای فرم ثبت شرکت و انتخاب طرح در تخصیص وام.")]
-    [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<IReadOnlyList<PlanDto>>))]
+    [SwaggerOperation(OperationId = "BasicInfo_Plans", Summary = "طرح‌های قابل انتخاب (عقد × نرخ × مدت) + سقف تعداد طرح هر شرکت",
+        Description = "برای فرم ثبت شرکت و انتخاب طرح در تخصیص وام. maxPlansPerCompany همان سقفی است که فرانت برای محدود کردن انتخاب لازم دارد.")]
+    [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<PlanListDto>))]
     public async Task<IActionResult> Plans(int schemeId, CancellationToken ct) => HandleResult(await _mediator.Send(new GetPlansQuery(schemeId), ct));
 
     [HttpGet("Reasons")]

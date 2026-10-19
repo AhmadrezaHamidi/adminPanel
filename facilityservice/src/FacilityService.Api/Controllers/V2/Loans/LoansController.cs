@@ -34,6 +34,9 @@ public class LoansController(ILogger<LoansController> logger) : FacilityPanelCon
         Description = "مبلغ یکسان یا متفاوت؛ مجموع ≤ مانده اعتبار طرح؛ تاریخ مبنا در یک ماه گذشته بر اساس روز افتتاح حساب. " +
                       "درخواست‌ها به صف «تأیید مدیر شرکت» می‌روند.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<LoanBatchDto>))]
+    [SwaggerResponse(400, "قاعدهٔ کسب‌وکار رد شد: مجموع مبالغ بیشتر از مانده اعتبار طرح، تاریخ مبنا خارج از بازهٔ مجاز (baseDateMin تا baseDateMax در سرویس اعتبار)، امروز روز مجاز انتقال اعتبار نیست، قرارداد فعال نیست، مهلت معرفی پرسنل نرسیده، پرسنل تأییدنشده یا تکراری. پیام فارسی در message است.",
+        typeof(FacilityBaseMessageResponse<object>))]
+    [SwaggerResponse(404, "شرکت یا پرسنل در دامنهٔ شما یافت نشد.", typeof(FacilityBaseMessageResponse<object>))]
     public async Task<IActionResult> Create(long companyId, [FromBody] CreateLoanRequestsCommand command, CancellationToken ct)
         => HandleResult(await _mediator.Send(command with { CompanyId = companyId }, ct));
 
@@ -63,6 +66,13 @@ public class LoansController(ILogger<LoansController> logger) : FacilityPanelCon
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<LoanBatchDto>))]
     public async Task<IActionResult> RemoveMember(long batchId, long requestId, CancellationToken ct)
         => HandleResult(await _mediator.Send(new RemoveLoanBatchMemberCommand(batchId, requestId), ct));
+
+    [HttpGet("LoanRequests/{id:long}/Documents/{fileId:long}")]
+    [RequireFacilityPermission(K.LoansView)]
+    [SwaggerOperation(OperationId = "Loans_DocumentDownload", Summary = "دانلود مستند درخواست",
+        Description = "fileId همان id عضوهای documents در ردیف فهرست است.")]
+    public async Task<IActionResult> DownloadDocument(long id, long fileId, CancellationToken ct)
+        => FileResult(await _mediator.Send(new DownloadLoanDocumentQuery(id, fileId), ct));
 
     [HttpPost("LoanRequests/{id:long}/Cancel")]
     [RequireFacilityPermission(K.LoansCancel)]

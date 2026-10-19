@@ -87,6 +87,9 @@
     <Using Include="FacilityService.Application.Handler.Loans.Queries.PreviewLoanRequest" />
     <Using Include="FacilityService.Application.Handler.Loans.Queries.SearchLoanRequests" />
     <Using Include="FacilityService.Application.Handler.Lookups.Queries.GetEnumCatalog" />
+    <Using Include="FacilityService.Application.Handler.Loans.Queries.DownloadLoanDocument" />
+    <Using Include="FacilityService.Application.Handler.Dashboard.Queries.GetDashboardMonths" />
+    <Using Include="FacilityService.Application.Handler.ChangeLogs.Queries.GetChangeLogUsers" />
     <Using Include="FacilityService.Application.Handler.Approvals.Shared" />
     <Using Include="FacilityService.Application.Handler.ChangeLogs.Shared" />
     <Using Include="FacilityService.Application.Handler.Companies.Shared" />

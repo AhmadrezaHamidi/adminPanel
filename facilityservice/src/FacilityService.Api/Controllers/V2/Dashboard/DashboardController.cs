@@ -26,6 +26,13 @@ public class DashboardController(ILogger<DashboardController> logger) : Facility
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<IReadOnlyList<CompanyRankingDto>>))]
     public async Task<IActionResult> Ranking([FromQuery] GetCompanyRankingQuery query, CancellationToken ct) => HandleResult(await _mediator.Send(query, ct));
 
+    [HttpGet("Months")]
+    [RequireFacilityPermission(K.DashboardView)]
+    [SwaggerOperation(OperationId = "Dashboard_Months", Summary = "ماه‌های دارای داده (برای فیلتر ماه و ترتیب ستون‌ها)",
+        Description = "کلید ماه همیشه قالب 1404/05 دارد؛ همین کلید را به CompanyRanking?month= بدهید. ترتیب: تازه‌ترین اول.")]
+    [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<IReadOnlyList<MonthOptionDto>>))]
+    public async Task<IActionResult> Months(CancellationToken ct) => HandleResult(await _mediator.Send(new GetDashboardMonthsQuery(), ct));
+
     [HttpGet("Exports/{report}")]
     [RequireFacilityPermission(K.DashboardExport)]
     [SwaggerOperation(OperationId = "Dashboard_Export", Summary = "خروجی CSV (۵ دکمه)",

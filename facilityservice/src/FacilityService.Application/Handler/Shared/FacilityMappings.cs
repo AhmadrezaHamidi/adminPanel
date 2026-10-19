@@ -21,7 +21,10 @@ public static class FacilityMappings
     public static ReasonDto ToDto(this Reason r) => new(r.Id, r.Type, r.Title, r.IsActive, r.SortOrder);
 
     public static CompanyListItemDto ToListItem(this Company c) => new(
-        c.Id, c.Name, c.NationalId, c.AgreementNumber, c.ContractDate, c.Plans.Count, c.Registrar.ToDto(), c.Status, c.BranchCode);
+        c.Id, c.Name, c.NationalId, c.AgreementNumber, c.ContractDate, c.Plans.Count, c.Registrar.ToDto(), c.Status, c.BranchCode,
+        // فرانت در ستون وضعیت «لغوشده در تاریخ … (دلیل)» را نشان می‌دهد و تا امروز ناچار بود
+        // برای هر ردیف جزئیات شرکت را جدا بگیرد.
+        c.Cancellation?.CancelDate, c.Cancellation?.ReasonTitle);
 
     public static CompanyDetailsDto ToDetails(this Company c, IReadOnlyList<SchemePlan> allPlans) => new(
         c.Id, c.SchemeId, c.Name, c.NationalId, c.AgreementNumber, c.AccountNumber, c.ContractDate, c.AccountOpeningDate,

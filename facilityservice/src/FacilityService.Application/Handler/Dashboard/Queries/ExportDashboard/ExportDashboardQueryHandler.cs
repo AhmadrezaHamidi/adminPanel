@@ -52,9 +52,16 @@ public sealed class ExportDashboardQueryHandler(IFacilityPanelDbContext db, IFac
                     live.SelectMany(c => c.Balances.OrderBy(b => b.Month).Select(b => new object?[] { c.Name, PersianText.Digits(b.Month), b.Amount, b.EditedBy.UserName, b.EditedAt }))));
 
             default:
-                return Ok(Csv.File($"removed-companies-{stamp}.csv", ["شرکت", "تاریخ حذف/لغو", "آخرین میانگین", "مجموع تخصیص", "تعداد درخواست", "درصد تأیید"],
+                return Ok(Csv.File($"removed-companies-{stamp}.csv", ["شرکت", "علت", "تاریخ حذف/لغو", "آخرین میانگین", "مجموع تخصیص", "تعداد درخواست", "درصد تأیید"],
                     Removed(d, d.Loans.Where(l => !LoanRequest.ReleasedStatuses.Contains(l.Status)).GroupBy(l => l.CompanyId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount)))
-                        .Select(r => new object?[] { r.CompanyName, r.RemovedAt, r.AverageBalance, r.AllocatedTotal, r.RequestCount, r.ApprovalRate })));
+                        .Select(r => new object?[] { r.CompanyName, RemovalTitle(r.RemovalKind), r.RemovedAt, r.AverageBalance, r.AllocatedTotal, r.RequestCount, r.ApprovalRate })));
         }
     }
+
+    private static string RemovalTitle(CompanyStatus status) => status switch
+    {
+        CompanyStatus.Cancelled => "لغو قرارداد",
+        CompanyStatus.Expired => "انقضای قرارداد",
+        _ => "حذف شرکت",
+    };
 }

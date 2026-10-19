@@ -25,7 +25,8 @@ public class ApprovalsController(ILogger<ApprovalsController> logger) : Facility
     [HttpPost("ManagerApprovals/Decisions")]
     [RequireFacilityPermission(K.ManagerApprovalApprove, K.ManagerApprovalReject)]
     [SwaggerOperation(OperationId = "Approvals_ManagerDecide", Summary = "تأیید/رد گروهی یا تکی مدیر شرکت",
-        Description = "تأیید به manager-approval.approve و رد به manager-approval.reject نیاز دارد. رد: دلیل و توضیح الزامی.")]
+        Description = "تأیید به manager-approval.approve و رد به manager-approval.reject نیاز دارد. رد: دلیل و توضیح الزامی (از «دلایل رد درخواست وام»، همان فهرست اعتبارات). "
+                    + "اجرای ناقص مجاز است: ردیف‌های انجام‌نشده در skipped با دلیل برمی‌گردند.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<DecisionResultDto>))]
     public async Task<IActionResult> ManagerDecide([FromBody] DecideLoanRequestsCommand command, CancellationToken ct)
         => RequireAnywhere(command.Decision == DecisionType.Approve ? K.ManagerApprovalApprove : K.ManagerApprovalReject)
@@ -44,7 +45,9 @@ public class ApprovalsController(ILogger<ApprovalsController> logger) : Facility
     [Consumes("multipart/form-data")]
     [RequireFacilityPermission(K.CreditApprovalApprove, K.CreditApprovalReject)]
     [SwaggerOperation(OperationId = "Approvals_CreditDecide", Summary = "تأیید/رد اعتبارات، تکی یا گروهی (US-B8)",
-        Description = "همه در یک تراکنش. رد: دلیل از فهرست و توضیح الزامی و برای همه یکسان. پیوست مصوبه اختیاری.")]
+        Description = "یک تراکنش، ولی اجرای ناقص مجاز است: ردیف‌هایی که در این مرحله نیستند یا خارج از دامنهٔ شمایند در skipped با دلیل برمی‌گردند و processed تعداد انجام‌شده است. "
+                    + "رد: دلیل از فهرست و توضیح الزامی و برای همه یکسان. پیوست مصوبه اختیاری. "
+                    + "postStage را در همین تصمیم بفرستید تا مرحلهٔ پس از تأیید گروهی ثبت شود (کلید facility.credit-approval.stage لازم است؛ برای عدم اعطای غیرحضوری postStageReasonId الزامی).")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<DecisionResultDto>))]
     public async Task<IActionResult> CreditDecide([FromForm] DecideLoanRequestsCommand command, IFormFile? attachment, CancellationToken ct)
         => RequireAnywhere(command.Decision == DecisionType.Approve ? K.CreditApprovalApprove : K.CreditApprovalReject)
@@ -52,8 +55,9 @@ public class ApprovalsController(ILogger<ApprovalsController> logger) : Facility
 
     [HttpPut("CreditApprovals/{requestId:long}/PostApprovalStage")]
     [RequireFacilityPermission(K.CreditApprovalStage)]
-    [SwaggerOperation(OperationId = "Approvals_PostStage", Summary = "تغییر مرحلهٔ پس از تأیید",
-        Description = "تشکیل پرونده در شعبه / دریافت تسهیلات از امید بانک / دریافت در شعبه / عدم اعطای غیرحضوری (دلیل الزامی).")]
+    [SwaggerOperation(OperationId = "Approvals_PostStage", Summary = "تغییر مرحلهٔ پس از تأیید (برای درخواست تأییدشده)",
+        Description = "تشکیل پرونده در شعبه / دریافت تسهیلات از امید بانک / دریافت در شعبه / عدم اعطای غیرحضوری (دلیل الزامی). "
+                    + "برای ثبت مرحله هم‌زمان با تأیید، postStage را به سرویس تصمیم بدهید؛ این سرویس برای تغییر بعدی است.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<LoanRequestListItemDto>))]
     public async Task<IActionResult> PostStage(long requestId, [FromBody] SetPostApprovalStageCommand command, CancellationToken ct)
         => HandleResult(await _mediator.Send(command with { RequestId = requestId }, ct));

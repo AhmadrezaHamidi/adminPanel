@@ -27,7 +27,7 @@ public sealed class SearchCompaniesQueryHandler(IFacilityPanelDbContext db, IFac
 
         var (page, size) = Paging(request.Page, request.PageSize);
         var total = await query.CountAsync(ct);
-        var items = await query.Include(c => c.Plans).OrderByDescending(c => c.Id).Skip((page - 1) * size).Take(size).ToListAsync(ct);
+        var items = await query.Include(c => c.Plans).Include(c => c.Cancellation).OrderByDescending(c => c.Id).Skip((page - 1) * size).Take(size).ToListAsync(ct);
         return Ok(new CompanySearchResultDto(Page(items.Select(c => c.ToListItem()).ToList(), total, page, size), activeCount, registeredCount));
     }
 }

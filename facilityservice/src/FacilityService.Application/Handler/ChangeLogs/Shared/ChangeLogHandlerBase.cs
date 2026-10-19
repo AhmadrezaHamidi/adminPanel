@@ -29,7 +29,12 @@ public abstract class ChangeLogHandlerBase(IFacilityPanelDbContext db, IFacility
         return In(K.AuditView).Where(l => l.Category != ChangeLogCategory.Personnel || personnel.Contains(l.Id));
     }
 
-    protected IQueryable<ChangeLog> Filter(ChangeLogCategory? category, long? companyId, int? userId, DateTime? from, DateTime? to)
+    /// <summary>
+    /// فیلترها یک جا، چون خروجی اکسل باید دقیقاً همان چیزی باشد که کاربر در جدول می‌بیند؛
+    /// قبلاً جستجوی متنی و فیلتر کاربر در خروجی اعمال نمی‌شد.
+    /// </summary>
+    protected IQueryable<ChangeLog> Filter(ChangeLogCategory? category, long? companyId, int? userId,
+        DateTime? from, DateTime? to, string? term = null)
     {
         var q = Scoped();
         if (category != null) q = q.Where(l => l.Category == category);
@@ -37,6 +42,8 @@ public abstract class ChangeLogHandlerBase(IFacilityPanelDbContext db, IFacility
         if (userId != null) q = q.Where(l => l.UserId == userId);
         if (from != null) q = q.Where(l => l.At >= from);
         if (to != null) q = q.Where(l => l.At <= to);
+        var text = term?.Trim();
+        if (!string.IsNullOrEmpty(text)) q = q.Where(l => l.Action.Contains(text) || l.Details.Contains(text));
         return q;
     }
 
