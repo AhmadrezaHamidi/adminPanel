@@ -36,7 +36,11 @@ namespace IdentityService.Application.Handler.Admin
                 return null;
 
             var menus = await _panelMenuRepository.GetPanelRoleMenuAsyncv2(checkAuthenticate.Item4, cancellationToken);
-            response.Data = menus.ToList();
+
+            // PanelMenu هم تب است هم مجوز: ردیف‌های عملیات (تأیید، رد، حذف — Kind=2) آدرس ندارند
+            // و فقط برای اعطای دسترسی وجود دارند. اگر فیلتر نشوند، در sidebar به‌عنوان آیتم منو
+            // ظاهر می‌شوند. معیار پذیرش ۱ سند: «بخش‌های بدون دسترسی کاملاً مخفی باشند».
+            response.Data = menus.Where(m => !string.IsNullOrWhiteSpace(m.Url)).ToList();
             return response;
         }
 
