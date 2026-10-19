@@ -12,7 +12,7 @@ public class PanelUserEntityConfiguration : IEntityTypeConfiguration<PanelUserEn
 
         builder.HasIndex(e => e.Email, "UK_PanelUser_Email")
             .IsUnique()
-            .HasFilter("([IsActive]=(1) AND [Email] IS NOT NULL)");   // [AdminPanel] ایمیل اختیاری شد
+            .HasFilter("([IsActive]=(1))");
 
         builder.HasIndex(e => e.PersonId, "UX_PanelUser_PersonId").IsUnique();
 

@@ -95,9 +95,6 @@ builder.Services.Configure<JwtSettings>(
 // رجیستر کردن کلاس به عنوان سرویس
 builder.Services.AddSingleton<IJwtService, JwtService>();
 
-// [AdminPanel] مدیریت کاربران پنل: Repositoryها، مجوز، نشست نسخه‌دار، لاگ امنیتی
-IdentityService.Infrastructure.AdminPanelServiceRegistration.AddAdminPanelUserManagement(builder.Services, builder.Configuration);
-
 builder.Services.AddHttpContextAccessor();
 
 //اضافه کردن کورس به روش اکستنشن - میشه تو آی او سی هم گذاشت
@@ -114,6 +111,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddAutoMapper(
     typeof(IdentityService.Services.Helper.AutoMapper),
     typeof(IdentityService.Infrastructure.Entities.Mapping.ActivationCodeProfile));
+
 
 builder.Services.AddScoped<IMonitoringDashboardService, MonitoringDashboardService>();
 
@@ -230,12 +228,12 @@ builder.Services.AddVersionedApiExplorer(setup =>
 
 builder.Services.AddHttpClient();
 
+
 //اضافه کردن تنظیمات سواگر
 builder.Services.AddSwaggerGen(c =>
 {
     //برا رفع مشکل تداخل ورژن در ای پی آی ها
     c.ResolveConflictingActions(apiDescriptions => apiDescriptions.First());
-    c.OperationFilter<Admin.Api.Swagger.HideIgnoredParametersFilter>();   // [AdminPanel]
 
     //نمایش فایل ایکس ام ال راهنمای فارسی در سواگر
     //c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "Pipeline.Documention.xml"), true);
@@ -371,8 +369,8 @@ app.UseAuthorization();
 
 //فعال سازی کش سمت کلاینت
 app.UseResponseCaching();
-
 app.UseEndpoints(endpoints => { endpoints.MapControllers(); });
+
 
 await app.InitialiseDatabaseAsync();
 

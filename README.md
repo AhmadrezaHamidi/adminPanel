@@ -1,13 +1,15 @@
 # پنل مدیریت — Identity + Facility
 
 ```
-identityservice/   IdentityService.sln  (همان ساختار D:\Projects\Identity\identityservice) — ورود، کاربران، نقش‌ها، مجوزها
+identityservice/   IdentityService.sln  — دقیقاً نسخهٔ خام (شاخهٔ identityservice-base)، بدون تغییرات پنل
 facilityservice/   FacilityService.sln  — پنل تسهیلات (شرکت، پرسنل، وام، تأییدها، داشبورد)
 frontend/          React — به هر دو سرویس وصل می‌شود
 ```
 هر Solution جداگانه بیلد و اجرا می‌شود. راهنمای هر کدام در README همان پوشه است.
 
 ## اجرای کامل روی سیستم خودتان
+> ⚠ `identityservice` به نسخهٔ خام برگشته است؛ بخش‌های Identity پنل در `Run-Local.ps1` (کاربران تست، `-DevIdentity`، تست‌های مجوز) دیگر کار نمی‌کنند.
+
 `Run-Local.ps1` در ریشهٔ ریپو: clone/به‌روزرسانی شاخهٔ v2، ساخت دیتابیس تست Facility، درج دادهٔ تست (و کاربران `test.*` در Identity)،
 اجرای همهٔ تست‌ها، بالا آوردن Admin.Api و Facility و فرانت، و تست دود. خلاصه در `local-run\summary.txt`.
 ```powershell
@@ -50,25 +52,3 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 | `branch.old` | غیرفعال (ورود ممکن نیست) |
 
 اگر Admin.Api بالا نیامد: `Get-Content local-run\admin-api.log -Tail 30`
-
-## اعمال تغییرات Identity روی پروژهٔ اصلی
-**ساده‌ترین راه:** پوشهٔ `identity-changes/` فقط فایل‌های جدید و تغییرکردهٔ Identity نسبت به Base را با همان ساختار پروژه دارد.
-روی `identity-changes\Apply.cmd` دوبار کلیک کنید: فایل‌ها همان‌جا جایگزین می‌شوند (با نسخهٔ پشتیبان). فهرست تغییرات: `identity-changes/CHANGES.md`.
-
-روش پیشرفته (merge سه‌طرفه برای فایل‌هایی که خودتان هم عوض کرده‌اید):
-`scripts/Apply-IdentityChanges.ps1` فایل‌های جدید و تغییرکردهٔ `identityservice` (از Base تا v2) را روی پروژهٔ واقعی شما می‌گذارد:
-فایل جدید کپی می‌شود؛ فایلی که شما بعد از export عوض نکرده‌اید جایگزین می‌شود؛ فایلی که هر دو طرف عوض کرده‌اند سه‌طرفه merge می‌شود
-(تداخل با `<<<<<<< yours`). پایان خط و BOM فایل‌های شما حفظ می‌شود و قبل از نوشتن از همه نسخهٔ پشتیبان گرفته می‌شود.
-```powershell
-# فقط گزارش (چیزی نوشته نمی‌شود)
-powershell -ExecutionPolicy Bypass -File .\scripts\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice"
-# اعمال
-powershell -ExecutionPolicy Bypass -File .\scripts\Apply-IdentityChanges.ps1 -Target "D:\Projects\Identity\identityservice" -Apply
-```
-**ساده‌ترین راه:** روی `scripts\Apply-IdentityChanges.cmd` دوبار کلیک کنید. مسیر پروژه را می‌پرسد، گزارش را نشان می‌دهد و قبل از نوشتن تأیید می‌گیرد.
-(دوبار کلیک روی `.ps1` فقط Notepad را باز می‌کند.) نسخهٔ ZIP دانلودشده از GitHub هم کار می‌کند و git لازم نیست؛ فایل‌های لازم در `scripts\identity-package` هستند.
-`-Target` می‌تواند هر پوشه‌ای داخل پروژه باشد (مثلاً `...\src\IdentityService.Infrastructure`)؛ ریشهٔ پروژه با `IdentityService.sln` پیدا می‌شود.
-سند نحوهٔ ذخیرهٔ کاربران (ادمین، شعبه، شرکت، پرسنل): `identityservice/docs/User-Storage.pdf`.
-
-اگر نسخهٔ قبلی v2 (با جدول‌های Permission جدا) را قبلاً گذاشته‌اید، همین اسکریپت فایل‌های آن را جایگزین یا حذف می‌کند (`REMOVE` در گزارش).
-اگر پروژهٔ اصلی git است، اول commit کنید (یا یک branch جدید بسازید) تا بعد بتوانید diff را ببینید یا برگردانید.

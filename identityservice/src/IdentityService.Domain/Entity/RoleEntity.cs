@@ -1,5 +1,3 @@
-using IdentityService.Domain.Authorization;
-
 namespace IdentityService.Domain.Entity;
 
 public partial class RoleEntity
@@ -32,16 +30,6 @@ public partial class RoleEntity
     /// یکتایی نام هم به‌ازای هر Kind جداگانه بررسی می‌شود.
     /// </summary>
     public int Kind { get; set; }
-
-    // ── [جدید] ──
-
-    /// <summary>دامنهٔ دادهٔ این نقش: سراسری، شعبهٔ کاربر، یا شرکت کاربر.</summary>
-    public AccessScopeType AllowedScopeType { get; set; }
-
-    /// <summary>پنج نقش سند (و نقش‌های ادمین فعلی) حذف، غیرفعال یا تغییر دامنه نمی‌شوند.</summary>
-    public bool IsSystem { get; set; }
-
-    // ──────────
 
     public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
 

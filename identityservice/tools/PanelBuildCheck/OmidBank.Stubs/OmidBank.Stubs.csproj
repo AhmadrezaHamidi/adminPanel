@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- Mock پکیج خصوصی OmidBank.Common: فقط بخش‌هایی که کد پنل لازم دارد. جزو تحویلی نیست و در پروژهٔ اصلی به آن ارجاع نده. -->
-  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
-  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /><PackageReference Include="MediatR" Version="12.2.0" /></ItemGroup>
-</Project>

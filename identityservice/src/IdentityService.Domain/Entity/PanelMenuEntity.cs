@@ -32,16 +32,6 @@ public partial class PanelMenuEntity
     /// <summary>توضیحات دسترسی — طبق طرح تب «مدیریت دسترسی‌ها» (Figma). قبلاً روی این جدول نبود.</summary>
     public string? Description { get; set; }
 
-    // ── [جدید] ──
-
-    /// <summary>
-    /// کلید ثابت مجوز (مثل facility.loans.create) که کد و Facility با آن کار می‌کنند.
-    /// ردیف بدون کلید (منوهای فعلی پروژه) در مجوزدهی پنل جدید شرکت نمی‌کند و دست‌نخورده می‌ماند.
-    /// </summary>
-    public string? PermissionKey { get; set; }
-
-    // ──────────
-
     public virtual ICollection<PanelMenuEntity> InverseParent { get; set; } = new List<PanelMenuEntity>();
 
     public virtual PanelMenuEntity? Parent { get; set; }
