@@ -23,8 +23,8 @@ describe('مدیر شرکت', () => {
     await user.click(screen.getByRole('button', { name: 'رد گروهی' }));
     const d = screen.getByRole('dialog');
     await waitFor(() => expect(within(d).getAllByRole('option').length).toBeGreaterThan(1));
-    await user.selectOptions(within(d).getByLabelText('دلیل رد'), 'عدم احراز شرایط');
-    await user.type(within(d).getByLabelText('توضیحات (الزامی)'), 'سابقهٔ کار کافی نیست');
+    await user.selectOptions(within(d).getByLabelText(/^دلیل رد/), 'عدم احراز شرایط');
+    await user.type(within(d).getByLabelText('توضیحات (اختیاری)'), 'سابقهٔ کار کافی نیست');
     await user.click(within(d).getByRole('button', { name: 'ثبت رد' }));
     await waitFor(() => expect(row('پرسنل', 'حسین رضایی')).toHaveTextContent('علت رد: عدم احراز شرایط'));
     const hr = await apiAs(state, USERS.hr);
