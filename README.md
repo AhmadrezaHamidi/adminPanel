@@ -52,6 +52,10 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 اگر Admin.Api بالا نیامد: `Get-Content local-run\admin-api.log -Tail 30`
 
 ## اعمال تغییرات Identity روی پروژهٔ اصلی
+**ساده‌ترین راه:** پوشهٔ `identity-changes/` فقط فایل‌های جدید و تغییرکردهٔ Identity نسبت به Base را با همان ساختار پروژه دارد.
+روی `identity-changes\Apply.cmd` دوبار کلیک کنید: فایل‌ها همان‌جا جایگزین می‌شوند (با نسخهٔ پشتیبان). فهرست تغییرات: `identity-changes/CHANGES.md`.
+
+روش پیشرفته (merge سه‌طرفه برای فایل‌هایی که خودتان هم عوض کرده‌اید):
 `scripts/Apply-IdentityChanges.ps1` فایل‌های جدید و تغییرکردهٔ `identityservice` (از Base تا v2) را روی پروژهٔ واقعی شما می‌گذارد:
 فایل جدید کپی می‌شود؛ فایلی که شما بعد از export عوض نکرده‌اید جایگزین می‌شود؛ فایلی که هر دو طرف عوض کرده‌اند سه‌طرفه merge می‌شود
 (تداخل با `<<<<<<< yours`). پایان خط و BOM فایل‌های شما حفظ می‌شود و قبل از نوشتن از همه نسخهٔ پشتیبان گرفته می‌شود.

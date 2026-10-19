@@ -1,0 +1,8 @@
+Database/01_deletions_data.sql
+Database/06_panel_user_branch.sql
+src/IdentityService.Domain/Authorization/FacilityPermissionKeys.cs
+src/IdentityService.Domain/Entity/OutboxMessageEntity.cs
+src/IdentityService.Domain/Entity/PanelUserPermissionEntity.cs
+src/IdentityService.Domain/Entity/PermissionEntity.cs
+src/IdentityService.Domain/Entity/RolePermissionEntity.cs
+src/IdentityService.Domain/Models/ActiveTokenChanges.md
