@@ -15,17 +15,14 @@
                         The password is not saved anywhere.
     -FacilityDb         Facility test database (created)     (default FacilityPanel_Test)
     -IdentityDb         your DEV Identity database; empty = skip Identity SQL (test users)
-    -TemplateUser       existing panel user whose password the test.* users get (default admin)
-    -ApplyIdentitySchema  also run Identity scripts 01b..05 (schema + permissions). Use on a DEV copy only.
-                          They only add columns/tables/rows; nothing of Base is dropped or narrowed.
+    -TemplateUser       existing panel user whose password the *.test users get (default admin)
+                        Identity SQL = identityservice\Database 01 (5 new columns), 02 (keys, roles, matrix,
+                        test users), 03 (PASS/FAIL checks). Re-runnable, only adds. Use on a DEV copy only.
     -IdentityProject    your real identityservice folder (its Admin.Api appsettings are copied, because
                         the ones in the repo have masked secrets) (default <Projects>\Identity\identityservice)
     -InternalKey        shared key between Admin.Api and Facility (default dev-internal-key-change-me)
-    -DevIdentity        run the self-contained development Identity (tools\PanelBuildCheck\Admin.Api) instead of the
-                        real Admin.Api: no OmidBank.Common and no real appsettings needed. It creates its own database
-                        -DevIdentityDb (default IdentityPanel_Dev) with 18 users whose password = user name
-                        (admin, digital, branch, branch2, manager, hr.alfa, manager3). Used automatically when
-                        <IdentityProject>\Admin.Api\appsettings.Development.json does not exist.
+    -CaptchaBypass      Captcha:DevBypass value for Admin.Api in Development, used by scripts\Test-PanelAccess.ps1
+                        (default dev-captcha)
     -SkipTests / -SkipRun
 
   Output: <Root>\local-run\  (logs, test results, summary.txt). Stop everything: .\local-run\stop.ps1
@@ -39,13 +36,11 @@ param(
   [string]$FacilityDb = 'FacilityPanel_Test',
   [string]$IdentityDb = '',
   [string]$TemplateUser = 'admin',
-  [switch]$ApplyIdentitySchema,
   [switch]$DockerSql,
   [string]$DockerSqlName = 'adminpanel-sql',
   [string]$IdentityProject = '',
   [string]$InternalKey = 'dev-internal-key-change-me',
-  [switch]$DevIdentity,
-  [string]$DevIdentityDb = 'IdentityPanel_Dev',
+  [string]$CaptchaBypass = 'dev-captcha',
   [switch]$SkipTests,
   [switch]$SkipRun
 )
@@ -210,29 +205,19 @@ Ok "company ids: Alfa=$alfa Gamma=$gamma Delta=$delta Zeta=$zeta, loan requests=
 if ($IdentityDb) {
   Step "Identity database [$IdentityDb]"
   $db = "$Root\identityservice\Database"
-  if ($ApplyIdentitySchema) {
-    foreach ($f in '01b_drop_legacy_indexes', '02_modifications', '03_new_tables', '04_seed_permissions', '05_seed_facility_permissions') {
-      Sql $IdentityDb "$db\$f.sql" "Identity $f"
-    }
-  } else { Info 'schema scripts skipped (pass -ApplyIdentitySchema to run 01b..05)' }
-  $users = Join-Path $out '08_test_users.local.sql'
-  $text = [IO.File]::ReadAllText("$db\08_test_users.sql", [Text.Encoding]::UTF8)
-  $text = $text -replace "(@TemplateUserName NVARCHAR\(50\) = N')[^']*'", "`${1}$TemplateUser'"
-  $text = $text -replace "(@AlfaCompanyId\s+VARCHAR\(50\)\s+= ')[^']*'", "`${1}$alfa'"
-  $text = $text -replace "(@GammaCompanyId\s+VARCHAR\(50\)\s+= ')[^']*'", "`${1}$gamma'"
-  [IO.File]::WriteAllText($users, $text, [Text.UTF8Encoding]::new($true))
-  Sql $IdentityDb $users "test users test.admin / test.digital / test.branch / test.branch2 / test.manager / test.hr / test.manager3 (password = $TemplateUser's)"
-  $check = Join-Path $out 'sql-08_test_users.local.log'
-  if ((Get-Content $check -Raw -Encoding UTF8) -match 'کم است|اضافه است') { Bad "role matrix differs from the code (see $check)" } else { Ok 'role permission matrix matches the code' }
-  $more = Join-Path $out '08b_more_test_data.local.sql'
-  $text = [IO.File]::ReadAllText("$db\08b_more_test_data.sql", [Text.Encoding]::UTF8)
-  $text = $text -replace "(@TemplateUserName NVARCHAR\(50\) = N')[^']*'", "`${1}$TemplateUser'"
-  foreach ($c in @{ Alfa = $alfa; Gamma = $gamma; Delta = $delta; Zeta = $zeta }.GetEnumerator()) {
-    $text = $text -replace "(@$($c.Key)CompanyId\s+VARCHAR\(50\)\s+= ')[^']*'", "`${1}$($c.Value)'"
-  }
-  [IO.File]::WriteAllText($more, $text, [Text.UTF8Encoding]::new($true))
-  Sql $IdentityDb $more "more test users (test.branch3, test.manager.delta, test.secretary.alfa, test.auditor, ...), 2 roles, 2 groups, overrides, audit log"
-} else { Info 'Identity SQL skipped (pass -IdentityDb to create the test.* users)' }
+  Sql $IdentityDb "$db\01_panel_access.sql" 'Identity 01: PanelUser.UserCode/BranchCode/BranchName/CompanyId + Role.AllowedScopeType'
+  $seed = Join-Path $out '02_panel_access_seed.local.sql'
+  $text = [IO.File]::ReadAllText("$db\02_panel_access_seed.sql", [Text.Encoding]::UTF8)
+  $text = $text -replace "(@TemplateUserName NVARCHAR\(100\) = N')[^']*'", "`${1}$TemplateUser'"
+  [IO.File]::WriteAllText($seed, $text, [Text.UTF8Encoding]::new($true))
+  Sql $IdentityDb $seed "Identity 02: 39 keys, 5 roles, matrix, users admin.test / digital.test / branch.test / manager.test / hr.test ... (password = $TemplateUser's)"
+  if ($alfa -ne '1' -or $gamma -ne '3') { Bad "02 gives manager.test/hr.test company 1 and manager3.test company 3, but Facility has Alfa=$alfa Gamma=$gamma" }
+  Sql $IdentityDb "$db\03_panel_access_tests.sql" 'Identity 03: access checks'
+  $check = Join-Path $out 'sql-03_panel_access_tests.log'
+  $fails = @(Select-String -Path $check -Pattern 'FAIL').Count
+  $passes = @(Select-String -Path $check -Pattern 'PASS').Count
+  if ($fails) { Bad "Identity SQL checks: $passes PASS, $fails FAIL (see $check)" } else { Ok "Identity SQL checks: $passes PASS" }
+} else { Info 'Identity SQL skipped (pass -IdentityDb to add the columns and the *.test users)' }
 
 # ---------------------------------------------------------------- tests
 if (-not $SkipTests) {
@@ -246,15 +231,6 @@ if (-not $SkipTests) {
     if ($code -eq 0) { Ok "$label  $line" } else { Bad "$label  $line  (see local-run\$name.log)" }
   }
   DotnetTest "$Root\facilityservice\FacilityService.sln" 'Facility backend tests'
-  DotnetTest "$Root\identityservice\test\IdentityService.AdminPanel.Tests" 'Identity permission-rule tests'
-  # Without access to the private OmidBank.Common feed the real Identity projects cannot restore;
-  # then the same tests run against the mock projects of tools\PanelBuildCheck (no OmidBank needed).
-  $identityLog = Join-Path $out 'Identity-permission-rule-tests.log'
-  if ((Test-Path $identityLog) -and (Select-String -Path $identityLog -Pattern 'OmidBank|NU1101|NU1301' -Quiet)) {
-    $results.RemoveAt($results.Count - 1)
-    Info 'OmidBank.Common is not available on this machine; running the same tests on the PanelBuildCheck mocks'
-    DotnetTest "$Root\identityservice\tools\PanelBuildCheck\AdminPanel.Tests.Check" 'Identity permission-rule tests (mock OmidBank)'
-  }
   Push-Location "$Root\frontend"
   Native { npm ci *> (Join-Path $out 'npm-ci.log') }
   Native { npx vitest run *> (Join-Path $out 'frontend-tests.log') }
@@ -269,29 +245,15 @@ if (-not $SkipTests) {
 if (-not $SkipRun) {
   Step 'Start services'
   $adminSettings = Join-Path $IdentityProject 'Admin.Api\appsettings.Development.json'
-  if (-not $DevIdentity -and -not (Test-Path $adminSettings)) {
-    Info "no $adminSettings - using the development Identity instead (-DevIdentity)"
-    $DevIdentity = $true
-  }
-  if ($DevIdentity) {
-    # self-contained Identity: real permission code of this repo + small stand-ins for OmidBank.Common (Redis in memory)
-    $adminProject = "$Root\identityservice\tools\PanelBuildCheck\Admin.Api\Admin.Api.Check.csproj"
-    $env:ConnectionStrings__Identity = "Server=$SqlServer;Database=$DevIdentityDb;$connAuth;TrustServerCertificate=True"
-    $env:DevSeed__AlfaCompanyId = $alfa
-    $env:DevSeed__GammaCompanyId = $gamma
-    $env:DevSeed__DeltaCompanyId = $delta
-    $env:DevSeed__ZetaCompanyId = $zeta
-    $env:DevSeed__DatabaseFolder = "$Root\identityservice\Database"
-    $env:ApiKeyInternal = $InternalKey
-    Ok "development Identity on database [$DevIdentityDb] (created on first start; manager -> company $alfa, manager3 -> company $gamma)"
-  } else {
-    $adminProject = "$Root\identityservice\Admin.Api"
-    Copy-Item $adminSettings "$Root\identityservice\Admin.Api\appsettings.Development.json" -Force
+  $adminProject = "$Root\identityservice\Admin.Api"
+  if (Test-Path $adminSettings) {
+    Copy-Item $adminSettings "$adminProject\appsettings.Development.json" -Force
     Ok "Admin.Api settings copied from $IdentityProject (repo copy has masked secrets)"
-  }
+  } else { Info "no $adminSettings - Admin.Api uses the repo settings (masked secrets; Redis/SQL may fail)" }
 
   $env:ASPNETCORE_ENVIRONMENT = 'Development'
   $env:InternalApi__Key = $InternalKey
+  $env:Captcha__DevBypass = $CaptchaBypass
   $env:FacilityPanel__Provider = 'SqlServer'
   $env:FacilityPanel__SeedSampleData = 'false'       # data already inserted by 02_test_data.sql
   $env:ConnectionStrings__FacilityPanel = "Server=$($SqlServer -replace '^tcp:', 'tcp:');Database=$FacilityDb;$connAuth;TrustServerCertificate=True"
@@ -335,36 +297,22 @@ if (-not $SkipRun) {
     $s = Status { Invoke-WebRequest 'http://localhost:5005/Internal/Authorization/Resolve' -Method Post -Body $body -ContentType 'application/json' -Headers @{ 'X-Api-Key' = $InternalKey } -UseBasicParsing }
     if ($s -ne 401 -and $s -ne 403 -and $s -gt 0) { Ok "Internal Resolve with shared key -> $s (key accepted)" } else { Bad "Internal Resolve with shared key -> $s (InternalApi:Key not applied?)" }
   }
-  if ($adminUp -and $facUp -and $DevIdentity) {
-    # real end-to-end login: captcha -> Login (cookie) -> Facility with that cookie -> only the manager's own company
-    try {
-      $web = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-      $cap = Invoke-RestMethod 'http://localhost:5005/Authentication/Generate' -WebSession $web
-      $capToken = $cap.data.token
-      $capValue = $cap.data.devValue            # the development captcha also returns its digits
-      if (-not $capValue) { Info 'captcha value is only an image here; log in from the browser instead' }
-      else {
-        $login = @{ username = 'manager'; password = 'manager'; captchaToken = $capToken; captchaValue = $capValue } | ConvertTo-Json
-        Invoke-RestMethod 'http://localhost:5005/Authentication/Login' -Method Post -Body $login -ContentType 'application/json; charset=utf-8' -WebSession $web | Out-Null   # sets cookie 'token' (sent to every localhost port)
-        $companies = Invoke-RestMethod 'http://localhost:55454/Companies' -WebSession $web
-        $json = $companies | ConvertTo-Json -Depth 8 -Compress
-        if ($json -match '10101010101' -and $json -notmatch '20202020202|30303030303') { Ok 'login as manager -> Facility /Companies -> only company Alfa (scope works end to end)' }
-        else { Bad "login as manager -> Facility /Companies returned other companies or none (see local-run\facility-api.log)" }
-      }
-    } catch { Info "automatic login check skipped: $($_.Exception.Message) - log in from the browser instead" }
+  if ($adminUp -and $facUp -and $IdentityDb) {
+    # real login of every *.test user -> token -> Facility, checked against the access matrix
+    $e2ePassword = Read-Host "password of '$TemplateUser' (= password of the *.test users) for the end-to-end test, empty = skip"
+    if ($e2ePassword) {
+      Native { pwsh -NoProfile -File "$Root\scripts\Test-PanelAccess.ps1" -Password $e2ePassword -CaptchaBypass $CaptchaBypass *> (Join-Path $out 'panel-access-e2e.log') }
+      $line = (Get-Content (Join-Path $out 'panel-access-e2e.log') | Select-String '^Total' | Select-Object -Last 1).Line
+      if ($LASTEXITCODE -eq 0) { Ok "end-to-end access test: $line" } else { Bad "end-to-end access test: $line (see scripts\out\panel-access-e2e.txt)" }
+    } else { Info 'end-to-end test skipped; run scripts\Test-PanelAccess.ps1 -Password <pwd> -CaptchaBypass <value>' }
   }
   if ($feUp) { Start-Process 'http://localhost:5173' }
 }
 
 # ---------------------------------------------------------------- summary
 $results.Add('')
-if ($DevIdentity) {
-  $results.Add('Log in at http://localhost:5173 with admin / digital / branch / branch2 / manager / hr.alfa / manager3')
-  $results.Add("Password of each user = its user name (manager / manager = company manager of Alfa).  Stop everything: $out\stop.ps1")
-} else {
-  $results.Add('Log in at http://localhost:5173 with test.admin / test.digital / test.branch / test.branch2 / test.manager / test.hr / test.manager3')
-  $results.Add("Password of every test.* user = password of '$TemplateUser'.  Stop everything: $out\stop.ps1")
-}
+$results.Add('Log in at http://localhost:5173 with admin.test / digital.test / branch.test / branch2.test / manager.test / hr.test / manager3.test / hr2.test')
+$results.Add("Password of every *.test user = password of '$TemplateUser'.  Stop everything: $out\stop.ps1")
 $results | Set-Content "$out\summary.txt" -Encoding UTF8
 Step "Summary  ($out\summary.txt)"
 $results | ForEach-Object { Write-Host $_ }
