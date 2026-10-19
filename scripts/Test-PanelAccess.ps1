@@ -3,7 +3,8 @@
   check the response against the access matrix of the business document.
 
   Users and data come from:
-    identityservice/Database/02_panel_access_seed.sql   (users *.test, roles, matrix)
+    identityservice/Database/02_panel_access_seed.sql   (roles, matrix)
+    identityservice/Database/02b_panel_access_test_users.sql   (users *.test)
     facilityservice/Database/02_test_data.sql            (companies: 1 Alfa / branch 150002, 3 Gamma / branch 150003)
 
   Modes:
