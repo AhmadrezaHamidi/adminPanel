@@ -72,3 +72,25 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 | `branch.old` | غیرفعال (ورود ممکن نیست) |
 
 اگر Admin.Api بالا نیامد: `Get-Content local-run\admin-api.log -Tail 30`
+
+## Deployment
+
+SQL scripts are in `identityservice/Database/`. Run them in this order on the Base Identity DB:
+
+1. `01_panel_access.sql` (schema: new columns only, no new tables).
+2. `02_panel_access_seed.sql` (menus, keys in `PanelMenu.ActionName`, `RolePanelMenu` matrix).
+   `02b_panel_access_test_users.sql` runs **only on test**, never in production.
+3. `03_panel_access_tests.sql` must report **all PASS**; stop if any check fails.
+
+Note: once `feature/d1-d4-sql-scope-test-deploy` is merged, the D4 file `deploy_panel_access.sql`
+may replace steps 1 + 2.
+
+Then deploy the services:
+
+4. Identity Admin.Api: set `InternalApi:Key` (from the secret store, not in git) and leave
+   `Captcha:DevBypass` **empty** in production.
+5. FacilityService: same `InternalApi:Key` value as Admin.Api.
+6. Smoke: `Panel/Me` returns the signed-in user's menus; `Resolve` with a wrong
+   `InternalApi:Key` returns **401**.
+
+Rollback: run `99_panel_access_rollback.sql`, then redeploy the previous service builds.
