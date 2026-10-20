@@ -22,7 +22,7 @@ Plan source: `docs/TEAM-LEAD-PLAN.md`. Code map: `identityservice/docs/ARCHITECT
 |---|---|---|---|---|---|
 | Q4 | facility-runner | Restart frontend, smoke new UI (mock + real-mode login page) | Q1 | `npm run dev` per role in mock: tabs/buttons match seed matrix; real mode: login page 200 | done (all 5 roles match matrix) |
 | Q5 | backend-dev | Test path -> `02_panel_access_seed.sql`; log Identity 401/403 in `IdentityAuthorizationClient.cs` | Q3 | `dotnet test facilityservice/FacilityService.sln` all green; Facility swagger 200 | done (67 pass; 9747e87) |
-| Q6 | db-dev | Re-run 03 + negative tests after any SQL change | T1,T2 | 03 31/31; injected wrong grant -> FAIL lines | running |
+| Q6 | db-dev | Standing: re-run 03 + negative tests after any SQL change | T1,T2 | 03 31/31; injected wrong grant -> FAIL lines | done 8/8 caught; fixed test 26 (71a1ddd); repeats on every SQL change |
 | Q7 | frontend-dev | Real mode: hide/disable user-management actions Identity has no endpoint for (create/edit user, role assignment, per-user grant/deny, reset password, force logout) instead of 501; fix audit tab key `admin.audit.read` (not granted by Identity) | Q1 | vitest + tsc green; real mode shows no action that returns 501; audit tab visibility uses a seeded key | done (vitest 86/86; 13d3841) |
 | T1 | db-dev | `identityservice/Database/99_panel_access_rollback.sql` (drop 5 columns/constraints/index, delete seed rows), re-runnable | - | on `IdentityPanel_Local`: 01->02->99 => `sys.columns` == `local-run/00_base_schema.local.sql` | done (e3101c9) |
 | T2 | db-dev | Split 02: production seed (keys, roles, matrix) vs test users (`*.test`) | T1 | fresh DB: 02 creates no `*.test`; with test-user script 03 still 31/31 | done (e3101c9) |
@@ -39,6 +39,13 @@ Plan source: `docs/TEAM-LEAD-PLAN.md`. Code map: `identityservice/docs/ARCHITECT
 | R1,R2 | backend-dev | Move DB queries of `PanelAccessProvider` / logout filter into a repository | U2 | U5 24/24, U6 | blocked: U2 |
 | R4-R10 | backend-dev | BaseResult shape, permissionVersion, scope-lockout log, DevBypass startup warning, InternalApi:Key placeholder | U2 | per TEAM-LEAD-PLAN §2 | blocked: U2 |
 | T6 | facility-runner | Full UI E2E per role | U5, Q7 | checklist per role in `scripts/out/` | blocked: U5 |
+
+| U0 | backend-dev | Local dev OmidBank.Common (tools/OmidBank.Common.Local) in Identity style | - | Identity build 0 errors with local package | running (option 3); full build blocked: ~15 Identity files masked by a secret scanner -> need clean files from the bank repo |
+| R1,R2 | backend-dev-2 | (worktree be2) DB queries of PanelAccessProvider / logout filter -> repository | - | same behaviour; compiles after U0 | running |
+| B2 | backend-dev-3 | (worktree be3) Facility in-process E2E with fake Identity Resolve, 24 cases | - | dotnet test green | running |
+| D1 | db-dev | (worktree db1) 03: scope vs users for every role, duplicate keys, orphan rows | - | 03 all PASS + negative tests caught | running |
+| D4 | db-dev | (worktree db1) deploy_panel_access.sql + DEPLOY.md for the bank DBA | T1,T2 | deploy -> 02b -> 03 PASS; 99 clean; redeploy PASS | running |
+| D2 | db-dev-2 | (worktree db2) volume data, query plans, 04_panel_access_indexes.sql if worth it | - | before/after logical reads | running |
 
 ```mermaid
 gantt
@@ -77,4 +84,4 @@ gantt
 4. Digital-branch approval step: is removing `facility.digital-approval.decide` from the role enough, or a global on/off in Basic Info?
 5. "Facility name like Identity": one example please.
 
-Last updated: 2026-10-20 02:00
+Last updated: 2026-10-20 02:30
