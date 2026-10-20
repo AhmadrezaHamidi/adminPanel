@@ -13,6 +13,11 @@ INSERT @Post SELECT IIF(COUNT(*) = 3, 'OK', 'FAIL'), N'DF/CK on Role.AllowedScop
 FROM (SELECT name FROM sys.objects WHERE name IN ('DF_Role_AllowedScopeType', 'CK_Role_AllowedScopeType') AND parent_object_id = OBJECT_ID('dbo.Role')
       UNION ALL SELECT name FROM sys.indexes WHERE name = 'UX_PanelUser_UserCode' AND object_id = OBJECT_ID('dbo.PanelUser')) x;
 
+INSERT @Post SELECT IIF(COUNT(*) = 3, 'OK', 'FAIL'), N'3 indexes of 04 (IX_RolePanelMenu_RoleId/_PanelMenuId, IX_PanelUserRole_RoleId)', COUNT(*)
+FROM sys.indexes
+WHERE (name IN ('IX_RolePanelMenu_RoleId', 'IX_RolePanelMenu_PanelMenuId') AND object_id = OBJECT_ID('dbo.RolePanelMenu'))
+   OR (name = 'IX_PanelUserRole_RoleId' AND object_id = OBJECT_ID('dbo.PanelUserRole'));
+
 INSERT @Post SELECT IIF(COUNT(*) = 9, 'OK', 'FAIL'), N'9 tabs with a view key', COUNT(*)
 FROM dbo.PanelMenu WHERE ParentId IS NULL AND IsActive = 1 AND (ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%');
 
