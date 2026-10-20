@@ -178,6 +178,71 @@ JOIN dbo.PanelMenu m ON m.Id = rm.PanelMenuId
 WHERE (m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%') AND (m.IsActive = 0 OR r.IsActive = 0);
 INSERT #R VALUES (N'ماتریس فقط نقش و کلید فعال دارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
 
+/* --- دامنه در برابر کاربران، برای هر نقش سند --- */
+-- every document role: has active test users, each with the id its scope needs, and the effective scope is that id
+DECLARE @RoleScope TABLE (Title VARCHAR(100), Scope TINYINT);
+INSERT @RoleScope VALUES ('admin', 0), ('digital_branch', 0), ('branch_user', 1), ('company_manager', 2), ('company_hr', 2);
+INSERT #R
+SELECT CONCAT(N'دامنهٔ کاربران نقش ', e.Title, N' (', e.Scope, N')'), N'منطق شخصی‌سازی',
+       IIF(ISNULL(x.Users, 0) > 0 AND ISNULL(x.Bad, 0) = 0, 'PASS', 'FAIL'),
+       CONCAT(N'کاربر: ', ISNULL(x.Users, 0), N'، دامنهٔ نادرست: ', ISNULL(x.Bad, 0), ISNULL(N' (' + LEFT(x.BadList, 300) + N')', N''))
+FROM @RoleScope e
+OUTER APPLY (
+    SELECT COUNT(*) AS Users, SUM(b.Bad) AS Bad,
+           STRING_AGG(IIF(b.Bad = 1, CAST(u.UserName AS NVARCHAR(MAX)), NULL), N', ') AS BadList
+    FROM dbo.PanelUser u
+    JOIN dbo.PanelUserRole ur ON ur.PanelUserId = u.Id
+    JOIN dbo.Role r ON r.Id = ur.RoleId AND r.IsActive = 1 AND r.Title = e.Title
+    LEFT JOIN #Scope s ON s.UserName = u.UserName
+    CROSS APPLY (SELECT IIF(s.UserName IS NULL OR s.ScopeType <> e.Scope
+                     OR ISNULL(s.ScopeId, N'') <> ISNULL(CASE e.Scope WHEN 1 THEN u.BranchCode WHEN 2 THEN u.CompanyId END, N''), 1, 0) AS Bad) b
+    WHERE u.IsActive = 1 AND u.UserName <> 'noscope.test') x;
+
+-- two users of the same scoped role in different branches/companies do not share a scope (data isolation)
+SELECT @d = CONCAT((SELECT CONCAT(ScopeType, ':', ScopeId) FROM #Scope WHERE UserName = 'branch2.test'), N' / ',
+                   (SELECT CONCAT(ScopeType, ':', ScopeId) FROM #Scope WHERE UserName = 'manager3.test'));
+INSERT #R VALUES (N'جداسازی: شعبهٔ ونک 150003 و مدیر شرکت 3 دامنهٔ خودشان را دارند', N'معیار دسترسی ۴، ۵',
+                  IIF(@d = N'1:150003 / 2:3', 'PASS', 'FAIL'), @d);
+
+/* --- کلید تکراری و ردیف یتیم --- */
+-- the same role -> key link twice (Base has no unique index on RolePanelMenu (RoleId, PanelMenuId))
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(CONCAT(x.RoleId, N'/', x.PanelMenuId) AS NVARCHAR(MAX)), N', ')
+FROM (SELECT rm.RoleId, rm.PanelMenuId FROM dbo.RolePanelMenu rm
+      JOIN dbo.PanelMenu m ON m.Id = rm.PanelMenuId
+      WHERE m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%'
+      GROUP BY rm.RoleId, rm.PanelMenuId HAVING COUNT(*) > 1) x;
+INSERT #R VALUES (N'هر ارتباط نقش × کلید فقط یک ردیف RolePanelMenu دارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
+SELECT @n = COUNT(*) FROM (SELECT PanelUserId, RoleId FROM dbo.PanelUserRole GROUP BY PanelUserId, RoleId HAVING COUNT(*) > 1) x;
+INSERT #R VALUES (N'هر نقش کاربر فقط یک ردیف PanelUserRole دارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'تکراری: ', @n));
+
+SELECT @n = COUNT(*) FROM (SELECT Title FROM dbo.Role GROUP BY Title HAVING COUNT(*) > 1) x;
+INSERT #R VALUES (N'عنوان نقش یکتاست', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'تکراری: ', @n));
+
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(CONCAT(rm.Id, N':', rm.RoleId, N'/', rm.PanelMenuId) AS NVARCHAR(MAX)), N', ')
+FROM dbo.RolePanelMenu rm
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Role r WHERE r.Id = rm.RoleId)
+   OR NOT EXISTS (SELECT 1 FROM dbo.PanelMenu m WHERE m.Id = rm.PanelMenuId);
+INSERT #R VALUES (N'RolePanelMenu یتیم (نقش یا منوی حذف‌شده) ندارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(CONCAT(ur.Id, N':', ur.PanelUserId, N'/', ur.RoleId) AS NVARCHAR(MAX)), N', ')
+FROM dbo.PanelUserRole ur
+WHERE NOT EXISTS (SELECT 1 FROM dbo.PanelUser u WHERE u.Id = ur.PanelUserId)
+   OR NOT EXISTS (SELECT 1 FROM dbo.Role r WHERE r.Id = ur.RoleId);
+INSERT #R VALUES (N'PanelUserRole یتیم (کاربر یا نقش حذف‌شده) ندارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(c.ActionName AS NVARCHAR(MAX)), N', ')
+FROM dbo.PanelMenu c
+WHERE c.ParentId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.PanelMenu p WHERE p.Id = c.ParentId);
+INSERT #R VALUES (N'PanelMenu یتیم (والد حذف‌شده) ندارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
+-- foreign keys that exist on the access tables must be enabled and trusted (otherwise orphans can come back)
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(fk.name AS NVARCHAR(MAX)), N', ')
+FROM sys.foreign_keys fk
+WHERE fk.parent_object_id IN (OBJECT_ID('dbo.RolePanelMenu'), OBJECT_ID('dbo.PanelUserRole'), OBJECT_ID('dbo.PanelMenu'))
+  AND (fk.is_disabled = 1 OR fk.is_not_trusted = 1);
+INSERT #R VALUES (N'کلیدهای خارجی جدول‌های دسترسی فعال و معتبرند', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
 /* --- تب‌های هر نقش مطابق ماتریس سند --- */
 DECLARE @Tabs TABLE (UserName NVARCHAR(100), Expected NVARCHAR(400));
 INSERT @Tabs VALUES
