@@ -40,7 +40,7 @@ WHERE m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%';
 
 CREATE TABLE #R (No INT IDENTITY, Test NVARCHAR(200), Story NVARCHAR(60), Result VARCHAR(4), Detail NVARCHAR(400));
 
-DECLARE @n INT, @d NVARCHAR(400);
+DECLARE @n INT, @d NVARCHAR(400), @dm NVARCHAR(MAX);
 DECLARE @all INT = (SELECT COUNT(*) FROM dbo.PanelMenu WHERE IsActive = 1 AND (ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%'));
 
 /* --- ساختار --- */
@@ -141,6 +141,42 @@ INSERT #R VALUES (N'نقش شخصی: سلب «ثبت وام» فقط برای ی
 SET @n = (SELECT COUNT(*) FROM (SELECT Email FROM dbo.PanelUser
           WHERE IsActive = 1 AND Email IS NOT NULL GROUP BY Email HAVING COUNT(*) > 1) d);
 INSERT #R VALUES (N'ایمیل کاربران فعال یکتاست (قید Base)', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'تکراری: ', @n));
+
+/* --- ساختار دادهٔ دامنه و ماتریس (همهٔ نقش‌ها، نه فقط ۵ نقش سند) --- */
+-- نقش شعبه‌ای ← کاربرانش کد شعبه دارند؛ نقش شرکتی ← شناسهٔ شرکت. noscope.test عمداً بدون شعبه است (معیار ۵، بالا).
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(CONCAT(u.UserName, N'/', r.Title) AS NVARCHAR(MAX)), N', ')
+FROM dbo.PanelUser u
+JOIN dbo.PanelUserRole ur ON ur.PanelUserId = u.Id
+JOIN dbo.Role r ON r.Id = ur.RoleId AND r.IsActive = 1
+WHERE u.IsActive = 1 AND u.UserName <> 'noscope.test'
+  AND ((r.AllowedScopeType = 1 AND ISNULL(u.BranchCode, '') = '') OR (r.AllowedScopeType = 2 AND ISNULL(u.CompanyId, '') = ''));
+INSERT #R VALUES (N'هر نقش شعبه‌ای/شرکتی: کاربرانش شناسهٔ همان دامنه را دارند', N'معیار دسترسی ۴، ۵', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
+-- دامنهٔ مخلوط (شعبه + شرکت بدون نقش سراسری) کاربر را بی‌دسترسی می‌کند
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(x.UserName AS NVARCHAR(MAX)), N', ')
+FROM (SELECT u.UserName FROM dbo.PanelUser u
+      JOIN dbo.PanelUserRole ur ON ur.PanelUserId = u.Id
+      JOIN dbo.Role r ON r.Id = ur.RoleId AND r.IsActive = 1
+      WHERE u.IsActive = 1 GROUP BY u.UserName
+      HAVING MIN(r.AllowedScopeType) > 0 AND MIN(r.AllowedScopeType) <> MAX(r.AllowedScopeType)) x;
+INSERT #R VALUES (N'هیچ کاربر فعالی نقش شعبه‌ای و شرکتی را با هم ندارد', N'منطق شخصی‌سازی', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
+-- هر ردیف سرویس زیر یک تب فعال کلیددار است
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(c.ActionName AS NVARCHAR(MAX)), N', ')
+FROM dbo.PanelMenu c
+LEFT JOIN dbo.PanelMenu t ON t.Id = c.ParentId
+WHERE c.ParentId IS NOT NULL AND (c.ActionName LIKE 'facility.%' OR c.ActionName LIKE 'admin.%')
+  AND (t.Id IS NULL OR t.IsActive = 0 OR t.ParentId IS NOT NULL
+       OR NOT (t.ActionName LIKE 'facility.%' OR t.ActionName LIKE 'admin.%'));
+INSERT #R VALUES (N'هر سرویس زیر یک تب فعال کلیددار است', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
+
+-- ماتریس فقط به ردیف‌های فعال اشاره می‌کند (دسترسی بی‌اثر/فراموش‌شده نمی‌ماند)
+SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(CONCAT(r.Title, N'/', m.ActionName) AS NVARCHAR(MAX)), N', ')
+FROM dbo.RolePanelMenu rm
+JOIN dbo.Role r ON r.Id = rm.RoleId
+JOIN dbo.PanelMenu m ON m.Id = rm.PanelMenuId
+WHERE (m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%') AND (m.IsActive = 0 OR r.IsActive = 0);
+INSERT #R VALUES (N'ماتریس فقط نقش و کلید فعال دارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
 
 /* --- تب‌های هر نقش مطابق ماتریس سند --- */
 DECLARE @Tabs TABLE (UserName NVARCHAR(100), Expected NVARCHAR(400));
