@@ -11,10 +11,20 @@
        (همان Url، عنوان و کلید 02، بدون فرزند). ⚠ مقدار قبلی ActionName تب‌های Base قابل بازیابی نیست؛
        ارتباط نقش‌های قبلی Base با تب‌های Base که 02 اضافه کرده از ارتباط قبلی قابل تشخیص نیست و می‌ماند.
      - ستون‌ها، پیش‌فرض، ایندکس و قید 01
+     - سه ایندکس 04 (اول از همه)
    ============================================================================ */
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 SET NOCOUNT ON;
+GO
+
+/* ---------- ۰. ایندکس‌های 04 (04_panel_access_indexes.sql) ---------- */
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_RolePanelMenu_RoleId' AND object_id = OBJECT_ID(N'dbo.RolePanelMenu'))
+    DROP INDEX IX_RolePanelMenu_RoleId ON dbo.RolePanelMenu;
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_RolePanelMenu_PanelMenuId' AND object_id = OBJECT_ID(N'dbo.RolePanelMenu'))
+    DROP INDEX IX_RolePanelMenu_PanelMenuId ON dbo.RolePanelMenu;
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PanelUserRole_RoleId' AND object_id = OBJECT_ID(N'dbo.PanelUserRole'))
+    DROP INDEX IX_PanelUserRole_RoleId ON dbo.PanelUserRole;
 GO
 
 /* ---------- ۱. کاربران تست (02b) ---------- */
