@@ -3,8 +3,8 @@
   Base has no index on RolePanelMenu (only PK) and PanelUserRole is indexed by (PanelUserId, RoleId), so:
     - keys of the user's roles (PanelAccessProvider, every Resolve / Panel/Me on a cache miss): RolePanelMenu by RoleId
     - users of a role / of a menu (LogoutAffectedPanelUsers, on access changes): PanelUserRole by RoleId, RolePanelMenu by PanelMenuId
-  Measured on 20k users, 500 roles, 25k role-menu rows (D2): see the commit message / PLANNER.
-  Rollback: the three DROP INDEX lines in 99_panel_access_rollback.sql.
+  Measured on 20k users, 500 roles, 25k role-menu rows (D2): see 04_panel_access_indexes.md.
+  Rollback: section 0 of 99_panel_access_rollback.sql (three DROP INDEX).
 */
 SET NOCOUNT ON;
 
