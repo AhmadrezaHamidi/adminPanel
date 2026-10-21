@@ -26,7 +26,7 @@ public sealed class UpdateCompanyBalancesCommandHandler(
             var details = string.Join("، ", changes.Select(c =>
                 $"{PersianText.Digits(c.Month)}: {(c.Before is { } b ? PersianText.Number(b) : "—")} ← {(c.After is { } a ? PersianText.Number(a) : "—")}"));
             Log(ChangeLogCategory.Company, "ثبت میانگین موجودی", $"{company.Name}: {details}", company,
-                snapshot, company.BalanceSnapshot(), RestoreBalances, new BalancesRestorePayload(company.Id, snapshot));
+                snapshot, company.BalanceSnapshot(), RestoreKinds.Balances, new BalancesRestorePayload(company.Id, snapshot, company.BalancesVersion));
         }
         await Db.SaveChangesAsync(ct);
         return Ok(await BalancesAsync(company, ct));

@@ -70,10 +70,11 @@ public class LoansController(ILogger<LoansController> logger) : FacilityPanelCon
 
     [HttpGet("LoanRequests/{id:long}/Documents/{fileId:long}")]
     [RequireFacilityPermission(K.LoansView)]
-    [SwaggerOperation(OperationId = "Loans_DocumentDownload", Summary = "دانلود مستند درخواست",
+    [SwaggerOperation(OperationId = "Loans_DocumentDownload", Summary = "لینک دانلود مستند درخواست",
         Description = "fileId همان id عضوهای documents در ردیف فهرست است.")]
+    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(FacilityBaseMessageResponse<FileLinkDto>))]
     public async Task<IActionResult> DownloadDocument(long id, long fileId, CancellationToken ct)
-        => FileResult(await _mediator.Send(new DownloadLoanDocumentQuery(id, fileId), ct));
+        => HandleResult(await _mediator.Send(new DownloadLoanDocumentQuery(id, fileId), ct));
 
     [HttpPost("LoanRequests/{id:long}/Cancel")]
     [RequireFacilityPermission(K.LoansCancel)]

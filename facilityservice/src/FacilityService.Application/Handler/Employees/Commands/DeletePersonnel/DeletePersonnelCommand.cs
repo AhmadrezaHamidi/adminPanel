@@ -5,6 +5,7 @@ using FacilityService.Application.Common;
 using FacilityService.Contracts.Common;
 using FacilityService.Contracts.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,5 +16,5 @@ public sealed record DeletePersonnelCommand : FacilityBaseCommand<FacilityBaseMe
 {
     [JsonIgnore, BindNever] public long Id { get; init; }
     [Required, StringLength(500, MinimumLength = 5)] public string Description { get; init; } = null!;
-    [JsonIgnore, BindNever] public FileUpload? File { get; init; }
+    [JsonIgnore, BindNever] public IFormFile? File { get; init; }
 }

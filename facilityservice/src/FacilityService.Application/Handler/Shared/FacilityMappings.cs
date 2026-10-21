@@ -16,7 +16,7 @@ public static class FacilityMappings
         s.MaxPlansPerCompany, s.PersonnelIntroductionDelayMonths, s.WaitingPeriodDays,
         s.Plans.Where(p => p.IsActive).OrderBy(p => p.ContractType).ThenBy(p => p.TermMonths).ThenBy(p => p.Rate)
             .Select(p => new UsablePercentDto(p.TermMonths, p.ContractType, p.Rate, p.UsablePercent)).ToList(),
-        s.RowVersion, s.DigitalApprovalEnabled);
+        s.RowVersion);
 
     public static ReasonDto ToDto(this Reason r) => new(r.Id, r.Type, r.Title, r.IsActive, r.SortOrder);
 

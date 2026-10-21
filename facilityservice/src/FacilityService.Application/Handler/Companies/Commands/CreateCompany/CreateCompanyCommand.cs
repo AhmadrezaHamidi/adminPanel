@@ -5,6 +5,7 @@ using FacilityService.Application.Common;
 using FacilityService.Contracts.Common;
 using FacilityService.Contracts.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,5 +50,5 @@ public record CreateCompanyCommand : FacilityBaseCommand<FacilityBaseMessageResp
     [StringLength(50)] public string? BranchCode { get; init; }
 
     /// <summary>فیلد ۲۲۳: فایل تفاهم‌نامه (pdf, jpg, jpeg, png, zip تا ۵ مگابایت). کنترلر از فرم پر می‌کند.</summary>
-    [JsonIgnore, BindNever] public FileUpload? AgreementFile { get; init; }
+    [JsonIgnore, BindNever] public IFormFile? AgreementFile { get; init; }
 }

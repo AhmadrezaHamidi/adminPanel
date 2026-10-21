@@ -4,4 +4,5 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace FacilityService.Contracts.Approvals.ReadModels;
 
-public sealed record PendingCountsDto(int? PersonnelApproval, int? ManagerApproval, int? CreditApproval, int? DigitalApproval);
+/// <summary>تعداد در انتظار روی تب‌ها؛ null یعنی کاربر آن صف را نمی‌بیند. (تأیید پرسنل و تأیید شعبهٔ دیجیتال حذف شدند.)</summary>
+public sealed record PendingCountsDto(int? ManagerApproval, int? CreditApproval);

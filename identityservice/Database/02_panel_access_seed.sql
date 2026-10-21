@@ -49,7 +49,6 @@ INSERT @Services VALUES
  ('/personnel',        'facility.personnel.edit',             N'ویرایش پرسنل'),
  ('/personnel',        'facility.personnel.delete',           N'حذف پرسنل'),
  ('/personnel',        'facility.personnel.upload',           N'آپلود اکسل پرسنل'),
- ('/personnel',        'facility.personnel.approve',          N'تأیید/رد افراد معرفی‌شده'),
  ('/loan-allocation',  'facility.loans.credit.view',          N'مشاهدهٔ اعتبار طرح‌ها'),
  ('/loan-allocation',  'facility.loans.create',               N'ثبت درخواست وام'),
  ('/loan-allocation',  'facility.loans.members.edit',         N'افزودن/حذف فرد'),
@@ -59,7 +58,6 @@ INSERT @Services VALUES
  ('/credit-approval',  'facility.credit-approval.approve',    N'تأیید اعتبارات'),
  ('/credit-approval',  'facility.credit-approval.reject',     N'رد اعتبارات'),
  ('/credit-approval',  'facility.credit-approval.stage',      N'مرحلهٔ پس از تأیید'),
- ('/credit-approval',  'facility.digital-approval.decide',    N'تأیید شعبهٔ دیجیتال'),
  ('/dashboard',        'facility.dashboard.export',           N'خروجی داشبورد'),
  ('/user-management',  'admin.users.write',                   N'تعریف/ویرایش کاربر'),
  ('/user-management',  'admin.roles.read',                    N'مشاهدهٔ نقش‌ها و ماتریس'),
@@ -72,6 +70,20 @@ SELECT tab.Id, s.Title, NULL, s.[Key], 0, 1, GETDATE(), 1
 FROM @Services s
 JOIN dbo.PanelMenu tab ON tab.Url = s.TabUrl AND tab.ParentId IS NULL
 WHERE NOT EXISTS (SELECT 1 FROM dbo.PanelMenu m WHERE m.ActionName = s.[Key]);
+
+/* ---------- ۲-ب. کلیدهای حذف‌شده (۲۰۲۶-۱۰-۲۱) ----------
+   پرسنل چرخهٔ تأیید ندارد (facility.personnel.approve) و مرحلهٔ «تأیید شعبهٔ دیجیتال» حذف شد
+   (facility.digital-approval.decide). ارتباط همهٔ نقش‌ها با این دو ردیف و خود ردیف‌های سرویس پاک می‌شوند. */
+DECLARE @Removed TABLE ([Key] VARCHAR(50));
+INSERT @Removed VALUES ('facility.personnel.approve'), ('facility.digital-approval.decide');
+
+DELETE rm FROM dbo.RolePanelMenu rm
+JOIN dbo.PanelMenu m ON m.Id = rm.PanelMenuId
+WHERE m.ActionName IN (SELECT [Key] FROM @Removed);
+
+DELETE m FROM dbo.PanelMenu m
+WHERE m.ActionName IN (SELECT [Key] FROM @Removed) AND m.IsInternalMenu = 1
+  AND NOT EXISTS (SELECT 1 FROM dbo.PanelMenu c WHERE c.ParentId = m.Id);
 
 /* ---------- ۳. نقش‌های سند ---------- */
 DECLARE @Roles TABLE (Title VARCHAR(100), PersianTitle NVARCHAR(200), Scope TINYINT);
@@ -96,13 +108,14 @@ DECLARE @Matrix TABLE (RoleTitle VARCHAR(100), [Key] VARCHAR(50));
 INSERT @Matrix SELECT 'admin', m.ActionName FROM dbo.PanelMenu m
 WHERE m.IsActive = 1 AND (m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%');
 
--- شعبهٔ دیجیتال: همه‌چیز فقط مشاهده، بجز «اطلاعات پایه»؛ تأیید شعبهٔ دیجیتال ✓؛ مدیریت کاربران ویرایش/افزودن/غیرفعال‌سازی (ماتریس سند، نه US-C4)
+-- شعبهٔ دیجیتال: ناظر سراسری؛ همه‌چیز فقط مشاهده/خروجی، بجز «اطلاعات پایه». مرحلهٔ تأیید ندارد (حذف شد).
+-- مدیریت کاربران ویرایش/افزودن/غیرفعال‌سازی (ماتریس سند، نه US-C4)
 INSERT @Matrix VALUES
  ('digital_branch','facility.companies.view'), ('digital_branch','facility.companies.documents.view'),
  ('digital_branch','facility.personnel.view'),
  ('digital_branch','facility.loans.view'), ('digital_branch','facility.loans.credit.view'),
  ('digital_branch','facility.manager-approval.view'),
- ('digital_branch','facility.credit-approval.view'), ('digital_branch','facility.digital-approval.decide'),
+ ('digital_branch','facility.credit-approval.view'),
  ('digital_branch','facility.dashboard.view'), ('digital_branch','facility.dashboard.export'),
  ('digital_branch','admin.users.read'), ('digital_branch','admin.roles.read'),
  ('digital_branch','admin.users.write'), ('digital_branch','admin.roles.write'),   -- ماتریس سند: «ویرایش/ افزودن/ غیرفعالسازی»
@@ -119,11 +132,11 @@ INSERT @Matrix VALUES
  ('branch_user','facility.dashboard.view'), ('branch_user','facility.dashboard.export'),
  ('branch_user','facility.audit.view'), ('branch_user','facility.audit.export');
 
--- مدیر شرکت: پرسنل (با تأیید)، تخصیص وام (با لغو)، تأیید مدیر، داشبورد و گزارش (فقط شرکت خودش)
+-- مدیر شرکت: پرسنل، تخصیص وام (با لغو)، تأیید مدیر، داشبورد و گزارش (فقط شرکت خودش)
 INSERT @Matrix VALUES
  ('company_manager','facility.personnel.view'), ('company_manager','facility.personnel.create'),
  ('company_manager','facility.personnel.edit'), ('company_manager','facility.personnel.delete'),
- ('company_manager','facility.personnel.upload'), ('company_manager','facility.personnel.approve'),
+ ('company_manager','facility.personnel.upload'),
  ('company_manager','facility.loans.view'), ('company_manager','facility.loans.credit.view'),
  ('company_manager','facility.loans.create'), ('company_manager','facility.loans.members.edit'),
  ('company_manager','facility.loans.cancel'),
@@ -132,7 +145,7 @@ INSERT @Matrix VALUES
  ('company_manager','facility.dashboard.view'), ('company_manager','facility.dashboard.export'),
  ('company_manager','facility.audit.view');
 
--- منابع انسانی شرکت: معرفی پرسنل و ثبت اولیهٔ وام؛ بدون تأیید افراد، لغو، داشبورد و گزارش (معیار پرسنل ۵)
+-- منابع انسانی شرکت: معرفی پرسنل و ثبت اولیهٔ وام؛ بدون لغو، داشبورد و گزارش (معیار پرسنل ۵)
 INSERT @Matrix VALUES
  ('company_hr','facility.personnel.view'), ('company_hr','facility.personnel.create'),
  ('company_hr','facility.personnel.edit'), ('company_hr','facility.personnel.delete'),

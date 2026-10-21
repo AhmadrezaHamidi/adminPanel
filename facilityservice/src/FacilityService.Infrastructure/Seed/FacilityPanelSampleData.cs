@@ -35,9 +35,9 @@ public static class FacilityPanelSampleData
         async Task<StoredFile?> Agreement(string company, Registrar by)
         {
             if (files == null) return null;
-            var content = SamplePdf($"Tafahom-name {company}");
-            var key = await files.PutAsync("agreement.pdf", "application/pdf", content, ct);
-            var stored = new StoredFile("agreement.pdf", "application/pdf", content.LongLength, key, now, by.UserName);
+            await using var content = new MemoryStream(SamplePdf($"Tafahom-name {company}"), writable: false);
+            var key = await files.PutAsync("agreement.pdf", "application/pdf", content, content.Length, ct);
+            var stored = new StoredFile("agreement.pdf", "application/pdf", content.Length, key, now, by.UserName);
             db.Files.Add(stored);
             return stored;
         }
@@ -58,25 +58,24 @@ public static class FacilityPanelSampleData
         await db.SaveChangesAsync(ct);
 
         var n = 100;
-        Personnel Person(Company c, string name, string code, PersonnelStatus status, int priority, Registrar by)
+        // پرسنل چرخهٔ تأیید ندارد: هر فرد ثبت‌شده فعال است.
+        Personnel Person(Company c, string name, string code, int priority, Registrar by)
         {
             n++;
             var p = Personnel.Create(c.Id, new PersonnelData(name, SampleNationalCode(n), $"0912{n}0000", code, new DateOnly(2023, 4, 10), priority).Normalize(today), by, now);
-            if (status != PersonnelStatus.PendingManager)
-                p.TryDecide(status == PersonnelStatus.Approved, status == PersonnelStatus.Rejected ? "اطلاعات نادرست" : null, null, manager, now);
             db.Personnel.Add(p);
             return p;
         }
         var people = new[]
         {
-            Person(alfa, "علی محمدی", "P101", PersonnelStatus.Approved, 1, hr),
-            Person(alfa, "زهرا احمدی", "P102", PersonnelStatus.Approved, 2, hr),
-            Person(alfa, "رضا کریمی", "P103", PersonnelStatus.Approved, 3, hr),
-            Person(alfa, "مریم حسینی", "P104", PersonnelStatus.Approved, 4, hr),
-            Person(alfa, "حسین رضایی", "P105", PersonnelStatus.PendingManager, 5, hr),
-            Person(alfa, "نرگس موسوی", "P106", PersonnelStatus.Rejected, 6, hr),
-            Person(gamma, "امیر نوری", "G201", PersonnelStatus.Approved, 1, branch2User),
-            Person(gamma, "سارا جعفری", "G202", PersonnelStatus.Approved, 2, branch2User),
+            Person(alfa, "علی محمدی", "P101", 1, hr),
+            Person(alfa, "زهرا احمدی", "P102", 2, hr),
+            Person(alfa, "رضا کریمی", "P103", 3, hr),
+            Person(alfa, "مریم حسینی", "P104", 4, hr),
+            Person(alfa, "حسین رضایی", "P105", 5, hr),
+            Person(alfa, "نرگس موسوی", "P106", 6, hr),
+            Person(gamma, "امیر نوری", "G201", 1, branch2User),
+            Person(gamma, "سارا جعفری", "G202", 2, branch2User),
         };
         await db.SaveChangesAsync(ct);
 
@@ -85,7 +84,7 @@ public static class FacilityPanelSampleData
         {
             var b = new LoanBatch(c.Id, c.BranchCode, qard12, AllocationMode.Single, today, null, hr, now);
             var r = b.Add(p.Id, amount, 1, hr, now);
-            if (managerApproved) r.TryDecide(ApprovalStage.Manager, true, false, null, null, manager, now);
+            if (managerApproved) r.TryDecide(ApprovalStage.Manager, true, null, null, manager, now);
             db.LoanBatches.Add(b);
         }
         Batch(alfa, people[0], 50_000_000, false);
@@ -117,21 +116,20 @@ public static class FacilityPanelSampleData
         var manager3 = new Registrar(7, "مدیر شرکت گاما", "503", "شعبه ونک", "150003");
 
         var n = 200;
-        Personnel Person(long companyId, string name, string code, int priority, Registrar by, Registrar decider, bool? approve = true)
+        Personnel Person(long companyId, string name, string code, int priority, Registrar by)
         {
             n++;
             var p = Personnel.Create(companyId, new PersonnelData(name, SampleNationalCode(n), $"0912{n}0000", code, new DateOnly(2022, 9, 1), priority).Normalize(today), by, now);
-            if (approve != null) p.TryDecide(approve.Value, approve.Value ? null : "اطلاعات نادرست", null, decider, now);
             db.Personnel.Add(p);
             return p;
         }
 
-        var kian = Person(ids.Alfa, "کیان صادقی", "P107", 7, hr, manager);
-        var neda = Person(ids.Alfa, "ندا شریفی", "P108", 8, hr, manager);
-        var bahar = Person(ids.Beta, "بهار عباسی", "B301", 1, branchUser, admin);
-        var omid = Person(ids.Beta, "امید فرهادی", "B302", 2, branchUser, admin);
-        Person(ids.Beta, "پویا رحیمی", "B303", 3, branchUser, admin, approve: null);
-        var hamed = Person(ids.Gamma, "حامد قاسمی", "G203", 3, branch2User, manager3);
+        var kian = Person(ids.Alfa, "کیان صادقی", "P107", 7, hr);
+        var neda = Person(ids.Alfa, "ندا شریفی", "P108", 8, hr);
+        var bahar = Person(ids.Beta, "بهار عباسی", "B301", 1, branchUser);
+        var omid = Person(ids.Beta, "امید فرهادی", "B302", 2, branchUser);
+        Person(ids.Beta, "پویا رحیمی", "B303", 3, branchUser);
+        var hamed = Person(ids.Gamma, "حامد قاسمی", "G203", 3, branch2User);
         await db.SaveChangesAsync(ct);
 
         LoanRequest Request(long companyId, string branchCode, Personnel p, long amount, Registrar by)
@@ -143,23 +141,23 @@ public static class FacilityPanelSampleData
 
         // آلفا: تأییدشده با مرحلهٔ «تشکیل پرونده در شعبه»؛ لغوشده توسط مدیر شرکت
         var approved = Request(ids.Alfa, "150002", kian, 35_000_000, hr);
-        approved.TryDecide(ApprovalStage.Manager, true, false, null, null, manager, now);
-        approved.TryDecide(ApprovalStage.Credit, true, false, null, null, branchUser, now);
+        approved.TryDecide(ApprovalStage.Manager, true, null, null, manager, now);
+        approved.TryDecide(ApprovalStage.Credit, true, null, null, branchUser, now);
         approved.SetPostStage(PostApprovalStage.FileOpenedAtBranch, null, null, branchUser, now);
         Request(ids.Alfa, "150002", neda, 20_000_000, hr)
             .Cancel(ReasonOf(ReasonType.LoanCancel), "انصراف کارمند از دریافت وام", manager, now);
 
         // بتا: تأییدشده (منتظر مرحلهٔ پس از تأیید) و ردشده توسط اعتبارات
         var betaApproved = Request(ids.Beta, "150002", bahar, 25_000_000, admin);
-        betaApproved.TryDecide(ApprovalStage.Manager, true, false, null, null, admin, now);
-        betaApproved.TryDecide(ApprovalStage.Credit, true, false, null, null, branchUser, now);
+        betaApproved.TryDecide(ApprovalStage.Manager, true, null, null, admin, now);
+        betaApproved.TryDecide(ApprovalStage.Credit, true, null, null, branchUser, now);
         var betaRejected = Request(ids.Beta, "150002", omid, 45_000_000, admin);
-        betaRejected.TryDecide(ApprovalStage.Manager, true, false, null, null, admin, now);
-        betaRejected.TryDecide(ApprovalStage.Credit, false, false, ReasonOf(ReasonType.LoanReject).Title, "سقف اعتبار شرکت کافی نیست", branchUser, now);
+        betaRejected.TryDecide(ApprovalStage.Manager, true, null, null, admin, now);
+        betaRejected.TryDecide(ApprovalStage.Credit, false, ReasonOf(ReasonType.LoanReject).Title, "سقف اعتبار شرکت کافی نیست", branchUser, now);
 
         // گاما: ردشده توسط مدیر شرکت
         Request(ids.Gamma, "150003", hamed, 15_000_000, manager3)
-            .TryDecide(ApprovalStage.Manager, false, false, ReasonOf(ReasonType.LoanReject).Title, "سابقهٔ کار کافی نیست", manager3, now);
+            .TryDecide(ApprovalStage.Manager, false, ReasonOf(ReasonType.LoanReject).Title, "سابقهٔ کار کافی نیست", manager3, now);
 
         // گزارش تغییرات (Seed از Handlerها رد نمی‌شود، پس چند ردیف نمونه با همان عنوان‌های Handlerها)
         var companies = await db.Companies.ToDictionaryAsync(c => c.Id, ct);

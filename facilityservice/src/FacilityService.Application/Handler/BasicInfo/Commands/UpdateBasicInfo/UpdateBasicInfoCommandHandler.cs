@@ -15,14 +15,16 @@ public sealed class UpdateBasicInfoCommandHandler(IFacilityPanelDbContext db, IF
         var settings = await SettingsAsync(request.SchemeId, ct);
         settings.EnsureRowVersion(request.RowVersion);
         var before = Snapshot(settings);
+        var restore = SchemeSettingsValues.Of(settings);
         settings.Update(
             request.ContractTypes, request.QardHasanRate, request.MurabahaRates, request.RepaymentTermsMonths,
             request.SalaryFromSepahMultiplierYes, request.SalaryFromSepahMultiplierNo, request.ContractDurationMonths,
             request.GraceMonthsAfterExpiry, request.MaxPlansPerCompany, request.PersonnelIntroductionDelayMonths,
-            request.WaitingPeriodDays, request.DigitalApprovalEnabled,
+            request.WaitingPeriodDays,
             request.UsableTable?.Select(u => new UsablePercentRow(u.TermMonths, u.ContractType, u.Rate, u.UsablePercent)).ToList());
         var scheme = await Db.Schemes.FirstAsync(s => s.Id == request.SchemeId, ct);
-        Log(ChangeLogCategory.Company, "ویرایش اطلاعات پایه", $"تنظیمات طرح {scheme.Title}", null, before, Snapshot(settings));
+        Log(ChangeLogCategory.BasicInfo, "ویرایش اطلاعات پایه", $"تنظیمات طرح {scheme.Title}", null, before, Snapshot(settings),
+            RestoreKinds.BasicInfo, new BasicInfoRestorePayload(settings.SchemeId, settings.Version, restore));
         await Db.SaveChangesAsync(ct);
         return Ok(settings.ToDto());
     }
@@ -33,7 +35,7 @@ public sealed class UpdateBasicInfoCommandHandler(IFacilityPanelDbContext db, IF
         ContractTypes = s.ContractTypes.ToList(), s.QardHasanRate, MurabahaRates = s.MurabahaRates.ToList(),
         RepaymentTermsMonths = s.RepaymentTermsMonths.ToList(), s.SalaryFromSepahMultiplierYes, s.SalaryFromSepahMultiplierNo,
         s.ContractDurationMonths, s.GraceMonthsAfterExpiry, s.MaxPlansPerCompany, s.PersonnelIntroductionDelayMonths,
-        s.WaitingPeriodDays, s.DigitalApprovalEnabled,
+        s.WaitingPeriodDays,
         UsableTable = s.Plans.Where(p => p.IsActive).Select(p => new { p.TermMonths, p.ContractType, p.Rate, p.UsablePercent }).ToList(),
     };
 }

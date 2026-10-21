@@ -114,6 +114,17 @@ public class Company : VersionedEntity
         Bump();
     }
 
+    /// <summary>بازگردانی حذف از گزارش تغییرات (Q16): شرکت با وضعیت قبل از حذف برمی‌گردد.</summary>
+    public void Undelete(CompanyStatus status)
+    {
+        if (!IsDeleted) throw new FacilityDomainException("این شرکت حذف‌شده نیست.");
+        if (status == CompanyStatus.Deleted || !Enum.IsDefined(status)) status = CompanyStatus.Active;
+        DeletedAt = null;
+        DeleteDescription = null;
+        Status = status;
+        Bump();
+    }
+
     /// <summary>US-B4: ثبت میانگین موجودی ماه‌های سال جاری قرارداد (در تاریخ today). null یعنی خالی کردن ماه.</summary>
     /// <returns>ماه‌هایی که واقعاً عوض شدند با مقدار قبلی و جدید (برای گزارش تغییرات).</returns>
     public IReadOnlyList<(string Month, long? Before, long? After)> SetBalances(

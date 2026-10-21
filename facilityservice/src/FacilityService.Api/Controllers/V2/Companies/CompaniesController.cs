@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using FacilityService.Api.Base;
 using FacilityService.Api.Attributes;
 using FacilityService.Application.Common;
@@ -35,10 +36,10 @@ public class CompaniesController(ILogger<CompaniesController> logger) : Facility
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequireFacilityPermission(K.CompaniesCreate)]
-    [SwaggerOperation(OperationId = "Companies_Create", Summary = "ثبت شرکت جدید (US-B2)", Description = "فرم + فایل تفاهم‌نامه. شعبهٔ شرکت = شعبهٔ کاربر ثبت‌کننده.")]
+    [SwaggerOperation(OperationId = "Companies_Create", Summary = "ثبت شرکت جدید (US-B2)", Description = "فرم + فایل تفاهم‌نامه (اختیاری). کد شعبه: کاربر شعبه همیشه شعبهٔ خودش (BranchCode نادیده گرفته می‌شود)؛ ادمین و شعبهٔ دیجیتال (دامنهٔ سراسری) BranchCode را می‌فرستند و اگر خالی باشد شعبهٔ خودشان ثبت می‌شود.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<CompanyDetailsDto>))]
     public async Task<IActionResult> Create([FromForm] CreateCompanyCommand command, IFormFile? agreementFile, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command with { AgreementFile = await agreementFile.ToUploadAsync(ct) }, ct));
+        => HandleResult(await _mediator.Send(command with { AgreementFile = agreementFile }, ct));
 
     [HttpPut("{id:long}")]
     [Consumes("multipart/form-data")]
@@ -46,7 +47,7 @@ public class CompaniesController(ILogger<CompaniesController> logger) : Facility
     [SwaggerOperation(OperationId = "Companies_Update", Summary = "ویرایش شرکت")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<CompanyDetailsDto>))]
     public async Task<IActionResult> Update(long id, [FromForm] UpdateCompanyCommand command, IFormFile? agreementFile, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command with { Id = id, AgreementFile = await agreementFile.ToUploadAsync(ct) }, ct));
+        => HandleResult(await _mediator.Send(command with { Id = id, AgreementFile = agreementFile }, ct));
 
     [HttpDelete("{id:long}")]
     [RequireFacilityPermission(K.CompaniesDelete)]
@@ -58,15 +59,16 @@ public class CompaniesController(ILogger<CompaniesController> logger) : Facility
     [HttpPost("{id:long}/Cancel")]
     [Consumes("multipart/form-data")]
     [RequireFacilityPermission(K.CompaniesContractCancel)]
-    [SwaggerOperation(OperationId = "Companies_CancelContract", Summary = "لغو قرارداد (مدال تصمیم)", Description = "تاریخ، دلیل از فهرست، توضیح و فایل نامه الزامی.")]
+    [SwaggerOperation(OperationId = "Companies_CancelContract", Summary = "لغو قرارداد (مدال تصمیم)", Description = "تاریخ، دلیل از فهرست، توضیح (۵ تا ۱۰۰۰ حرف) و فایل نامه (letterFile: pdf/jpg/jpeg/png تا ۵ مگابایت) همه الزامی.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<CompanyDetailsDto>))]
-    public async Task<IActionResult> Cancel(long id, [FromForm] CancelCompanyContractCommand command, IFormFile? letterFile, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command with { Id = id, LetterFile = await letterFile.ToUploadAsync(ct) }, ct));
+    public async Task<IActionResult> Cancel(long id, [FromForm] CancelCompanyContractCommand command, [Required] IFormFile letterFile, CancellationToken ct)
+        => HandleResult(await _mediator.Send(command with { Id = id, LetterFile = letterFile }, ct));
 
     [HttpGet("{id:long}/AgreementFile")]
     [RequireFacilityPermission(K.CompaniesView)]
-    [SwaggerOperation(OperationId = "Companies_AgreementFile", Summary = "دانلود فایل تفاهم‌نامه")]
-    public async Task<IActionResult> AgreementFile(long id, CancellationToken ct) => FileResult(await _mediator.Send(new DownloadAgreementFileQuery(id), ct));
+    [SwaggerOperation(OperationId = "Companies_AgreementFile", Summary = "لینک دانلود فایل تفاهم‌نامه")]
+    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(FacilityBaseMessageResponse<FileLinkDto>))]
+    public async Task<IActionResult> AgreementFile(long id, CancellationToken ct) => HandleResult(await _mediator.Send(new DownloadAgreementFileQuery(id), ct));
 
     // ── میانگین موجودی و مستندات ──
 
@@ -85,7 +87,7 @@ public class CompaniesController(ILogger<CompaniesController> logger) : Facility
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<CompanyBalancesDto>))]
     [SwaggerResponse(400, "مستند نیامده، نوع مستند نامعتبر، ماه خارج از سال جاری قرارداد، یا مبلغ نامعتبر.", typeof(FacilityBaseMessageResponse<object>))]
     public async Task<IActionResult> SaveBalances(long id, [FromForm] UpdateCompanyBalancesCommand command, List<IFormFile> files, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command with { CompanyId = id, Files = await files.ToUploadsAsync(ct) }, ct));
+        => HandleResult(await _mediator.Send(command with { CompanyId = id, Files = files }, ct));
 
     [HttpGet("{id:long}/Balances/Documents")]
     [RequireFacilityPermission(K.CompaniesDocumentsView)]
@@ -100,13 +102,14 @@ public class CompaniesController(ILogger<CompaniesController> logger) : Facility
     [SwaggerOperation(OperationId = "Companies_BalanceDocumentsUpload", Summary = "الصاق یک یا چند مستند", Description = "pdf, doc, docx, xls, xlsx, zip, jpg, png؛ هر فایل تا ۵ مگابایت.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<IReadOnlyList<BalanceDocumentDto>>))]
     public async Task<IActionResult> UploadDocuments(long id, [FromForm] UploadBalanceDocumentsCommand command, List<IFormFile> files, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command with { CompanyId = id, Files = await files.ToUploadsAsync(ct) }, ct));
+        => HandleResult(await _mediator.Send(command with { CompanyId = id, Files = files }, ct));
 
     [HttpGet("{id:long}/Balances/Documents/{documentId:long}")]
     [RequireFacilityPermission(K.CompaniesDocumentsView)]
-    [SwaggerOperation(OperationId = "Companies_BalanceDocumentDownload", Summary = "دانلود مستند")]
+    [SwaggerOperation(OperationId = "Companies_BalanceDocumentDownload", Summary = "لینک دانلود مستند")]
+    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(FacilityBaseMessageResponse<FileLinkDto>))]
     public async Task<IActionResult> DownloadDocument(long id, long documentId, CancellationToken ct)
-        => FileResult(await _mediator.Send(new DownloadBalanceDocumentQuery(id, documentId), ct));
+        => HandleResult(await _mediator.Send(new DownloadBalanceDocumentQuery(id, documentId), ct));
 
     [HttpDelete("{id:long}/Balances/Documents/{documentId:long}")]
     [RequireFacilityPermission(K.CompaniesDocumentsDelete)]

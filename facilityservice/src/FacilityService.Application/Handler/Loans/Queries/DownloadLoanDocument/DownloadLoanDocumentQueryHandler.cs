@@ -8,9 +8,9 @@ using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 namespace FacilityService.Application.Handler.Loans.Queries.DownloadLoanDocument;
 
 public sealed class DownloadLoanDocumentQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time, IFacilityFileStorage storage)
-    : FacilityPanelHandlerBase(db, user, time), IRequestHandler<DownloadLoanDocumentQuery, FacilityBaseMessageResponse<FileUpload>>
+    : FacilityPanelHandlerBase(db, user, time), IRequestHandler<DownloadLoanDocumentQuery, FacilityBaseMessageResponse<FileLinkDto>>
 {
-    public async Task<FacilityBaseMessageResponse<FileUpload>> Handle(DownloadLoanDocumentQuery request, CancellationToken ct)
+    public async Task<FacilityBaseMessageResponse<FileLinkDto>> Handle(DownloadLoanDocumentQuery request, CancellationToken ct)
     {
         // همان قاعدهٔ دیدن درخواست: خارج از دامنه «یافت نشد» می‌گیرد تا وجودش لو نرود.
         var loan = await Db.LoanRequests.Include(l => l.Documents).ThenInclude(d => d.File)
@@ -20,6 +20,6 @@ public sealed class DownloadLoanDocumentQueryHandler(IFacilityPanelDbContext db,
 
         var doc = loan.Documents.FirstOrDefault(d => d.FileId == request.FileId)
                   ?? throw FacilityDomainException.NotFound("مستند یافت نشد.");
-        return Ok(await ReadAsync(storage, doc.File, ct));
+        return Ok(await LinkAsync(storage, doc.File, ct));
     }
 }

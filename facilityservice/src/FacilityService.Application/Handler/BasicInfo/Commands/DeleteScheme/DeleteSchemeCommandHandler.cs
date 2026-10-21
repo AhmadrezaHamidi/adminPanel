@@ -23,7 +23,7 @@ public sealed class DeleteSchemeCommandHandler(IFacilityPanelDbContext db, IFaci
             throw Invalid($"این طرح {PersianText.Number(companies)} شرکت فعال دارد و حذف نمی‌شود؛ ابتدا قرارداد آن‌ها را لغو کنید.");
 
         scheme.Deactivate();
-        Log(ChangeLogCategory.Company, "حذف طرح", $"طرح {scheme.Title}", null, new { isActive = true }, new { isActive = false });
+        Log(ChangeLogCategory.BasicInfo, "حذف طرح", $"طرح {scheme.Title}", null, new { isActive = true }, new { isActive = false });
         await Db.SaveChangesAsync(ct);
         return Ok(true, "طرح حذف شد.");
     }

@@ -47,9 +47,6 @@ public sealed record UpdateBasicInfoCommand : FacilityBaseCommand<FacilityBaseMe
     /// <summary>فیلد ۲۲۷: دورهٔ انتظار معرفی به بانک ۰ تا ۱۸۰ روز</summary>
     [Range(0, 180)] public int? WaitingPeriodDays { get; init; }
 
-    /// <summary>مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات ⚠ Q</summary>
-    public bool? DigitalApprovalEnabled { get; init; }
-
     /// <summary>فیلد ۱۹۷: درصد قابل استفاده ۰٫۱ تا ۱۰۰ با دو رقم اعشار. هر ردیف یک طرح؛ ردیف حذف‌شده غیرفعال می‌شود. null = تغییر نکند</summary>
     public IReadOnlyList<UsablePercentDto>? UsableTable { get; init; }
 

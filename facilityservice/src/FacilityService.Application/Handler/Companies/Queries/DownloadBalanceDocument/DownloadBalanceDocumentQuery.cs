@@ -10,4 +10,4 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Companies.Queries.DownloadBalanceDocument;
 
-public sealed record DownloadBalanceDocumentQuery(long CompanyId, long DocumentId) : FacilityBaseQuery<FacilityBaseMessageResponse<FileUpload>>;
+public sealed record DownloadBalanceDocumentQuery(long CompanyId, long DocumentId) : FacilityBaseQuery<FacilityBaseMessageResponse<FileLinkDto>>;

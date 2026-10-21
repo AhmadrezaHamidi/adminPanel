@@ -5,6 +5,7 @@ using FacilityService.Application.Common;
 using FacilityService.Contracts.Common;
 using FacilityService.Contracts.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,5 +26,5 @@ public sealed record CancelCompanyContractCommand : FacilityBaseCommand<Facility
     [Required, StringLength(1000, MinimumLength = 5)] public string Description { get; init; } = null!;
 
     /// <summary>فایل نامهٔ لغو (pdf, jpg, jpeg, png تا ۵ مگابایت) — الزامی</summary>
-    [JsonIgnore, BindNever] public FileUpload? LetterFile { get; init; }
+    [JsonIgnore, BindNever] public IFormFile? LetterFile { get; init; }
 }

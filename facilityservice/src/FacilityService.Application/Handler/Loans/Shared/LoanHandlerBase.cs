@@ -16,7 +16,7 @@ public abstract class LoanHandlerBase(IFacilityPanelDbContext db, IFacilityCurre
     {
         var people = await Db.Personnel.Where(p => ids.Contains(p.Id) && p.CompanyId == companyId).ToDictionaryAsync(p => p.Id, ct);
         if (ids.Any(id => !people.TryGetValue(id, out var p) || p.Status != PersonnelStatus.Approved))
-            throw Invalid("فقط پرسنل تأییدشدهٔ همین شرکت قابل انتخاب است.");
+            throw Invalid("فقط پرسنل فعال همین شرکت قابل انتخاب است.");
         var open = await Db.LoanRequests.Where(l => ids.Contains(l.PersonnelId) && LoanRequest.OpenStatuses.Contains(l.Status))
             .Select(l => l.PersonnelId).FirstOrDefaultAsync(ct);
         if (open != 0) throw Invalid($"برای «{people[open].FullName}» درخواست باز وجود دارد.");

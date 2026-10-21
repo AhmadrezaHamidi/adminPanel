@@ -9,9 +9,9 @@ using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Employees.Queries.GetPersonnelImportTemplate;
 
-public sealed class GetPersonnelImportTemplateQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : PersonnelHandlerBase(db, user, time), IRequestHandler<GetPersonnelImportTemplateQuery, FacilityBaseMessageResponse<FileUpload>>
+public sealed class GetPersonnelImportTemplateQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time, IFacilityFileStorage storage)
+    : PersonnelHandlerBase(db, user, time), IRequestHandler<GetPersonnelImportTemplateQuery, FacilityBaseMessageResponse<FileLinkDto>>
 {
-    public Task<FacilityBaseMessageResponse<FileUpload>> Handle(GetPersonnelImportTemplateQuery request, CancellationToken ct) =>
-        Task.FromResult(Ok(new FileUpload(PersonnelSheetReader.TemplateCsv(), "personnel-sample.csv", "text/csv")));
+    public async Task<FacilityBaseMessageResponse<FileLinkDto>> Handle(GetPersonnelImportTemplateQuery request, CancellationToken ct) =>
+        Ok(await ExportAsync(storage, "personnel-sample.xlsx", PersonnelSheetReader.TemplateXlsx(), ct));
 }

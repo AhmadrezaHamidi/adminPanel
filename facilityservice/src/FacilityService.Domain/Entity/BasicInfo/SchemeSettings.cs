@@ -18,7 +18,7 @@ public class SchemeSettings : VersionedEntity
     public int PersonnelIntroductionDelayMonths { get; private set; }
     public int WaitingPeriodDays { get; private set; }
 
-    /// <summary>مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات ⚠ Q: سند و نمونه این مرحله را اختیاری گذاشته‌اند.</summary>
+    /// <summary>بی‌استفاده: مرحلهٔ «تأیید شعبهٔ دیجیتال» حذف شد. ستون برای سازگاری دیتابیس می‌ماند (بدون Migration).</summary>
     public bool DigitalApprovalEnabled { get; private set; }
 
     public List<SchemePlan> Plans { get; private set; } = [];
@@ -31,7 +31,7 @@ public class SchemeSettings : VersionedEntity
     public void Update(
         IReadOnlyList<ContractType>? contractTypes, decimal? qardHasanRate, IReadOnlyList<decimal>? murabahaRates,
         IReadOnlyList<int>? repaymentTerms, decimal? multiplierYes, decimal? multiplierNo, int? contractDurationMonths,
-        int? graceMonths, int? maxPlans, int? introductionDelayMonths, int? waitingPeriodDays, bool? digitalApprovalEnabled,
+        int? graceMonths, int? maxPlans, int? introductionDelayMonths, int? waitingPeriodDays,
         IReadOnlyList<UsablePercentRow>? usableTable)
     {
         if (contractTypes != null)
@@ -66,7 +66,6 @@ public class SchemeSettings : VersionedEntity
         if (maxPlans != null) MaxPlansPerCompany = Range(maxPlans.Value, 1, 10, "حداکثر تعداد طرح: ۱ تا ۱۰.");
         if (introductionDelayMonths != null) PersonnelIntroductionDelayMonths = Range(introductionDelayMonths.Value, 0, 120, "مهلت معرفی پرسنل: ۰ تا ۱۲۰ ماه.");
         if (waitingPeriodDays != null) WaitingPeriodDays = Range(waitingPeriodDays.Value, 0, 180, "دورهٔ انتظار: ۰ تا ۱۸۰ روز.");
-        if (digitalApprovalEnabled != null) DigitalApprovalEnabled = digitalApprovalEnabled.Value;
         if (usableTable != null) ReplacePlans(usableTable);
         Bump();
     }

@@ -20,5 +20,4 @@ public sealed record BasicInfoDto(
     int PersonnelIntroductionDelayMonths,
     int WaitingPeriodDays,
     IReadOnlyList<UsablePercentDto> UsableTable,
-    string RowVersion,
-    bool DigitalApprovalEnabled = false);
+    string RowVersion);

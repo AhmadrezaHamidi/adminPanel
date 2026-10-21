@@ -64,7 +64,7 @@
 2. `GET /CreditApprovals?companyId=`
 3. `POST /CreditApprovals/Decisions` (فرم: `requestIds`، `decision`، `reasonId`، `description`، `attachment`) — همه در یک تراکنش
 4. بعد از تأیید: `PUT /CreditApprovals/{requestId}/PostApprovalStage` (برای «عدم اعطای غیرحضوری» دلیل `type=3`)
-5. اگر «تأیید شعبهٔ دیجیتال» در اطلاعات پایه فعال است: `GET /DigitalApprovals` → `POST /DigitalApprovals/Decisions`
+5. (مرحلهٔ «تأیید شعبهٔ دیجیتال» از ۲۰۲۶-۱۰-۲۱ حذف شد؛ تأیید اعتبارات نهایی است.)
 
 ### G10 — داشبورد
 1. `GET /Dashboard?from=&to=` ← KPIها و نمودارها

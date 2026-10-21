@@ -21,7 +21,7 @@ WHERE (name IN ('IX_RolePanelMenu_RoleId', 'IX_RolePanelMenu_PanelMenuId') AND o
 INSERT @Post SELECT IIF(COUNT(*) = 9, 'OK', 'FAIL'), N'9 tabs with a view key', COUNT(*)
 FROM dbo.PanelMenu WHERE ParentId IS NULL AND IsActive = 1 AND (ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%');
 
-INSERT @Post SELECT IIF(COUNT(*) = 30, 'OK', 'FAIL'), N'30 service rows under the tabs', COUNT(*)
+INSERT @Post SELECT IIF(COUNT(*) = 28, 'OK', 'FAIL'), N'28 service rows under the tabs', COUNT(*)
 FROM dbo.PanelMenu WHERE ParentId IS NOT NULL AND IsActive = 1 AND (ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%');
 
 INSERT @Post SELECT IIF(COUNT(*) = 0, 'OK', 'FAIL'), N'no duplicated permission key', COUNT(*)
@@ -29,7 +29,7 @@ FROM (SELECT ActionName FROM dbo.PanelMenu WHERE ActionName LIKE 'facility.%' OR
       GROUP BY ActionName HAVING COUNT(*) > 1) d;
 
 DECLARE @Expect TABLE (Title VARCHAR(100), Scope TINYINT, Keys INT);
-INSERT @Expect VALUES ('admin', 0, @keys), ('digital_branch', 0, 16), ('branch_user', 1, 17), ('company_manager', 2, 17), ('company_hr', 2, 9);
+INSERT @Expect VALUES ('admin', 0, @keys), ('digital_branch', 0, 15), ('branch_user', 1, 17), ('company_manager', 2, 16), ('company_hr', 2, 9);
 INSERT @Post
 SELECT IIF(r.Id IS NOT NULL AND r.IsActive = 1 AND r.AllowedScopeType = e.Scope AND ISNULL(k.Keys, 0) = e.Keys, 'OK', 'FAIL'),
        CONCAT(N'role ', e.Title, N': active, scope ', e.Scope, N', ', e.Keys, N' keys'),

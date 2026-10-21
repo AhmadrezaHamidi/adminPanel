@@ -22,7 +22,7 @@ public sealed class CreateReasonCommandHandler(IFacilityPanelDbContext db, IFaci
             .Select(r => (int?)r.SortOrder).MaxAsync(ct) ?? -1;
         var reason = new Reason(scheme.Id, request.Type, title, order + 1);
         Db.Reasons.Add(reason);
-        Log(ChangeLogCategory.Company, "افزودن به فهرست اطلاعات پایه", $"{scheme.Title}: {title}", null);
+        Log(ChangeLogCategory.BasicInfo, "افزودن به فهرست اطلاعات پایه", $"{scheme.Title}: {title}", null);
         await Db.SaveChangesAsync(ct);
         return Ok(reason.ToDto());
     }

@@ -33,7 +33,9 @@ public sealed class HideIgnoredParametersFilter : IOperationFilter
                 hidden.Add(p.Name);
         }
 
-        foreach (var parameter in operation.Parameters.Where(x => hidden.Contains(x.Name)).ToList())
+        // فقط QueryString: پارامتر مسیر هم‌نام (مثل companyId در Companies/{companyId}/Personnel که خاصیت CompanyId مدل
+        // [FromQuery] آن Ignore است) نباید حذف شود؛ قبلاً حذف می‌شد و spec نامعتبر بود.
+        foreach (var parameter in operation.Parameters.Where(x => x.In == ParameterLocation.Query && hidden.Contains(x.Name)).ToList())
             operation.Parameters.Remove(parameter);
     }
 

@@ -25,11 +25,15 @@ public sealed class UpdateCompanyCommandHandler(IFacilityPanelDbContext db, IFac
             throw Invalid("طرحی که درخواست وام فعال دارد را نمی‌توان از تفاهم‌نامه حذف کرد.");
 
         var before = new { company.Name, company.AgreementNumber, company.AccountNumber, company.ContractDate, company.AccountOpeningDate, company.SalaryFromSepah, Plans = company.Plans.Select(p => p.PlanId).ToList() };
+        var beforeData = new CompanyData(company.Name, company.AgreementNumber, company.AccountNumber, company.ContractDate,
+            company.AccountOpeningDate, company.SalaryFromSepah, before.Plans);
         var file = await StoreAsync(storage, request.AgreementFile, FileRules.AgreementExtensions, FileRules.FiveMb, required: false, ct);
         company.Update(new CompanyData(request.Name, request.AgreementNumber, request.AccountNumber, request.ContractDate,
             request.AccountOpeningDate, request.SalaryFromSepah, request.PlanIds), settings.MaxPlansPerCompany, file);
         Log(ChangeLogCategory.Company, "ویرایش شرکت", company.Name, company, before,
-            new { company.Name, company.AgreementNumber, company.AccountNumber, company.ContractDate, company.AccountOpeningDate, company.SalaryFromSepah, Plans = company.Plans.Select(p => p.PlanId).ToList() });
+            new { company.Name, company.AgreementNumber, company.AccountNumber, company.ContractDate, company.AccountOpeningDate, company.SalaryFromSepah, Plans = company.Plans.Select(p => p.PlanId).ToList() },
+            RestoreKinds.CompanyEdit, new CompanyEditRestorePayload(company.Id, company.Version, beforeData.Name, beforeData.AgreementNumber,
+                beforeData.AccountNumber, beforeData.ContractDate, beforeData.AccountOpeningDate, beforeData.SalaryFromSepah, beforeData.PlanIds));
         await Db.SaveChangesAsync(ct);
         return Ok(company.ToDetails(settings.Plans));
     }

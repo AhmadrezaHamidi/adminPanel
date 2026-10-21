@@ -20,8 +20,10 @@ public sealed class UpdatePersonnelCommandHandler(IFacilityPanelDbContext db, IF
         await EnsureUniqueAsync(company.Id, data.NationalCode, person.Id, ct);
         var before = new { person.FullName, person.NationalCode, person.Mobile, person.PersonnelCode, person.HireDate, person.Priority, person.Status };
         person.Edit(data, await IsLockedAsync(person.Id, ct), Me, Now);
-        Log(ChangeLogCategory.Personnel, before.Status == PersonnelStatus.Rejected ? "اصلاح و ارسال دوبارهٔ پرسنل" : "ویرایش پرسنل", person.FullName, company,
-            before, new { person.FullName, person.NationalCode, person.Mobile, person.PersonnelCode, person.HireDate, person.Priority, person.Status });
+        Log(ChangeLogCategory.Personnel, "ویرایش پرسنل", person.FullName, company,
+            before, new { person.FullName, person.NationalCode, person.Mobile, person.PersonnelCode, person.HireDate, person.Priority, person.Status },
+            RestoreKinds.PersonnelEdit, new PersonnelEditRestorePayload(person.Id, person.Version, before.FullName, before.NationalCode,
+                before.Mobile, before.PersonnelCode, before.HireDate, before.Priority));
         await Db.SaveChangesAsync(ct);
         return Ok(person.ToDetails(false));
     }

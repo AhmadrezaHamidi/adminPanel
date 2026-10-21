@@ -59,8 +59,6 @@ public sealed record SaveSchemeCommand : FacilityBaseCommand<FacilityBaseMessage
 
     [Range(0, 180)] public int? WaitingPeriodDays { get; init; }
 
-    public bool? DigitalApprovalEnabled { get; init; }
-
     /// <summary>مورد ۱۰: جدول درصد قابل استفاده از میانگین (هر مدت × قرض‌الحسنه و هر نرخ مرابحه).</summary>
     public IReadOnlyList<UsablePercentDto>? UsableTable { get; init; }
 

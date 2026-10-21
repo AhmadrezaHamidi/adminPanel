@@ -15,6 +15,7 @@ public sealed class SaveSchemeCommandHandler(IFacilityPanelDbContext db, IFacili
         var (scheme, settings) = creating ? await CreateAsync(request, ct) : await LoadAsync(request, ct);
 
         var before = creating ? null : Snapshot(scheme, settings);
+        var restore = creating ? null : new { Values = SchemeSettingsValues.Of(settings), scheme.Title, scheme.IsActive };
 
         scheme.Rename(request.Title);
         scheme.SetActive(request.IsActive);
@@ -22,7 +23,7 @@ public sealed class SaveSchemeCommandHandler(IFacilityPanelDbContext db, IFacili
             request.ContractTypes, request.QardHasanRate, request.MurabahaRates, request.RepaymentTermsMonths,
             request.SalaryFromSepahMultiplierYes, request.SalaryFromSepahMultiplierNo, request.ContractDurationMonths,
             request.GraceMonthsAfterExpiry, request.MaxPlansPerCompany, request.PersonnelIntroductionDelayMonths,
-            request.WaitingPeriodDays, request.DigitalApprovalEnabled,
+            request.WaitingPeriodDays,
             request.UsableTable?.Select(u => new UsablePercentRow(u.TermMonths, u.ContractType, u.Rate, u.UsablePercent)).ToList());
 
         await MergeReasonsAsync(scheme.Id, ReasonType.ContractCancel, request.ContractCancelReasons, ct);
@@ -32,8 +33,11 @@ public sealed class SaveSchemeCommandHandler(IFacilityPanelDbContext db, IFacili
         await MergeReasonsAsync(scheme.Id, ReasonType.LoanCancel, request.LoanCancelReasons, ct);
         await MergeReasonsAsync(scheme.Id, ReasonType.PersonnelReject, request.PersonnelRejectReasons, ct);
 
-        Log(ChangeLogCategory.Company, creating ? "ایجاد طرح" : "ویرایش طرح", $"طرح {scheme.Title}", null,
-            before, Snapshot(scheme, settings));
+        // بازگردانی فقط تنظیمات، نام و فعال بودن طرح را برمی‌گرداند؛ فهرست‌های دلایل برنمی‌گردند (عنوان حذف‌شده فقط غیرفعال شده است).
+        Log(ChangeLogCategory.BasicInfo, creating ? "ایجاد طرح" : "ویرایش طرح", $"طرح {scheme.Title}", null,
+            before, Snapshot(scheme, settings),
+            restore == null ? null : RestoreKinds.BasicInfo,
+            restore == null ? null : new BasicInfoRestorePayload(scheme.Id, settings.Version, restore.Values, restore.Title, restore.IsActive));
         await Db.SaveChangesAsync(ct);
         return Ok(await FormAsync(scheme, ct), creating ? "طرح ثبت شد." : "طرح ویرایش شد.");
     }
@@ -71,7 +75,7 @@ public sealed class SaveSchemeCommandHandler(IFacilityPanelDbContext db, IFacili
         ContractTypes = s.ContractTypes.ToList(), s.QardHasanRate, MurabahaRates = s.MurabahaRates.ToList(),
         RepaymentTermsMonths = s.RepaymentTermsMonths.ToList(), s.SalaryFromSepahMultiplierYes, s.SalaryFromSepahMultiplierNo,
         s.ContractDurationMonths, s.GraceMonthsAfterExpiry, s.MaxPlansPerCompany, s.PersonnelIntroductionDelayMonths,
-        s.WaitingPeriodDays, s.DigitalApprovalEnabled,
+        s.WaitingPeriodDays,
         UsableTable = s.Plans.Where(p => p.IsActive).Select(p => new { p.TermMonths, p.ContractType, p.Rate, p.UsablePercent }).ToList(),
     };
 }

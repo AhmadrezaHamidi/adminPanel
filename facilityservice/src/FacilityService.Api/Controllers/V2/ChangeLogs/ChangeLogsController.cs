@@ -15,7 +15,7 @@ public class ChangeLogsController(ILogger<ChangeLogsController> logger) : Facili
 {
     [HttpGet]
     [RequireFacilityPermission(K.AuditView)]
-    [SwaggerOperation(OperationId = "ChangeLogs_Search", Summary = "لاگ عملیات", Description = "فیلتر نوع (شرکت/پرسنل/وام)، شرکت، کاربر، تاریخ؛ در دامنهٔ کاربر.")]
+    [SwaggerOperation(OperationId = "ChangeLogs_Search", Summary = "لاگ عملیات", Description = "فیلتر دسته (1 شرکت، 2 پرسنل، 3 وام، 4 کاربران، 5 اطلاعات پایه؛ عنوان‌ها در Lookups/Enums)، شرکت، کاربر، تاریخ، متن؛ در دامنهٔ کاربر. همهٔ فرایندها (ثبت/ویرایش/حذف/لغو/تصمیم/بارگذاری فایل) لاگ می‌شوند.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<FacilityPagedResponse<ChangeLogItemDto>>))]
     public async Task<IActionResult> Search([FromQuery] SearchChangeLogsQuery query, CancellationToken ct) => HandleResult(await _mediator.Send(query, ct));
 
@@ -28,14 +28,17 @@ public class ChangeLogsController(ILogger<ChangeLogsController> logger) : Facili
 
     [HttpGet("Export")]
     [RequireFacilityPermission(K.AuditExport)]
-    [SwaggerOperation(OperationId = "ChangeLogs_Export", Summary = "خروجی گزارش (CSV با UTF-8 BOM، قابل باز شدن در Excel)",
-        Description = "فیلترها دقیقاً همان فیلترهای لیست‌اند (شامل جستجوی متنی و فیلتر کاربر). ⚠ اگر xlsx لازم است باید تصمیم گرفته شود.")]
-    [SwaggerResponse(200, "فایل CSV")]
-    public async Task<IActionResult> Export([FromQuery] ExportChangeLogsQuery query, CancellationToken ct) => FileResult(await _mediator.Send(query, ct));
+    [SwaggerOperation(OperationId = "ChangeLogs_Export", Summary = "خروجی اکسل گزارش (xlsx)",
+        Description = "فیلترها دقیقاً همان فیلترهای لیست‌اند (شامل جستجوی متنی و فیلتر کاربر). پاسخ لینک موقت فایل xlsx است.")]
+    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(FacilityBaseMessageResponse<FileLinkDto>))]
+    public async Task<IActionResult> Export([FromQuery] ExportChangeLogsQuery query, CancellationToken ct) => HandleResult(await _mediator.Send(query, ct));
 
     [HttpPost("{id:long}/Restore")]
     [RequireFacilityPermission(K.AuditRestore)]
-    [SwaggerOperation(OperationId = "ChangeLogs_Restore", Summary = "بازگردانی عملیات (US-A4)", Description = "فقط ادمین. ⚠ Q16: عملیات قابل بازگردانی تعیین شود.")]
+    [SwaggerOperation(OperationId = "ChangeLogs_Restore", Summary = "بازگردانی عملیات (US-A4)", Description = "فقط ادمین، فقط یک بار برای هر ردیف (canRestore در فهرست). قابل بازگردانی: ویرایش شرکت، حذف شرکت، میانگین موجودی، حذف مستند، "
+                    + "ویرایش پرسنل، حذف پرسنل، اطلاعات پایه/طرح. تصمیم‌های تأیید/رد، عملیات وام و لغو قرارداد بازگردانی ندارند. "
+                    + "اگر رکورد بعد از آن تغییر دوباره ویرایش شده باشد (یا بعد از تغییر میانگین وامی ثبت شده باشد) با 400 و پیام روشن رد می‌شود. توضیح الزامی.")]
+    [SwaggerResponse(400, "قابل بازگردانی نیست یا تعارض دارد", typeof(FacilityBaseMessageResponse<object>))]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<ChangeLogItemDto>))]
     public async Task<IActionResult> Restore(long id, [FromBody] RestoreChangeCommand command, CancellationToken ct)
         => HandleResult(await _mediator.Send(command with { Id = id }, ct));

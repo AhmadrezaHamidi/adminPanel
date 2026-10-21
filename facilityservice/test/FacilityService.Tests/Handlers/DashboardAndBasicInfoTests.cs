@@ -100,40 +100,50 @@ public class DashboardAndBasicInfoTests
         Assert.Equal(["شرکت آلفا", "شرکت گاما"], ranking.Select(r => r.CompanyName));
         Assert.Equal(1, ranking[0].Rank);
 
-        var csv = (await host.As("branch", new ExportDashboardQuery(DashboardExport.LoanRequests))).Ok();
-        var text = Encoding.UTF8.GetString(csv.Content);
-        Assert.StartsWith("﻿", text);
+        var link = (await host.As("branch", new ExportDashboardQuery(DashboardExport.LoanRequests))).Ok();
+        Assert.EndsWith(".xlsx", link.FileName);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", link.ContentType);
+        var text = TestData.SheetXml(host.Files.Read(link));
+        Assert.Contains("rightToLeft=\"1\"", text);
         Assert.Contains("زهرا احمدی", text);
         Assert.DoesNotContain("امیر نوری", text);   // شعبهٔ دیگر
 
-        var people = Encoding.UTF8.GetString((await host.As("digital", new ExportDashboardQuery(DashboardExport.Personnel))).Ok().Content);
-        Assert.DoesNotContain("حسین رضایی", people); // در انتظار تأیید برای شعبهٔ دیجیتال پنهان است
+        var people = TestData.SheetXml(host.Files.Read((await host.As("digital", new ExportDashboardQuery(DashboardExport.Personnel))).Ok()));
+        Assert.Contains("حسین رضایی", people);   // پرسنل چرخهٔ تأیید ندارد؛ همه فعال‌اند
         Assert.Contains("علی محمدی", people);
     }
 
     [Fact]
-    public async Task US_A4_change_log_scope_restore_of_balances_and_csv()
+    public async Task US_A4_change_log_scope_restore_of_balances_and_xlsx()
     {
         await using var host = await FacilityTestHost.CreateAsync();
         var balances = (await host.As("branch", new GetCompanyBalancesQuery(host.Alfa))).Ok();
+        var original = balances.Months[0].AverageBalance;
         (await host.As("branch", new UpdateCompanyBalancesCommand
         {
             CompanyId = host.Alfa, RowVersion = balances.RowVersion, Months = [new() { Month = balances.Months[0].Month, AverageBalance = 1_000 }],
+            DocumentTypeId = await host.ReasonIdAsync(ReasonType.DocumentType), Files = [TestData.Pdf()],
         })).Ok();
         (await host.As("admin", new CreateReasonCommand { Type = ReasonType.LoanReject, Title = "سابقهٔ چک برگشتی" })).Ok();
 
         var log = (await host.As("branch", new SearchChangeLogsQuery())).Ok();
         Assert.Single(log.Items);                          // ثبت میانگین؛ نه تغییر اطلاعات پایه (بدون شرکت)
-        Assert.False(log.Items[0].CanRestore);
+        Assert.False(log.Items[0].CanRestore);             // کاربر شعبه کلید بازگردانی ندارد
         Assert.Empty((await host.As("branch2", new SearchChangeLogsQuery())).Ok().Items);
         Assert.Equal(2, (await host.As("digital", new SearchChangeLogsQuery())).Ok().TotalCount);
 
         var entry = (await host.As("admin", new SearchChangeLogsQuery { Category = ChangeLogCategory.Company, CompanyId = host.Alfa })).Ok().Items.Single();
         Assert.Contains("←", entry.Details);
-        Assert.False(entry.CanRestore);                    // Q16: بازگردانی فعلاً ساخته نمی‌شود
-        (await host.As("admin", new RestoreChangeCommand { Id = entry.Id, Description = "عدد اشتباه وارد شد" })).Fails(400, "فعلاً فعال نیست");
-        Assert.Equal(1_000, (await host.As("branch", new GetCompanyBalancesQuery(host.Alfa))).Ok().Months[0].AverageBalance);
-        Assert.Contains("←", Encoding.UTF8.GetString((await host.As("admin", new ExportChangeLogsQuery())).Ok().Content));
+        Assert.True(entry.CanRestore);                     // Q16: میانگین موجودی قابل بازگردانی است
+        (await host.As("branch", new RestoreChangeCommand { Id = entry.Id, Description = "عدد اشتباه وارد شد" })).Fails(404);
+        var restored = (await host.As("admin", new RestoreChangeCommand { Id = entry.Id, Description = "عدد اشتباه وارد شد" })).Ok();
+        Assert.False(restored.CanRestore);
+        Assert.Equal(original, (await host.As("branch", new GetCompanyBalancesQuery(host.Alfa))).Ok().Months[0].AverageBalance);
+        (await host.As("admin", new RestoreChangeCommand { Id = entry.Id, Description = "دوباره" })).Fails(400, "قبلاً");
+
+        var reason = (await host.As("admin", new SearchChangeLogsQuery { Category = ChangeLogCategory.BasicInfo })).Ok().Items.Single();
+        Assert.False(reason.CanRestore);                   // افزودن دلیل قابل بازگردانی نیست
+        Assert.Contains("←", TestData.SheetXml(host.Files.Read((await host.As("admin", new ExportChangeLogsQuery())).Ok())));
     }
 
     [Fact]
@@ -142,6 +152,6 @@ public class DashboardAndBasicInfoTests
         await using var host = await FacilityTestHost.CreateAsync();
         var all = (await host.As("admin", new InternalCompanyLookupQuery(null))).Ok();
         Assert.Equal(3, all.Count);
-        Assert.Equal(host.Gamma.ToString(), (await host.As("admin", new InternalCompanyLookupQuery("گاما"))).Ok().Single().Id);
+        Assert.Equal(host.Gamma, (await host.As("admin", new InternalCompanyLookupQuery("گاما"))).Ok().Single().Id);
     }
 }

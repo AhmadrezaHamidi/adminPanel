@@ -28,9 +28,9 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
             rejectReason = await ReasonAnySchemeAsync(request.ReasonId, ReasonType.LoanReject, "برای رد، انتخاب دلیل الزامی است.", ct);
             if (description == null) throw Invalid("برای رد، درج توضیحات الزامی است.");
         }
-        // US-A6: تصمیم ادمین در «تأیید اعتبارات» و «تأیید شعبهٔ دیجیتال» با درج توضیحات و الصاق فایل اجباری است؛
-        // برای سایر نقش‌ها اختیاری (قاعدهٔ فرایندی ۵). صف مدیر شرکت پیوست ندارد (Endpoint آن JSON است).
-        if (IsSystemAdmin && request.Stage != ApprovalStage.Manager)
+        // US-A6: تصمیم ادمین در «تأیید اعتبارات» با درج توضیحات و الصاق فایل اجباری است؛
+        // برای سایر نقش‌ها و در صف مدیر شرکت اختیاری (قاعدهٔ فرایندی ۵). هر دو صف multipart هستند و پیوست می‌پذیرند.
+        if (IsSystemAdmin && request.Stage == ApprovalStage.Credit)
         {
             if (description == null) throw Invalid("برای تصمیم ادمین، درج توضیحات الزامی است.");
             if (request.Attachment == null) throw Invalid("برای تصمیم ادمین، الصاق فایل الزامی است.");
@@ -52,14 +52,12 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
         var inScope = loans.Values.Where(l => CanOn(key, l)).ToList();
         var companyIds = inScope.Select(l => l.CompanyId).Distinct().ToList();
         var companies = await Db.Companies.Where(c => companyIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
-        var schemeIds = companies.Values.Select(c => c.SchemeId).Distinct().ToList();
-        var digital = await Db.SchemeSettings.Where(x => schemeIds.Contains(x.SchemeId)).ToDictionaryAsync(x => x.SchemeId, x => x.DigitalApprovalEnabled, ct);
 
         StoredFile? attachment = null;
         if (request.Attachment != null)
             attachment = await StoreAsync(storage, request.Attachment, FileRules.LetterExtensions, FileRules.FiveMb, required: false, ct);
 
-        var stageTitle = request.Stage switch { ApprovalStage.Manager => "مدیر شرکت", ApprovalStage.Credit => "تأیید اعتبارات", _ => "شعبهٔ دیجیتال" };
+        var stageTitle = request.Stage == ApprovalStage.Manager ? "مدیر شرکت" : "تأیید اعتبارات";
         var skipped = new List<SkippedRequestDto>();
         var processed = 0;
         foreach (var id in ids)
@@ -78,14 +76,13 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
             }
             var reasonTitle = rejectReason?.Title;
             var before = loan.Status;
-            if (!loan.TryDecide(request.Stage, approve, digital.GetValueOrDefault(company.SchemeId), reasonTitle, description, Me, Now))
+            if (!loan.TryDecide(request.Stage, approve, reasonTitle, description, Me, Now))
             {
                 skipped.Add(new(id, "در این مرحله نیست"));
                 continue;
             }
             if (attachment != null) loan.AttachDocument(attachment);
-            // فقط درخواستی که با همین تصمیم تأییدشده شد؛ اگر تأیید شعبهٔ دیجیتال فعال باشد
-            // وضعیت PendingDigital است و مرحله در تصمیم آن مرحله ثبت می‌شود.
+            // فقط درخواستی که با همین تصمیم تأییدشده شد (تأیید اعتبارات).
             if (request.PostStage is { } stage && loan.Status == LoanRequestStatus.Approved && CanOn(K.CreditApprovalStage, loan))
                 loan.SetPostStage(stage, postReason, description, Me, Now);
             processed++;

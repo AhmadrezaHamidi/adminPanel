@@ -5,6 +5,7 @@ using FacilityService.Application.Common;
 using FacilityService.Contracts.Common;
 using FacilityService.Contracts.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +29,7 @@ public sealed record DecideLoanRequestsCommand : FacilityBaseCommand<FacilityBas
     [StringLength(1000)] public string? Description { get; init; }
 
     /// <summary>پیوست سند/مصوبهٔ تصمیم (pdf, jpg, jpeg, png تا ۵ مگابایت)؛ اختیاری</summary>
-    [JsonIgnore, BindNever] public FileUpload? Attachment { get; init; }
+    [JsonIgnore, BindNever] public IFormFile? Attachment { get; init; }
 
     /// <summary>
     /// «مرحلهٔ پس از تأیید»، در همین تصمیم — تکی یا گروهی.
@@ -37,8 +38,7 @@ public sealed record DecideLoanRequestsCommand : FacilityBaseCommand<FacilityBas
     /// درخواست وجود داشت، پس تأیید گروهی با مرحله ممکن نبود و درخواست تأییدشدهٔ بدون مرحله
     /// هم می‌توانست بماند. خالی گذاشتن همان رفتار قبلی است.
     ///
-    /// فقط با Decision = Approve معنی دارد، فقط برای درخواستی که با همین تصمیم به «تأییدشده»
-    /// می‌رسد (اگر تأیید شعبهٔ دیجیتال فعال باشد، مرحله در همان تصمیم آخر ثبت می‌شود)،
+    /// فقط با Decision = Approve در تأیید اعتبارات معنی دارد (درخواستی که با همین تصمیم به «تأییدشده» می‌رسد)
     /// و کلید facility.credit-approval.stage لازم دارد.
     /// </summary>
     public PostApprovalStage? PostStage { get; init; }

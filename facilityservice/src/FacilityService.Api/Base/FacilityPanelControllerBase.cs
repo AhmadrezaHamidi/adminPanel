@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FacilityService.Api.Base;
 
-/// <summary>پایهٔ کنترلرهای پنل: دانلود فایل و چک مجوزِ وابسته به ورودی (مثل تأیید یا رد).</summary>
+/// <summary>
+/// پایهٔ کنترلرهای پنل: چک مجوزِ وابسته به ورودی (مثل تأیید یا رد).
+/// همهٔ پاسخ‌ها JSON است؛ دانلودها و خروجی‌ها FileLinkDto (لینک موقت Minio) برمی‌گردانند، نه محتوای فایل.
+/// </summary>
 [Produces("application/json")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -18,9 +21,4 @@ public abstract class FacilityPanelControllerBase(ILogger logger) : FacilityBase
         CurrentUser.Permissions.HasAnywhere(key)
             ? null
             : StatusCode(StatusCodes.Status403Forbidden, new { statusCode = 403, message = "به این عملیات دسترسی ندارید." });
-
-    protected IActionResult FileResult(FacilityBaseMessageResponse<FileUpload> response) =>
-        response is { IsSuccess: true, Data: { } file }
-            ? File(file.Content, string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType, file.FileName)
-            : HandleResult(response);
 }

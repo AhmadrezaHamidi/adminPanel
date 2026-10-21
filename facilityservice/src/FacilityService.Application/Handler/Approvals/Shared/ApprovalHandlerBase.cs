@@ -11,30 +11,23 @@ namespace FacilityService.Application.Handler.Approvals.Shared;
 /// <summary>عضوهای مشترک Handlerهای این بخش (قبلاً در ApprovalHandlers).</summary>
 public abstract class ApprovalHandlerBase(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time) : FacilityPanelHandlerBase(db, user, time)
 {
-    protected string ViewKey(ApprovalStage stage) => stage switch
-    {
-        ApprovalStage.Manager => K.ManagerApprovalView,
-        ApprovalStage.Credit => K.CreditApprovalView,
-        _ => Permissions.HasAnywhere(K.DigitalApprovalDecide) ? K.DigitalApprovalDecide : K.CreditApprovalView,
-    };
+    protected string ViewKey(ApprovalStage stage) => stage == ApprovalStage.Manager ? K.ManagerApprovalView : K.CreditApprovalView;
 
     protected static string DecideKey(ApprovalStage stage, bool approve) => (stage, approve) switch
     {
         (ApprovalStage.Manager, true) => K.ManagerApprovalApprove,
         (ApprovalStage.Manager, false) => K.ManagerApprovalReject,
         (ApprovalStage.Credit, true) => K.CreditApprovalApprove,
-        (ApprovalStage.Credit, false) => K.CreditApprovalReject,
-        _ => K.DigitalApprovalDecide,
+        _ => K.CreditApprovalReject,
     };
 
     /// <summary>
-    /// بدون فیلتر وضعیت: مدیر شرکت و دیجیتال فقط منتظر تصمیم؛ اعتبارات منتظر + تأییدشده/ردشده (برای «مرحلهٔ پس از تأیید»، مثل نمونهٔ پنل).
+    /// بدون فیلتر وضعیت: مدیر شرکت فقط منتظر تصمیم؛ اعتبارات منتظر + تأییدشده/ردشده (برای «مرحلهٔ پس از تأیید»، مثل نمونهٔ پنل).
     /// </summary>
     protected static LoanRequestStatus[] DefaultStatuses(ApprovalStage stage) => stage switch
     {
         ApprovalStage.Manager => [LoanRequestStatus.PendingManager],
-        ApprovalStage.Credit => [LoanRequestStatus.PendingCredit, LoanRequestStatus.RejectedByCredit, LoanRequestStatus.PendingDigital, LoanRequestStatus.Approved],
-        _ => [LoanRequestStatus.PendingDigital],
+        _ => [LoanRequestStatus.PendingCredit, LoanRequestStatus.RejectedByCredit, LoanRequestStatus.Approved],
     };
 
     /// <summary>
@@ -44,7 +37,7 @@ public abstract class ApprovalHandlerBase(IFacilityPanelDbContext db, IFacilityC
     protected static LoanRequestStatus[] StageStatuses(ApprovalStage stage) => stage switch
     {
         ApprovalStage.Manager => [LoanRequestStatus.PendingManager, LoanRequestStatus.RejectedByManager],
-        ApprovalStage.Credit => [.. DefaultStatuses(stage), LoanRequestStatus.RejectedByDigital],
-        _ => [LoanRequestStatus.PendingDigital, LoanRequestStatus.Approved, LoanRequestStatus.RejectedByDigital],
+        // وضعیت‌های قدیمی دیجیتال فقط برای فیلتر داده‌های قبلی
+        _ => [.. DefaultStatuses(stage), LoanRequestStatus.PendingDigital, LoanRequestStatus.RejectedByDigital],
     };
 }

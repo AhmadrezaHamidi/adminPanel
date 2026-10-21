@@ -11,8 +11,13 @@ namespace FacilityService.Infrastructure;
 /// تنظیمات:
 ///   ConnectionStrings:FacilityPanel (یا Default)
 ///   FacilityPanel:Provider   = SqlServer (پیش‌فرض) | Sqlite (فقط اجرای محلی؛ مثلاً "Data Source=facility-panel.db")
-///   FacilityPanel:Minio      = { Endpoint: "minio:9000", AccessKey, SecretKey, Bucket: "facility-panel", UseSsl: false, Region }
-///                              اگر Endpoint خالی باشد، فایل‌ها روی دیسک (FacilityPanel:FileRoot) — فقط برای توسعه
+///   FacilityPanel:Minio      = { Endpoint: "minio:9000", AccessKey, SecretKey, Bucket: "facility-panel", UseSsl: false, Region,
+///                                PublicEndpoint: "files.bank.ir", PublicUseSsl: true }
+///                              PublicEndpoint (اختیاری): آدرسی که مرورگر Minio را با آن می‌بیند؛ لینک‌های دانلود با آن امضا می‌شوند.
+///                              اگر Endpoint خالی باشد، فایل‌ها روی دیسک (FacilityPanel:FileRoot) — فقط برای توسعه؛
+///                              لینک دانلود آن‌ها را LocalFilesController با امضای FacilityPanel:LocalFilesSecret سرو می‌کند
+///                              (FacilityPanel:PublicBaseUrl = آدرس عمومی همین سرویس، اختیاری).
+///   خروجی‌های اکسل در پوشهٔ facility-panel/exports/ ذخیره می‌شوند؛ روی باکت Lifecycle یک‌روزه برای این پیشوند بگذارید.
 /// </summary>
 public static class FacilityPanelInfrastructureRegistration
 {
@@ -32,18 +37,28 @@ public static class FacilityPanelInfrastructureRegistration
         {
             services.AddSingleton<IFacilityFileStorage>(_ =>
             {
-                IMinioClient client = new MinioClient()
-                    .WithEndpoint(minio["Endpoint"])
-                    .WithCredentials(minio["AccessKey"], minio["SecretKey"])
-                    .WithSSL(bool.TryParse(minio["UseSsl"], out var ssl) && ssl);
-                if (!string.IsNullOrWhiteSpace(minio["Region"])) client = client.WithRegion(minio["Region"]);
-                return new MinioFacilityFileStorage(client.Build(), minio["Bucket"] ?? "facility-panel");
+                IMinioClient Client(string endpoint, string? useSsl)
+                {
+                    IMinioClient client = new MinioClient()
+                        .WithEndpoint(endpoint)
+                        .WithCredentials(minio["AccessKey"], minio["SecretKey"])
+                        .WithSSL(bool.TryParse(useSsl, out var ssl) && ssl);
+                    if (!string.IsNullOrWhiteSpace(minio["Region"])) client = client.WithRegion(minio["Region"]);
+                    return client.Build();
+                }
+
+                var internalClient = Client(minio["Endpoint"]!, minio["UseSsl"]);
+                var publicClient = string.IsNullOrWhiteSpace(minio["PublicEndpoint"])
+                    ? null
+                    : Client(minio["PublicEndpoint"]!, minio["PublicUseSsl"] ?? minio["UseSsl"]);
+                return new MinioFacilityFileStorage(internalClient, minio["Bucket"] ?? "facility-panel", publicClient);
             });
         }
         else
         {
             var root = configuration["FacilityPanel:FileRoot"] ?? Path.Combine(AppContext.BaseDirectory, "App_Data", "facility-files");
-            services.AddSingleton<IFacilityFileStorage>(new LocalFacilityFileStorage(root));
+            services.AddSingleton<IFacilityFileStorage>(new LocalFacilityFileStorage(
+                root, configuration["FacilityPanel:PublicBaseUrl"], configuration["FacilityPanel:LocalFilesSecret"]));
         }
         return services;
     }

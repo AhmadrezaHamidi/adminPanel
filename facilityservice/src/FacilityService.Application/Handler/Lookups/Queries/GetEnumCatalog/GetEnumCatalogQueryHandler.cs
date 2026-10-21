@@ -27,8 +27,8 @@ public sealed class GetEnumCatalogQueryHandler
         ],
         PersonnelStatus:
         [
-            V(Domain.Enums.PersonnelStatus.PendingManager, "در انتظار تأیید مدیر شرکت"),
-            V(Domain.Enums.PersonnelStatus.Approved,       "تأییدشده"),
+            V(Domain.Enums.PersonnelStatus.PendingManager, "در انتظار تأیید (قدیمی)"),
+            V(Domain.Enums.PersonnelStatus.Approved,       "فعال"),
             V(Domain.Enums.PersonnelStatus.Rejected,       "ردشده"),
             V(Domain.Enums.PersonnelStatus.Deleted,        "حذف‌شده"),
         ],
@@ -38,8 +38,8 @@ public sealed class GetEnumCatalogQueryHandler
             V(Domain.Enums.LoanRequestStatus.RejectedByManager, "ردشده توسط مدیر شرکت"),
             V(Domain.Enums.LoanRequestStatus.PendingCredit,     "در انتظار تأیید اعتبارات"),
             V(Domain.Enums.LoanRequestStatus.RejectedByCredit,  "ردشده توسط اعتبارات"),
-            V(Domain.Enums.LoanRequestStatus.PendingDigital,    "در انتظار تأیید شعبهٔ دیجیتال"),
-            V(Domain.Enums.LoanRequestStatus.RejectedByDigital, "ردشده توسط شعبهٔ دیجیتال"),
+            V(Domain.Enums.LoanRequestStatus.PendingDigital,    "در انتظار تأیید شعبهٔ دیجیتال (قدیمی)"),
+            V(Domain.Enums.LoanRequestStatus.RejectedByDigital, "ردشده توسط شعبهٔ دیجیتال (قدیمی)"),
             V(Domain.Enums.LoanRequestStatus.Approved,          "تأییدشده"),
             V(Domain.Enums.LoanRequestStatus.Cancelled,         "لغوشده"),
         ],
@@ -67,7 +67,6 @@ public sealed class GetEnumCatalogQueryHandler
         [
             V(Domain.Enums.ApprovalStage.Manager, "تأیید مدیر شرکت"),
             V(Domain.Enums.ApprovalStage.Credit,  "تأیید اعتبارات"),
-            V(Domain.Enums.ApprovalStage.Digital, "تأیید شعبهٔ دیجیتال"),
         ],
         DecisionType:
         [
@@ -95,6 +94,7 @@ public sealed class GetEnumCatalogQueryHandler
             V(Domain.Enums.ChangeLogCategory.Loan,      "وام"),
             // دستهٔ چهارمی که فرانت نمی‌دانست چیست
             V(Domain.Enums.ChangeLogCategory.User,      "کاربران"),
+            V(Domain.Enums.ChangeLogCategory.BasicInfo, "اطلاعات پایه"),
         ],
         CompanyRankingSort:
         [

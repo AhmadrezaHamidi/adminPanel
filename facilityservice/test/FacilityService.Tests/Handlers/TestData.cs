@@ -1,14 +1,32 @@
 #nullable enable
 using FacilityService.Application.Common;
+using Microsoft.AspNetCore.Http;
 
 namespace FacilityService.Tests.Handlers;
 
 public static class TestData
 {
-    public static FileUpload Pdf(string name = "letter.pdf", int size = 2048) => new(new byte[size], name, "application/pdf");
+    /// <summary>IFormFile مثل فایلی که ASP.NET Core از فرم می‌سازد.</summary>
+    public static IFormFile File(Stream content, string name, string contentType) =>
+        new FormFile(content, 0, content.Length, "file", name) { Headers = new HeaderDictionary(), ContentType = contentType };
 
-    public static FileUpload Csv(string content, string name = "personnel.csv") =>
-        new(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(content)).ToArray(), name, "text/csv");
+    public static IFormFile File(byte[] content, string name, string contentType) => File(new MemoryStream(content), name, contentType);
+
+    public static IFormFile Pdf(string name = "letter.pdf", int size = 2048) => File(new byte[size], name, "application/pdf");
+
+    public static IFormFile Csv(string content, string name = "personnel.csv") =>
+        File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(content)).ToArray(), name, "text/csv");
+
+    /// <summary>XML شیت اول یک فایل xlsx خروجی (متن‌ها inlineStr و بدون escape فارسی‌اند، پس Contains کافی است).</summary>
+    public static string SheetXml(byte[] xlsx)
+    {
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(xlsx), System.IO.Compression.ZipArchiveMode.Read);
+        using var reader = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open(), System.Text.Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
+    /// <summary>محتوای فایلی که سرویس دانلود/خروجی لینکش را داده (از ذخیره‌ساز حافظه‌ای تست).</summary>
+    public static byte[] Read(this InMemoryFileStorage storage, FileLinkDto link) => storage.ContentOf(link.Url);
 
     public static T Ok<T>(this FacilityBaseMessageResponse<T> r)
     {

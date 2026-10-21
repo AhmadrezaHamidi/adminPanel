@@ -93,7 +93,7 @@ public class BasicInfoController(ILogger<BasicInfoController> logger) : Facility
 
     [HttpGet("Schemes/{schemeId:int}/Reasons")]
     [RequireFacilityPermission(K.BasicInfoView, K.CompaniesContractCancel, K.CompaniesDocumentsUpload, K.LoansCancel,
-        K.ManagerApprovalReject, K.CreditApprovalReject, K.CreditApprovalStage, K.PersonnelApprove)]
+        K.ManagerApprovalReject, K.CreditApprovalReject, K.CreditApprovalStage)]
     [SwaggerOperation(OperationId = "BasicInfo_SchemeReasons", Summary = "یک فهرست داینامیک از یک طرح",
         Description = "دلایل لغو قرارداد، رد وام، عدم اعطای غیرحضوری، لغو درخواست، رد پرسنل، نوع مستند. برای Dropdown مدال‌ها — طرح را از شرکت بگیرید.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<IReadOnlyList<ReasonDto>>))]
@@ -102,7 +102,7 @@ public class BasicInfoController(ILogger<BasicInfoController> logger) : Facility
 
     [HttpGet("Reasons")]
     [RequireFacilityPermission(K.BasicInfoView, K.CompaniesContractCancel, K.CompaniesDocumentsUpload, K.LoansCancel,
-        K.ManagerApprovalReject, K.CreditApprovalReject, K.CreditApprovalStage, K.PersonnelApprove)]
+        K.ManagerApprovalReject, K.CreditApprovalReject, K.CreditApprovalStage)]
     [SwaggerOperation(OperationId = "BasicInfo_Reasons", Summary = "فهرست داینامیک طرح پیش‌فرض (برای سازگاری)",
         Description = "⚠ فهرست‌ها دیگر سراسری نیستند. این مسیر تا وقتی فقط یک طرح فعال باشد کار می‌کند و با طرح دوم خطای روشن می‌دهد. مسیر درست: Schemes/{schemeId}/Reasons.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<IReadOnlyList<ReasonDto>>))]

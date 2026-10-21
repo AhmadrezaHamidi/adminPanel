@@ -11,4 +11,4 @@ using Microsoft.EntityFrameworkCore;
 namespace FacilityService.Application.Handler.Employees.Queries.GetPersonnelImportTemplate;
 
 /// <summary>فایل نمونهٔ اکسل. ستون‌ها: نام و نام خانوادگی، کد ملی، موبایل، کد پرسنلی، تاریخ استخدام، اولویت تخصیص.</summary>
-public sealed record GetPersonnelImportTemplateQuery : FacilityBaseQuery<FacilityBaseMessageResponse<FileUpload>>;
+public sealed record GetPersonnelImportTemplateQuery : FacilityBaseQuery<FacilityBaseMessageResponse<FileLinkDto>>;

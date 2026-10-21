@@ -12,19 +12,22 @@ namespace FacilityService.Application.Handler.ChangeLogs.Shared;
 /// <summary>عضوهای مشترک Handlerهای این بخش (قبلاً در ChangeLogHandlers).</summary>
 public abstract class ChangeLogHandlerBase(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time) : FacilityPanelHandlerBase(db, user, time)
 {
-    /// <summary>Q16 (2026-10-16): بازگردانی فعلاً ساخته نمی‌شود؛ بعداً فقط ویرایش شرکت/پرسنل و تنظیمات طرح. با روشن‌کردن این مقدار، منطق قبلی دوباره فعال می‌شود.</summary>
-    protected const bool RestoreEnabled = false;
+    /// <summary>
+    /// Q16 (تصمیم ۲۰۲۶-۱۰-۲۱): بازگردانی فعال است، فقط برای ویرایش و حذف دادهٔ ثابت (RestoreKinds).
+    /// تصمیم‌های تأیید/رد، عملیات وام و لغو قرارداد قابل بازگردانی نیستند.
+    /// </summary>
+    protected const bool RestoreEnabled = true;
 
     /// <summary>
-    /// دامنهٔ گزارش تغییرات. ردیف‌های «پرسنل» (معرفی، رد و اصلاح افراد در انتظار) فقط برای کسی است که پرسنل تأییدنشدهٔ
-    /// همان شرکت را می‌بیند (سند، پرسنل شرکت ۳: ادمین، منابع انسانی و مدیر شرکت)؛ کاربر شعبه آن‌ها را نمی‌بیند.
+    /// دامنهٔ گزارش تغییرات. ردیف‌های «پرسنل» فقط برای کسی است که پرسنل همان شرکت را می‌بیند؛
+    /// کاربر شعبه (بدون دسترسی پرسنل) آن‌ها را نمی‌بیند.
     /// </summary>
     protected IQueryable<ChangeLog> Scoped()
     {
         IQueryable<ChangeLog> In(string key) =>
             Permissions.ScopeFor(key).Apply(Db.ChangeLogs.AsQueryable(), l => l.BranchCode, l => l.CompanyId.ToString());
-        var personnel = In(K.PersonnelCreate).Select(l => l.Id)
-            .Union(In(K.PersonnelApprove).Select(l => l.Id))
+        var personnel = In(K.PersonnelView).Select(l => l.Id)
+            .Union(In(K.PersonnelCreate).Select(l => l.Id))
             .Union(In(K.PersonnelEdit).Select(l => l.Id));
         return In(K.AuditView).Where(l => l.Category != ChangeLogCategory.Personnel || personnel.Contains(l.Id));
     }
@@ -46,6 +49,16 @@ public abstract class ChangeLogHandlerBase(IFacilityPanelDbContext db, IFacility
         if (!string.IsNullOrEmpty(text)) q = q.Where(l => l.Action.Contains(text) || l.Details.Contains(text));
         return q;
     }
+
+    protected static string CategoryTitle(ChangeLogCategory category) => category switch
+    {
+        ChangeLogCategory.Company => "شرکت",
+        ChangeLogCategory.Personnel => "پرسنل",
+        ChangeLogCategory.Loan => "وام",
+        ChangeLogCategory.User => "کاربران",
+        ChangeLogCategory.BasicInfo => "اطلاعات پایه",
+        _ => category.ToString(),
+    };
 
     protected ChangeLogItemDto ToDto(ChangeLog l, bool canRestore) =>
         new(l.Id, l.At, l.User.ToDto(), l.Category, l.Action, l.Details, l.Before, l.After, l.CompanyId, RestoreEnabled && canRestore && l.CanRestore, l.RestoredAt);

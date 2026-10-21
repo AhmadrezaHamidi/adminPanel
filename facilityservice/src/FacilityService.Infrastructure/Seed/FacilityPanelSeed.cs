@@ -44,7 +44,7 @@ public static class FacilityPanelSeed
         var settings = new SchemeSettings(scheme.Id);
         settings.Update([ContractType.QardHasan, ContractType.Murabaha], 4, MurabahaRates, [12, 24, 36, 48, 60], 1.1m, 1m,
             contractDurationMonths: 12, graceMonths: 4, maxPlans: 5, introductionDelayMonths: 1, waitingPeriodDays: 0,
-            digitalApprovalEnabled: false, usableTable: UsableTable);
+            usableTable: UsableTable);
         db.SchemeSettings.Add(settings);
 
         foreach (var (type, titles) in Reasons)

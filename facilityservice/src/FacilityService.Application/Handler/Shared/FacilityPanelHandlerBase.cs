@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FacilityService.Application.Authorization;
 using FacilityService.Application.Common;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Shared;
@@ -143,23 +144,49 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
 
     // ── فایل ──
 
-    /// <summary>اعتبارسنجی (FileRules)، ذخیرهٔ محتوا و افزودن متادیتا؛ متادیتا با SaveChanges همان Command ذخیره می‌شود.</summary>
-    protected async Task<StoredFile?> StoreAsync(IFacilityFileStorage storage, FileUpload? file, string[] extensions, long maxSize, bool required, CancellationToken ct)
+    /// <summary>عمر لینک‌های دانلود (presigned URL).</summary>
+    protected static readonly TimeSpan DownloadLinkLifetime = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// اعتبارسنجی (FileRules)، ذخیرهٔ محتوا از Stream همان IFormFile و افزودن متادیتا؛ متادیتا با SaveChanges همان Command ذخیره می‌شود.
+    /// محتوا هیچ‌جا به byte[] تبدیل نمی‌شود.
+    /// </summary>
+    protected async Task<StoredFile?> StoreAsync(IFacilityFileStorage storage, IFormFile? file, string[] extensions, long maxSize, bool required, CancellationToken ct)
     {
         var error = FileRules.Validate(file, extensions, maxSize, required);
         if (error != null) throw Invalid(error);
-        if (file == null) return null;
-        var key = await storage.PutAsync(file.FileName, file.ContentType, file.Content, ct);
-        var stored = new StoredFile(Path.GetFileName(file.FileName), string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType,
-            file.Length, key, Now, Me.UserName);
+        if (file == null || file.Length == 0) return null;
+        var name = Path.GetFileName(file.FileName);
+        var contentType = string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType;
+        string key;
+        await using (var content = file.OpenReadStream())
+            key = await storage.PutAsync(name, contentType, content, file.Length, ct);
+        var stored = new StoredFile(name, contentType, file.Length, key, Now, Me.UserName);
         Db.Files.Add(stored);
         return stored;
     }
 
-    protected static async Task<FileUpload> ReadAsync(IFacilityFileStorage storage, StoredFile file, CancellationToken ct)
+    /// <summary>لینک موقت دانلود یک فایل ذخیره‌شده (بعد از بررسی مجوز در Handler).</summary>
+    protected async Task<FileLinkDto> LinkAsync(IFacilityFileStorage storage, StoredFile file, CancellationToken ct)
     {
-        var content = await storage.GetAsync(file.StorageKey, ct) ?? throw FacilityDomainException.NotFound("فایل یافت نشد.");
-        return new FileUpload(content, file.FileName, file.ContentType);
+        var url = await storage.GetDownloadUrlAsync(file.StorageKey, file.FileName, file.ContentType, DownloadLinkLifetime, ct)
+                  ?? throw FacilityDomainException.NotFound("فایل یافت نشد.");
+        return new FileLinkDto(url, file.FileName, file.ContentType, Now.Add(DownloadLinkLifetime));
+    }
+
+    /// <summary>
+    /// خروجی ساخته‌شده (اکسل): در پوشهٔ exports ذخیره‌ساز گذاشته و لینک موقتش برگردانده می‌شود.
+    /// این فایل‌ها ردیف جدول Files ندارند و با Lifecycle باکت پاک می‌شوند.
+    /// </summary>
+    protected async Task<FileLinkDto> ExportAsync(IFacilityFileStorage storage, string fileName, MemoryStream content, CancellationToken ct)
+    {
+        await using (content)
+        {
+            var key = await storage.PutAsync(fileName, Xlsx.ContentType, content, content.Length, ct, folder: "exports");
+            var url = await storage.GetDownloadUrlAsync(key, fileName, Xlsx.ContentType, DownloadLinkLifetime, ct)
+                      ?? throw new InvalidOperationException("لینک خروجی ساخته نشد.");
+            return new FileLinkDto(url, fileName, Xlsx.ContentType, Now.Add(DownloadLinkLifetime));
+        }
     }
 
     // ── گزارش تغییرات ──

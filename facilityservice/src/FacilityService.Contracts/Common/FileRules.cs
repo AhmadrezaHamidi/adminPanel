@@ -1,6 +1,4 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Http;
 
 namespace FacilityService.Contracts.Common;
 
@@ -17,9 +15,9 @@ public static class FileRules
 
     /// <summary>null یعنی معتبر.</summary>
     /// <param name="minSize">کمترین حجم؛ پیش‌فرض ۱ کیلوبایت برای مستندات. فایل CSV چندردیفی کمتر از ۱ کیلوبایت است ← برای بارگذاری پرسنل ۱ بایت.</param>
-    public static string? Validate(FileUpload? file, string[] extensions, long max, bool required, long minSize = OneKb)
+    public static string? Validate(IFormFile? file, string[] extensions, long max, bool required, long minSize = OneKb)
     {
-        if (file is null) return required ? "الصاق فایل الزامی است." : null;
+        if (file is null || file.Length == 0) return required ? "الصاق فایل الزامی است." : null;
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!extensions.Contains(ext)) return $"فرمت فایل مجاز نیست. مجاز: {string.Join("، ", extensions)}";
         if (file.Length < Math.Max(1, minSize)) return "فایل خالی یا خیلی کوچک است.";

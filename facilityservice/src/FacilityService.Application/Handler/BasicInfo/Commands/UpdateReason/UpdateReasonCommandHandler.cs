@@ -16,7 +16,7 @@ public sealed class UpdateReasonCommandHandler(IFacilityPanelDbContext db, IFaci
                      ?? throw FacilityDomainException.NotFound("مورد یافت نشد.");
         var before = reason.Title;
         reason.Update(request.Title, request.IsActive, request.SortOrder);
-        Log(ChangeLogCategory.Company, "ویرایش فهرست اطلاعات پایه", reason.Title, null, new { title = before }, new { title = reason.Title, reason.IsActive });
+        Log(ChangeLogCategory.BasicInfo, "ویرایش فهرست اطلاعات پایه", reason.Title, null, new { title = before }, new { title = reason.Title, reason.IsActive });
         await Db.SaveChangesAsync(ct);
         return Ok(reason.ToDto());
     }

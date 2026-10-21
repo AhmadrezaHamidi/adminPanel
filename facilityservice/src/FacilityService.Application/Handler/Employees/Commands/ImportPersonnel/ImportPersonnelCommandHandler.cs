@@ -47,11 +47,26 @@ public sealed class ImportPersonnelCommandHandler(IFacilityPanelDbContext db, IF
                 errors.Add(new(row, "", ex.Message));
             }
         }
+        // همه یا هیچ: با حتی یک ردیف خطادار کل فایل رد می‌شود و هیچ فردی ثبت نمی‌شود.
+        // نتیجه (با خطای همهٔ ردیف‌ها) ذخیره می‌شود تا GET Personnel/Import/{batchId} آن را نشان دهد.
+        var fileName = request.File!.FileName;
+        if (errors.Count > 0)
+        {
+            batch.Complete(rows.Count, 0, JsonSerializer.Serialize(errors, Json));
+            Log(ChangeLogCategory.Personnel, "رد فایل بارگذاری گروهی پرسنل",
+                $"{company.Name}: {fileName} — {PersianText.Number(errors.Count)} ردیف خطادار از {PersianText.Number(rows.Count)}", company);
+            await Db.SaveChangesAsync(ct);
+            return MessageResponse.GenerateMessageResponse(422,
+                new PersonnelImportResultDto(batch.Id, rows.Count, 0, errors.Count, errors),
+                $"فایل رد شد: {PersianText.Number(errors.Count)} ردیف خطا دارد و هیچ فردی ثبت نشد. خطاها را اصلاح و کل فایل را دوباره بارگذاری کنید.");
+        }
+
         foreach (var p in accepted) Db.Personnel.Add(p);
-        batch.Complete(rows.Count, accepted.Count, JsonSerializer.Serialize(errors, Json));
+        batch.Complete(rows.Count, accepted.Count, "[]");
         Log(ChangeLogCategory.Personnel, "بارگذاری گروهی پرسنل",
-            $"{company.Name}: {PersianText.Number(accepted.Count)} نفر از {PersianText.Number(rows.Count)} ردیف", company);
+            $"{company.Name}: {PersianText.Number(accepted.Count)} نفر ({fileName})", company);
         await Db.SaveChangesAsync(ct);
-        return Ok(new PersonnelImportResultDto(batch.Id, rows.Count, accepted.Count, errors.Count, errors));
+        return Ok(new PersonnelImportResultDto(batch.Id, rows.Count, accepted.Count, 0, errors),
+            $"{PersianText.Number(accepted.Count)} نفر ثبت شد.");
     }
 }

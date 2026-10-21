@@ -9,7 +9,8 @@ namespace FacilityService.Tests;
 
 public class FileRulesTests
 {
-    private static FileUpload File(string name, int size) => new(new byte[size], name, "application/octet-stream");
+    private static Microsoft.AspNetCore.Http.IFormFile File(string name, int size) =>
+        FacilityService.Tests.Handlers.TestData.File(new byte[size], name, "application/octet-stream");
 
     [Fact]
     public void Validates_extension_size_and_required()

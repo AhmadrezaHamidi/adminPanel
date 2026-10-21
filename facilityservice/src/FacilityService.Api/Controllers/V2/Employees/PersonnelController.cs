@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using FacilityService.Api.Base;
 using FacilityService.Api.Attributes;
 using FacilityService.Application.Common;
@@ -7,7 +8,7 @@ using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Api.Controllers.V2.Employees;
 
-/// <summary>تب «پرسنل شرکت». جایگزین BulkUserImport/UploadExel که بدون چک مجوز بود.</summary>
+/// <summary>تب «پرسنل شرکت». پرسنل چرخهٔ تأیید ندارد: هر فرد ثبت‌شده مستقیم فعال است.</summary>
 [ApiVersion("2")]
 [SwaggerTag("پرسنل شرکت")]
 public class PersonnelController(ILogger<PersonnelController> logger) : FacilityPanelControllerBase(logger)
@@ -15,8 +16,7 @@ public class PersonnelController(ILogger<PersonnelController> logger) : Facility
     [HttpGet("Companies/{companyId:long}/Personnel")]
     [RequireFacilityPermission(K.PersonnelView, K.LoansCreate)]
     [SwaggerOperation(OperationId = "Personnel_Search", Summary = "پرسنل یک شرکت",
-        Description = "جستجو در نام، کد ملی، موبایل، کد پرسنلی + بازهٔ تاریخ استخدام. مرتب بر اساس اولویت. " +
-                      "در انتظار/ردشده فقط برای ادمین، منابع انسانی و مدیر همان شرکت.")]
+        Description = "جستجو در نام، کد ملی، موبایل، کد پرسنلی + بازهٔ تاریخ استخدام. مرتب بر اساس اولویت. همهٔ پرسنل فعال شرکت؛ چرخهٔ تأیید ندارد.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>))]
     public async Task<IActionResult> Search(long companyId, [FromQuery] SearchPersonnelQuery query, CancellationToken ct)
         => HandleResult(await _mediator.Send(query with { CompanyId = companyId }, ct));
@@ -29,15 +29,15 @@ public class PersonnelController(ILogger<PersonnelController> logger) : Facility
 
     [HttpPost("Companies/{companyId:long}/Personnel")]
     [RequireFacilityPermission(K.PersonnelCreate)]
-    [SwaggerOperation(OperationId = "Personnel_Create", Summary = "افزودن پرسنل", Description = "با وضعیت «در انتظار تأیید مدیر شرکت» ثبت می‌شود.")]
+    [SwaggerOperation(OperationId = "Personnel_Create", Summary = "افزودن پرسنل", Description = "مستقیم با وضعیت «فعال» ثبت می‌شود؛ تأیید مدیر شرکت ندارد.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<PersonnelDetailsDto>))]
     public async Task<IActionResult> Create(long companyId, [FromBody] CreatePersonnelCommand command, CancellationToken ct)
         => HandleResult(await _mediator.Send(command with { CompanyId = companyId }, ct));
 
     [HttpPut("Personnel/{id:long}")]
     [RequireFacilityPermission(K.PersonnelEdit)]
-    [SwaggerOperation(OperationId = "Personnel_Update", Summary = "ویرایش یا اصلاح و ارسال دوباره",
-        Description = "برای فرد ردشده وضعیت دوباره «در انتظار تأیید مدیر» می‌شود. فرد استفاده‌شده در وام قفل است.")]
+    [SwaggerOperation(OperationId = "Personnel_Update", Summary = "ویرایش پرسنل",
+        Description = "فرد استفاده‌شده در درخواست وام قفل است. ویرایش با rowVersion و قابل بازگردانی از گزارش تغییرات.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<PersonnelDetailsDto>))]
     public async Task<IActionResult> Update(long id, [FromBody] UpdatePersonnelCommand command, CancellationToken ct)
         => HandleResult(await _mediator.Send(command with { Id = id }, ct));
@@ -45,34 +45,30 @@ public class PersonnelController(ILogger<PersonnelController> logger) : Facility
     [HttpPost("Personnel/{id:long}/Delete")]
     [Consumes("multipart/form-data")]
     [RequireFacilityPermission(K.PersonnelDelete)]
-    [SwaggerOperation(OperationId = "Personnel_Delete", Summary = "حذف پرسنل", Description = "توضیح و فایل الزامی. POST چون فایل دارد.")]
+    [SwaggerOperation(OperationId = "Personnel_Delete", Summary = "حذف پرسنل", Description = "توضیح (۵ تا ۵۰۰ حرف) و فایل (file: pdf/jpg/jpeg/png تا ۵ مگابایت) هر دو الزامی. POST چون فایل دارد.")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<bool>))]
-    public async Task<IActionResult> Delete(long id, [FromForm] DeletePersonnelCommand command, IFormFile? file, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command with { Id = id, File = await file.ToUploadAsync(ct) }, ct));
+    public async Task<IActionResult> Delete(long id, [FromForm] DeletePersonnelCommand command, [Required] IFormFile file, CancellationToken ct)
+        => HandleResult(await _mediator.Send(command with { Id = id, File = file }, ct));
 
     [HttpGet("Personnel/Import/Template")]
     [RequireFacilityPermission(K.PersonnelUpload)]
-    [SwaggerOperation(OperationId = "Personnel_ImportTemplate", Summary = "دانلود نمونه فایل اکسل")]
-    public async Task<IActionResult> Template(CancellationToken ct) => FileResult(await _mediator.Send(new GetPersonnelImportTemplateQuery(), ct));
+    [SwaggerOperation(OperationId = "Personnel_ImportTemplate", Summary = "لینک دانلود نمونه فایل اکسل (xlsx)")]
+    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(FacilityBaseMessageResponse<FileLinkDto>))]
+    public async Task<IActionResult> Template(CancellationToken ct) => HandleResult(await _mediator.Send(new GetPersonnelImportTemplateQuery(), ct));
 
     [HttpPost("Companies/{companyId:long}/Personnel/Import")]
     [Consumes("multipart/form-data")]
     [RequireFacilityPermission(K.PersonnelUpload)]
-    [SwaggerOperation(OperationId = "Personnel_Import", Summary = "بارگذاری گروهی (US-E2)", Description = "xlsx, xls, csv تا ۱۰ مگابایت. خطای هر ردیف برمی‌گردد.")]
-    [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<PersonnelImportResultDto>))]
-    public async Task<IActionResult> Import(long companyId, IFormFile? file, CancellationToken ct)
-        => HandleResult(await _mediator.Send(new ImportPersonnelCommand { CompanyId = companyId, File = await file.ToUploadAsync(ct) }, ct));
+    [SwaggerOperation(OperationId = "Personnel_Import", Summary = "بارگذاری گروهی (US-E2)", Description = "xlsx, xls, csv تا ۱۰ مگابایت، حداکثر ۵۰۰۰ ردیف. همه یا هیچ: اگر حتی یک ردیف خطا داشته باشد کل فایل رد می‌شود، هیچ فردی ثبت نمی‌شود " +
+                      "و پاسخ 422 با فهرست خطای همهٔ ردیف‌ها برمی‌گردد. فایل سالم: همهٔ افراد مستقیم «فعال» ثبت می‌شوند (چرخهٔ تأیید ندارد).")]
+    [SwaggerResponse(200, "همهٔ ردیف‌ها ثبت شد", typeof(FacilityBaseMessageResponse<PersonnelImportResultDto>))]
+    [SwaggerResponse(422, "فایل رد شد؛ errors خطای هر ردیف", typeof(FacilityBaseMessageResponse<PersonnelImportResultDto>))]
+    public async Task<IActionResult> Import(long companyId, [Required] IFormFile file, CancellationToken ct)
+        => HandleResult(await _mediator.Send(new ImportPersonnelCommand { CompanyId = companyId, File = file }, ct));
 
     [HttpGet("Personnel/Import/{batchId:long}")]
     [RequireFacilityPermission(K.PersonnelUpload)]
     [SwaggerOperation(OperationId = "Personnel_ImportResult", Summary = "نتیجهٔ یک بارگذاری")]
     [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<PersonnelImportResultDto>))]
     public async Task<IActionResult> ImportResult(long batchId, CancellationToken ct) => HandleResult(await _mediator.Send(new GetPersonnelImportQuery(batchId), ct));
-
-    [HttpPost("Personnel/Decisions")]
-    [RequireFacilityPermission(K.PersonnelApprove)]
-    [SwaggerOperation(OperationId = "Personnel_Decide", Summary = "تأیید/رد افراد معرفی‌شده (US-D1)", Description = "تکی یا گروهی، در یک تراکنش.")]
-    [SwaggerResponse(200, null, typeof(FacilityBaseMessageResponse<int>))]
-    public async Task<IActionResult> Decide([FromBody] DecidePersonnelCommand command, CancellationToken ct)
-        => HandleResult(await _mediator.Send(command, ct));
 }

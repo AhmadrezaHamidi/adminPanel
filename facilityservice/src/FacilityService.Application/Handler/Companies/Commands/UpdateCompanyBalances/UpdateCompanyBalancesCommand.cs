@@ -5,6 +5,7 @@ using FacilityService.Application.Common;
 using FacilityService.Contracts.Common;
 using FacilityService.Contracts.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,5 +38,5 @@ public sealed record UpdateCompanyBalancesCommand : FacilityBaseCommand<Facility
     [StringLength(500)] public string? DocumentDescription { get; init; }
 
     /// <summary>یک یا چند فایل؛ pdf, doc, docx, xls, xlsx, zip, jpg, png تا ۵ مگابایت هر کدام.</summary>
-    [JsonIgnore, BindNever] public IReadOnlyList<FileUpload> Files { get; init; } = [];
+    [JsonIgnore, BindNever] public IReadOnlyList<IFormFile> Files { get; init; } = [];
 }

@@ -118,8 +118,16 @@ public class HttpPipelineTests : IAsyncLifetime
         // میانگین موجودی
         var balances = await Data(await As("branch").GetAsync($"Companies/{companyId}/Balances"));
         var month = balances.GetProperty("months")[0].GetProperty("month").GetString();
-        await Data(await As("branch").PutAsJsonAsync($"Companies/{companyId}/Balances",
-            new { rowVersion = balances.GetProperty("rowVersion").GetString(), months = new[] { new { month, averageBalance = 5_000_000_000L } } }));
+        // میانگین و مستندش در یک درخواست multipart (فایل IFormFile)
+        var documentType = (await Data(await As("branch").GetAsync($"BasicInfo/Reasons?type={(int)ReasonType.DocumentType}")))[0].GetProperty("id").GetInt32();
+        await Data(await As("branch").PutAsync($"Companies/{companyId}/Balances", new MultipartFormDataContent
+        {
+            { new StringContent(balances.GetProperty("rowVersion").GetString()!), "RowVersion" },
+            { new StringContent(month!), "Months[0].Month" },
+            { new StringContent("5000000000"), "Months[0].AverageBalance" },
+            { new StringContent(documentType.ToString()), "DocumentTypeId" },
+            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new("application/pdf") } }, "files", "bank.pdf" },
+        }));
 
         // نقش‌های شرکت حالا که Id شرکت معلوم است
         _identity.Add("hr", "hr", PanelScopeType.Company, companyId.ToString(), "150002");
@@ -131,10 +139,7 @@ public class HttpPipelineTests : IAsyncLifetime
             fullName = "علی محمدی", nationalCode = "0012345679", mobile = "09121234567", personnelCode = "P1", hireDate = "2023-04-10", priority = 1,
         }));
         var personId = person.GetProperty("id").GetInt64();
-        Assert.Equal(1, person.GetProperty("status").GetInt32());
-
-        var decided = await Data(await As("manager").PostAsJsonAsync("Personnel/Decisions", new { personnelIds = new[] { personId }, decision = 1 }));
-        Assert.Equal(1, decided.GetInt32());
+        Assert.Equal(2, person.GetProperty("status").GetInt32());   // مستقیم فعال؛ چرخهٔ تأیید ندارد
 
         var credit = await Data(await As("hr").GetAsync($"Companies/{companyId}/Credit"));
         Assert.Equal(3, credit.GetProperty("banner").GetProperty("status").GetInt32());
@@ -147,8 +152,9 @@ public class HttpPipelineTests : IAsyncLifetime
         var requestId = batch.GetProperty("requests")[0].GetProperty("id").GetInt64();
 
         // تأیید/رد به کلید متفاوت نیاز دارد: منابع انسانی ← 403
-        Assert.Equal(HttpStatusCode.Forbidden, (await As("hr").PostAsJsonAsync("ManagerApprovals/Decisions", new { requestIds = new[] { requestId }, decision = 1 })).StatusCode);
-        var decision = await Data(await As("manager").PostAsJsonAsync("ManagerApprovals/Decisions", new { requestIds = new[] { requestId }, decision = 1 }));
+        MultipartFormDataContent Decision(long id) => new() { { new StringContent(id.ToString()), "RequestIds" }, { new StringContent("1"), "Decision" } };
+        Assert.Equal(HttpStatusCode.Forbidden, (await As("hr").PostAsync("ManagerApprovals/Decisions", Decision(requestId))).StatusCode);
+        var decision = await Data(await As("manager").PostAsync("ManagerApprovals/Decisions", Decision(requestId)));
         Assert.Equal(1, decision.GetProperty("processed").GetInt32());
 
         // تصمیم اعتبارات با فرم و پیوست
@@ -173,9 +179,12 @@ public class HttpPipelineTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, over.StatusCode);
         Assert.Contains("بیشتر از اعتبار", await over.Content.ReadAsStringAsync());
 
-        // خروجی CSV به‌صورت فایل
-        var csv = await As("branch").GetAsync("Dashboard/Exports/LoanRequests");
-        Assert.Equal("text/csv", csv.Content.Headers.ContentType?.MediaType);
+        // خروجی‌ها و دانلودها JSON با لینک موقت‌اند، نه محتوای فایل
+        var export = await Data(await As("branch").GetAsync("Dashboard/Exports/LoanRequests"));
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", export.GetProperty("contentType").GetString());
+        Assert.False(string.IsNullOrEmpty(export.GetProperty("url").GetString()));
+        var agreement = await Data(await As("branch").GetAsync($"Companies/{companyId}/AgreementFile"));
+        Assert.Equal("agreement.pdf", agreement.GetProperty("fileName").GetString());
     }
 
     [Fact]
@@ -184,7 +193,7 @@ public class HttpPipelineTests : IAsyncLifetime
         _identity.Add("manager", "manager", PanelScopeType.Company, "1", "150002");
 
         // ورودی نامعتبر (ModelState) ← 400 با statusCode/message فارسی و فهرست فیلدها، نه ProblemDetails انگلیسی
-        var invalid = await As("manager").PostAsJsonAsync("ManagerApprovals/Decisions", new { requestIds = Array.Empty<long>(), decision = 1 });
+        var invalid = await As("manager").PostAsync("ManagerApprovals/Decisions", new MultipartFormDataContent { { new StringContent("1"), "Decision" } });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         var body = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync()).RootElement;
         Assert.Equal(400, body.GetProperty("statusCode").GetInt32());

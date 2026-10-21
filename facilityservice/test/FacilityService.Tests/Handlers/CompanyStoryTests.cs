@@ -101,13 +101,21 @@ public class CompanyStoryTests
         var balances = (await host.As("branch", new GetCompanyBalancesQuery(host.Beta))).Ok();
         Assert.Equal(12, balances.Months.Count);
         var month = balances.Months[1].Month;
+        var type = await host.ReasonIdAsync(ReasonType.DocumentType);
+
+        // تغییر میانگین بدون مستند پذیرفته نمی‌شود
+        (await host.As("branch", new UpdateCompanyBalancesCommand
+        {
+            CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = [new() { Month = month, AverageBalance = 2_000_000_000 }],
+        })).Fails(400, "مستند");
 
         var saved = (await host.As("branch", new UpdateCompanyBalancesCommand
         {
             CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = [new() { Month = month, AverageBalance = 2_000_000_000 }],
+            DocumentTypeId = type, Files = [TestData.Pdf("bank.pdf")],
         })).Ok();
         Assert.Equal(2_000_000_000, saved.Months[1].AverageBalance);
-        Assert.False(saved.Months[1].HasDocuments);
+        Assert.True(saved.Months[1].HasDocuments);
         Assert.NotNull(saved.Months[1].RemainingCredit);
 
         // نسخهٔ قدیمی ← 409
@@ -136,7 +144,7 @@ public class CompanyStoryTests
 
         (await host.As("branch", new UploadBalanceDocumentsCommand
         {
-            CompanyId = host.Alfa, Month = month, DocumentTypeId = type, Files = [new([1, 2, 3, 4], "virus.exe", "application/octet-stream")],
+            CompanyId = host.Alfa, Month = month, DocumentTypeId = type, Files = [TestData.File([1, 2, 3, 4], "virus.exe", "application/octet-stream")],
         })).Fails(400, "فرمت");
 
         var docs = (await host.As("branch", new UploadBalanceDocumentsCommand
@@ -147,8 +155,11 @@ public class CompanyStoryTests
         Assert.Equal("تصویر بنکو", doc.DocumentType);
         Assert.True((await host.As("branch", new GetCompanyBalancesQuery(host.Alfa))).Ok().Months[0].HasDocuments);
 
+        // دانلود لینک موقت می‌دهد، نه محتوا
         var file = (await host.As("digital", new DownloadBalanceDocumentQuery(host.Alfa, doc.Id))).Ok();
         Assert.Equal("bank.pdf", file.FileName);
+        Assert.Equal(2048, host.Files.Read(file).Length);
+        Assert.True(file.ExpiresAt > host.Time.Now.UtcDateTime);
 
         (await host.As("branch", new DeleteBalanceDocumentCommand(host.Alfa, doc.Id))).Fails(404);
         Assert.True((await host.As("admin", new DeleteBalanceDocumentCommand(host.Alfa, doc.Id))).Ok());

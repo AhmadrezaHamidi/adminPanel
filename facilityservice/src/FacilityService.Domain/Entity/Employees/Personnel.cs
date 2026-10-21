@@ -2,7 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace FacilityService.Domain.Entity.Employees;
 
-/// <summary>پرسنل معرفی‌شدهٔ شرکت. جریان: در انتظار تأیید مدیر شرکت ← تأیید/رد؛ ردشده با «اصلاح و ارسال دوباره» برمی‌گردد.</summary>
+/// <summary>
+/// پرسنل شرکت. چرخهٔ تأیید ندارد: هر فرد ثبت‌شده (تکی یا گروهی) مستقیم فعال (Approved) است.
+/// وضعیت‌های PendingManager و Rejected فقط برای داده‌های قدیمی می‌مانند؛ ویرایش چنین فردی او را فعال می‌کند.
+/// </summary>
 public class Personnel : VersionedEntity
 {
     public long Id { get; private set; }
@@ -13,7 +16,7 @@ public class Personnel : VersionedEntity
     public string Mobile { get; private set; } = null!;
     public string PersonnelCode { get; private set; } = null!;
     public DateOnly HireDate { get; private set; }
-    public PersonnelStatus Status { get; private set; } = PersonnelStatus.PendingManager;
+    public PersonnelStatus Status { get; private set; } = PersonnelStatus.Approved;
     public string? RejectReason { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? DecidedAt { get; private set; }
@@ -31,38 +34,24 @@ public class Personnel : VersionedEntity
     {
         var p = new Personnel { CompanyId = companyId, Registrar = by, CreatedAt = now, ImportBatchId = importBatchId };
         p.Set(data);
-        p.History.Add(new PersonnelHistory(null, PersonnelStatus.PendingManager, null, null, by, now));
+        p.History.Add(new PersonnelHistory(null, PersonnelStatus.Approved, null, null, by, now));
         return p;
     }
 
-    /// <summary>ویرایش؛ برای فرد ردشده «اصلاح و ارسال دوباره» (← در انتظار تأیید مدیر). فرد تأییدشده یا قفل‌شده قابل ویرایش نیست.</summary>
+    /// <summary>ویرایش (و بازگردانی ویرایش از گزارش تغییرات). فرد قفل‌شده (استفاده‌شده در درخواست وام) قابل ویرایش نیست.</summary>
     public void Edit(PersonnelData data, bool isLocked, Registrar by, DateTime now)
     {
         EnsureNotDeleted();
         if (isLocked) throw new FacilityDomainException("این فرد در درخواست وام استفاده شده و ویرایش او ممکن نیست.");
-        if (Status == PersonnelStatus.Approved) throw new FacilityDomainException("فرد تأییدشده قابل ویرایش نیست.");
         Set(data);
-        if (Status == PersonnelStatus.Rejected)
+        if (Status != PersonnelStatus.Approved)
         {
-            History.Add(new PersonnelHistory(PersonnelStatus.Rejected, PersonnelStatus.PendingManager, null, "اصلاح و ارسال دوباره", by, now));
-            Status = PersonnelStatus.PendingManager;
+            // دادهٔ قدیمی از دورهٔ چرخهٔ تأیید: ویرایش فرد را فعال می‌کند.
+            History.Add(new PersonnelHistory(Status, PersonnelStatus.Approved, null, "فعال‌سازی با ویرایش", by, now));
+            Status = PersonnelStatus.Approved;
             RejectReason = null;
-            DecidedAt = null;
         }
         Bump();
-    }
-
-    /// <summary>US-D1: تأیید یا رد مدیر شرکت. فقط از «در انتظار».</summary>
-    public bool TryDecide(bool approve, string? reasonTitle, string? description, Registrar by, DateTime now)
-    {
-        if (Status != PersonnelStatus.PendingManager) return false;
-        var to = approve ? PersonnelStatus.Approved : PersonnelStatus.Rejected;
-        History.Add(new PersonnelHistory(Status, to, reasonTitle, description, by, now));
-        Status = to;
-        DecidedAt = now;
-        RejectReason = approve ? null : reasonTitle ?? description;
-        Bump();
-        return true;
     }
 
     public PersonnelStatus Delete(string description, StoredFile file, bool isLocked, Registrar by, DateTime now)

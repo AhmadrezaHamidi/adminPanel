@@ -65,7 +65,8 @@ public class LoanWorkflowTests
         };
 
         (await host.As("hr.alfa", cmd with { BaseDate = FacilityTestHost.Today.AddDays(-40) })).Fails(400, "یک ماه");
-        (await host.As("hr.alfa", cmd with { Items = [new() { PersonnelId = host.People["حسین رضایی"], Amount = 30_000_000 }] })).Fails(400, "قابل انتخاب");
+        // فرد شرکت دیگر قابل انتخاب نیست (پرسنل چرخهٔ تأیید ندارد؛ همهٔ افراد همین شرکت فعال‌اند)
+        (await host.As("hr.alfa", cmd with { Items = [new() { PersonnelId = host.People["امیر نوری"], Amount = 30_000_000 }] })).Fails(400, "قابل انتخاب");
         (await host.As("hr.alfa", cmd with { Items = [new() { PersonnelId = host.People["علی محمدی"], Amount = 30_000_000 }] })).Fails(400, "درخواست باز");
         (await host.As("hr.alfa", cmd with { Items = [new() { PersonnelId = host.People["رضا کریمی"], Amount = 800_000_000 }] })).Fails(400, "بیشتر از اعتبار");
         (await host.As("hr.alfa", cmd with { CompanyId = host.Gamma })).Fails(404);
@@ -207,20 +208,32 @@ public class LoanWorkflowTests
     }
 
     [Fact]
-    public async Task Digital_stage_is_used_only_when_enabled_in_basic_info()
+    public async Task Credit_approval_is_final_and_digital_branch_only_watches()
+    {
+        // مرحلهٔ «تأیید شعبهٔ دیجیتال» حذف شد: تأیید اعتبارات مستقیم «تأییدشده» است و شعبهٔ دیجیتال فقط می‌بیند.
+        await using var host = await FacilityTestHost.CreateAsync();
+        var zahra = (await host.As("branch", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit, Status = LoanRequestStatus.PendingCredit })).Ok().Items.Single(i => i.PersonnelName == "زهرا احمدی");
+        (await host.As("digital", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [zahra.Id], Decision = DecisionType.Approve })).Fails(403);
+        (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [zahra.Id], Decision = DecisionType.Approve })).Ok();
+        Assert.Equal(LoanRequestStatus.Approved, (await host.As("digital", new GetLoanRequestQuery(zahra.Id))).Ok().Summary.Status);
+
+        Assert.NotNull((await host.As("digital", new GetPendingCountsQuery())).Ok().CreditApproval);   // صف را فقط می‌بیند
+    }
+
+    [Fact]
+    public async Task Manager_decision_accepts_an_optional_attachment()
     {
         await using var host = await FacilityTestHost.CreateAsync();
-        var info = (await host.As("admin", new GetBasicInfoQuery(1))).Ok();
-        (await host.As("admin", new UpdateBasicInfoCommand { SchemeId = 1, DigitalApprovalEnabled = true, RowVersion = info.RowVersion })).Ok();
-
-        var zahra = (await host.As("branch", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit, Status = LoanRequestStatus.PendingCredit })).Ok().Items.Single(i => i.PersonnelName == "زهرا احمدی");
-        (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [zahra.Id], Decision = DecisionType.Approve })).Ok();
-        var digitalQueue = (await host.As("digital", new GetApprovalQueueQuery { Stage = ApprovalStage.Digital })).Ok();
-        Assert.Equal(zahra.Id, digitalQueue.Items.Single().Id);
-        Assert.Equal(1, (await host.As("digital", new GetPendingCountsQuery())).Ok().DigitalApproval);
-
-        (await host.As("digital", new DecideLoanRequestsCommand { Stage = ApprovalStage.Digital, RequestIds = [zahra.Id], Decision = DecisionType.Approve })).Ok();
-        Assert.Equal(LoanRequestStatus.Approved, (await host.As("digital", new GetLoanRequestQuery(zahra.Id))).Ok().Summary.Status);
+        var pending = (await host.As("manager", new GetApprovalQueueQuery { Stage = ApprovalStage.Manager })).Ok().Items.First();
+        var before = host.Files.Count;
+        var result = (await host.As("manager", new DecideLoanRequestsCommand
+        {
+            Stage = ApprovalStage.Manager, RequestIds = [pending.Id], Decision = DecisionType.Approve, Attachment = TestData.Pdf("approval.pdf"),
+        })).Ok();
+        Assert.Equal(1, result.Processed);
+        Assert.Equal(before + 1, host.Files.Count);
+        var loan = (await host.As("manager", new GetLoanRequestQuery(pending.Id))).Ok();
+        Assert.Equal(LoanRequestStatus.PendingCredit, loan.Summary.Status);
     }
 
     [Fact]
@@ -257,7 +270,6 @@ public class LoanWorkflowTests
         await using var host = await FacilityTestHost.CreateAsync();
         var manager = (await host.As("manager", new GetPendingCountsQuery())).Ok();
         Assert.Equal(1, manager.ManagerApproval);
-        Assert.Equal(1, manager.PersonnelApproval);
         Assert.Null(manager.CreditApproval);
 
         var branch = (await host.As("branch", new GetPendingCountsQuery())).Ok();
