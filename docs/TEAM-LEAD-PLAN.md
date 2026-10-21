@@ -47,7 +47,7 @@ Risk: `InitialiseDatabaseAsync` may try EF migrations/seed on the copy -> run it
 | T2 | Split 02: production seed (keys, roles, matrix) vs test users (`*.test`) so test users never reach the bank | db-dev | T1 | 02 on a fresh DB creates no `*.test`; 03 still 31/31 with the test-user script added |
 | T3 | Deployment note in README: order Identity SQL 01 -> 02 -> deploy Admin.Api -> set keys -> deploy Facility; rollback = 99 | team-lead | T1,T2 | reviewed by panel-hub |
 | T4 | Frontend build against real APIs (`npm run build`), no mock in prod bundle | frontend-dev | Q1 | `npm run build` 0 errors; grep bundle for mock |
-| T5 | Facility: fix what Q3 reports | backend-dev | Q3 | `dotnet test facilityservice/FacilityService.sln` all green |
+| T5 | Facility: fix what Q3 reports | backend-dev | Q3 | `dotnet test facilitymanagement/FacilityManagement.sln` all green |
 | T6 | Full local E2E once U5 passes, through the UI (each test user sees only its tabs/buttons) | facility-runner | U5,Q1 | checklist per role in `scripts/out/` |
 
 ## 4. Open document decisions (owner: panel-hub -> user)

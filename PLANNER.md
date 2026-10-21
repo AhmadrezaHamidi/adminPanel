@@ -21,7 +21,7 @@ Plan source: `docs/TEAM-LEAD-PLAN.md`. Code map: `identityservice/docs/ARCHITECT
 | # | Owner | Task | Depends | Acceptance test | Status |
 |---|---|---|---|---|---|
 | Q4 | facility-runner | Restart frontend, smoke new UI (mock + real-mode login page) | Q1 | `npm run dev` per role in mock: tabs/buttons match seed matrix; real mode: login page 200 | done (all 5 roles match matrix) |
-| Q5 | backend-dev | Test path -> `02_panel_access_seed.sql`; log Identity 401/403 in `IdentityAuthorizationClient.cs` | Q3 | `dotnet test facilityservice/FacilityService.sln` all green; Facility swagger 200 | done (67 pass; 9747e87) |
+| Q5 | backend-dev | Test path -> `02_panel_access_seed.sql`; log Identity 401/403 in `IdentityAuthorizationClient.cs` | Q3 | `dotnet test facilitymanagement/FacilityManagement.sln` all green; Facility swagger 200 | done (67 pass; 9747e87) |
 | Q6 | db-dev | Standing: re-run 03 + negative tests after any SQL change | T1,T2 | 03 31/31; injected wrong grant -> FAIL lines | done 8/8 caught; fixed test 26 (71a1ddd); repeats on every SQL change |
 | Q7 | frontend-dev | Real mode: hide/disable user-management actions Identity has no endpoint for (create/edit user, role assignment, per-user grant/deny, reset password, force logout) instead of 501; fix audit tab key `admin.audit.read` (not granted by Identity) | Q1 | vitest + tsc green; real mode shows no action that returns 501; audit tab visibility uses a seeded key | done (vitest 86/86; 13d3841) |
 | T1 | db-dev | `identityservice/Database/99_panel_access_rollback.sql` (drop 5 columns/constraints/index, delete seed rows), re-runnable | - | on `IdentityPanel_Local`: 01->02->99 => `sys.columns` == `local-run/00_base_schema.local.sql` | done (e3101c9) |

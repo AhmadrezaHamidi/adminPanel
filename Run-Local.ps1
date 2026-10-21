@@ -1,6 +1,6 @@
 ﻿<#
   Run-Local.ps1 - clone (or update) branch v2, create the Facility test database, insert fake data,
-  run all tests, start Admin.Api + FacilityService.Api + frontend, and smoke-test them.
+  run all tests, start Admin.Api + Facility Admin.Api + frontend, and smoke-test them.
 
   Usage (PowerShell, from any folder):
     powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -SqlPort 1433 -SqlUser sa -IdentityDb "IdentityDb_Dev"
@@ -191,9 +191,9 @@ if ($LASTEXITCODE -ne 0) {
   throw "SQL Server not reachable. Add -DockerSql to start one in Docker, or point -SqlServer/-SqlPort at a running instance."
 }
 Ok 'database ready'
-Sql $FacilityDb "$Root\facilityservice\Database\facility_panel_migrations.sql" 'tables + Negin Misagh scheme (migrations)'
-Sql $FacilityDb "$Root\facilityservice\Database\02_test_data.sql" 'fake data: 3 companies, 14 personnel, 8 loan requests'
-Sql $FacilityDb "$Root\facilityservice\Database\03_more_test_data.sql" 'more fake data: 7 companies in 4 branches, 44 personnel, 33 loan requests, change log'
+Sql $FacilityDb "$Root\facilitymanagement\Database\facility_panel_migrations.sql" 'tables + Negin Misagh scheme (migrations)'
+Sql $FacilityDb "$Root\facilitymanagement\Database\02_test_data.sql" 'fake data: 3 companies, 14 personnel, 8 loan requests'
+Sql $FacilityDb "$Root\facilitymanagement\Database\03_more_test_data.sql" 'more fake data: 7 companies in 4 branches, 44 personnel, 33 loan requests, change log'
 $alfa  = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='10101010101' AND DeletedAt IS NULL"
 $gamma = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='30303030303' AND DeletedAt IS NULL"
 $delta = SqlScalar $FacilityDb "SELECT Id FROM panel.Companies WHERE NationalId='40404040404' AND DeletedAt IS NULL"
@@ -231,7 +231,7 @@ if (-not $SkipTests) {
     $line = if ($summary) { $summary.Line.Trim() } else { '' }
     if ($code -eq 0) { Ok "$label  $line" } else { Bad "$label  $line  (see local-run\$name.log)" }
   }
-  DotnetTest "$Root\facilityservice\FacilityService.sln" 'Facility backend tests'
+  DotnetTest "$Root\facilitymanagement\FacilityManagement.sln" 'Facility backend tests'
   Push-Location "$Root\frontend"
   Native { npm ci *> (Join-Path $out 'npm-ci.log') }
   Native { npx vitest run *> (Join-Path $out 'frontend-tests.log') }
@@ -263,7 +263,7 @@ if (-not $SkipRun) {
   $procs = @()
   $procs += Start-Process dotnet -ArgumentList "run --project `"$adminProject`" --urls http://localhost:5005" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\admin-api.log" -RedirectStandardError "$out\admin-api.err.log"
-  $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\facilityservice\Admin.Api`" --urls http://localhost:55454" -PassThru -WindowStyle Minimized `
+  $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\facilitymanagement\Admin.Api`" --urls http://localhost:55454" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\facility-api.log" -RedirectStandardError "$out\facility-api.err.log"
   $procs += Start-Process npm.cmd -ArgumentList 'run dev:real' -WorkingDirectory "$Root\frontend" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\frontend.log" -RedirectStandardError "$out\frontend.err.log"
@@ -280,7 +280,7 @@ if (-not $SkipRun) {
     Bad "$label did not start in $seconds s (see local-run logs)"; return $false
   }
   $adminUp = WaitUp 'http://localhost:5005/swagger/index.html' 'Admin.Api' 300
-  $facUp   = WaitUp 'http://localhost:55454/swagger/index.html' 'FacilityService.Api'
+  $facUp   = WaitUp 'http://localhost:55454/swagger/index.html' 'Facility Admin.Api'
   $feUp    = WaitUp 'http://localhost:5173' 'Frontend'
 
   Step 'Smoke tests'
