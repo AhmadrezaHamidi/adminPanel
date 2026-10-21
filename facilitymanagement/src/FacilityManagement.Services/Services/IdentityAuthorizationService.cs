@@ -69,6 +69,16 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
             throw;
         }
 
+        if ((int)response.StatusCode >= 500)
+        {
+            // خطای داخلی خود Identity (Redis، دیتابیس، …) — توکن کاربر مشکلی ندارد؛ کش نمی‌شود و فیلتر 503 برمی‌گرداند.
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            var requestId = response.Headers.TryGetValues("LogRequestId", out var ids) ? ids.FirstOrDefault() : null;
+            _logger.LogError("Identity Resolve failed with {StatusCode} (Identity LogRequestId {RequestId}): {Body}",
+                (int)response.StatusCode, requestId, body.Length > 2000 ? body.Substring(0, 2000) : body);
+            throw new HttpRequestException($"Identity Resolve returned {(int)response.StatusCode}", null, response.StatusCode);
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             // 401/403 از خود Resolve یعنی X-Api-Key («InternalApi:Key») دو سرویس یکی نیست، نه توکن کاربر.
