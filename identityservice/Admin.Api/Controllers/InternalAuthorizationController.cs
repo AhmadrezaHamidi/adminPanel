@@ -15,6 +15,7 @@ namespace Admin.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("Internal/Authorization")]
+[ApiVersion("2")]
 public sealed class InternalAuthorizationController(
     IPanelAccessProvider provider,
     IConfiguration configuration,

@@ -113,7 +113,7 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
 public static class FacilityManagementServicesRegistration
 {
     /// <summary>
-    /// تنظیمات: Identity:BaseUrl (آدرس Admin.Api ِ Identity) و InternalApi:Key (همان کلید دو طرف).
+    /// تنظیمات: Identity:BaseUrl (آدرس Admin.Api ِ Identity)، InternalApi:Key (همان کلید دو طرف) و Identity:ApiVersion (پیش‌فرض 2؛ هدر x-api-version).
     /// IPanelAccessProvider = همین سرویس، تا [RequirePermission] و [RequireAnyPermission] کار کنند.
     /// </summary>
     public static IServiceCollection AddIdentityAuthorization(this IServiceCollection services, IConfiguration configuration)
@@ -126,6 +126,8 @@ public static class FacilityManagementServicesRegistration
             if (!string.IsNullOrWhiteSpace(baseUrl)) client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
             var key = configuration["InternalApi:Key"];
             if (!string.IsNullOrWhiteSpace(key)) client.DefaultRequestHeaders.Add("X-Api-Key", key);
+            // نسخهٔ API ِ Identity (InternalAuthorizationController با [ApiVersion("2")]؛ پیش‌فرض Identity 1.0 است)
+            client.DefaultRequestHeaders.Add("x-api-version", configuration["Identity:ApiVersion"] ?? "2");
             client.Timeout = TimeSpan.FromSeconds(5);
         });
         services.AddScoped<IPanelAccessProvider>(sp => sp.GetRequiredService<IIdentityAuthorizationService>());
