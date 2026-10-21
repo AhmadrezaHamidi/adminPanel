@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	مشترک دو میزبان (Admin.Api و FacilityManagement.Api) — مثل IdentityService.Common:
+	  Attributes/FacilityInternalApiKeyAttribute   endpointهای سرویس‌به‌سرویس (هدر X-Api-Key)
+	  Authorization/PanelAccess                    دسترسی کاربر پنل (کلیدها + دامنه)؛ همان مدل IdentityService.Common
+	  Authorization/IPanelAccessProvider           توکن ← PanelAccess (پیاده‌سازی: Services/IdentityAuthorizationService)
+	فقط ASP.NET Core؛ به پروژه‌های دیگر وابسته نیست.
+	-->
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<LangVersion>11</LangVersion>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<RootNamespace>FacilityManagement.Common</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+</Project>

@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// همان اسموک روی سرویس‌های واقعی (Admin.Api روی 5079 و FacilityService.Api روی 5089 با دادهٔ نمونه):
+// همان اسموک روی سرویس‌های واقعی (Admin.Api روی 5079 و Facility Admin.Api روی 5089 با دادهٔ نمونه):
 //   npx playwright test -c playwright.real.config.ts
 // پیش‌نیاز: پشتهٔ توسعه بالا باشد (README بخش «اجرای کامل محلی»). جریان وام دادهٔ نمونه را تغییر می‌دهد؛ برای اجرای دوباره دیتابیس را تازه کن.
 export default defineConfig({

@@ -8,13 +8,14 @@ namespace Admin.Api.Controllers;
 /// <summary>
 /// Facility ← Identity: توکن کاربر پنل را به کاربر و مجوزها تبدیل می‌کند (Facility خودش مجوز را نمی‌داند).
 /// فقط با هدر X-Api-Key برابر تنظیم «InternalApi:Key»؛ بدون تنظیم بسته است.
-/// قالب پاسخ همان است که FacilityService.Api/Authorization/IdentityAuthorizationClient.cs می‌خواند:
+/// قالب پاسخ همان است که FacilityManagement.Api/Authorization/IdentityAuthorizationClient.cs می‌خواند:
 ///   کلید داخلی غلط/تنظیم‌نشده ← HTTP 401؛ توکن نامعتبر ← HTTP 200 با isSuccess=false و statusCode=401 در بدنه
 ///   (Facility بدنه را می‌خواند؛ بدون تغییر هم‌زمان Facility عوض نشود).
 /// permissionVersion = هش پایدار کلیدها + دامنه؛ با هر تغییر دسترسی کاربر عوض می‌شود.
 /// </summary>
 [ApiController]
 [Route("Internal/Authorization")]
+[ApiVersion("2")]
 public sealed class InternalAuthorizationController(
     IPanelAccessProvider provider,
     IConfiguration configuration,

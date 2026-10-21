@@ -22,7 +22,7 @@
 
 ```
 identityservice/   IdentityService.sln  — نسخهٔ خام (شاخهٔ identityservice-base) + مدل دسترسی پنل بالا
-facilityservice/   FacilityService.sln  — پنل تسهیلات (شرکت، پرسنل، وام، تأییدها، داشبورد)
+facilitymanagement/   FacilityManagement.sln  — پنل تسهیلات (شرکت، پرسنل، وام، تأییدها، داشبورد)
 frontend/          React — به هر دو سرویس وصل می‌شود
 ```
 هر Solution جداگانه بیلد و اجرا می‌شود. راهنمای هر کدام در README همان پوشه است.
@@ -89,7 +89,7 @@ Then deploy the services:
 
 4. Identity Admin.Api: set `InternalApi:Key` (from the secret store, not in git) and leave
    `Captcha:DevBypass` **empty** in production.
-5. FacilityService: same `InternalApi:Key` value as Admin.Api.
+5. FacilityManagement: same `InternalApi:Key` value as Admin.Api.
 6. Smoke: `Panel/Me` returns the signed-in user's menus; `Resolve` with a wrong
    `InternalApi:Key` returns **401**.
 

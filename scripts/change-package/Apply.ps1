@@ -1,5 +1,5 @@
 <#
-  Apply.ps1 - copies files\identityservice\* onto -IdentityRoot and files\facilityservice\* onto -FacilityRoot,
+  Apply.ps1 - copies files\identityservice\* onto -IdentityRoot and files\facilitymanagement\* onto -FacilityRoot,
   deletes the paths in deleted.txt. Every file it overwrites or deletes is backed up first to
   <root>\.change-backup\<package name>\. Whole files are replaced (no merging), so no duplicate classes.
 #>
@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $pkg = $PSScriptRoot
 $name = Split-Path $pkg -Leaf
-$roots = @{ identityservice = $IdentityRoot; facilityservice = $FacilityRoot }
+$roots = @{ identityservice = $IdentityRoot; facilitymanagement = $FacilityRoot }
 
 function Resolve-Target([string]$rel) {
   $top, $rest = ($rel -replace '/', '\') -split '\\', 2

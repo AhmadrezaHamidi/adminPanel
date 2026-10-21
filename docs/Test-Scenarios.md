@@ -5,7 +5,7 @@
 | بخش | تعداد | وضعیت |
 |---|---|---|
 | قواعد مجوز Identity (`IdentityService.AdminPanel.Tests`) | 35 | 35/35 اجرا شد ✓ (روی PanelBuildCheck) |
-| Facility بک‌اند (`FacilityService.Tests`) | 52 سناریو | نوشته‌شده — روی سیستم شما اجرا شود |
+| Facility بک‌اند (`FacilityManagement.Tests`) | 52 سناریو | نوشته‌شده — روی سیستم شما اجرا شود |
 | فرانت — Story هر نقش (Vitest) | 83 | 83/83 اجرا شد ✓ |
 | فرانت — e2e در Chromium (Playwright) | 13 | 13/13 اجرا شد ✓ |
 | قواعد بدون تست یا پیاده‌سازی | 10 | — |
@@ -13,7 +13,7 @@
 اجرای تست‌های #C:
 ```powershell
 cd identityservice; dotnet test test\IdentityService.AdminPanel.Tests
-cd ..\facilityservice; dotnet test FacilityService.sln
+cd ..\facilitymanagement; dotnet test FacilityManagement.sln
 ```
 
 ## ۱. Identity — قواعد مجوز پنل
@@ -73,7 +73,7 @@ cd ..\facilityservice; dotnet test FacilityService.sln
 | C1 | کش مجوز | تا Invalidate از کش؛ بعد از آن دوباره خوانده می‌شود | `ApplicationRuleTests.C1_permissions_are_cached_and_invalidate_reloads_them` |
 
 ## ۲. Facility — بک‌اند
-پروژه: `FacilityService.Tests` — وضعیت: نوشته‌شده — روی سیستم شما اجرا شود
+پروژه: `FacilityManagement.Tests` — وضعیت: نوشته‌شده — روی سیستم شما اجرا شود
 
 ### اطلاعات پایه (ادمین)
 | شناسه | سناریو | نتیجهٔ مورد انتظار | تست |

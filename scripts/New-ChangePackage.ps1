@@ -7,7 +7,7 @@
 #>
 param(
   [string]$Commit = 'HEAD',
-  [string[]]$Paths = @('identityservice', 'facilityservice')
+  [string[]]$Paths = @('identityservice', 'facilitymanagement')
 )
 $ErrorActionPreference = 'Stop'
 $root = (git rev-parse --show-toplevel).Trim()

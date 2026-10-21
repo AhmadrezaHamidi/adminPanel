@@ -162,7 +162,7 @@
 - **اعتبارسنجی هم طرح‌دار شد:** دلیلی که به طرح آن شرکت تعلق ندارد همان‌قدر نامعتبر است که
   دلیل ناموجود. در تصمیم **گروهی** که شرکت‌هایش از چند طرح‌اند، ردیف ناهمخوان در `skipped`
   با دلیل «دلیل انتخاب‌شده به طرح این شرکت تعلق ندارد» برمی‌گردد — کل دسته رد نمی‌شود.
-- **مهاجرت داده:** `facilityservice/Database/04_reasons_per_scheme.sql`. دلایل موجود به
+- **مهاجرت داده:** `facilitymanagement/Database/04_reasons_per_scheme.sql`. دلایل موجود به
   کم‌شناسه‌ترین طرح فعال منتقل می‌شوند. ⚠ اگر امروز چند طرح دارید، همه به همان یکی می‌روند —
   چون داده‌ای وجود ندارد که بگوید کدام دلیل مال کدام طرح بود؛ بعد از اجرا فهرست هر طرح را
   در فرمش مرور کنید.
@@ -227,7 +227,7 @@
 که این کد نوشته شد `dotnet` نبود. لازم است:
 
 ```
-dotnet ef migrations add ReasonsPerScheme --project src/FacilityService.Infrastructure
+dotnet ef migrations add ReasonsPerScheme --project src/FacilityManagement.Infrastructure
 UPDATE_SQL=1 dotnet test --filter SqlScriptTests
 ```
 
@@ -253,7 +253,7 @@ UPDATE_SQL=1 dotnet test --filter SqlScriptTests
 
 | مورد | وضعیت |
 |---|---|
-| encoding خراب متن فارسی | **📘** سرویس Swagger را با UTF-8 می‌دهد (`application/json;charset=utf-8`). خرابی موقع ذخیره رخ داده است: فایل یک بار با کدپیج ویندوز (cp1257) خوانده و دوباره ذخیره شده. برای گرفتن فایل از `facilityservice/tools/Export-Swagger.ps1` استفاده کنید؛ این اسکریپت بایت‌ها را بدون تغییر ذخیره می‌کند و اگر متن دوبار encode شده باشد خطا می‌دهد. |
+| encoding خراب متن فارسی | **📘** سرویس Swagger را با UTF-8 می‌دهد (`application/json;charset=utf-8`). خرابی موقع ذخیره رخ داده است: فایل یک بار با کدپیج ویندوز (cp1257) خوانده و دوباره ذخیره شده. برای گرفتن فایل از `facilitymanagement/tools/Export-Swagger.ps1` استفاده کنید؛ این اسکریپت بایت‌ها را بدون تغییر ذخیره می‌کند و اگر متن دوبار encode شده باشد خطا می‌دهد. |
 | `companyId` تعریف‌نشده در `Personnel_Search` | **✅** باگ `HideIgnoredParametersFilter` بود: پارامتر مسیر هم‌نام خاصیت ignoreشدهٔ مدل `[FromQuery]` را هم حذف می‌کرد. حالا فقط پارامترهای QueryString حذف می‌شوند. |
 | نوع پاسخ سرویس‌های فایل | **✅** دیگر هیچ سرویسی فایل خام برنمی‌گرداند. همه JSON هستند با `data` از نوع `FileLinkDto`: `{ url, fileName, contentType, expiresAt }`. `url` لینک موقت Minio با عمر ۵ دقیقه است. نام فارسی فایل در هدر دانلود می‌آید. مجوز و دامنهٔ کاربر قبل از ساختن لینک بررسی می‌شود. همه در Swagger با `SwaggerResponse(200, FileLinkDto)` تعریف شده‌اند. |
 

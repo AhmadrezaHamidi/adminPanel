@@ -69,7 +69,7 @@ flowchart LR
     L["POST /Authentication/Login"] --> S[("PanelUser · Role · PanelMenu<br/>RolePanelMenu · PanelUserMenu")]
     R["POST /Internal/Authorization/Resolve"] --> S
   end
-  subgraph FA["FacilityService.Api"]
+  subgraph FA["FacilityManagement.Api"]
     F["RequireFacilityPermission"] --> D[("Companies · Personnel<br/>LoanRequests · ...")]
   end
   F -->|"token + X-Api-Key"| R
@@ -490,12 +490,12 @@ stateDiagram-v2
   <h2>۵. تحویل‌شده‌ها</h2>
   <table>
     <tr><th>بخش</th><th>چه چیزی</th><th>کجا</th></tr>
-    <tr><td>ساختار</td><td>دو Solution جدا و هم‌سطح؛ Facility با همان چیدمان <code>src/</code> و <code>test/</code> Identity</td><td><code>identityservice/</code>، <code>facilityservice/</code></td></tr>
+    <tr><td>ساختار</td><td>دو Solution جدا و هم‌سطح؛ Facility با همان چیدمان <code>src/</code> و <code>test/</code> Identity</td><td><code>identityservice/</code>، <code>facilitymanagement/</code></td></tr>
     <tr><td>Identity</td><td>مجوز روی همان <code>PanelMenu</code>/<code>RolePanelMenu</code> Base با دامنه روی کاربر، ۵ نقش سیستمی و ماتریس سند، دسترسی جدای کاربر، نشست در Redis با خروج اجباری، لاگ امنیتی، کنترلر <code>/PanelUserManagement</code>، <code>Me</code>/<code>PanelMenu</code>/<code>ChangePassword</code>، استعلام داخلی برای Facility، سخت‌سازی ورود. هیچ endpoint قبلی عوض نشده؛ کنترلر <code>UserManagement</code> تیم حالا مجوز چک می‌کند</td><td><code>identityservice/CHANGES-AdminPanel.md</code></td></tr>
-    <tr><td>Facility</td><td>۱۸ جدول و همهٔ تب‌ها: اطلاعات پایه، شرکت، میانگین و مستندات، لغو قرارداد، پرسنل (دستی و اکسل)، وام، تأیید مدیر/اعتبارات/دیجیتال، مرحلهٔ پس از تأیید، داشبورد و خروجی CSV، گزارش تغییرات</td><td><code>facilityservice/src</code></td></tr>
+    <tr><td>Facility</td><td>۱۸ جدول و همهٔ تب‌ها: اطلاعات پایه، شرکت، میانگین و مستندات، لغو قرارداد، پرسنل (دستی و اکسل)، وام، تأیید مدیر/اعتبارات/دیجیتال، مرحلهٔ پس از تأیید، داشبورد و خروجی CSV، گزارش تغییرات</td><td><code>facilitymanagement/src</code></td></tr>
     <tr><td>قواعد سند</td><td>تصمیم ادمین با توضیح و فایل (US-A6)، ثبت توسط مدیر شرکت مستقیم به اعتبارات، حذف شرکت با وام در جریان ممنوع، دیدن وام‌ها طبق Q12، بازگردانی خاموش (Q16)</td><td>Handlerها + تست</td></tr>
     <tr><td>خطاها</td><td>یک قالب فارسی (<code>statusCode</code>، <code>message</code>، <code>errors</code>) برای ورودی نامعتبر و خطای پیش‌بینی‌نشده؛ ۵۰۳ وقتی Identity در دسترس نیست</td><td><code>FacilityPanelErrorHandling.cs</code></td></tr>
-    <tr><td>تست</td><td>Facility ۶۱ تست؛ قواعد مجوز Identity ۳۵ تست؛ فرانت ۸۳ تست واحد و ۱۳ تست e2e</td><td><code>facilityservice/test</code>، <code>frontend</code></td></tr>
+    <tr><td>تست</td><td>Facility ۶۱ تست؛ قواعد مجوز Identity ۳۵ تست؛ فرانت ۸۳ تست واحد و ۱۳ تست e2e</td><td><code>facilitymanagement/test</code>، <code>frontend</code></td></tr>
     <tr><td>دیتابیس</td><td>اسکریپت‌های 01b تا 05 Identity (فقط افزودنی)، 07 اختیاری، 09 کوئری‌های آماده؛ Migration کامل Facility؛ دادهٔ تست هر دو (<code>02</code> و <code>03</code> Facility، <code>08</code> و <code>08b</code> Identity)</td><td><code>*/Database</code></td></tr>
     <tr><td>فرانت</td><td>React با دو حالت mock و واقعی، وصل به هر دو سرویس</td><td><code>frontend/</code></td></tr>
     <tr><td>ابزار</td><td>Mock پکیج <code>OmidBank.Common</code> برای بیلد کد جدید پنل</td><td><code>identityservice/tools/PanelBuildCheck</code></td></tr>
