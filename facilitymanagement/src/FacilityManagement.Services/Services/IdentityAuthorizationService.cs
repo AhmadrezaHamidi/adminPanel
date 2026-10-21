@@ -128,7 +128,8 @@ public static class FacilityManagementServicesRegistration
             if (!string.IsNullOrWhiteSpace(key)) client.DefaultRequestHeaders.Add("X-Api-Key", key);
             // نسخهٔ API ِ Identity (InternalAuthorizationController با [ApiVersion("2")]؛ پیش‌فرض Identity 1.0 است)
             client.DefaultRequestHeaders.Add("x-api-version", configuration["Identity:ApiVersion"] ?? "2");
-            client.Timeout = TimeSpan.FromSeconds(5);
+            // پیش‌فرض ۵ ثانیه؛ هنگام Debug ِ Identity (breakpoint) یا اولین اتصال کند دیتابیس آن، در Development بیشتر بگذار
+            client.Timeout = TimeSpan.FromSeconds(configuration.GetValue<int?>("Identity:TimeoutSeconds") ?? 5);
         });
         services.AddScoped<IPanelAccessProvider>(sp => sp.GetRequiredService<IIdentityAuthorizationService>());
         return services;
