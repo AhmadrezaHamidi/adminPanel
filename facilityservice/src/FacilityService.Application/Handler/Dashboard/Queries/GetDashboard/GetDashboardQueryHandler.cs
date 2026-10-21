@@ -36,6 +36,7 @@ public sealed class GetDashboardQueryHandler(IFacilityPanelDbContext db, IFacili
             d.Loans.GroupBy(l => l.PlanId).Select(g => new PlanShareDto(g.Key, plans.TryGetValue(g.Key, out var p) ? p.Title : "", g.Count()))
                 .OrderByDescending(x => x.RequestCount).ToList(),
             groups.Select(g => new CreditVsAllocatedDto(g.Id, g.Title, g.List.Sum(Created), g.List.Sum(c => allocated.GetValueOrDefault(c.Id)))).ToList(),
+            byBranch ? DashboardGroupKind.Branch : DashboardGroupKind.Company,
             live.GroupBy(c => Jalali.MonthKey(c.ContractDate)).OrderBy(g => g.Key)
                 .Select(g => new ContractsByMonthDto(g.Key, g.Count(), g.Select(c => c.Name).ToList())).ToList(),
             live.Select(c => new MonthlyAllocationDto(c.Id, c.Name,

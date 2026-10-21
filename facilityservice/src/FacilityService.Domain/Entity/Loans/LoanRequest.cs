@@ -60,25 +60,23 @@ public class LoanRequest : VersionedEntity
     {
         ApprovalStage.Manager => LoanRequestStatus.PendingManager,
         ApprovalStage.Credit => LoanRequestStatus.PendingCredit,
-        _ => LoanRequestStatus.PendingDigital,
+        _ => throw new FacilityDomainException("مرحلهٔ تأیید نامعتبر است."),
     };
 
     /// <summary>
     /// تصمیم یک مرحله (قاعدهٔ فرایندی ۵: تاریخ تصمیم، تصمیم‌گیرنده، وضعیت قبلی و جدید در تاریخچه).
+    /// جریان: مدیر شرکت ← اعتبارات ← تأییدشده (مرحلهٔ شعبهٔ دیجیتال حذف شد).
     /// false یعنی درخواست در این مرحله نیست (در تصمیم گروهی Skipped می‌شود).
     /// </summary>
-    public bool TryDecide(ApprovalStage stage, bool approve, bool digitalApprovalEnabled, string? reasonTitle, string? description,
-        Registrar by, DateTime at)
+    public bool TryDecide(ApprovalStage stage, bool approve, string? reasonTitle, string? description, Registrar by, DateTime at)
     {
         if (Status != PendingStatusOf(stage)) return false;
         var to = (stage, approve) switch
         {
             (ApprovalStage.Manager, true) => LoanRequestStatus.PendingCredit,
             (ApprovalStage.Manager, false) => LoanRequestStatus.RejectedByManager,
-            (ApprovalStage.Credit, true) => digitalApprovalEnabled ? LoanRequestStatus.PendingDigital : LoanRequestStatus.Approved,
-            (ApprovalStage.Credit, false) => LoanRequestStatus.RejectedByCredit,
-            (_, true) => LoanRequestStatus.Approved,
-            _ => LoanRequestStatus.RejectedByDigital,
+            (ApprovalStage.Credit, true) => LoanRequestStatus.Approved,
+            _ => LoanRequestStatus.RejectedByCredit,
         };
         Transition(to, null, reasonTitle, description, by, at);
         if (!approve) Description = string.Join(" — ", new[] { reasonTitle, description }.Where(s => !string.IsNullOrWhiteSpace(s)));

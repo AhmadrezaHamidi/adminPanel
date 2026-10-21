@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using Microsoft.AspNetCore.Http;
 
 namespace FacilityService.Application.Handler.Shared;
 
@@ -12,14 +13,15 @@ public static class PersonnelSheetReader
     public static readonly string[] Header = ["نام و نام خانوادگی", "کد ملی", "موبایل", "کد پرسنلی", "تاریخ استخدام", "اولویت تخصیص"];
 
     /// <returns>ردیف‌های داده (بدون سرتیتر)، هر ردیف با شمارهٔ ردیف فایل</returns>
-    public static IReadOnlyList<(int Row, string[] Cells)> Read(FileUpload file)
+    public static IReadOnlyList<(int Row, string[] Cells)> Read(IFormFile file)
     {
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        using var content = file.OpenReadStream();
         var rows = ext switch
         {
-            ".csv" => ReadCsv(file.Content),
-            ".xlsx" => ReadXlsx(file.Content),
-            ".xls" => ReadXls(file.Content),
+            ".csv" => ReadCsv(content),
+            ".xlsx" => ReadXlsx(content),
+            ".xls" => ReadXls(content),
             _ => throw new FacilityDomainException("فرمت فایل باید xlsx، xls یا csv باشد."),
         };
         return rows.Select((cells, i) => (Row: i + 1, Cells: cells))
@@ -28,13 +30,14 @@ public static class PersonnelSheetReader
             .ToList();
     }
 
-    public static byte[] TemplateCsv() =>
-        Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(
-            string.Join(",", Header) + "\nعلی محمدی,0012345678,09121234567,101,1403/02/15,1\n")).ToArray();
+    /// <summary>نمونهٔ فایل بارگذاری (xlsx): سرتیتر و یک ردیف نمونه.</summary>
+    public static MemoryStream TemplateXlsx() =>
+        Xlsx.Build("پرسنل", Header, [new object?[] { "علی محمدی", "1234567891", "09121234567", "101", "1403/02/15", "1" }]);
 
-    private static List<string[]> ReadCsv(byte[] content)
+    private static List<string[]> ReadCsv(Stream content)
     {
-        var text = Encoding.UTF8.GetString(content).TrimStart('﻿');
+        using var reader = new StreamReader(content, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var text = reader.ReadToEnd().TrimStart('﻿');
         var rows = new List<string[]>();
         foreach (var line in text.Split('\n'))
         {
@@ -68,11 +71,11 @@ public static class PersonnelSheetReader
 
     private static readonly XNamespace S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
-    private static List<string[]> ReadXlsx(byte[] content)
+    private static List<string[]> ReadXlsx(Stream content)
     {
         try
         {
-            using var zip = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read);
+            using var zip = new ZipArchive(Seekable(content), ZipArchiveMode.Read);
             var shared = zip.GetEntry("xl/sharedStrings.xml") is { } se
                 ? XDocument.Load(se.Open()).Root!.Elements(S + "si").Select(si => string.Concat(si.Descendants(S + "t").Select(t => t.Value))).ToList()
                 : [];
@@ -106,13 +109,13 @@ public static class PersonnelSheetReader
         }
     }
 
-    private static List<string[]> ReadXls(byte[] content)
+    private static List<string[]> ReadXls(Stream content)
     {
         // فایل‌های BIFF قدیمی کدپیج ویندوز دارند (فارسی: 1256)
         System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
         try
         {
-            using var reader = ExcelDataReader.ExcelReaderFactory.CreateBinaryReader(new MemoryStream(content));
+            using var reader = ExcelDataReader.ExcelReaderFactory.CreateBinaryReader(Seekable(content));
             var rows = new List<string[]>();
             while (reader.Read())
             {
@@ -133,6 +136,16 @@ public static class PersonnelSheetReader
         {
             throw new FacilityDomainException("فایل اکسل (xls) معتبر نیست.");
         }
+    }
+
+    /// <summary>ZipArchive و ExcelDataReader جریان قابل Seek می‌خواهند؛ جریان IFormFile معمولاً هست.</summary>
+    private static Stream Seekable(Stream content)
+    {
+        if (content.CanSeek) return content;
+        var copy = new MemoryStream();
+        content.CopyTo(copy);
+        copy.Position = 0;
+        return copy;
     }
 
     private static int ColumnIndex(string? reference)

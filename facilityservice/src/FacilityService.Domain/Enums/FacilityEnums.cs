@@ -6,9 +6,13 @@ public enum CompanyStatus : byte { Active = 1, Cancelled = 2, Expired = 3, Delet
 
 public enum PersonnelStatus : byte
 {
-    /// <summary>در انتظار تأیید مدیر شرکت</summary>
+    /// <summary>قدیمی: در انتظار تأیید مدیر شرکت (چرخهٔ تأیید پرسنل حذف شد؛ ثبت جدید مستقیم Approved است)</summary>
     PendingManager = 1,
+
+    /// <summary>فعال</summary>
     Approved = 2,
+
+    /// <summary>قدیمی: ردشده توسط مدیر شرکت</summary>
     Rejected = 3,
     Deleted = 4,
 }
@@ -19,7 +23,10 @@ public enum LoanRequestStatus : byte
     RejectedByManager = 2,
     PendingCredit = 3,
     RejectedByCredit = 4,
+    /// <summary>قدیمی: مرحلهٔ تأیید شعبهٔ دیجیتال حذف شد؛ فقط برای داده‌های قبلی.</summary>
     PendingDigital = 5,
+
+    /// <summary>قدیمی: مرحلهٔ تأیید شعبهٔ دیجیتال حذف شد؛ فقط برای داده‌های قبلی.</summary>
     RejectedByDigital = 6,
     Approved = 7,
     Cancelled = 8,
@@ -54,7 +61,8 @@ public enum EligibilityStatus : byte
     ContractInactive = 4,
 }
 
-public enum ApprovalStage : byte { Manager = 1, Credit = 2, Digital = 3 }
+/// <summary>مراحل تأیید وام. مرحلهٔ «تأیید شعبهٔ دیجیتال» (3) حذف شد؛ این enum در دیتابیس ذخیره نمی‌شود.</summary>
+public enum ApprovalStage : byte { Manager = 1, Credit = 2 }
 
 /// <summary>انواع فهرست‌های داینامیک اطلاعات پایه.</summary>
 public enum ReasonType : byte
@@ -73,6 +81,7 @@ public enum ReasonType : byte
     DocumentType = 6,
 }
 
-public enum ChangeLogCategory : byte { Company = 1, Personnel = 2, Loan = 3, User = 4 }
+/// <summary>دستهٔ گزارش تغییرات. User = عملیات مدیریت کاربران و نقش‌ها (از Identity)؛ BasicInfo = طرح، اطلاعات پایه و فهرست‌ها.</summary>
+public enum ChangeLogCategory : byte { Company = 1, Personnel = 2, Loan = 3, User = 4, BasicInfo = 5 }
 
 public enum HintLevel : byte { Info = 1, Success = 2, Warning = 3, Error = 4 }

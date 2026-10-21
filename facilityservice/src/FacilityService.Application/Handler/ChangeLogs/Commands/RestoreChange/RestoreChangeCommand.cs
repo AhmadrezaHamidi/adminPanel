@@ -9,7 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.ChangeLogs.Commands.RestoreChange;
 
-/// <summary>بازگردانی یک عملیات (US-A4). ⚠ Q16: فهرست عملیات قابل بازگردانی باید تعیین شود.</summary>
+/// <summary>
+/// بازگردانی یک عملیات (US-A4). قابل بازگردانی (Q16): ویرایش شرکت، حذف شرکت، میانگین موجودی، حذف مستند،
+/// ویرایش پرسنل، حذف پرسنل، اطلاعات پایه/طرح. توضیح ۵ تا ۵۰۰ حرف الزامی.
+/// </summary>
 public sealed record RestoreChangeCommand : FacilityBaseCommand<FacilityBaseMessageResponse<ChangeLogItemDto>>
 {
     [System.Text.Json.Serialization.JsonIgnore, BindNever] public long Id { get; init; }

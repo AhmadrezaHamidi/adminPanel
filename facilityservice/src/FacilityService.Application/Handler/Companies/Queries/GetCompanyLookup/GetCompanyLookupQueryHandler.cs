@@ -23,6 +23,6 @@ public sealed class GetCompanyLookupQueryHandler(IFacilityPanelDbContext db, IFa
             foreach (var c in await q.OrderBy(c => c.Name).Take(100).Select(c => new { c.Id, c.Name }).ToListAsync(ct))
                 found.TryAdd(c.Id, c.Name);
         }
-        return Ok<IReadOnlyList<FacilityLookupItemDto>>(found.OrderBy(x => x.Value).Select(x => new FacilityLookupItemDto(x.Key.ToString(), x.Value)).ToList());
+        return Ok<IReadOnlyList<FacilityLookupItemDto>>(found.OrderBy(x => x.Value).Select(x => new FacilityLookupItemDto(x.Key, x.Value)).ToList());
     }
 }

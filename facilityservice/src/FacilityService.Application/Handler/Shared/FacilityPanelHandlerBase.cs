@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FacilityService.Application.Authorization;
 using FacilityService.Application.Common;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Shared;
@@ -87,7 +88,37 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
         await Db.SchemeSettings.Include(s => s.Plans).FirstOrDefaultAsync(s => s.SchemeId == schemeId, ct)
         ?? throw FacilityDomainException.NotFound("اطلاعات پایهٔ این طرح تعریف نشده است.");
 
-    protected async Task<Reason> ReasonAsync(int? id, ReasonType type, string requiredMessage, CancellationToken ct)
+    /// <summary>
+    /// دلیل، در دامنهٔ طرح. هر دلیل به یک طرح تعلق دارد، پس دلیلی که به طرح این شرکت
+    /// تعلق ندارد همان‌قدر نامعتبر است که دلیل ناموجود.
+    /// </summary>
+    /// <summary>
+    /// طرح پیش‌فرض، برای فراخوان‌هایی که طرح نمی‌فرستند. تا وقتی یک طرح فعال هست کار می‌کند؛
+    /// با طرح دوم عمداً خطا می‌دهد تا کسی بی‌خبر فهرست طرح اشتباهی را نگیرد.
+    /// </summary>
+    protected async Task<int> DefaultSchemeIdAsync(CancellationToken ct)
+    {
+        var active = await Db.Schemes.Where(s => s.IsActive).Select(s => s.Id).Take(2).ToListAsync(ct);
+        return active.Count switch
+        {
+            1 => active[0],
+            0 => throw Invalid("هیچ طرح فعالی تعریف نشده است."),
+            _ => throw Invalid("بیش از یک طرح فعال وجود دارد؛ طرح را در درخواست مشخص کنید (schemeId)."),
+        };
+    }
+
+    protected async Task<Reason> ReasonAsync(int? id, ReasonType type, int schemeId, string requiredMessage, CancellationToken ct)
+    {
+        if (id is null or <= 0) throw Invalid(requiredMessage);
+        return await Db.Reasons.FirstOrDefaultAsync(r => r.Id == id && r.SchemeId == schemeId && r.Type == type && r.IsActive, ct)
+               ?? throw Invalid(requiredMessage);
+    }
+
+    /// <summary>
+    /// دلیل، بدون قید طرح — برای تصمیم گروهی که ردیف‌هایش می‌توانند از چند طرح باشند.
+    /// تطابق طرح همان‌جا و برای هر ردیف بررسی می‌شود، تا ردیف ناهمخوان رد شود نه کل دسته.
+    /// </summary>
+    protected async Task<Reason> ReasonAnySchemeAsync(int? id, ReasonType type, string requiredMessage, CancellationToken ct)
     {
         if (id is null or <= 0) throw Invalid(requiredMessage);
         return await Db.Reasons.FirstOrDefaultAsync(r => r.Id == id && r.Type == type && r.IsActive, ct) ?? throw Invalid(requiredMessage);
@@ -113,23 +144,49 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
 
     // ── فایل ──
 
-    /// <summary>اعتبارسنجی (FileRules)، ذخیرهٔ محتوا و افزودن متادیتا؛ متادیتا با SaveChanges همان Command ذخیره می‌شود.</summary>
-    protected async Task<StoredFile?> StoreAsync(IFacilityFileStorage storage, FileUpload? file, string[] extensions, long maxSize, bool required, CancellationToken ct)
+    /// <summary>عمر لینک‌های دانلود (presigned URL).</summary>
+    protected static readonly TimeSpan DownloadLinkLifetime = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// اعتبارسنجی (FileRules)، ذخیرهٔ محتوا از Stream همان IFormFile و افزودن متادیتا؛ متادیتا با SaveChanges همان Command ذخیره می‌شود.
+    /// محتوا هیچ‌جا به byte[] تبدیل نمی‌شود.
+    /// </summary>
+    protected async Task<StoredFile?> StoreAsync(IFacilityFileStorage storage, IFormFile? file, string[] extensions, long maxSize, bool required, CancellationToken ct)
     {
         var error = FileRules.Validate(file, extensions, maxSize, required);
         if (error != null) throw Invalid(error);
-        if (file == null) return null;
-        var key = await storage.PutAsync(file.FileName, file.ContentType, file.Content, ct);
-        var stored = new StoredFile(Path.GetFileName(file.FileName), string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType,
-            file.Length, key, Now, Me.UserName);
+        if (file == null || file.Length == 0) return null;
+        var name = Path.GetFileName(file.FileName);
+        var contentType = string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType;
+        string key;
+        await using (var content = file.OpenReadStream())
+            key = await storage.PutAsync(name, contentType, content, file.Length, ct);
+        var stored = new StoredFile(name, contentType, file.Length, key, Now, Me.UserName);
         Db.Files.Add(stored);
         return stored;
     }
 
-    protected static async Task<FileUpload> ReadAsync(IFacilityFileStorage storage, StoredFile file, CancellationToken ct)
+    /// <summary>لینک موقت دانلود یک فایل ذخیره‌شده (بعد از بررسی مجوز در Handler).</summary>
+    protected async Task<FileLinkDto> LinkAsync(IFacilityFileStorage storage, StoredFile file, CancellationToken ct)
     {
-        var content = await storage.GetAsync(file.StorageKey, ct) ?? throw FacilityDomainException.NotFound("فایل یافت نشد.");
-        return new FileUpload(content, file.FileName, file.ContentType);
+        var url = await storage.GetDownloadUrlAsync(file.StorageKey, file.FileName, file.ContentType, DownloadLinkLifetime, ct)
+                  ?? throw FacilityDomainException.NotFound("فایل یافت نشد.");
+        return new FileLinkDto(url, file.FileName, file.ContentType, Now.Add(DownloadLinkLifetime));
+    }
+
+    /// <summary>
+    /// خروجی ساخته‌شده (اکسل): در پوشهٔ exports ذخیره‌ساز گذاشته و لینک موقتش برگردانده می‌شود.
+    /// این فایل‌ها ردیف جدول Files ندارند و با Lifecycle باکت پاک می‌شوند.
+    /// </summary>
+    protected async Task<FileLinkDto> ExportAsync(IFacilityFileStorage storage, string fileName, MemoryStream content, CancellationToken ct)
+    {
+        await using (content)
+        {
+            var key = await storage.PutAsync(fileName, Xlsx.ContentType, content, content.Length, ct, folder: "exports");
+            var url = await storage.GetDownloadUrlAsync(key, fileName, Xlsx.ContentType, DownloadLinkLifetime, ct)
+                      ?? throw new InvalidOperationException("لینک خروجی ساخته نشد.");
+            return new FileLinkDto(url, fileName, Xlsx.ContentType, Now.Add(DownloadLinkLifetime));
+        }
     }
 
     // ── گزارش تغییرات ──
@@ -167,13 +224,20 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
         var companies = await Db.Companies.Where(c => companyIds.Contains(c.Id)).Select(c => new { c.Id, c.Name }).ToDictionaryAsync(c => c.Id, c => c.Name, ct);
         var people = await Db.Personnel.Where(p => personnelIds.Contains(p.Id)).Select(p => new { p.Id, p.FullName, p.PersonnelCode }).ToDictionaryAsync(p => p.Id, ct);
         var plans = await Db.SchemePlans.Where(p => planIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
-        var docs = await Db.LoanRequests.Where(l => ids.Contains(l.Id)).Select(l => new { l.Id, Count = l.Documents.Count }).ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+        // فرانت در هر ردیف خود فایل مستند مدیر شرکت را نشان می‌دهد، نه فقط تعدادش؛ تا امروز
+        // باید برای هر ردیف جزئیات درخواست را جدا می‌گرفت.
+        var docs = (await Db.LoanRequests.Where(l => ids.Contains(l.Id))
+                .SelectMany(l => l.Documents.Select(d => new { RequestId = l.Id, d.File }))
+                .ToListAsync(ct))
+            .GroupBy(x => x.RequestId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<StoredFileDto>)g.Select(x => x.File.ToDto()).ToList());
         return loans.Select(l => new LoanRequestListItemDto(
             l.Id, l.BatchId, l.CompanyId, companies.GetValueOrDefault(l.CompanyId, "—"), l.BranchCode, l.PersonnelId,
             people.TryGetValue(l.PersonnelId, out var p) ? p.FullName : "—", p?.PersonnelCode ?? "",
             plans.TryGetValue(l.PlanId, out var plan) ? plan.Title : "", l.Amount, l.PaymentOrder, l.CreatedAt, l.DecidedAt,
-            l.Status, l.PostStage, l.Description, docs.GetValueOrDefault(l.Id),
-            l.Status is LoanRequestStatus.PendingManager or LoanRequestStatus.PendingCredit && CanOn(FacilityPermissionKeys.LoansCancel, l))).ToList();
+            l.Status, l.PostStage, l.Description, docs.GetValueOrDefault(l.Id, []).Count,
+            l.Status is LoanRequestStatus.PendingManager or LoanRequestStatus.PendingCredit && CanOn(FacilityPermissionKeys.LoansCancel, l),
+            docs.GetValueOrDefault(l.Id, []))).ToList();
     }
 
     protected static FacilityPagedResponse<T> Page<T>(IReadOnlyList<T> items, int total, int page, int pageSize) => new(items, total, page, pageSize);

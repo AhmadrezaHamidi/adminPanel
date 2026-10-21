@@ -48,7 +48,10 @@ SELECT @n = COUNT(*) FROM (SELECT ActionName FROM dbo.PanelMenu WHERE ActionName
 INSERT #R VALUES (N'هر کلید مجوز فقط یک ردیف PanelMenu دارد', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'تکراری: ', @n));
 
 SELECT @n = COUNT(*) FROM dbo.PanelMenu WHERE ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%';
-INSERT #R VALUES (N'کاتالوگ: ۹ تب + ۳۰ سرویس = ۳۹ کلید', N'ماتریس', IIF(@n = 39, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
+INSERT #R VALUES (N'کاتالوگ: ۹ تب + ۲۸ سرویس = ۳۷ کلید', N'ماتریس', IIF(@n = 37, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
+
+SELECT @n = COUNT(*) FROM dbo.PanelMenu WHERE ActionName IN ('facility.personnel.approve', 'facility.digital-approval.decide');
+INSERT #R VALUES (N'کلیدهای حذف‌شده (تأیید پرسنل، تأیید شعبهٔ دیجیتال) در کاتالوگ نیستند', N'تصمیم ۲۰۲۶-۱۰-۲۱', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'ردیف: ', @n));
 
 SELECT @n = COUNT(*) FROM dbo.Role WHERE Title IN ('admin','digital_branch','branch_user','company_manager','company_hr') AND IsActive = 1;
 INSERT #R VALUES (N'۵ نقش سند فعال‌اند', N'بخش ۲', IIF(@n = 5, 'PASS', 'FAIL'), CONCAT(N'نقش: ', @n));
@@ -79,7 +82,7 @@ INSERT #R VALUES (N'فقط ادمین دکمهٔ بازگردانی دارد', N
 
 /* --- شعبهٔ دیجیتال --- */
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'digital.test'
-  AND [Key] NOT LIKE '%.view' AND [Key] NOT LIKE '%.read' AND [Key] NOT LIKE '%.export' AND [Key] NOT IN ('facility.digital-approval.decide','admin.users.write','admin.roles.write');
+  AND [Key] NOT LIKE '%.view' AND [Key] NOT LIKE '%.read' AND [Key] NOT LIKE '%.export' AND [Key] NOT IN ('admin.users.write','admin.roles.write');
 INSERT #R VALUES (N'دیجیتال فقط مشاهده/خروجی (به‌جز تأیید شعبهٔ دیجیتال و مدیریت کاربران)', N'US-C1، C2', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'کلید نوشتنی: ', @n));
 
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'digital.test' AND [Key] LIKE 'facility.basic-info.%';
@@ -108,9 +111,9 @@ SELECT @d = CONCAT(ScopeType, ':', ScopeId) FROM #Scope WHERE UserName = 'manage
 INSERT #R VALUES (N'مدیر شرکت فقط شرکت خودش (1)', N'معیار دسترسی ۴', IIF(@d = N'2:1', 'PASS', 'FAIL'), @d);
 
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'manager.test' AND [Key] IN
- ('facility.personnel.approve','facility.loans.credit.view','facility.loans.create','facility.loans.members.edit',
+ ('facility.loans.credit.view','facility.loans.create','facility.loans.members.edit',
   'facility.loans.cancel','facility.manager-approval.approve','facility.dashboard.view','facility.audit.view');
-INSERT #R VALUES (N'مدیر: تأیید افراد، اعتبار، ثبت، افزودن/حذف، لغو، تأیید وام، داشبورد، گزارش', N'US-D1..D7', IIF(@n = 8, 'PASS', 'FAIL'), CONCAT(@n, N' از ۸'));
+INSERT #R VALUES (N'مدیر: اعتبار، ثبت، افزودن/حذف، لغو، تأیید وام، داشبورد، گزارش', N'US-D2..D7', IIF(@n = 7, 'PASS', 'FAIL'), CONCAT(@n, N' از ۷'));
 
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'manager.test' AND [Key] LIKE 'facility.credit-approval.%';
 INSERT #R VALUES (N'مدیر شرکت تأیید اعتبارات ندارد', N'قاعدهٔ فرایندی ۳', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
@@ -121,8 +124,8 @@ SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'hr.test' AND [Key] IN
 INSERT #R VALUES (N'HR: معرفی/ویرایش/حذف/اکسل پرسنل و ثبت اولیهٔ وام', N'US-E1..E5', IIF(@n = 5, 'PASS', 'FAIL'), CONCAT(@n, N' از ۵'));
 
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'hr.test' AND [Key] IN
- ('facility.personnel.approve','facility.dashboard.view','facility.audit.view','facility.loans.cancel');
-INSERT #R VALUES (N'HR تأیید افراد، داشبورد، گزارش و لغو ندارد', N'معیار پرسنل ۵', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
+ ('facility.dashboard.view','facility.audit.view','facility.loans.cancel');
+INSERT #R VALUES (N'HR داشبورد، گزارش و لغو ندارد', N'معیار پرسنل ۵', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'کلید: ', @n));
 
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'hr.test' AND [Key] = 'facility.loans.credit.view';
 INSERT #R VALUES (N'HR بنر و اعتبار طرح‌ها را می‌بیند', N'US-E4', IIF(@n = 1, 'PASS', 'FAIL'), NULL);

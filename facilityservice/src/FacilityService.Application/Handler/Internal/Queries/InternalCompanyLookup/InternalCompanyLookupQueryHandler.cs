@@ -17,6 +17,6 @@ public sealed class InternalCompanyLookupQueryHandler(IFacilityPanelDbContext db
         if (!string.IsNullOrEmpty(term)) q = q.Where(c => c.Name.Contains(term) || c.NationalId.Contains(term));
         var items = await q.OrderBy(c => c.Name).Take(50).Select(c => new { c.Id, c.Name }).ToListAsync(ct);
         return MessageResponse.GenerateMessageResponse<IReadOnlyList<FacilityLookupItemDto>>(200,
-            items.Select(c => new FacilityLookupItemDto(c.Id.ToString(), c.Name)).ToList(), null);
+            items.Select(c => new FacilityLookupItemDto(c.Id, c.Name)).ToList(), null);
     }
 }

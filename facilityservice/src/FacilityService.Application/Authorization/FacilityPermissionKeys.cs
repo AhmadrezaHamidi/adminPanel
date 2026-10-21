@@ -24,7 +24,6 @@ public static class FacilityPermissionKeys
     public const string PersonnelEdit = "facility.personnel.edit";
     public const string PersonnelDelete = "facility.personnel.delete";
     public const string PersonnelUpload = "facility.personnel.upload";
-    public const string PersonnelApprove = "facility.personnel.approve";
 
     public const string LoansView = "facility.loans.view";
     public const string LoansCreditView = "facility.loans.credit.view";
@@ -40,7 +39,6 @@ public static class FacilityPermissionKeys
     public const string CreditApprovalApprove = "facility.credit-approval.approve";
     public const string CreditApprovalReject = "facility.credit-approval.reject";
     public const string CreditApprovalStage = "facility.credit-approval.stage";
-    public const string DigitalApprovalDecide = "facility.digital-approval.decide";
 
     public const string DashboardView = "facility.dashboard.view";
     public const string DashboardExport = "facility.dashboard.export";

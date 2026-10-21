@@ -5,6 +5,7 @@ using FacilityService.Application.Common;
 using FacilityService.Contracts.Common;
 using FacilityService.Contracts.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,6 @@ public sealed record UpdateCompanyCommand : FacilityBaseCommand<FacilityBaseMess
     public bool SalaryFromSepah { get; init; }
     // = new List — نه [] : آرایهٔ ثابت‌اندازه جلوی Model Binding فرم (multipart) را می‌گیرد و مقدار خالی می‌ماند.
     [Required, MinLength(1)] public IReadOnlyList<int> PlanIds { get; init; } = new List<int>();
-    [JsonIgnore, BindNever] public FileUpload? AgreementFile { get; init; }
+    [JsonIgnore, BindNever] public IFormFile? AgreementFile { get; init; }
     [Required] public string RowVersion { get; init; } = null!;
 }

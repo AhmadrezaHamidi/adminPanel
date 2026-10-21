@@ -8,11 +8,14 @@ using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Dashboard.Queries.ExportDashboard;
 
-public sealed class ExportDashboardQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : DashboardHandlerBase(db, user, time), IRequestHandler<ExportDashboardQuery, FacilityBaseMessageResponse<FileUpload>>
+public sealed class ExportDashboardQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time, IFacilityFileStorage storage)
+    : DashboardHandlerBase(db, user, time), IRequestHandler<ExportDashboardQuery, FacilityBaseMessageResponse<FileLinkDto>>
 {
-    public async Task<FacilityBaseMessageResponse<FileUpload>> Handle(ExportDashboardQuery request, CancellationToken ct)
+    public async Task<FacilityBaseMessageResponse<FileLinkDto>> Handle(ExportDashboardQuery request, CancellationToken ct)
     {
+        async Task<FacilityBaseMessageResponse<FileLinkDto>> Sheet(string name, string sheet, IReadOnlyList<string> header, IEnumerable<IEnumerable<object?>> rows) =>
+            Ok(await ExportAsync(storage, name, Xlsx.Build(sheet, header, rows), ct));
+
         var d = await LoadAsync(null, null, null, null, ct);
         var live = d.Companies.Where(c => !c.IsDeleted).ToList();
         var names = d.Companies.ToDictionary(c => c.Id, c => c.Name);
@@ -22,39 +25,43 @@ public sealed class ExportDashboardQueryHandler(IFacilityPanelDbContext db, IFac
         switch (request.Report)
         {
             case DashboardExport.Companies:
-                return Ok(Csv.File($"companies-{stamp}.csv",
+                return await Sheet($"companies-{stamp}.xlsx", "شرکت‌ها",
                     ["نام شرکت", "شناسهٔ ملی", "شمارهٔ تفاهم‌نامه", "کد شعبه", "تاریخ قرارداد", "تعداد طرح", "دریافت حقوق از سپه", "وضعیت", "ثبت‌کننده"],
-                    live.Select(c => new object?[] { c.Name, c.NationalId, c.AgreementNumber, c.BranchCode, c.ContractDate, c.Plans.Count, c.SalaryFromSepah, StatusTitles.Of(c.Status), c.Registrar.UserName })));
+                    live.Select(c => new object?[] { c.Name, c.NationalId, c.AgreementNumber, c.BranchCode, c.ContractDate, c.Plans.Count, c.SalaryFromSepah, StatusTitles.Of(c.Status), c.Registrar.UserName }));
 
             case DashboardExport.Personnel:
             {
                 var ids = live.Select(c => c.Id).ToList();
                 var people = await Db.Personnel.Where(p => ids.Contains(p.CompanyId) && p.Status != PersonnelStatus.Deleted).OrderBy(p => p.CompanyId).ThenBy(p => p.Priority).ToListAsync(ct);
-                // پرسنل تأییدنشده فقط برای نقش‌هایی که آن‌ها را می‌بینند (معیار پرسنل ۳)
-                var seesAll = live.Where(c => CanOnAny(c, K.PersonnelCreate, K.PersonnelApprove, K.PersonnelEdit)).Select(c => c.Id).ToHashSet();
-                return Ok(Csv.File($"personnel-{stamp}.csv",
+                return await Sheet($"personnel-{stamp}.xlsx", "پرسنل",
                     ["شرکت", "اولویت", "نام و نام خانوادگی", "کد ملی", "موبایل", "کد پرسنلی", "تاریخ استخدام", "وضعیت"],
-                    people.Where(p => p.Status == PersonnelStatus.Approved || seesAll.Contains(p.CompanyId))
-                        .Select(p => new object?[] { names[p.CompanyId], p.Priority, p.FullName, p.NationalCode, p.Mobile, p.PersonnelCode, p.HireDate, StatusTitles.Of(p.Status) })));
+                    people.Select(p => new object?[] { names[p.CompanyId], p.Priority, p.FullName, p.NationalCode, p.Mobile, p.PersonnelCode, p.HireDate, StatusTitles.Of(p.Status) }));
             }
 
             case DashboardExport.LoanRequests:
             {
                 var personIds = d.Loans.Select(l => l.PersonnelId).Distinct().ToList();
                 var people = await Db.Personnel.Where(p => personIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.FullName, ct);
-                return Ok(Csv.File($"loan-requests-{stamp}.csv",
+                return await Sheet($"loan-requests-{stamp}.xlsx", "درخواست‌های وام",
                     ["شمارهٔ درخواست", "شرکت", "کد شعبه", "پرسنل", "طرح", "مبلغ (ریال)", "ترتیب پرداخت", "تاریخ ثبت", "تاریخ تصمیم", "وضعیت"],
-                    d.Loans.OrderByDescending(l => l.Id).Select(l => new object?[] { l.Id, names[l.CompanyId], l.BranchCode, people.GetValueOrDefault(l.PersonnelId), plans.GetValueOrDefault(l.PlanId), l.Amount, l.PaymentOrder, l.CreatedAt, l.DecidedAt, StatusTitles.Of(l.Status) })));
+                    d.Loans.OrderByDescending(l => l.Id).Select(l => new object?[] { l.Id, names[l.CompanyId], l.BranchCode, people.GetValueOrDefault(l.PersonnelId), plans.GetValueOrDefault(l.PlanId), l.Amount, l.PaymentOrder, l.CreatedAt, l.DecidedAt, StatusTitles.Of(l.Status) }));
             }
 
             case DashboardExport.MonthlyAverages:
-                return Ok(Csv.File($"monthly-averages-{stamp}.csv", ["شرکت", "ماه", "میانگین موجودی (ریال)", "ثبت‌کننده", "زمان ثبت"],
-                    live.SelectMany(c => c.Balances.OrderBy(b => b.Month).Select(b => new object?[] { c.Name, PersianText.Digits(b.Month), b.Amount, b.EditedBy.UserName, b.EditedAt }))));
+                return await Sheet($"monthly-averages-{stamp}.xlsx", "میانگین‌های ماهانه", ["شرکت", "ماه", "میانگین موجودی (ریال)", "ثبت‌کننده", "زمان ثبت"],
+                    live.SelectMany(c => c.Balances.OrderBy(b => b.Month).Select(b => new object?[] { c.Name, PersianText.Digits(b.Month), b.Amount, b.EditedBy.UserName, b.EditedAt })));
 
             default:
-                return Ok(Csv.File($"removed-companies-{stamp}.csv", ["شرکت", "تاریخ حذف/لغو", "آخرین میانگین", "مجموع تخصیص", "تعداد درخواست", "درصد تأیید"],
+                return await Sheet($"removed-companies-{stamp}.xlsx", "شرکت‌های حذف‌شده", ["شرکت", "علت", "تاریخ حذف/لغو", "آخرین میانگین", "مجموع تخصیص", "تعداد درخواست", "درصد تأیید"],
                     Removed(d, d.Loans.Where(l => !LoanRequest.ReleasedStatuses.Contains(l.Status)).GroupBy(l => l.CompanyId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount)))
-                        .Select(r => new object?[] { r.CompanyName, r.RemovedAt, r.AverageBalance, r.AllocatedTotal, r.RequestCount, r.ApprovalRate })));
+                        .Select(r => new object?[] { r.CompanyName, RemovalTitle(r.RemovalKind), r.RemovedAt, r.AverageBalance, r.AllocatedTotal, r.RequestCount, r.ApprovalRate }));
         }
     }
+
+    private static string RemovalTitle(CompanyStatus status) => status switch
+    {
+        CompanyStatus.Cancelled => "لغو قرارداد",
+        CompanyStatus.Expired => "انقضای قرارداد",
+        _ => "حذف شرکت",
+    };
 }

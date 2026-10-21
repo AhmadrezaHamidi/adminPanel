@@ -11,7 +11,7 @@ namespace FacilityService.Application.Handler.Companies.Shared;
 /// <summary>عضوهای مشترک Handlerهای این بخش (قبلاً در CompanyBalanceHandlers).</summary>
 public abstract class CompanyBalanceHandlerBase(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time) : FacilityPanelHandlerBase(db, user, time)
 {
-    public const string RestoreBalances = "balances";
+    public const string RestoreBalances = RestoreKinds.Balances;
 
     protected async Task<CompanyBalancesDto> BalancesAsync(Company company, CancellationToken ct)
     {

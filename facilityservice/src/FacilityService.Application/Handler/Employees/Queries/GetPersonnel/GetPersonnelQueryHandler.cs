@@ -14,8 +14,7 @@ public sealed class GetPersonnelQueryHandler(IFacilityPanelDbContext db, IFacili
 {
     public async Task<FacilityBaseMessageResponse<PersonnelDetailsDto>> Handle(GetPersonnelQuery request, CancellationToken ct)
     {
-        var (person, company) = await PersonAsync(request.Id, ct, K.PersonnelView);
-        if (person.Status != PersonnelStatus.Approved && !SeesUnapproved(company)) throw FacilityDomainException.NotFound("پرسنل یافت نشد.");
+        var (person, _) = await PersonAsync(request.Id, ct, K.PersonnelView);
         return Ok(person.ToDetails(await IsLockedAsync(person.Id, ct)));
     }
 }

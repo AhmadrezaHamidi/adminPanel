@@ -86,7 +86,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
         ["digital"] =
         [
             K.CompaniesView, K.CompaniesDocumentsView, K.PersonnelView, K.LoansView, K.LoansCreditView, K.ManagerApprovalView,
-            K.CreditApprovalView, K.DigitalApprovalDecide, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
+            K.CreditApprovalView, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
         ],
         ["branch"] =
         [
@@ -96,7 +96,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
         ],
         ["manager"] =
         [
-            K.PersonnelView, K.PersonnelCreate, K.PersonnelEdit, K.PersonnelDelete, K.PersonnelUpload, K.PersonnelApprove, K.LoansView,
+            K.PersonnelView, K.PersonnelCreate, K.PersonnelEdit, K.PersonnelDelete, K.PersonnelUpload, K.LoansView,
             K.LoansCreditView, K.LoansCreate, K.LoansMembersEdit, K.LoansCancel, K.ManagerApprovalView, K.ManagerApprovalApprove,
             K.ManagerApprovalReject, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
         ],
@@ -181,18 +181,29 @@ public sealed class FixedTime(DateTimeOffset now) : TimeProvider
     public override DateTimeOffset GetUtcNow() => Now;
 }
 
+/// <summary>ذخیره‌ساز حافظه‌ای تست. لینک دانلود «memory://{key}» است تا تست محتوای همان فایل را بخواند.</summary>
 public sealed class InMemoryFileStorage : IFacilityFileStorage
 {
     private readonly Dictionary<string, byte[]> _files = [];
 
-    public int Count => _files.Count;
+    /// <summary>فقط فایل‌های بارگذاری‌شده (خروجی‌های پوشهٔ exports شمرده نمی‌شوند).</summary>
+    public int Count => _files.Keys.Count(k => !k.StartsWith("exports/", StringComparison.Ordinal));
 
-    public Task<string> PutAsync(string fileName, string contentType, byte[] content, CancellationToken ct)
+    public async Task<string> PutAsync(string fileName, string contentType, Stream content, long size, CancellationToken ct, string? folder = null)
     {
-        var key = Guid.NewGuid().ToString("N");
-        _files[key] = content;
-        return Task.FromResult(key);
+        var key = (string.IsNullOrEmpty(folder) ? "" : folder + "/") + Guid.NewGuid().ToString("N");
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct);
+        Assert.Equal(size, buffer.Length);
+        _files[key] = buffer.ToArray();
+        return key;
     }
 
-    public Task<byte[]?> GetAsync(string storageKey, CancellationToken ct) => Task.FromResult(_files.GetValueOrDefault(storageKey));
+    public Task<string?> GetDownloadUrlAsync(string storageKey, string fileName, string contentType, TimeSpan expiry, CancellationToken ct) =>
+        Task.FromResult(_files.ContainsKey(storageKey) ? "memory://" + storageKey : null);
+
+    public Task<Stream?> OpenReadAsync(string storageKey, CancellationToken ct) =>
+        Task.FromResult<Stream?>(_files.TryGetValue(storageKey, out var c) ? new MemoryStream(c, writable: false) : null);
+
+    public byte[] ContentOf(string url) => _files[url["memory://".Length..]];
 }

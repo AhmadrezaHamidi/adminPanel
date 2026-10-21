@@ -32,7 +32,7 @@ public class CreditRulesTests
     private static SchemeSettings Settings(int delay = 1)
     {
         var s = new SchemeSettings(1);
-        s.Update(null, null, null, null, null, null, 12, 4, null, delay, null, null, null);
+        s.Update(null, null, null, null, null, null, 12, 4, null, delay, null, null);
         return s;
     }
 
@@ -79,7 +79,7 @@ public class CreditRulesTests
     private static (SchemeSettings, IReadOnlyList<SchemePlan>, Company) CreditCase()
     {
         var settings = Settings(delay: 0);
-        settings.Update(null, null, null, null, 1, 1, null, null, null, null, null, null,
+        settings.Update(null, null, null, null, 1, 1, null, null, null, null, null,
             [new UsablePercentRow(12, ContractType.QardHasan, 4, 50)]);
         var plans = settings.Plans.ToList();
         var company = NewCompany(Jalali.ToDate(1404, 1, 5), Jalali.ToDate(1404, 1, 5));
@@ -142,10 +142,11 @@ public class CreditRulesTests
         var by = new Registrar(1, "u", null, null, "1");
         var batch = new LoanBatch(1, "1", 1, AllocationMode.Single, new DateOnly(2026, 10, 12), null, by, DateTime.UtcNow);
         var r = batch.Add(1, 20_000_000, 1, by, DateTime.UtcNow);
-        Assert.False(r.TryDecide(ApprovalStage.Credit, true, false, null, null, by, DateTime.UtcNow));
-        Assert.True(r.TryDecide(ApprovalStage.Manager, true, false, null, null, by, DateTime.UtcNow));
-        Assert.True(r.TryDecide(ApprovalStage.Credit, true, true, null, null, by, DateTime.UtcNow));
-        Assert.Equal(LoanRequestStatus.PendingDigital, r.Status);
+        Assert.False(r.TryDecide(ApprovalStage.Credit, true, null, null, by, DateTime.UtcNow));
+        Assert.True(r.TryDecide(ApprovalStage.Manager, true, null, null, by, DateTime.UtcNow));
+        Assert.True(r.TryDecide(ApprovalStage.Credit, true, null, null, by, DateTime.UtcNow));
+        // مرحلهٔ تأیید شعبهٔ دیجیتال حذف شد: تأیید اعتبارات مستقیم «تأییدشده» است.
+        Assert.Equal(LoanRequestStatus.Approved, r.Status);
         Assert.Throws<FacilityDomainException>(() => r.RemoveFromBatch(by, DateTime.UtcNow));
         Assert.Throws<FacilityDomainException>(() => batch.Add(2, 5_000_000, 1, by, DateTime.UtcNow));
     }

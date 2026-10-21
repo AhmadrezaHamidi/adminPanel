@@ -18,8 +18,11 @@ public sealed class DeleteCompanyCommandHandler(IFacilityPanelDbContext db, IFac
             throw Invalid("شرکتی که درخواست تأییدشده دارد حذف نمی‌شود؛ قرارداد را لغو کنید.");
         if (await Db.LoanRequests.AnyAsync(l => l.CompanyId == company.Id && LoanRequest.OpenStatuses.Contains(l.Status), ct))
             throw Invalid("این شرکت درخواست وام در جریان تأیید دارد؛ ابتدا آن درخواست‌ها را لغو یا تعیین وضعیت کنید.");
+        var statusBefore = company.Status;
         company.Delete(request.Description, Now);
-        Log(ChangeLogCategory.Company, "حذف شرکت", $"{company.Name} — {request.Description.Trim()}", company);
+        Log(ChangeLogCategory.Company, "حذف شرکت", $"{company.Name} — {request.Description.Trim()}", company,
+            new { status = statusBefore }, new { status = company.Status },
+            RestoreKinds.CompanyDelete, new CompanyDeleteRestorePayload(company.Id, statusBefore, company.Version));
         await Db.SaveChangesAsync(ct);
         return Ok(true);
     }

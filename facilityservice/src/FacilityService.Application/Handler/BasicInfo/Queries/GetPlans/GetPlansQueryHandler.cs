@@ -8,12 +8,13 @@ using Microsoft.EntityFrameworkCore;
 namespace FacilityService.Application.Handler.BasicInfo.Queries.GetPlans;
 
 public sealed class GetPlansQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : FacilityPanelHandlerBase(db, user, time), IRequestHandler<GetPlansQuery, FacilityBaseMessageResponse<IReadOnlyList<PlanDto>>>
+    : FacilityPanelHandlerBase(db, user, time), IRequestHandler<GetPlansQuery, FacilityBaseMessageResponse<PlanListDto>>
 {
-    public async Task<FacilityBaseMessageResponse<IReadOnlyList<PlanDto>>> Handle(GetPlansQuery request, CancellationToken ct)
+    public async Task<FacilityBaseMessageResponse<PlanListDto>> Handle(GetPlansQuery request, CancellationToken ct)
     {
         var settings = await SettingsAsync(request.SchemeId, ct);
-        return Ok<IReadOnlyList<PlanDto>>(settings.Plans.Where(p => p.IsActive)
-            .OrderBy(p => p.ContractType).ThenBy(p => p.TermMonths).ThenBy(p => p.Rate).Select(p => p.ToDto()).ToList());
+        var plans = settings.Plans.Where(p => p.IsActive)
+            .OrderBy(p => p.ContractType).ThenBy(p => p.TermMonths).ThenBy(p => p.Rate).Select(p => p.ToDto()).ToList();
+        return Ok(new PlanListDto(settings.MaxPlansPerCompany, plans));
     }
 }

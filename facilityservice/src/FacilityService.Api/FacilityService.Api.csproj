@@ -76,7 +76,6 @@
     <Using Include="FacilityService.Application.Handler.Dashboard.Queries.GetCompanyRanking" />
     <Using Include="FacilityService.Application.Handler.Dashboard.Queries.GetDashboard" />
     <Using Include="FacilityService.Application.Handler.Employees.Commands.CreatePersonnel" />
-    <Using Include="FacilityService.Application.Handler.Employees.Commands.DecidePersonnel" />
     <Using Include="FacilityService.Application.Handler.Employees.Commands.DeletePersonnel" />
     <Using Include="FacilityService.Application.Handler.Employees.Commands.ImportPersonnel" />
     <Using Include="FacilityService.Application.Handler.Employees.Commands.UpdatePersonnel" />
@@ -93,6 +92,15 @@
     <Using Include="FacilityService.Application.Handler.Loans.Queries.GetLoanRequest" />
     <Using Include="FacilityService.Application.Handler.Loans.Queries.PreviewLoanRequest" />
     <Using Include="FacilityService.Application.Handler.Loans.Queries.SearchLoanRequests" />
+    <Using Include="FacilityService.Application.Handler.Lookups.Queries.GetEnumCatalog" />
+    <Using Include="FacilityService.Application.Handler.BasicInfo.Queries.SearchSchemes" />
+    <Using Include="FacilityService.Application.Handler.BasicInfo.Queries.GetScheme" />
+    <Using Include="FacilityService.Application.Handler.BasicInfo.Commands.SaveScheme" />
+    <Using Include="FacilityService.Application.Handler.BasicInfo.Commands.DeleteScheme" />
+    <Using Include="FacilityService.Application.Handler.BasicInfo.Shared" />
+    <Using Include="FacilityService.Application.Handler.Loans.Queries.DownloadLoanDocument" />
+    <Using Include="FacilityService.Application.Handler.Dashboard.Queries.GetDashboardMonths" />
+    <Using Include="FacilityService.Application.Handler.ChangeLogs.Queries.GetChangeLogUsers" />
     <Using Include="FacilityService.Application.Handler.Approvals.Shared" />
     <Using Include="FacilityService.Application.Handler.ChangeLogs.Shared" />
     <Using Include="FacilityService.Application.Handler.Companies.Shared" />

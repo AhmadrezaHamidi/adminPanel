@@ -16,7 +16,6 @@ public sealed class SearchPersonnelQueryHandler(IFacilityPanelDbContext db, IFac
     {
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.PersonnelView, K.LoansCreate);
         var query = Db.Personnel.Where(p => p.CompanyId == company.Id && p.Status != PersonnelStatus.Deleted);
-        if (!SeesUnapproved(company)) query = query.Where(p => p.Status == PersonnelStatus.Approved);
         if (request.Status != null) query = query.Where(p => p.Status == request.Status);
         var term = request.Term?.Trim();
         if (!string.IsNullOrEmpty(term))

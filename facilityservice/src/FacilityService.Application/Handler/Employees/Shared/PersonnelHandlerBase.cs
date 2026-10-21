@@ -12,11 +12,9 @@ namespace FacilityService.Application.Handler.Employees.Shared;
 /// <summary>عضوهای مشترک Handlerهای این بخش (قبلاً در PersonnelHandlers).</summary>
 public abstract class PersonnelHandlerBase(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time) : FacilityPanelHandlerBase(db, user, time)
 {
-    public const string RestorePersonnelDelete = "personnel-delete";
+    public const string RestorePersonnelDelete = RestoreKinds.PersonnelDelete;
 
     // ── کمکی ──
-
-    protected bool SeesUnapproved(Company company) => CanOnAny(company, K.PersonnelCreate, K.PersonnelApprove, K.PersonnelEdit);
 
     protected async Task<(Personnel, Company)> PersonAsync(long id, CancellationToken ct, params string[] keys)
     {
