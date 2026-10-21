@@ -15,7 +15,7 @@ public sealed class GetApprovalQueueQueryHandler : ApprovalHandlerBase, IBaseHan
         if (request.CompanyId != null) query = query.Where(l => l.CompanyId == request.CompanyId);
         if (request.Status is { } s && !StageStatuses(request.Stage).Contains(s))
             throw Invalid("این وضعیت در صف این مرحله نیست.");
-        var statuses = request.Status is { } st ? [st] : DefaultStatuses(request.Stage);
+        var statuses = request.Status is { } st ? new[] { st } : DefaultStatuses(request.Stage);
         query = query.Where(l => statuses.Contains(l.Status));
         var term = request.Term?.Trim();
         if (!string.IsNullOrEmpty(term))
