@@ -2,7 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using FacilityService.Infrastructure;
-using FacilityService.Infrastructure.DBContext;
+using FacilityService.Infrastructure.Contexts;
 using FacilityService.Infrastructure.Seed;
 using FacilityService.Infrastructure.Services.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -22,66 +22,66 @@ public sealed record FacilityErDocument(string Markdown, string Html, int TableC
     public const string HtmlPath = "facilityservice/docs/Facility-ER.html";
 
     private static readonly (string Key, string Title, string Description, string[] Tables)[] Groups =
-    [
-        ("base", "اطلاعات پایه", "صفحهٔ اول نمونهٔ پنل", ["Schemes", "SchemeSettings", "SchemePlans"]),
-        ("company", "شرکت", "تب مدیریت شرکت‌ها", ["Companies", "CompanyPlans", "MonthlyBalances", "CompanyCancellations", "BalanceDocuments"]),
-        ("personnel", "پرسنل", "تب پرسنل شرکت", ["Personnel", "PersonnelHistory", "PersonnelImports"]),
-        ("loan", "وام", "تخصیص وام و تأییدها", ["LoanBatches", "LoanRequests", "LoanRequestHistory", "LoanRequestDocuments"]),
-        ("common", "مشترک", "فایل‌ها، دلایل و گزارش تغییرات", ["Reasons", "Files", "ChangeLogs"]),
-    ];
+    {
+        ("base", "اطلاعات پایه", "صفحهٔ اول نمونهٔ پنل", new[] { "Schemes", "SchemeSettings", "SchemePlans" }),
+        ("company", "شرکت", "تب مدیریت شرکت‌ها", new[] { "Companies", "CompanyPlans", "MonthlyBalances", "CompanyCancellations", "BalanceDocuments" }),
+        ("personnel", "پرسنل", "تب پرسنل شرکت", new[] { "Personnel", "PersonnelHistory", "PersonnelImports" }),
+        ("loan", "وام", "تخصیص وام و تأییدها", new[] { "LoanBatches", "LoanRequests", "LoanRequestHistory", "LoanRequestDocuments" }),
+        ("common", "مشترک", "فایل‌ها، دلایل و گزارش تغییرات", new[] { "Reasons", "Files", "ChangeLogs" }),
+    };
 
     /// <summary>«جدول فرزند.ستون» ← معنی کسب‌وکاری رابطه.</summary>
     private static readonly Dictionary<string, string> ForeignKeyMeaning = new()
     {
         ["SchemeSettings.SchemeId"] = "هر طرح یک فرم اطلاعات پایه",
-        ["SchemePlans.SchemeId"] = "طرح‌های جدول درصد قابل استفاده",
-        ["Companies.SchemeId"] = "شرکت عضو یک طرح کلان است",
-        ["Companies.AgreementFileId"] = "فایل تفاهم‌نامه",
-        ["CompanyPlans.CompanyId"] = "طرح‌های تفاهم‌نامهٔ شرکت (۱ تا سقف)",
-        ["CompanyPlans.PlanId"] = "شرکت ↔ طرح: چند به چند",
-        ["MonthlyBalances.CompanyId"] = "یک ردیف برای هر ماه",
-        ["CompanyCancellations.CompanyId"] = "لغو قرارداد",
-        ["CompanyCancellations.ReasonId"] = "دلیل لغو (نوع ۱)",
-        ["CompanyCancellations.LetterFileId"] = "نامهٔ لغو",
-        ["BalanceDocuments.CompanyId"] = "مستندات میانگین",
-        ["BalanceDocuments.DocumentTypeId"] = "نوع مستند (نوع ۶)",
-        ["BalanceDocuments.FileId"] = "فایل مستند",
-        ["Personnel.CompanyId"] = "پرسنل شرکت",
-        ["Personnel.ImportBatchId"] = "فردی که از فایل اکسل آمده",
-        ["Personnel.DeleteFileId"] = "فایل مستند حذف",
-        ["PersonnelHistory.PersonnelId"] = "تاریخچهٔ وضعیت",
-        ["PersonnelImports.CompanyId"] = "بارگذاری‌های گروهی",
-        ["LoanBatches.CompanyId"] = "ثبت‌های تخصیص شرکت",
-        ["LoanBatches.PlanId"] = "هر ثبت یک طرح",
-        ["LoanRequests.BatchId"] = "یک درخواست برای هر نفر",
-        ["LoanRequests.PersonnelId"] = "وام‌های یک نفر (حداکثر یک درخواست باز)",
-        ["LoanRequests.CompanyId"] = "کپی شرکت ثبت",
-        ["LoanRequests.PlanId"] = "کپی طرح ثبت",
-        ["LoanRequestHistory.RequestId"] = "تاریخچهٔ تصمیم‌ها",
-        ["LoanRequestDocuments.RequestId"] = "پیوست‌های تصمیم",
-        ["LoanRequestDocuments.FileId"] = "یک فایل برای چند درخواست گروهی",
-        ["ChangeLogs.CompanyId"] = "گزارش تغییرات شرکت",
+        new[] { "SchemePlans.SchemeId" } = "طرح‌های جدول درصد قابل استفاده",
+        new[] { "Companies.SchemeId" } = "شرکت عضو یک طرح کلان است",
+        new[] { "Companies.AgreementFileId" } = "فایل تفاهم‌نامه",
+        new[] { "CompanyPlans.CompanyId" } = "طرح‌های تفاهم‌نامهٔ شرکت (۱ تا سقف)",
+        new[] { "CompanyPlans.PlanId" } = "شرکت ↔ طرح: چند به چند",
+        new[] { "MonthlyBalances.CompanyId" } = "یک ردیف برای هر ماه",
+        new[] { "CompanyCancellations.CompanyId" } = "لغو قرارداد",
+        new[] { "CompanyCancellations.ReasonId" } = "دلیل لغو (نوع ۱)",
+        new[] { "CompanyCancellations.LetterFileId" } = "نامهٔ لغو",
+        new[] { "BalanceDocuments.CompanyId" } = "مستندات میانگین",
+        new[] { "BalanceDocuments.DocumentTypeId" } = "نوع مستند (نوع ۶)",
+        new[] { "BalanceDocuments.FileId" } = "فایل مستند",
+        new[] { "Personnel.CompanyId" } = "پرسنل شرکت",
+        new[] { "Personnel.ImportBatchId" } = "فردی که از فایل اکسل آمده",
+        new[] { "Personnel.DeleteFileId" } = "فایل مستند حذف",
+        new[] { "PersonnelHistory.PersonnelId" } = "تاریخچهٔ وضعیت",
+        new[] { "PersonnelImports.CompanyId" } = "بارگذاری‌های گروهی",
+        new[] { "LoanBatches.CompanyId" } = "ثبت‌های تخصیص شرکت",
+        new[] { "LoanBatches.PlanId" } = "هر ثبت یک طرح",
+        new[] { "LoanRequests.BatchId" } = "یک درخواست برای هر نفر",
+        new[] { "LoanRequests.PersonnelId" } = "وام‌های یک نفر (حداکثر یک درخواست باز)",
+        new[] { "LoanRequests.CompanyId" } = "کپی شرکت ثبت",
+        new[] { "LoanRequests.PlanId" } = "کپی طرح ثبت",
+        new[] { "LoanRequestHistory.RequestId" } = "تاریخچهٔ تصمیم‌ها",
+        new[] { "LoanRequestDocuments.RequestId" } = "پیوست‌های تصمیم",
+        new[] { "LoanRequestDocuments.FileId" } = "یک فایل برای چند درخواست گروهی",
+        new[] { "ChangeLogs.CompanyId" } = "گزارش تغییرات شرکت",
     };
 
     private static readonly (string Column, string Target, string Why)[] LogicalRelations =
-    [
+    {
         ("LoanRequests.BranchCode / ChangeLogs.BranchCode", "Companies.BranchCode", "کپی عمدی؛ شعبهٔ شرکت عوض نمی‌شود و فیلتر دامنهٔ شعبه بدون Join اعمال می‌شود."),
         ("LoanRequests.CompanyId / PlanId", "LoanBatches.CompanyId / PlanId", "کپی از ثبت."),
         ("ChangeLogs.UserId و همهٔ Registrar / By / EditedBy", "PanelUser در Identity", "سرویس دیگر؛ FK ندارد. کاربر به‌صورت عکس فوری در لحظهٔ عملیات ذخیره می‌شود."),
         ("ScopeId دامنهٔ «شرکت» در Identity", "Companies.Id", "نقش‌های مدیر شرکت و منابع انسانی به همین شناسه محدود می‌شوند."),
         ("ScopeId دامنهٔ «شعبه» در Identity", "Companies.BranchCode", "کاربر شعبه فقط شرکت‌های همین کد شعبه را می‌بیند."),
         ("CompanyCancellations.ReasonTitle، PersonnelHistory.Reason، LoanRequestHistory.Reason", "Reasons.Title", "عنوان دلیل در لحظهٔ عملیات کپی می‌شود؛ دلیل‌ها فقط غیرفعال می‌شوند، پس سوابق قدیمی سالم می‌مانند."),
-    ];
+    };
 
     private static readonly string[] DomainRules =
-    [
+    {
         "هر نفر حداکثر یک درخواست باز دارد (وضعیت ۱، ۳ یا ۵).",
         "فردی که در درخواست وامِ لغونشده آمده، قابل ویرایش و حذف نیست.",
         "طرحی که درخواست فعال دارد، از تفاهم‌نامهٔ شرکت حذف نمی‌شود.",
         "شرکتی که درخواست تأییدشده دارد، حذف نمی‌شود.",
         "«اعتبار ایجادشده» و «مانده» ذخیره نمی‌شوند؛ هر بار از میانگین‌ها، طرح‌ها و درخواست‌های ردنشده محاسبه می‌شوند (CreditRules).",
         "تعداد طرح‌های هر شرکت بین ۱ و MaxPlansPerCompany است.",
-    ];
+    };
 
     // ── مدل ──
 
@@ -93,7 +93,7 @@ public sealed record FacilityErDocument(string Markdown, string Html, int TableC
 
     public static FacilityErDocument FromModel()
     {
-        using var db = new FacilityPanelDbContext(new DbContextOptionsBuilder<FacilityPanelDbContext>()
+        using var db = new FacilityDBContext(new DbContextOptionsBuilder<FacilityDBContext>()
             .UseSqlServer("Server=.;Database=Facility;Trusted_Connection=True", FacilityPanelModel.SqlServer).Options);
         return Build(db.GetService<IDesignTimeModel>().Model);
     }

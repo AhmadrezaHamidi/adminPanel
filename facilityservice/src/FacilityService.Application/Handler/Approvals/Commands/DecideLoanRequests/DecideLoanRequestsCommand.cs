@@ -1,18 +1,12 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Approvals.Commands.DecideLoanRequests;
 
 /// <summary>تأیید/رد تکی یا گروهی در یک مرحله.</summary>
-public sealed record DecideLoanRequestsCommand : FacilityBaseCommand<FacilityBaseMessageResponse<DecisionResultDto>>
+public sealed record DecideLoanRequestsCommand : BaseCommand<BaseMessageResponse<DecisionResultDto>>
 {
     [JsonIgnore, BindNever] public ApprovalStage Stage { get; init; }
 

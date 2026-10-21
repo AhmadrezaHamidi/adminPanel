@@ -1,4 +1,4 @@
-using FacilityService.Contracts.Persistence;
+using FacilityService.Contracts.Services.Storage;
 using Minio;
 using Minio.DataModel.Args;
 using Minio.Exceptions;
@@ -13,13 +13,23 @@ namespace FacilityService.Infrastructure.Services.Storage;
 /// آن را با آدرس دیگری می‌بیند، کلاینت دوم با FacilityPanel:Minio:PublicEndpoint ساخته و فقط برای امضا استفاده می‌شود
 /// (امضا به شبکه نیاز ندارد).
 /// </summary>
-public sealed class MinioFacilityFileStorage(IMinioClient minio, string bucket, IMinioClient? presignClient = null) : IFacilityFileStorage
+public sealed class MinioFacilityFileStorage : IFacilityFileStorage
 {
     public const string Prefix = "facility-panel";
 
-    private readonly IMinioClient _presign = presignClient ?? minio;
-    private readonly SemaphoreSlim _bucketLock = new(1, 1);
+    private readonly IMinioClient minio;
+    private readonly string bucket;
+    private readonly IMinioClient _presign;
+    private readonly SemaphoreSlim _bucketLock = new SemaphoreSlim(1, 1);
     private bool _bucketReady;
+
+    /// <param name="presignClient">کلاینت جدا با آدرس عمومی، فقط برای امضای لینک (اختیاری).</param>
+    public MinioFacilityFileStorage(IMinioClient minio, string bucket, IMinioClient? presignClient = null)
+    {
+        this.minio = minio;
+        this.bucket = bucket;
+        _presign = presignClient ?? minio;
+    }
 
     public async Task<string> PutAsync(string fileName, string contentType, Stream content, long size, CancellationToken ct, string? folder = null)
     {

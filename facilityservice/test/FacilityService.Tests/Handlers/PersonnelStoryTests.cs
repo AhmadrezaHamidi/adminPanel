@@ -62,7 +62,7 @@ public class PersonnelStoryTests
         Assert.Contains("هیچ فردی ثبت نشد", rejected.Message);
         Assert.Equal(4, rejected.Data!.TotalRows);
         Assert.Equal(0, rejected.Data.Accepted);
-        Assert.Equal([3, 4, 5], rejected.Data.Errors.Select(e => e.Row));
+        Assert.Equal(new[] { 3, 4, 5 }, rejected.Data.Errors.Select(e => e.Row));
         // ردیف سالم (کاوه) هم ثبت نشده است
         Assert.Empty((await host.As("hr.alfa", new SearchPersonnelQuery { CompanyId = host.Alfa, Term = "کاوه" })).Ok().Items);
         Assert.Equal(3, (await host.As("hr.alfa", new GetPersonnelImportQuery(rejected.Data.BatchId))).Ok().Errors.Count);
@@ -78,10 +78,10 @@ public class PersonnelStoryTests
         Assert.Equal(new DateOnly(2024, 5, 4), kaveh.HireDate);
         Assert.Equal(PersonnelStatus.Approved, kaveh.Status);
 
-        var xlsx = XlsxBuilder.Build([
-            ["نام و نام خانوادگی", "کد ملی", "موبایل", "کد پرسنلی", "تاریخ استخدام", "اولویت تخصیص"],
-            ["لیلا صدری", "9876543210", "09351234567", "X1", "1402/11/01", "3"],
-        ]);
+        var xlsx = XlsxBuilder.Build(new[] {
+            new[] { "نام و نام خانوادگی", "کد ملی", "موبایل", "کد پرسنلی", "تاریخ استخدام", "اولویت تخصیص" },
+            new[] { "لیلا صدری", "9876543210", "09351234567", "X1", "1402/11/01", "3" },
+        });
         var fromExcel = (await host.As("hr.alfa", new ImportPersonnelCommand
         {
             CompanyId = host.Alfa, File = TestData.File(xlsx, "people.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),

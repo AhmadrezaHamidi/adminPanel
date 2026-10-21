@@ -49,7 +49,7 @@ public class LoanWorkflowTests
         Assert.True(ok.IsAllowed);
         Assert.Contains("مجاز است", ok.Messages[0].Text);
 
-        var variable = (await host.As("hr.alfa", q with { Mode = AllocationMode.Variable, Items = [new() { PersonnelId = 1, Amount = 20_000_000 }, new() { PersonnelId = 2 }] })).Ok();
+        var variable = (await host.As("hr.alfa", q with { Mode = AllocationMode.Variable, Items = new[] { new LoanRequestItemInput { PersonnelId = 1, Amount = 20_000_000 }, new LoanRequestItemInput { PersonnelId = 2 } } })).Ok();
         Assert.Contains("مبلغ وام را", variable.Messages[0].Text);
     }
 
@@ -61,22 +61,22 @@ public class LoanWorkflowTests
         var cmd = new CreateLoanRequestsCommand
         {
             CompanyId = host.Alfa, PlanId = plan, BaseDate = FacilityTestHost.Today, Mode = AllocationMode.Variable,
-            Items = [new() { PersonnelId = host.People["رضا کریمی"], Amount = 30_000_000 }, new() { PersonnelId = host.People["مریم حسینی"], Amount = 20_000_000 }],
+            Items = new[] { new LoanRequestItemInput { PersonnelId = host.People["رضا کریمی"], Amount = 30_000_000 }, new LoanRequestItemInput { PersonnelId = host.People["مریم حسینی"], Amount = 20_000_000 } },
         };
 
         (await host.As("hr.alfa", cmd with { BaseDate = FacilityTestHost.Today.AddDays(-40) })).Fails(400, "یک ماه");
         // فرد شرکت دیگر قابل انتخاب نیست (پرسنل چرخهٔ تأیید ندارد؛ همهٔ افراد همین شرکت فعال‌اند)
-        (await host.As("hr.alfa", cmd with { Items = [new() { PersonnelId = host.People["امیر نوری"], Amount = 30_000_000 }] })).Fails(400, "قابل انتخاب");
-        (await host.As("hr.alfa", cmd with { Items = [new() { PersonnelId = host.People["علی محمدی"], Amount = 30_000_000 }] })).Fails(400, "درخواست باز");
-        (await host.As("hr.alfa", cmd with { Items = [new() { PersonnelId = host.People["رضا کریمی"], Amount = 800_000_000 }] })).Fails(400, "بیشتر از اعتبار");
+        (await host.As("hr.alfa", cmd with { Items = new[] { new LoanRequestItemInput { PersonnelId = host.People["امیر نوری"], Amount = 30_000_000 } } })).Fails(400, "قابل انتخاب");
+        (await host.As("hr.alfa", cmd with { Items = new[] { new LoanRequestItemInput { PersonnelId = host.People["علی محمدی"], Amount = 30_000_000 } } })).Fails(400, "درخواست باز");
+        (await host.As("hr.alfa", cmd with { Items = new[] { new LoanRequestItemInput { PersonnelId = host.People["رضا کریمی"], Amount = 800_000_000 } } })).Fails(400, "بیشتر از اعتبار");
         (await host.As("hr.alfa", cmd with { CompanyId = host.Gamma })).Fails(404);
-        (await host.As("manager3", cmd with { CompanyId = host.Gamma, Items = [new() { PersonnelId = host.People["سارا جعفری"], Amount = 20_000_000 }] }))
+        (await host.As("manager3", cmd with { CompanyId = host.Gamma, Items = new[] { new LoanRequestItemInput { PersonnelId = host.People["سارا جعفری"], Amount = 20_000_000 } } }))
             .Fails(400, "روز مجاز انتقال");
 
         var batch = (await host.As("hr.alfa", cmd)).Ok();
         Assert.Equal(50_000_000, batch.Total);
         Assert.All(batch.Requests, r => Assert.Equal(LoanRequestStatus.PendingManager, r.Status));
-        Assert.Equal([3, 4], batch.Requests.Select(r => r.PaymentOrder)); // پیش‌فرض اولویت پرسنل
+        Assert.Equal(new[] { 3, 4 }, batch.Requests.Select(r => r.PaymentOrder)); // پیش‌فرض اولویت پرسنل
         Assert.Equal(652_000_000, (await host.As("hr.alfa", new GetCompanyCreditQuery(host.Alfa, null))).Ok().Plans[0].RemainingThisMonth);
     }
 
@@ -107,7 +107,7 @@ public class LoanWorkflowTests
         }
 
         // بعد از تأیید مدیر، درخواست به شعبه می‌رسد و دیده می‌شود
-        (await host.As("manager", new DecideLoanRequestsCommand { Stage = ApprovalStage.Manager, RequestIds = [ali.Id], Decision = DecisionType.Approve })).Ok();
+        (await host.As("manager", new DecideLoanRequestsCommand { Stage = ApprovalStage.Manager, RequestIds = new[] { ali.Id }, Decision = DecisionType.Approve })).Ok();
         Assert.Contains((await host.As("branch", new SearchLoanRequestsQuery())).Ok().Items, i => i.Id == ali.Id);
         Assert.Equal(ali.Id, (await host.As("branch", new GetLoanRequestQuery(ali.Id))).Ok().Summary.Id);
     }
@@ -120,27 +120,27 @@ public class LoanWorkflowTests
         Assert.Equal("علی محمدی", ali.PersonnelName);
         Assert.Empty((await host.As("manager3", new GetApprovalQueueQuery { Stage = ApprovalStage.Manager })).Ok().Items);
 
-        var r1 = (await host.As("manager", new DecideLoanRequestsCommand { Stage = ApprovalStage.Manager, RequestIds = [ali.Id], Decision = DecisionType.Approve })).Ok();
+        var r1 = (await host.As("manager", new DecideLoanRequestsCommand { Stage = ApprovalStage.Manager, RequestIds = new[] { ali.Id }, Decision = DecisionType.Approve })).Ok();
         Assert.Equal(1, r1.Processed);
 
         // US-B7: صف اعتبارات کاربر شعبه فقط شعبهٔ خودش (علی و زهرا، نه امیرِ گاما)
         var queue = (await host.As("branch", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit, Status = LoanRequestStatus.PendingCredit })).Ok();
-        Assert.Equal(["زهرا احمدی", "علی محمدی"], queue.Items.Select(i => i.PersonnelName).OrderBy(n => n));
+        Assert.Equal(new[] { "زهرا احمدی", "علی محمدی" }, queue.Items.Select(i => i.PersonnelName).OrderBy(n => n));
         var gammaRequest = (await host.As("branch2", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit })).Ok().Items.Single().Id;
 
         // US-B8: رد بدون دلیل/توضیح ممنوع؛ گروهی با شناسهٔ خارج از دامنه ← Skipped
-        (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [ali.Id], Decision = DecisionType.Reject, ReasonId = await host.ReasonIdAsync(ReasonType.LoanReject) }))
+        (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = new[] { ali.Id }, Decision = DecisionType.Reject, ReasonId = await host.ReasonIdAsync(ReasonType.LoanReject) }))
             .Fails(400, "توضیحات");
         var decision = (await host.As("branch", new DecideLoanRequestsCommand
         {
-            Stage = ApprovalStage.Credit, RequestIds = [ali.Id, gammaRequest, 999_999], Decision = DecisionType.Approve, Attachment = TestData.Pdf("approval.pdf"),
+            Stage = ApprovalStage.Credit, RequestIds = new[] { ali.Id, gammaRequest, 999_999 }, Decision = DecisionType.Approve, Attachment = TestData.Pdf("approval.pdf"),
         })).Ok();
         Assert.Equal(1, decision.Processed);
         Assert.Equal(2, decision.Skipped.Count);
 
         var details = (await host.As("branch", new GetLoanRequestQuery(ali.Id))).Ok();
         Assert.Equal(LoanRequestStatus.Approved, details.Summary.Status);
-        Assert.Equal([LoanRequestStatus.PendingManager, LoanRequestStatus.PendingCredit, LoanRequestStatus.Approved], details.History.Select(h => h.To));
+        Assert.Equal(new[] { LoanRequestStatus.PendingManager, LoanRequestStatus.PendingCredit, LoanRequestStatus.Approved }, details.History.Select(h => h.To));
         Assert.Equal("approval.pdf", Assert.Single(details.Documents).FileName);
         (await host.As("branch2", new GetLoanRequestQuery(ali.Id))).Fails(404);
 
@@ -151,7 +151,7 @@ public class LoanWorkflowTests
         (await host.As("digital", new SetPostApprovalStageCommand { RequestId = ali.Id, Stage = PostApprovalStage.ReceivedAtBranch })).Fails(404);
 
         // دوباره تصمیم روی همان درخواست ← «در این مرحله نیست»
-        var again = (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [ali.Id], Decision = DecisionType.Approve })).Ok();
+        var again = (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = new[] { ali.Id }, Decision = DecisionType.Approve })).Ok();
         Assert.Equal("در این مرحله نیست", again.Skipped.Single().Reason);
     }
 
@@ -178,7 +178,7 @@ public class LoanWorkflowTests
         await using var host = await FacilityTestHost.CreateAsync();
         var zahra = (await host.As("admin", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit, Status = LoanRequestStatus.PendingCredit })).Ok()
             .Items.Single(i => i.PersonnelName == "زهرا احمدی");
-        var approve = new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [zahra.Id], Decision = DecisionType.Approve };
+        var approve = new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = new[] { zahra.Id }, Decision = DecisionType.Approve };
 
         (await host.As("admin", approve with { Attachment = TestData.Pdf() })).Fails(400, "توضیحات");
         (await host.As("admin", approve with { Description = "مصوبهٔ کمیته" })).Fails(400, "الصاق فایل");
@@ -186,8 +186,8 @@ public class LoanWorkflowTests
 
         // برای کاربر شعبه هر دو اختیاری است (قاعدهٔ فرایندی ۵)
         var ali = (await host.As("manager", new GetApprovalQueueQuery { Stage = ApprovalStage.Manager })).Ok().Items.Single();
-        (await host.As("manager", new DecideLoanRequestsCommand { Stage = ApprovalStage.Manager, RequestIds = [ali.Id], Decision = DecisionType.Approve })).Ok();
-        Assert.Equal(1, (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [ali.Id], Decision = DecisionType.Approve })).Ok().Processed);
+        (await host.As("manager", new DecideLoanRequestsCommand { Stage = ApprovalStage.Manager, RequestIds = new[] { ali.Id }, Decision = DecisionType.Approve })).Ok();
+        Assert.Equal(1, (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = new[] { ali.Id }, Decision = DecisionType.Approve })).Ok().Processed);
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class LoanWorkflowTests
         var batch = (await host.As("manager", new CreateLoanRequestsCommand
         {
             CompanyId = host.Alfa, PlanId = plan, BaseDate = FacilityTestHost.Today, Mode = AllocationMode.Single, Amount = 25_000_000,
-            Items = [new() { PersonnelId = host.People["رضا کریمی"] }],
+            Items = new[] { new LoanRequestItemInput { PersonnelId = host.People["رضا کریمی"] } },
         })).Ok();
 
         Assert.Equal(LoanRequestStatus.PendingCredit, batch.Requests.Single().Status);
@@ -213,8 +213,8 @@ public class LoanWorkflowTests
         // مرحلهٔ «تأیید شعبهٔ دیجیتال» حذف شد: تأیید اعتبارات مستقیم «تأییدشده» است و شعبهٔ دیجیتال فقط می‌بیند.
         await using var host = await FacilityTestHost.CreateAsync();
         var zahra = (await host.As("branch", new GetApprovalQueueQuery { Stage = ApprovalStage.Credit, Status = LoanRequestStatus.PendingCredit })).Ok().Items.Single(i => i.PersonnelName == "زهرا احمدی");
-        (await host.As("digital", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [zahra.Id], Decision = DecisionType.Approve })).Fails(403);
-        (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = [zahra.Id], Decision = DecisionType.Approve })).Ok();
+        (await host.As("digital", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = new[] { zahra.Id }, Decision = DecisionType.Approve })).Fails(403);
+        (await host.As("branch", new DecideLoanRequestsCommand { Stage = ApprovalStage.Credit, RequestIds = new[] { zahra.Id }, Decision = DecisionType.Approve })).Ok();
         Assert.Equal(LoanRequestStatus.Approved, (await host.As("digital", new GetLoanRequestQuery(zahra.Id))).Ok().Summary.Status);
 
         Assert.NotNull((await host.As("digital", new GetPendingCountsQuery())).Ok().CreditApproval);   // صف را فقط می‌بیند
@@ -228,7 +228,7 @@ public class LoanWorkflowTests
         var before = host.Files.Count;
         var result = (await host.As("manager", new DecideLoanRequestsCommand
         {
-            Stage = ApprovalStage.Manager, RequestIds = [pending.Id], Decision = DecisionType.Approve, Attachment = TestData.Pdf("approval.pdf"),
+            Stage = ApprovalStage.Manager, RequestIds = new[] { pending.Id }, Decision = DecisionType.Approve, Attachment = TestData.Pdf("approval.pdf"),
         })).Ok();
         Assert.Equal(1, result.Processed);
         Assert.Equal(before + 1, host.Files.Count);
@@ -244,7 +244,7 @@ public class LoanWorkflowTests
         var batch = (await host.As("hr.alfa", new CreateLoanRequestsCommand
         {
             CompanyId = host.Alfa, PlanId = plan, BaseDate = FacilityTestHost.Today, Mode = AllocationMode.Single, Amount = 25_000_000,
-            Items = [new() { PersonnelId = host.People["رضا کریمی"] }],
+            Items = new[] { new LoanRequestItemInput { PersonnelId = host.People["رضا کریمی"] } },
         })).Ok();
 
         var added = (await host.As("hr.alfa", new AddLoanBatchMemberCommand { BatchId = batch.BatchId, Item = new() { PersonnelId = host.People["مریم حسینی"] } })).Ok();

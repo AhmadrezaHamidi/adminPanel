@@ -1,18 +1,19 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
+using FacilityService.Contracts.Services.Storage;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Companies.Commands.UpdateCompanyBalances;
 
-public sealed class UpdateCompanyBalancesCommandHandler(
-    IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time, IFacilityFileStorage storage)
-    : CompanyBalanceHandlerBase(db, user, time), IRequestHandler<UpdateCompanyBalancesCommand, FacilityBaseMessageResponse<CompanyBalancesDto>>
+public sealed class UpdateCompanyBalancesCommandHandler : CompanyBalanceHandlerBase, IBaseHandler<UpdateCompanyBalancesCommand, BaseMessageResponse<CompanyBalancesDto>>
 {
-    public async Task<FacilityBaseMessageResponse<CompanyBalancesDto>> Handle(UpdateCompanyBalancesCommand request, CancellationToken ct)
+    private readonly IFacilityFileStorage _storage;
+
+    public UpdateCompanyBalancesCommandHandler(FacilityHandlerServices services, IFacilityFileStorage storage) : base(services)
+    {
+        _storage = storage;
+    }
+
+    public async Task<BaseMessageResponse<CompanyBalancesDto>> Handle(UpdateCompanyBalancesCommand request, CancellationToken ct)
     {
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.CompaniesView, K.CompaniesBalanceEdit);
         Require(K.CompaniesBalanceEdit, company, "فقط کاربر شعبهٔ همین شرکت و ادمین می‌توانند میانگین ثبت کنند.");
@@ -28,7 +29,7 @@ public sealed class UpdateCompanyBalancesCommandHandler(
             Log(ChangeLogCategory.Company, "ثبت میانگین موجودی", $"{company.Name}: {details}", company,
                 snapshot, company.BalanceSnapshot(), RestoreKinds.Balances, new BalancesRestorePayload(company.Id, snapshot, company.BalancesVersion));
         }
-        await Db.SaveChangesAsync(ct);
+        await UnitOfWork.SaveChangesAsync(ct);
         return Ok(await BalancesAsync(company, ct));
     }
 
@@ -37,7 +38,7 @@ public sealed class UpdateCompanyBalancesCommandHandler(
     /// مستند به همان فایل اشاره می‌کند، پس «مستندات» هر ماه همان فایل را نشان می‌دهد و
     /// GET Balances/Documents?month= بی‌تغییر کار می‌کند.
     /// </summary>
-    private async Task AttachDocumentAsync(Company company, IReadOnlyList<(string Month, long? Before, long? After)> changes,
+    private async Task AttachDocumentAsync(CompanyEntity company, IReadOnlyList<(string Month, long? Before, long? After)> changes,
         UpdateCompanyBalancesCommand request, CancellationToken ct)
     {
         Require(K.CompaniesDocumentsUpload, company, "ثبت میانگین مستند لازم دارد و شما به الصاق مستند دسترسی ندارید.");
@@ -54,9 +55,9 @@ public sealed class UpdateCompanyBalancesCommandHandler(
         var description = request.DocumentDescription?.Trim();
         foreach (var f in request.Files)
         {
-            var stored = await StoreAsync(storage, f, FileRules.BalanceDocumentExtensions, FileRules.FiveMb, required: true, ct);
+            var stored = await StoreAsync(_storage, f, FileRules.BalanceDocumentExtensions, FileRules.FiveMb, required: true, ct);
             foreach (var change in changes)
-                Db.BalanceDocuments.Add(new BalanceDocument(company.Id, change.Month, request.DocumentTypeId!.Value, description, stored!));
+                CompanyRepository.Add(BalanceDocumentRules.Create(company.Id, change.Month, request.DocumentTypeId!.Value, description, stored!));
         }
     }
 }

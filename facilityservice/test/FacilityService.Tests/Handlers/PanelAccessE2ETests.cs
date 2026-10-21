@@ -5,11 +5,11 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using FacilityService.Api.Authorization;
-using FacilityService.Contracts.Persistence;
-using FacilityService.Infrastructure.DBContext;
+using FacilityService.Contracts.Services.Storage;
+using FacilityService.Infrastructure.Contexts;
 using FacilityService.Infrastructure.Seed;
-using FacilityService.Infrastructure.Services.Storage;
+using FacilityService.Services.IServices;
+using FacilityService.Services.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -22,7 +22,7 @@ namespace FacilityService.Tests.Handlers;
 
 /// <summary>
 /// همان ۲۴ سناریوی scripts/Test-PanelAccess.ps1 بدون Identity واقعی: Facility کامل (HTTP، [RequireFacilityPermission]، EF روی SQLite)
-/// و کلاینت واقعی IdentityAuthorizationClient؛ فقط HTTP به Identity با یک Handler جعلی جواب داده می‌شود که دقیقاً قالب
+/// و سرویس واقعی IdentityAuthorizationService (توکن در هدر Authorization: Bearer)؛ فقط HTTP به Identity با یک Handler جعلی جواب داده می‌شود که دقیقاً قالب
 /// Admin.Api/Controllers/InternalAuthorizationController.cs را برمی‌گرداند. کلیدهای هر نقش از ماتریس
 /// identityservice/Database/02_panel_access_seed.sql خوانده می‌شود و کاربران همان 02b هستند.
 /// </summary>
@@ -42,16 +42,16 @@ public class PanelAccessE2ETests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
-            b.UseSetting("ConnectionStrings:FacilityPanel", "Data Source=unused");
+            b.UseSetting("ConnectionStrings:FacilityConnection", "Data Source=unused");
             b.UseSetting("FacilityPanel:Provider", "Sqlite");
             b.UseSetting("Identity:BaseUrl", "http://identity.test/");
             b.UseSetting("InternalApi:Key", InternalKey);
             b.ConfigureTestServices(s =>
             {
-                s.RemoveAll<DbContextOptions<FacilityPanelDbContext>>();
-                s.AddDbContext<FacilityPanelDbContext>(o => o.UseSqlite(_connection));
-                // کلاینت واقعی؛ فقط لایهٔ شبکه جعلی است
-                s.AddHttpClient<IIdentityAuthorizationClient, IdentityAuthorizationClient>().ConfigurePrimaryHttpMessageHandler(() => _identity);
+                s.RemoveAll<DbContextOptions<FacilityDBContext>>();
+                s.AddDbContext<FacilityDBContext>(o => o.UseSqlite(_connection));
+                // سرویس واقعی؛ فقط لایهٔ شبکه جعلی است
+                s.AddHttpClient<IIdentityAuthorizationService, IdentityAuthorizationService>().ConfigurePrimaryHttpMessageHandler(() => _identity);
                 s.RemoveAll<IFacilityFileStorage>();
                 s.AddSingleton<IFacilityFileStorage>(new InMemoryFileStorage());
                 s.RemoveAll<TimeProvider>();
@@ -59,7 +59,7 @@ public class PanelAccessE2ETests : IAsyncLifetime
             });
         });
         await using var scope = _factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<FacilityDBContext>();
         await db.Database.EnsureCreatedAsync();
         await FacilityPanelSeed.EnsureSeedAsync(db);
         _ids = await FacilityPanelSampleData.SeedAsync(db, FacilityTestHost.Today, new DateTime(2026, 10, 12, 6, 0, 0, DateTimeKind.Utc));
@@ -183,7 +183,7 @@ public class PanelAccessE2ETests : IAsyncLifetime
             var roles = new Dictionary<string, HashSet<string>>();
             foreach (Match m in Regex.Matches(sql, @"\('(\w+)','((?:facility|admin)\.[a-z.\-]+)'\)"))
             {
-                if (!roles.TryGetValue(m.Groups[1].Value, out var keys)) roles[m.Groups[1].Value] = keys = [];
+                if (!roles.TryGetValue(m.Groups[1].Value, out var keys)) roles[m.Groups[1].Value] = keys = new HashSet<string>();
                 keys.Add(m.Groups[2].Value);
             }
             roles["admin"] = Regex.Matches(sql, @"'((?:facility|admin)\.[a-z.\-]+)'").Select(m => m.Groups[1].Value).ToHashSet();
@@ -193,8 +193,16 @@ public class PanelAccessE2ETests : IAsyncLifetime
     }
 
     /// <summary>جای Admin.Api: همان پاسخ InternalAuthorizationController برای کاربران 02b.</summary>
-    private sealed class FakeIdentityResolve(string expectedKey, Dictionary<string, HashSet<string>> roles) : HttpMessageHandler
+    private sealed class FakeIdentityResolve : HttpMessageHandler
     {
+        private readonly Dictionary<string, HashSet<string>> roles;
+
+        public FakeIdentityResolve(string expectedKey, Dictionary<string, HashSet<string>> roles)
+        {
+            ExpectedKey = expectedKey;
+            this.roles = roles;
+        }
+
         // نام کاربری ← (نقش، دامنه 0/1/2، شعبه، شرکت)؛ inactive و noscope جواب «توکن نامعتبر» می‌گیرند (مثل PanelAccessProvider)
         private static readonly Dictionary<string, (string Role, byte Scope, string Branch, string? Company)> Users = new()
         {
@@ -208,8 +216,8 @@ public class PanelAccessE2ETests : IAsyncLifetime
             ["hr2.test"] = ("hr2.test:personal", 2, "150002", "1"),
         };
 
-        public string ExpectedKey { get; set; } = expectedKey;
-        public Dictionary<string, string> CompanyIds { get; } = [];
+        public string ExpectedKey { get; set; }
+        public Dictionary<string, string> CompanyIds { get; } = new Dictionary<string, string>();
         public int Calls { get; private set; }
         public int WrongKeyCalls { get; private set; }
 

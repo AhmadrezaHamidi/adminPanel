@@ -13,7 +13,7 @@ public class DashboardAndBasicInfoTests
         Assert.Equal(30, info.UsableTable.Count);
         var qard12 = await host.PlanIdAsync(ContractType.QardHasan, 4, 12);
 
-        (await host.As("admin", new UpdateBasicInfoCommand { SchemeId = 1, RepaymentTermsMonths = [12, 13], RowVersion = info.RowVersion })).Fails(400, "مضرب ۳");
+        (await host.As("admin", new UpdateBasicInfoCommand { SchemeId = 1, RepaymentTermsMonths = new[] { 12, 13 }, RowVersion = info.RowVersion })).Fails(400, "مضرب ۳");
 
         var table = info.UsableTable.Select(u => u.TermMonths == 12 && u.ContractType == ContractType.QardHasan ? u with { UsablePercent = 9 } : u)
             .Where(u => !(u.ContractType == ContractType.Murabaha && u.TermMonths == 60)).ToList();
@@ -73,12 +73,12 @@ public class DashboardAndBasicInfoTests
         Assert.Equal(3, admin.Kpis.ActiveCompanies);
         Assert.Equal(3, admin.Kpis.TotalRequests);
         Assert.Equal(120_000_000, admin.Kpis.PendingAmount);
-        Assert.Equal(["150002", "150003"], admin.CreditVsAllocated.Select(g => g.GroupId).OrderBy(x => x));   // سراسری ← به تفکیک شعبه
+        Assert.Equal(new[] { "150002", "150003" }, admin.CreditVsAllocated.Select(g => g.GroupId).OrderBy(x => x));   // سراسری ← به تفکیک شعبه
 
         var branch = (await host.As("branch", new GetDashboardQuery())).Ok();
         Assert.Equal(2, branch.Kpis.ActiveCompanies);
         Assert.Equal(90_000_000, branch.Kpis.PendingAmount);
-        Assert.Equal(["شرکت آلفا", "شرکت بتا"], branch.CreditVsAllocated.Select(g => g.GroupTitle).OrderBy(x => x));
+        Assert.Equal(new[] { "شرکت آلفا", "شرکت بتا" }, branch.CreditVsAllocated.Select(g => g.GroupTitle).OrderBy(x => x));
 
         var manager = (await host.As("manager3", new GetDashboardQuery())).Ok();
         Assert.Equal(1, manager.Kpis.ActiveCompanies);
@@ -97,7 +97,7 @@ public class DashboardAndBasicInfoTests
         Assert.Equal("شرکت بتا", Assert.Single(dashboard.RemovedCompanies).CompanyName);
 
         var ranking = (await host.As("admin", new GetCompanyRankingQuery { SortBy = CompanyRankingSort.AverageBalance })).Ok();
-        Assert.Equal(["شرکت آلفا", "شرکت گاما"], ranking.Select(r => r.CompanyName));
+        Assert.Equal(new[] { "شرکت آلفا", "شرکت گاما" }, ranking.Select(r => r.CompanyName));
         Assert.Equal(1, ranking[0].Rank);
 
         var link = (await host.As("branch", new ExportDashboardQuery(DashboardExport.LoanRequests))).Ok();
@@ -121,8 +121,8 @@ public class DashboardAndBasicInfoTests
         var original = balances.Months[0].AverageBalance;
         (await host.As("branch", new UpdateCompanyBalancesCommand
         {
-            CompanyId = host.Alfa, RowVersion = balances.RowVersion, Months = [new() { Month = balances.Months[0].Month, AverageBalance = 1_000 }],
-            DocumentTypeId = await host.ReasonIdAsync(ReasonType.DocumentType), Files = [TestData.Pdf()],
+            CompanyId = host.Alfa, RowVersion = balances.RowVersion, Months = new[] { new MonthlyBalanceInput { Month = balances.Months[0].Month, AverageBalance = 1_000 } },
+            DocumentTypeId = await host.ReasonIdAsync(ReasonType.DocumentType), Files = new[] { TestData.Pdf() },
         })).Ok();
         (await host.As("admin", new CreateReasonCommand { Type = ReasonType.LoanReject, Title = "سابقهٔ چک برگشتی" })).Ok();
 

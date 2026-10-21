@@ -1,8 +1,9 @@
 using System.Net;
 using System.Text;
-using FacilityService.Api.Authorization;
 using FacilityService.Application.Authorization;
+using FacilityService.Services.Services;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FacilityService.Tests;
@@ -24,23 +25,34 @@ public class FileRulesTests
     }
 }
 
-public class IdentityAuthorizationClientTests
+/// <summary>IdentityAuthorizationService: پاسخ Resolve ِ Identity ← PanelAccess (کش با هش توکن).</summary>
+public class IdentityAuthorizationServiceTests
 {
-    private sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    private sealed class FakeHandler : HttpMessageHandler
     {
+        private readonly Func<HttpRequestMessage, HttpResponseMessage> _respond;
+
+        public FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
+        {
+            _respond = respond;
+        }
+
         public int Calls;
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Calls++;
-            return Task.FromResult(respond(request));
+            return Task.FromResult(_respond(request));
         }
     }
 
-    private static (IdentityAuthorizationClient Client, FakeHandler Handler) Create(HttpStatusCode status, string json)
+    private static (IdentityAuthorizationService Client, FakeHandler Handler) Create(HttpStatusCode status, string json)
     {
         var handler = new FakeHandler(_ => new HttpResponseMessage(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
         var http = new HttpClient(handler) { BaseAddress = new Uri("http://identity/") };
-        return (new IdentityAuthorizationClient(http, new MemoryCache(new MemoryCacheOptions()), NullLogger<IdentityAuthorizationClient>.Instance), handler);
+        var client = new IdentityAuthorizationService(http, new MemoryCache(new MemoryCacheOptions()),
+            new ConfigurationBuilder().Build(), NullLogger<IdentityAuthorizationService>.Instance);
+        return (client, handler);
     }
 
     private const string Ok = """
@@ -54,8 +66,9 @@ public class IdentityAuthorizationClientTests
     {
         var (client, handler) = Create(HttpStatusCode.OK, Ok);
 
-        var user = await client.ResolveAsync("tok", default);
-        await client.ResolveAsync("tok", default);
+        var access = await client.GetByTokenAsync("tok", default);
+        await client.GetByTokenAsync("tok", default);
+        var user = FacilityPanelUser.From(access!);
 
         Assert.Equal(7, user.PanelUserId);
         Assert.Equal("شعبه بازار", user.BranchName);
@@ -67,7 +80,16 @@ public class IdentityAuthorizationClientTests
     [Fact]
     public async Task Unauthorized_or_failed_body_returns_null()
     {
-        Assert.Null(await Create(HttpStatusCode.Unauthorized, "{}").Client.ResolveAsync("tok", default));
-        Assert.Null(await Create(HttpStatusCode.OK, """{"isSuccess":false,"message":"SessionRevoked"}""").Client.ResolveAsync("tok", default));
+        Assert.Null(await Create(HttpStatusCode.Unauthorized, "{}").Client.GetByTokenAsync("tok", default));
+        Assert.Null(await Create(HttpStatusCode.OK, """{"isSuccess":false,"message":"SessionRevoked"}""").Client.GetByTokenAsync("tok", default));
+    }
+
+    [Fact]
+    public async Task Identity_down_throws_so_the_filter_returns_503()
+    {
+        var handler = new FakeHandler(_ => throw new HttpRequestException("down"));
+        var client = new IdentityAuthorizationService(new HttpClient(handler) { BaseAddress = new Uri("http://identity/") },
+            new MemoryCache(new MemoryCacheOptions()), new ConfigurationBuilder().Build(), NullLogger<IdentityAuthorizationService>.Instance);
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetByTokenAsync("tok", default));
     }
 }

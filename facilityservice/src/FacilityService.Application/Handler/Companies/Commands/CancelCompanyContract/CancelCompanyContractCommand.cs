@@ -1,18 +1,12 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Companies.Commands.CancelCompanyContract;
 
 /// <summary>مدال لغو قرارداد (US-B6): تاریخ، دلیل از فهرست، توضیح و فایل نامه همه الزامی.</summary>
-public sealed record CancelCompanyContractCommand : FacilityBaseCommand<FacilityBaseMessageResponse<CompanyDetailsDto>>
+public sealed record CancelCompanyContractCommand : BaseCommand<BaseMessageResponse<CompanyDetailsDto>>
 {
     [JsonIgnore, BindNever] public long Id { get; init; }
 

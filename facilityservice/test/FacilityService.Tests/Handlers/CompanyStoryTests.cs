@@ -10,7 +10,7 @@ public class CompanyStoryTests
     {
         SchemeId = 1, Name = "شرکت دلتا", NationalId = nid, AgreementNumber = "NM-404", AccountNumber = "0100404040",
         ContractDate = new DateOnly(2026, 9, 1), AccountOpeningDate = new DateOnly(2026, 9, 1), SalaryFromSepah = true,
-        PlanIds = plans.Length > 0 ? plans : [await host.PlanIdAsync(ContractType.QardHasan, 4, 12)],
+        PlanIds = plans.Length > 0 ? plans : new[] { await host.PlanIdAsync(ContractType.QardHasan, 4, 12) },
     };
 
     [Fact]
@@ -19,7 +19,7 @@ public class CompanyStoryTests
         await using var host = await FacilityTestHost.CreateAsync();
 
         var list = (await host.As("branch", new SearchCompaniesQuery())).Ok();
-        Assert.Equal(["شرکت بتا", "شرکت آلفا"], list.Page.Items.Select(c => c.Name));
+        Assert.Equal(new[] { "شرکت بتا", "شرکت آلفا" }, list.Page.Items.Select(c => c.Name));
         Assert.Equal(2, list.RegisteredCount);
 
         // دستکاری شناسه (معیار پذیرش ۴): شرکت شعبهٔ دیگر «یافت نشد»
@@ -106,13 +106,13 @@ public class CompanyStoryTests
         // تغییر میانگین بدون مستند پذیرفته نمی‌شود
         (await host.As("branch", new UpdateCompanyBalancesCommand
         {
-            CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = [new() { Month = month, AverageBalance = 2_000_000_000 }],
+            CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = new[] { new MonthlyBalanceInput { Month = month, AverageBalance = 2_000_000_000 } },
         })).Fails(400, "مستند");
 
         var saved = (await host.As("branch", new UpdateCompanyBalancesCommand
         {
-            CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = [new() { Month = month, AverageBalance = 2_000_000_000 }],
-            DocumentTypeId = type, Files = [TestData.Pdf("bank.pdf")],
+            CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = new[] { new MonthlyBalanceInput { Month = month, AverageBalance = 2_000_000_000 } },
+            DocumentTypeId = type, Files = new[] { TestData.Pdf("bank.pdf") },
         })).Ok();
         Assert.Equal(2_000_000_000, saved.Months[1].AverageBalance);
         Assert.True(saved.Months[1].HasDocuments);
@@ -121,17 +121,17 @@ public class CompanyStoryTests
         // نسخهٔ قدیمی ← 409
         (await host.As("branch", new UpdateCompanyBalancesCommand
         {
-            CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = [new() { Month = month, AverageBalance = 1 }],
+            CompanyId = host.Beta, RowVersion = balances.RowVersion, Months = new[] { new MonthlyBalanceInput { Month = month, AverageBalance = 1 } },
         })).Fails(409);
         // ماه خارج از سال قرارداد
         (await host.As("branch", new UpdateCompanyBalancesCommand
         {
-            CompanyId = host.Beta, RowVersion = saved.RowVersion, Months = [new() { Month = "1390/01", AverageBalance = 1 }],
+            CompanyId = host.Beta, RowVersion = saved.RowVersion, Months = new[] { new MonthlyBalanceInput { Month = "1390/01", AverageBalance = 1 } },
         })).Fails(400, "سال جاری قرارداد");
         // شعبهٔ دیجیتال فقط مشاهده (US-C1)
         (await host.As("digital", new UpdateCompanyBalancesCommand
         {
-            CompanyId = host.Beta, RowVersion = saved.RowVersion, Months = [new() { Month = month, AverageBalance = 1 }],
+            CompanyId = host.Beta, RowVersion = saved.RowVersion, Months = new[] { new MonthlyBalanceInput { Month = month, AverageBalance = 1 } },
         })).Fails(403);
     }
 
@@ -144,12 +144,12 @@ public class CompanyStoryTests
 
         (await host.As("branch", new UploadBalanceDocumentsCommand
         {
-            CompanyId = host.Alfa, Month = month, DocumentTypeId = type, Files = [TestData.File([1, 2, 3, 4], "virus.exe", "application/octet-stream")],
+            CompanyId = host.Alfa, Month = month, DocumentTypeId = type, Files = new[] { TestData.File(new byte[] { 1, 2, 3, 4 }, "virus.exe", "application/octet-stream") },
         })).Fails(400, "فرمت");
 
         var docs = (await host.As("branch", new UploadBalanceDocumentsCommand
         {
-            CompanyId = host.Alfa, Month = month, DocumentTypeId = type, Description = "بنکو تیر", Files = [TestData.Pdf("bank.pdf")],
+            CompanyId = host.Alfa, Month = month, DocumentTypeId = type, Description = "بنکو تیر", Files = new[] { TestData.Pdf("bank.pdf") },
         })).Ok();
         var doc = Assert.Single(docs);
         Assert.Equal("تصویر بنکو", doc.DocumentType);
@@ -175,7 +175,7 @@ public class CompanyStoryTests
         {
             Id = host.Alfa, Name = "شرکت آلفا نو", AgreementNumber = alfa.AgreementNumber, AccountNumber = alfa.AccountNumber,
             ContractDate = alfa.ContractDate, AccountOpeningDate = alfa.AccountOpeningDate, SalaryFromSepah = true,
-            PlanIds = [murabaha], RowVersion = alfa.RowVersion,
+            PlanIds = new[] { murabaha }, RowVersion = alfa.RowVersion,
         };
         (await host.As("branch", update)).Fails(400, "درخواست وام فعال");
 
@@ -205,15 +205,10 @@ public class CompanyStoryTests
     public async Task Lookup_unions_scopes_of_every_tab_key()
     {
         await using var host = await FacilityTestHost.CreateAsync();
-        Assert.Equal(["شرکت آلفا"], (await host.As("hr.alfa", new GetCompanyLookupQuery(null))).Ok().Select(x => x.Title));
+        Assert.Equal(new[] { "شرکت آلفا" }, (await host.As("hr.alfa", new GetCompanyLookupQuery(null))).Ok().Select(x => x.Title));
         Assert.Equal(2, (await host.As("branch", new GetCompanyLookupQuery(null))).Ok().Count);
 
-        // Deny روی یک شرکت، آن را از Dropdown حذف می‌کند
-        var denied = host.User("branch", new PanelGrant(K.CompaniesView, PanelPermissionEffect.Deny, PanelScopeType.Company, host.Beta.ToString()),
-            new PanelGrant(K.LoansView, PanelPermissionEffect.Deny, PanelScopeType.Company, host.Beta.ToString()),
-            new PanelGrant(K.CreditApprovalView, PanelPermissionEffect.Deny, PanelScopeType.Company, host.Beta.ToString()),
-            new PanelGrant(K.DashboardView, PanelPermissionEffect.Deny, PanelScopeType.Company, host.Beta.ToString()),
-            new PanelGrant(K.AuditView, PanelPermissionEffect.Deny, PanelScopeType.Company, host.Beta.ToString()));
-        Assert.Equal(["شرکت آلفا"], (await host.As(denied, new GetCompanyLookupQuery(null))).Ok().Select(x => x.Title));
+        // دامنهٔ شرکت (مدل Identity: یک دامنه برای همهٔ کلیدها) ← فقط همان شرکت در Dropdown
+        Assert.Equal(new[] { "شرکت گاما" }, (await host.As("manager3", new GetCompanyLookupQuery(null))).Ok().Select(x => x.Title));
     }
 }

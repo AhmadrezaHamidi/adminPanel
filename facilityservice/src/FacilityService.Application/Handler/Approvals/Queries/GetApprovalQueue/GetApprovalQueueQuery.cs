@@ -1,17 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Approvals.Queries.GetApprovalQueue;
 
 /// <summary>صف هر مرحله. CompanyId اختیاری (فیلتر «همهٔ شرکت‌ها» فیلد ۲۵۰)؛ دامنهٔ کاربر همیشه اعمال می‌شود.</summary>
-public sealed record GetApprovalQueueQuery : FacilityPagedQuery<FacilityBaseMessageResponse<FacilityPagedResponse<LoanRequestListItemDto>>>
+public sealed record GetApprovalQueueQuery : FacilityPagedQuery<BaseMessageResponse<FacilityPagedResponse<LoanRequestListItemDto>>>
 {
     [JsonIgnore, BindNever] public ApprovalStage Stage { get; init; }
     public long? CompanyId { get; init; }

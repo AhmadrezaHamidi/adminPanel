@@ -1,5 +1,3 @@
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
 
 namespace FacilityService.Application.Handler.Lookups.Queries.GetEnumCatalog;
 
@@ -11,4 +9,4 @@ namespace FacilityService.Application.Handler.Lookups.Queries.GetEnumCatalog;
 /// عنوان‌ها را در کد خودش تکرار کند، که یعنی افزودن یک وضعیت در بک‌اند، ستون وضعیت
 /// را در فرانت خالی می‌گذاشت.
 /// </summary>
-public sealed record GetEnumCatalogQuery : FacilityBaseQuery<FacilityBaseMessageResponse<EnumCatalogDto>>;
+public sealed record GetEnumCatalogQuery : BaseQuery<BaseMessageResponse<EnumCatalogDto>>;

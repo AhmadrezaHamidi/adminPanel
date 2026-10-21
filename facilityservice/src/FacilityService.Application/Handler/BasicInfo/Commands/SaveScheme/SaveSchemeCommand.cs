@@ -1,7 +1,5 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Common;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
 
 namespace FacilityService.Application.Handler.BasicInfo.Commands.SaveScheme;
 
@@ -13,7 +11,7 @@ namespace FacilityService.Application.Handler.BasicInfo.Commands.SaveScheme;
 /// قاعدهٔ «null یعنی تغییر نکند» تنظیمات حفظ شده است، ولی در ایجاد هر چیزی که نیاید
 /// مقدار پیش‌فرض موجودیت را می‌گیرد.
 /// </summary>
-public sealed record SaveSchemeCommand : FacilityBaseCommand<FacilityBaseMessageResponse<SchemeFormDto>>
+public sealed record SaveSchemeCommand : BaseCommand<BaseMessageResponse<SchemeFormDto>>
 {
     /// <summary>در ویرایش از مسیر می‌آید؛ در ایجاد صفر است.</summary>
     [JsonIgnore, BindNever] public int SchemeId { get; init; }

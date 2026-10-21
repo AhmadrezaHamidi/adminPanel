@@ -263,7 +263,7 @@ if (-not $SkipRun) {
   $procs = @()
   $procs += Start-Process dotnet -ArgumentList "run --project `"$adminProject`" --urls http://localhost:5005" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\admin-api.log" -RedirectStandardError "$out\admin-api.err.log"
-  $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\facilityservice\src\FacilityService.Api`" --urls http://localhost:55454" -PassThru -WindowStyle Minimized `
+  $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\facilityservice\Admin.Api`" --urls http://localhost:55454" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\facility-api.log" -RedirectStandardError "$out\facility-api.err.log"
   $procs += Start-Process npm.cmd -ArgumentList 'run dev:real' -WorkingDirectory "$Root\frontend" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\frontend.log" -RedirectStandardError "$out\frontend.err.log"

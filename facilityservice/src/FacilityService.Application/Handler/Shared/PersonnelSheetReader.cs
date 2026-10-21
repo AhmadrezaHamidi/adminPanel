@@ -10,7 +10,7 @@ namespace FacilityService.Application.Handler.Shared;
 /// </summary>
 public static class PersonnelSheetReader
 {
-    public static readonly string[] Header = ["نام و نام خانوادگی", "کد ملی", "موبایل", "کد پرسنلی", "تاریخ استخدام", "اولویت تخصیص"];
+    public static readonly string[] Header = { "نام و نام خانوادگی", "کد ملی", "موبایل", "کد پرسنلی", "تاریخ استخدام", "اولویت تخصیص" };
 
     /// <returns>ردیف‌های داده (بدون سرتیتر)، هر ردیف با شمارهٔ ردیف فایل</returns>
     public static IReadOnlyList<(int Row, string[] Cells)> Read(IFormFile file)
@@ -32,7 +32,7 @@ public static class PersonnelSheetReader
 
     /// <summary>نمونهٔ فایل بارگذاری (xlsx): سرتیتر و یک ردیف نمونه.</summary>
     public static MemoryStream TemplateXlsx() =>
-        Xlsx.Build("پرسنل", Header, [new object?[] { "علی محمدی", "1234567891", "09121234567", "101", "1403/02/15", "1" }]);
+        Xlsx.Build("پرسنل", Header, new[] { new object?[] { "علی محمدی", "1234567891", "09121234567", "101", "1403/02/15", "1" } });
 
     private static List<string[]> ReadCsv(Stream content)
     {
@@ -78,7 +78,7 @@ public static class PersonnelSheetReader
             using var zip = new ZipArchive(Seekable(content), ZipArchiveMode.Read);
             var shared = zip.GetEntry("xl/sharedStrings.xml") is { } se
                 ? XDocument.Load(se.Open()).Root!.Elements(S + "si").Select(si => string.Concat(si.Descendants(S + "t").Select(t => t.Value))).ToList()
-                : [];
+                : new List<string>();
             var sheet = zip.Entries.Where(e => e.FullName.StartsWith("xl/worksheets/sheet", StringComparison.OrdinalIgnoreCase))
                             .OrderBy(e => e.FullName.Length).ThenBy(e => e.FullName).FirstOrDefault()
                         ?? throw new FacilityDomainException("فایل اکسل شیت ندارد.");

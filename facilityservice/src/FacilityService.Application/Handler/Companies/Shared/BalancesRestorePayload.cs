@@ -1,6 +1,3 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 

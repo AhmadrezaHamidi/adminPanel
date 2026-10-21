@@ -1,16 +1,10 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Employees.Queries.SearchPersonnel;
 
-public sealed record SearchPersonnelQuery : FacilityPagedQuery<FacilityBaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>>
+public sealed record SearchPersonnelQuery : FacilityPagedQuery<BaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>>
 {
     [JsonIgnore, BindNever] public long CompanyId { get; init; }
     public PersonnelStatus? Status { get; init; }

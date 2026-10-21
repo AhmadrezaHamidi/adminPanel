@@ -1,17 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Employees.Commands.UpdatePersonnel;
 
 /// <summary>ویرایش؛ برای فرد ردشده یعنی «اصلاح و ارسال دوباره» (وضعیت ← در انتظار تأیید مدیر).</summary>
-public sealed record UpdatePersonnelCommand : FacilityBaseCommand<FacilityBaseMessageResponse<PersonnelDetailsDto>>
+public sealed record UpdatePersonnelCommand : BaseCommand<BaseMessageResponse<PersonnelDetailsDto>>
 {
     [JsonIgnore, BindNever] public long Id { get; init; }
     [Required, StringLength(60, MinimumLength = 3), RegularExpression(@"^[؀-ۿ‌\s]+$")] public string FullName { get; init; } = null!;

@@ -1,16 +1,14 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.BasicInfo.Queries.GetPlans;
 
-public sealed class GetPlansQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : FacilityPanelHandlerBase(db, user, time), IRequestHandler<GetPlansQuery, FacilityBaseMessageResponse<PlanListDto>>
+public sealed class GetPlansQueryHandler : FacilityPanelHandlerBase, IBaseHandler<GetPlansQuery, BaseMessageResponse<PlanListDto>>
 {
-    public async Task<FacilityBaseMessageResponse<PlanListDto>> Handle(GetPlansQuery request, CancellationToken ct)
+    public GetPlansQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<PlanListDto>> Handle(GetPlansQuery request, CancellationToken ct)
     {
         var settings = await SettingsAsync(request.SchemeId, ct);
         var plans = settings.Plans.Where(p => p.IsActive)

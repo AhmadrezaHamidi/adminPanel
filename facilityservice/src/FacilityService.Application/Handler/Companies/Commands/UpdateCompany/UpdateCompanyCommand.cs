@@ -1,18 +1,12 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Companies.Commands.UpdateCompany;
 
 /// <summary>ویرایش شرکت (نمونهٔ پنل). شناسهٔ ملی و شعبه قابل تغییر نیست.</summary>
-public sealed record UpdateCompanyCommand : FacilityBaseCommand<FacilityBaseMessageResponse<CompanyDetailsDto>>
+public sealed record UpdateCompanyCommand : BaseCommand<BaseMessageResponse<CompanyDetailsDto>>
 {
     [JsonIgnore, BindNever] public long Id { get; init; }
 

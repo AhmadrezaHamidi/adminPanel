@@ -1,41 +1,37 @@
-using FacilityService.Contracts.Persistence;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace FacilityService.Infrastructure.DBContext;
+namespace FacilityService.Infrastructure.Contexts;
 
 /// <summary>
-/// مدل EF پنل: تنظیم هر Entity در Configuration/<Context>/<Entity>Configuration.cs؛ توضیح ستون‌ها در FacilityPanelComments.
-/// اگر DbContext فعلی پروژه را ترجیح می‌دهی: DbSetها را اضافه کن و FacilityPanelModel.Configure(modelBuilder) را صدا بزن.
+/// مدل EF پنل: تنظیم هر Entity در Configuration/&lt;بخش&gt;/&lt;Entity&gt;Configuration.cs؛ توضیح ستون‌ها در FacilityPanelComments.
 /// </summary>
 public static class FacilityPanelModel
 {
     public const string Schema = "panel";
 
     /// <summary>تنظیم مشترک SQL Server (برنامه، dotnet ef و تست‌ها): جدول تاریخچهٔ Migrationها در همان اسکیمای panel.</summary>
-    public static void SqlServer(Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder sql) => sql
+    public static void SqlServer(SqlServerDbContextOptionsBuilder sql) => sql
         .MigrationsHistoryTable("__EFMigrationsHistory", Schema)
         .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
 
-    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    internal static readonly JsonSerializerOptions Json = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     {
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    internal static readonly ValueConverter<Registrar, string> RegistrarConverter = new(
+    internal static readonly ValueConverter<Registrar, string> RegistrarConverter = new ValueConverter<Registrar, string>(
         v => JsonSerializer.Serialize(v, Json),
         v => JsonSerializer.Deserialize<Registrar>(v, Json)!);
 
     public static void Configure(ModelBuilder b)
     {
         b.ApplyConfigurationsFromAssembly(typeof(FacilityPanelModel).Assembly,
-            t => t.Namespace != null && t.Namespace.StartsWith("FacilityService.Infrastructure.Configuration"));
+            t => t.Namespace != null && t.Namespace.StartsWith("FacilityService.Infrastructure.Configuration", StringComparison.Ordinal));
         FacilityPanelComments.Apply(b);
     }
-
 
     internal static void Versioned<T>(EntityTypeBuilder<T> e) where T : VersionedEntity
     {

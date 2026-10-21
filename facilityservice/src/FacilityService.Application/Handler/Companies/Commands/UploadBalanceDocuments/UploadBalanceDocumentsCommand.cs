@@ -1,17 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Companies.Commands.UploadBalanceDocuments;
 
-public sealed record UploadBalanceDocumentsCommand : FacilityBaseCommand<FacilityBaseMessageResponse<IReadOnlyList<BalanceDocumentDto>>>
+public sealed record UploadBalanceDocumentsCommand : BaseCommand<BaseMessageResponse<IReadOnlyList<BalanceDocumentDto>>>
 {
     [JsonIgnore, BindNever] public long CompanyId { get; init; }
     [RegularExpression(@"^\d{4}/\d{2}$")] public string? Month { get; init; }
@@ -23,5 +17,5 @@ public sealed record UploadBalanceDocumentsCommand : FacilityBaseCommand<Facilit
     [StringLength(500)] public string? Description { get; init; }
 
     /// <summary>یک یا چند فایل؛ pdf, doc, docx, xls, xlsx, zip, jpg, png تا ۵ مگابایت</summary>
-    [JsonIgnore, BindNever] public IReadOnlyList<IFormFile> Files { get; init; } = [];
+    [JsonIgnore, BindNever] public IReadOnlyList<IFormFile> Files { get; init; } = new List<IFormFile>();
 }

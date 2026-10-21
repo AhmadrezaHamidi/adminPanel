@@ -1,18 +1,12 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Companies.Commands.CreateCompany;
 
 /// <summary>US-B2 — ثبت شرکت. کد شعبهٔ شرکت = کد شعبهٔ کاربر ثبت‌کننده (ادمین می‌تواند BranchCode بدهد).</summary>
-public record CreateCompanyCommand : FacilityBaseCommand<FacilityBaseMessageResponse<CompanyDetailsDto>>
+public record CreateCompanyCommand : BaseCommand<BaseMessageResponse<CompanyDetailsDto>>
 {
     [Required, Range(1, int.MaxValue)] public int SchemeId { get; init; }
 

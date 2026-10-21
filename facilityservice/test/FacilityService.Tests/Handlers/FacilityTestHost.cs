@@ -1,10 +1,11 @@
 #nullable enable
-using FacilityService.Contracts.Persistence;
+using FacilityService.Application;
 using FacilityService.Application.Authorization;
-using FacilityService.Infrastructure;
-using FacilityService.Infrastructure.DBContext;
+using FacilityService.Contracts.Services.Storage;
+using FacilityService.Infrastructure.Contexts;
 using FacilityService.Infrastructure.Seed;
-using FacilityService.Infrastructure.Services.Storage;
+using FacilityService.IoC;
+using OmidBank.Common.Attribute.V2;
 using MediatR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
     /// <summary>رشتهٔ اتصال SQL Server برای اجرای تست‌ها روی دیتابیس واقعی؛ null یعنی SQLite.</summary>
     public static string? SqlServerMaster => Environment.GetEnvironmentVariable("FACILITY_TEST_SQLSERVER");
     private readonly ServiceProvider _provider;
-    public FixedTime Time { get; } = new(new DateTimeOffset(2026, 10, 12, 6, 0, 0, TimeSpan.Zero));
+    public FixedTime Time { get; } = new FixedTime(new DateTimeOffset(2026, 10, 12, 6, 0, 0, TimeSpan.Zero));
     public InMemoryFileStorage Files { get; } = new();
 
     public long Alfa { get; private set; }
@@ -38,7 +39,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
     public long Gamma { get; private set; }
 
     /// <summary>پرسنل نمونه به نام.</summary>
-    public Dictionary<string, long> People { get; } = [];
+    public Dictionary<string, long> People { get; } = new Dictionary<string, long>();
 
     private FacilityTestHost()
     {
@@ -51,14 +52,16 @@ public sealed class FacilityTestHost : IAsyncDisposable
         }
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddFacilityPanelApplication();
+        // همان ثبت Admin.Api: Application ← DbContext ← Repositoryها (Scrutor)
+        services.AddApplicationService();
         services.AddSingleton<TimeProvider>(Time);
-        services.AddDbContext<FacilityPanelDbContext>(o =>
+        services.AddDbContext<FacilityDBContext>(o =>
         {
             if (_sqlServer != null) o.UseSqlServer(_sqlServer, FacilityPanelModel.SqlServer);
             else o.UseSqlite(_connection!);
         });
-        services.AddScoped<IFacilityPanelDbContext>(sp => sp.GetRequiredService<FacilityPanelDbContext>());
+        services.AddScoped<FacilityDBContextInitialiser>();
+        DependencyContainer.RegisterServices(services);
         services.AddSingleton<IFacilityFileStorage>(Files);
         services.AddScoped<TestCurrentUser>();
         services.AddScoped<IFacilityCurrentUser>(sp => sp.GetRequiredService<TestCurrentUser>());
@@ -69,9 +72,9 @@ public sealed class FacilityTestHost : IAsyncDisposable
     {
         var host = new FacilityTestHost();
         await using var scope = host._provider.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<FacilityDBContext>();
         // SQL Server: همان Migrationهای تولید (جداول + دادهٔ اولیه)؛ SQLite: ساخت از مدل + همان دادهٔ اولیه
-        await scope.ServiceProvider.MigrateFacilityPanelDatabaseAsync();
+        await scope.ServiceProvider.GetRequiredService<FacilityDBContextInitialiser>().InitialiseAsync();
         if (seedCompanies) await host.SeedCompaniesAsync(db);
         return host;
     }
@@ -84,27 +87,31 @@ public sealed class FacilityTestHost : IAsyncDisposable
     {
         ["admin"] = AdminKeys,
         ["digital"] =
-        [
+        new[]
+        {
             K.CompaniesView, K.CompaniesDocumentsView, K.PersonnelView, K.LoansView, K.LoansCreditView, K.ManagerApprovalView,
             K.CreditApprovalView, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
-        ],
+        },
         ["branch"] =
-        [
+        new[]
+        {
             K.CompaniesView, K.CompaniesCreate, K.CompaniesEdit, K.CompaniesBalanceEdit, K.CompaniesDocumentsView, K.CompaniesDocumentsUpload,
             K.CompaniesContractCancel, K.LoansView, K.LoansCreditView, K.CreditApprovalView, K.CreditApprovalApprove, K.CreditApprovalReject,
             K.CreditApprovalStage, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
-        ],
+        },
         ["manager"] =
-        [
+        new[]
+        {
             K.PersonnelView, K.PersonnelCreate, K.PersonnelEdit, K.PersonnelDelete, K.PersonnelUpload, K.LoansView,
             K.LoansCreditView, K.LoansCreate, K.LoansMembersEdit, K.LoansCancel, K.ManagerApprovalView, K.ManagerApprovalApprove,
             K.ManagerApprovalReject, K.DashboardView, K.DashboardExport, K.AuditView, K.AuditExport,
-        ],
+        },
         ["hr"] =
-        [
+        new[]
+        {
             K.PersonnelView, K.PersonnelCreate, K.PersonnelEdit, K.PersonnelDelete, K.PersonnelUpload, K.LoansView, K.LoansCreditView,
             K.LoansCreate, K.LoansMembersEdit,
-        ],
+        },
     };
 
     /// <summary>نام کاربری ← (نقش، دامنه، شناسهٔ دامنه، شعبهٔ کاربر)</summary>
@@ -120,12 +127,15 @@ public sealed class FacilityTestHost : IAsyncDisposable
         _ => throw new ArgumentException(userName),
     };
 
-    public FacilityPanelUser User(string userName, params PanelGrant[] extra)
+    /// <summary>کاربر نمونه مثل خروجی Resolve ِ Identity (PanelAccess)؛ removeKeys برای کاربری با نقش ناقص.</summary>
+    public FacilityPanelUser User(string userName, params string[] removeKeys)
     {
         var (role, scope, scopeId, branch, id) = Profile(userName);
-        var grants = RoleKeys[role].Select(k => new PanelGrant(k, PanelPermissionEffect.Allow, scope, scopeId)).Concat(extra).ToList();
-        return new FacilityPanelUser(id, userName, $"کاربر {userName}", $"U{id}", branch, $"شعبه {branch}", 1, new PanelPermissions(grants));
+        return FacilityPanelUser.From(Access(id, userName, branch, scope, scopeId, RoleKeys[role].Except(removeKeys)));
     }
+
+    public static PanelAccess Access(int id, string userName, string branch, PanelScopeType scope, string? scopeId, IEnumerable<string> keys) =>
+        new PanelAccess(id, userName, $"کاربر {userName}", $"U{id}", branch, $"شعبه {branch}", scope, scopeId, new HashSet<string>(keys));
 
     /// <summary>ارسال درخواست به‌نام یک کاربر (هر بار Scope و DbContext جدید، مثل یک درخواست HTTP).</summary>
     public async Task<TResponse> As<TResponse>(string userName, IRequest<TResponse> request) => await As(User(userName), request);
@@ -137,10 +147,10 @@ public sealed class FacilityTestHost : IAsyncDisposable
         return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request);
     }
 
-    public async Task<T> Db<T>(Func<FacilityPanelDbContext, Task<T>> query)
+    public async Task<T> Db<T>(Func<FacilityDBContext, Task<T>> query)
     {
         await using var scope = _provider.CreateAsyncScope();
-        return await query(scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>());
+        return await query(scope.ServiceProvider.GetRequiredService<FacilityDBContext>());
     }
 
     public Task<int> PlanIdAsync(ContractType type, decimal rate, int term) =>
@@ -150,7 +160,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
 
     // ── دادهٔ نمونه ──
 
-    private async Task SeedCompaniesAsync(FacilityPanelDbContext db)
+    private async Task SeedCompaniesAsync(FacilityDBContext db)
     {
         // همان دادهٔ نمونهٔ اجرای محلی (FacilityPanelSampleData)
         var ids = await FacilityPanelSampleData.SeedAsync(db, Today, Time.GetUtcNow().UtcDateTime);
@@ -163,7 +173,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
         if (_sqlServer != null)
         {
             await using var scope = _provider.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>().Database.EnsureDeletedAsync();
+            await scope.ServiceProvider.GetRequiredService<FacilityDBContext>().Database.EnsureDeletedAsync();
         }
         await _provider.DisposeAsync();
         if (_connection != null) await _connection.DisposeAsync();
@@ -175,16 +185,21 @@ public sealed class TestCurrentUser : IFacilityCurrentUser
     public FacilityPanelUser Value { get; set; } = null!;
 }
 
-public sealed class FixedTime(DateTimeOffset now) : TimeProvider
+public sealed class FixedTime : TimeProvider
 {
-    public DateTimeOffset Now { get; set; } = now;
+    public FixedTime(DateTimeOffset now)
+    {
+        Now = now;
+    }
+
+    public DateTimeOffset Now { get; set; }
     public override DateTimeOffset GetUtcNow() => Now;
 }
 
 /// <summary>ذخیره‌ساز حافظه‌ای تست. لینک دانلود «memory://{key}» است تا تست محتوای همان فایل را بخواند.</summary>
 public sealed class InMemoryFileStorage : IFacilityFileStorage
 {
-    private readonly Dictionary<string, byte[]> _files = [];
+    private readonly Dictionary<string, byte[]> _files = new Dictionary<string, byte[]>();
 
     /// <summary>فقط فایل‌های بارگذاری‌شده (خروجی‌های پوشهٔ exports شمرده نمی‌شوند).</summary>
     public int Count => _files.Keys.Count(k => !k.StartsWith("exports/", StringComparison.Ordinal));

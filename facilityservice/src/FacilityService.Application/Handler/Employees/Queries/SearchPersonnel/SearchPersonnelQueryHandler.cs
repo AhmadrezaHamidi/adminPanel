@@ -1,21 +1,19 @@
 using System.Text.Json;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Employees.Queries.SearchPersonnel;
 
-public sealed class SearchPersonnelQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : PersonnelHandlerBase(db, user, time), IRequestHandler<SearchPersonnelQuery, FacilityBaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>>
+public sealed class SearchPersonnelQueryHandler : PersonnelHandlerBase, IBaseHandler<SearchPersonnelQuery, BaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>>
 {
-    public async Task<FacilityBaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>> Handle(SearchPersonnelQuery request, CancellationToken ct)
+    public SearchPersonnelQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<FacilityPagedResponse<PersonnelListItemDto>>> Handle(SearchPersonnelQuery request, CancellationToken ct)
     {
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.PersonnelView, K.LoansCreate);
-        var query = Db.Personnel.Where(p => p.CompanyId == company.Id && p.Status != PersonnelStatus.Deleted);
+        var query = PersonnelRepository.Personnel.Where(p => p.CompanyId == company.Id && p.Status != PersonnelStatus.Deleted);
         if (request.Status != null) query = query.Where(p => p.Status == request.Status);
         var term = request.Term?.Trim();
         if (!string.IsNullOrEmpty(term))
@@ -24,7 +22,7 @@ public sealed class SearchPersonnelQueryHandler(IFacilityPanelDbContext db, IFac
         if (request.HireDateTo != null) query = query.Where(p => p.HireDate <= request.HireDateTo);
         if (request.OnlyAvailableForLoan)
             query = query.Where(p => p.Status == PersonnelStatus.Approved &&
-                                     !Db.LoanRequests.Any(l => l.PersonnelId == p.Id && LoanRequest.OpenStatuses.Contains(l.Status)));
+                                     !LoanRepository.Requests.Any(l => l.PersonnelId == p.Id && LoanRequestRules.OpenStatuses.Contains(l.Status)));
 
         var (page, size) = Paging(request.Page, request.PageSize, defaultSize: 100);
         var total = await query.CountAsync(ct);

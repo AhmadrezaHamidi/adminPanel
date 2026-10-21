@@ -1,0 +1,124 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FacilityService.Services.Services;
+
+/// <summary>
+/// Facility ← Identity: توکن کاربر پنل را با POST Internal/Authorization/Resolve (هدر X-Api-Key) به PanelAccess تبدیل می‌کند.
+/// نتیجه چند ثانیه با هش توکن کش می‌شود؛ پس تغییر دسترسی حداکثر با همین تأخیر در Facility اثر می‌کند.
+/// Identity در دسترس نباشد ← HttpRequestException بالا می‌رود (بسته، fail-closed) و FacilityErrorHandling آن را 503 می‌کند.
+/// ثبت: FacilityServicesRegistration.AddIdentityAuthorization.
+/// </summary>
+public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
+{
+    public const string HttpClientName = "Identity";
+
+    /// <summary>
+    /// نام پیش‌فرض کوکی توکن؛ باید با کوکی‌ای که Admin.Api ِ Identity هنگام Login می‌گذارد (CookieKey.Token) یکی باشد.
+    /// اگر فرق دارد در تنظیمات «FacilityPanel:TokenCookieName» بگذارید.
+    /// </summary>
+    public const string TokenCookie = "token";
+
+    /// <summary>⚠ با نیاز «خروج فوری» (معیار ۶) هماهنگ کن؛ ۵ ثانیه یعنی تا ۵ ثانیه تأخیر.</summary>
+    public static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(5);
+
+    private static readonly JsonSerializerOptions Json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+    private readonly HttpClient _http;
+    private readonly IMemoryCache _cache;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<IdentityAuthorizationService> _logger;
+
+    public IdentityAuthorizationService(HttpClient http, IMemoryCache cache, IConfiguration configuration, ILogger<IdentityAuthorizationService> logger)
+    {
+        _http = http;
+        _cache = cache;
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    /// <summary>کوکی پنل یا هدر Authorization: Bearer.</summary>
+    public string? ReadToken(HttpContext httpContext)
+    {
+        var token = httpContext.Request.Cookies[_configuration["FacilityPanel:TokenCookieName"] ?? TokenCookie];
+        if (!string.IsNullOrEmpty(token)) return token;
+        var header = httpContext.Request.Headers.Authorization.ToString();
+        return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header.Substring(7).Trim() : null;
+    }
+
+    public async Task<PanelAccess?> GetByTokenAsync(string token, CancellationToken cancellationToken)
+    {
+        var key = "facility:panel-session:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        if (_cache.TryGetValue(key, out PanelAccess? cached))
+            return cached;
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.PostAsJsonAsync("Internal/Authorization/Resolve", new { token }, Json, cancellationToken);
+        }
+        catch (HttpRequestException ex)
+        {
+            // Identity در دسترس نیست ← بسته (fail-closed)؛ کش نمی‌شود.
+            _logger.LogError(ex, "Identity authorization service is unreachable");
+            throw;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            // 401/403 از خود Resolve یعنی X-Api-Key («InternalApi:Key») دو سرویس یکی نیست، نه توکن کاربر.
+            if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
+                _logger.LogError("Identity rejected the internal API key ({StatusCode}); check InternalApi:Key on both services", (int)response.StatusCode);
+            _cache.Set(key, (PanelAccess?)null, CacheDuration);
+            return null;
+        }
+
+        var body = await response.Content.ReadFromJsonAsync<ResolveSessionResponse>(Json, cancellationToken);
+        var access = body != null && body.IsSuccess && body.Data != null ? ToAccess(body.Data) : null;
+        _cache.Set(key, access, CacheDuration);
+        return access;
+    }
+
+    /// <summary>
+    /// همان مدل Identity: کلیدهای Allow و یک دامنه برای همه (نوع و شناسهٔ دامنه از grantها؛ همه یکسان‌اند).
+    /// اگر روزی grant با Deny بیاید، آن کلید حذف می‌شود (بسته‌تر، نه بازتر).
+    /// </summary>
+    private static PanelAccess ToAccess(ResolveSessionData d)
+    {
+        var denied = new HashSet<string>(d.Grants.Where(g => g.Effect != 1).Select(g => g.Key), StringComparer.OrdinalIgnoreCase);
+        var keys = new HashSet<string>(d.Grants.Where(g => g.Effect == 1 && !denied.Contains(g.Key)).Select(g => g.Key), StringComparer.OrdinalIgnoreCase);
+        var scope = d.Grants.FirstOrDefault(g => g.Effect == 1);
+        var scopeType = scope == null ? PanelScopeType.Global : (PanelScopeType)scope.ScopeType;
+        return new PanelAccess(d.PanelUserId, d.UserName, d.FullName, d.UserCode, d.BranchCode, d.BranchName,
+            scopeType, scope?.ScopeId, keys);
+    }
+}
+
+/// <summary>ثبت کلاینت Identity (مثل AddFacilityPanelAuthorization قبلی).</summary>
+public static class FacilityServicesRegistration
+{
+    /// <summary>
+    /// تنظیمات: Identity:BaseUrl (آدرس Admin.Api ِ Identity) و InternalApi:Key (همان کلید دو طرف).
+    /// IPanelAccessProvider = همین سرویس، تا [RequirePermission] و [RequireAnyPermission] کار کنند.
+    /// </summary>
+    public static IServiceCollection AddIdentityAuthorization(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddHttpContextAccessor();
+        services.AddMemoryCache();
+        services.AddHttpClient<IIdentityAuthorizationService, IdentityAuthorizationService>(client =>
+        {
+            var baseUrl = configuration["Identity:BaseUrl"];
+            if (!string.IsNullOrWhiteSpace(baseUrl)) client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+            var key = configuration["InternalApi:Key"];
+            if (!string.IsNullOrWhiteSpace(key)) client.DefaultRequestHeaders.Add("X-Api-Key", key);
+            client.Timeout = TimeSpan.FromSeconds(5);
+        });
+        services.AddScoped<IPanelAccessProvider>(sp => sp.GetRequiredService<IIdentityAuthorizationService>());
+        return services;
+    }
+}

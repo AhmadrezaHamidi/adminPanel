@@ -1,7 +1,4 @@
-using FacilityService.Infrastructure;
-using FacilityService.Infrastructure.DBContext;
-using FacilityService.Infrastructure.Seed;
-using FacilityService.Infrastructure.Services.Storage;
+using FacilityService.Infrastructure.Contexts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -11,12 +8,12 @@ namespace FacilityService.Tests.Handlers;
 
 /// <summary>
 /// Migrationها باید با مدل EF یکی باشند و اسکریپت SQL ِ DBA با Migrationها. بعد از تغییر مدل:
-///   dotnet ef migrations add &lt;Name&gt; -p src/FacilityService.Infrastructure -s src/FacilityService.Infrastructure -o AdminPanel/Migrations
+///   dotnet ef migrations add &lt;Name&gt; -p src/FacilityService.Infrastructure -s src/FacilityService.Infrastructure -o Migrations
 ///   UPDATE_SQL=1 dotnet test --filter SqlScriptTests
 /// </summary>
 public class SqlScriptTests
 {
-    private static FacilityPanelDbContext SqlServerContext() => new(new DbContextOptionsBuilder<FacilityPanelDbContext>()
+    private static FacilityDBContext SqlServerContext() => new FacilityDBContext(new DbContextOptionsBuilder<FacilityDBContext>()
         .UseSqlServer("Server=.;Database=Facility;Trusted_Connection=True", FacilityPanelModel.SqlServer).Options);
 
     private static string RepoFile(string relative)

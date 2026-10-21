@@ -1,7 +1,5 @@
-using FacilityService.Contracts.Persistence;
+using FacilityService.Contracts.Services.Storage;
 using FacilityService.Infrastructure;
-using FacilityService.Infrastructure.DBContext;
-using FacilityService.Infrastructure.Seed;
 using FacilityService.Infrastructure.Services.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +24,7 @@ public class MinioStorageTests
             ["FacilityPanel:Minio:Bucket"] = "facility-panel-test",
             ["FacilityPanel:Minio:Region"] = "us-east-1",
         }).Build();
-        return new ServiceCollection().AddFacilityPanelData(config).BuildServiceProvider().GetRequiredService<IFacilityFileStorage>();
+        return new ServiceCollection().AddFacilityFileStorage(config).BuildServiceProvider().GetRequiredService<IFacilityFileStorage>();
     }
 
     [EnvFact("FACILITY_TEST_S3")]
@@ -68,7 +66,7 @@ public class MinioStorageTests
         {
             ["ConnectionStrings:FacilityPanel"] = "Data Source=unused",
         }).Build();
-        var storage = new ServiceCollection().AddFacilityPanelData(config).BuildServiceProvider().GetRequiredService<IFacilityFileStorage>();
+        var storage = new ServiceCollection().AddFacilityFileStorage(config).BuildServiceProvider().GetRequiredService<IFacilityFileStorage>();
         Assert.IsType<LocalFacilityFileStorage>(storage);
     }
 
@@ -79,7 +77,7 @@ public class MinioStorageTests
         try
         {
             var storage = new LocalFacilityFileStorage(root, "http://facility/", "secret");
-            var key = await storage.PutAsync("letter.pdf", "application/pdf", new MemoryStream([1, 2, 3]), 3, default);
+            var key = await storage.PutAsync("letter.pdf", "application/pdf", new MemoryStream(new byte[] { 1, 2, 3 }), 3, default);
             var url = new Uri((await storage.GetDownloadUrlAsync(key, "نامه.pdf", "application/pdf", TimeSpan.FromMinutes(5), default))!);
             Assert.Equal("/Files/Local", url.AbsolutePath);
             var q = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(url.Query);

@@ -1,31 +1,43 @@
 # FacilityService — پنل تسهیلات (طرح نگین میثاق)
 
-Solution جدا، با همان ساختار IdentityService:
+Solution جدا، با همان معماری IdentityService (دو میزبان، Entityهای `XxxEntity`، Repository، OmidBank.Common):
 
 ```
 facilityservice/
 ├── FacilityService.sln
+├── custom-nuget/NuGet.Config           فید OmidBank.Common (مثل Identity)
+├── Admin.Api/                          میزبان پنل: Controllers/V2، Authorization ([RequireFacilityPermission])، Base، Middlewares، Swagger
 ├── src/
-│   ├── FacilityService.Domain          Entity، Enums، Rules، Helpers، Exceptions
-│   ├── FacilityService.Contracts       ReadModels، CommandResponses، Persistence (IFacilityPanelDbContext)
-│   ├── FacilityService.Application     Handler/<بخش>/{Commands,Queries,Shared}، Authorization
-│   ├── FacilityService.Infrastructure  DBContext، Configuration، Migrations، Seed، Services/Storage (Minio)
-│   ├── FacilityService.IoC             DependencyContainer
-│   └── FacilityService.Api             Controllers/V2، Attributes، Swagger، FacilityPanelErrorHandling
+│   ├── FacilityService.Api             میزبان داخلی/سرویس‌به‌سرویس: Controllers/V2/Internal ([FacilityInternalApiKey])
+│   ├── FacilityService.Common          Attributes مشترک دو میزبان
+│   ├── FacilityService.Domain          Entity (XxxEntity)، Rules (قواعد کسب‌وکار)، Services (Interface ِ Repositoryها)، Enums، Helpers، Models
+│   ├── FacilityService.Contracts       ReadModels، CommandResponses، Services/Storage، Transaction (IUnitOfWork)
+│   ├── FacilityService.Application     Handler/<بخش>/{Commands,Queries,Shared} با BaseCommand/BaseQuery/BaseMessageResponse، Authorization
+│   ├── FacilityService.Services        IdentityAuthorizationService (توکن ← Identity Resolve ← PanelAccess)
+│   ├── FacilityService.Infrastructure  DBContext (FacilityDBContext)، Configuration، Migrations، Repositories، Seed، Services/Storage (Minio)
+│   └── FacilityService.IoC             DependencyContainer.RegisterServices (Scrutor روی Repositories)
 ├── test/FacilityService.Tests          سناریوهای کسب‌وکار (Handler) + HTTP از کنترلر تا دیتابیس
 ├── tools/FacilityErDoc                 تولید سند ER
 ├── Database/                           اسکریپت Migration برای SQL Server
 └── docs/                               ER و Flowها
 ```
 
+جریان یک درخواست پنل:
+`Controller (BaseFacilityAdminApi)` ← `[RequireFacilityPermission(کلید، …)]` (توکن از کوکی یا `Authorization: Bearer` ← Identity) ←
+`MediatR` ← `Handler` ← `Repository` ← `IUnitOfWork.SaveChangesAsync` ← `BaseResult` (کد HTTP مثل قبل: ۴۰۰، ۴۰۱، ۴۰۳، ۴۰۴، ۴۰۹، ۴۲۲، ۵۰۳).
+
 ## اجرا و تست
 ```powershell
 cd facilityservice
+dotnet restore FacilityService.sln --configfile custom-nuget\NuGet.Config
 dotnet build FacilityService.sln
 dotnet test  FacilityService.sln                                   # SQLite درون‌حافظه؛ SQL Server/Minio لازم نیست
-dotnet run --project src\FacilityService.Api                       # http://localhost:55454/swagger
+dotnet run --project Admin.Api                                     # پنل: http://localhost:55454/swagger
+dotnet run --project src\FacilityService.Api                       # داخلی: http://localhost:55464/swagger
 ```
-در حالت Development، `Identity:BaseUrl` روی `http://localhost:5005` (Admin.Api) است و کلید `InternalApi:Key` باید با Admin.Api یکی باشد.
+در حالت Development، `Identity:BaseUrl` روی `http://localhost:5005` (Admin.Api ِ Identity) است و کلید `InternalApi:Key` باید با آن یکی باشد.
+فقط برای توسعه/تست بدون Identity: `FacilityPanel:BypassPermissions = true` (در Production نادیده گرفته می‌شود).
+بعد از تغییر Entityها سند ER را دوباره بساز: `dotnet run --project tools\FacilityErDoc`.
 
 ## دادهٔ تست (SQL Server)
 1. `Database/facility_panel_migrations.sql` روی دیتابیس Facility (جداول + طرح نگین میثاق)

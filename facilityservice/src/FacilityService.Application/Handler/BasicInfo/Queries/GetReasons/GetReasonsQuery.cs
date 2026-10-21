@@ -1,11 +1,4 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.BasicInfo.Queries.GetReasons;
@@ -18,4 +11,4 @@ namespace FacilityService.Application.Handler.BasicInfo.Queries.GetReasons;
 /// با پیام روشن می‌شکند، نه بی‌صدا.
 /// </summary>
 public sealed record GetReasonsQuery(int SchemeId, ReasonType Type, bool IncludeInactive = false)
-    : FacilityBaseQuery<FacilityBaseMessageResponse<IReadOnlyList<ReasonDto>>>;
+    : BaseQuery<BaseMessageResponse<IReadOnlyList<ReasonDto>>>;

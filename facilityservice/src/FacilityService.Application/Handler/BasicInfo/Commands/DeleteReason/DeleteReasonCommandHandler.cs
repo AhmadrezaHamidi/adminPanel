@@ -1,22 +1,20 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.BasicInfo.Commands.DeleteReason;
 
-public sealed class DeleteReasonCommandHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : FacilityPanelHandlerBase(db, user, time), IRequestHandler<DeleteReasonCommand, FacilityBaseMessageResponse<bool>>
+public sealed class DeleteReasonCommandHandler : FacilityPanelHandlerBase, IBaseHandler<DeleteReasonCommand, BaseMessageResponse<bool>>
 {
-    public async Task<FacilityBaseMessageResponse<bool>> Handle(DeleteReasonCommand request, CancellationToken ct)
+    public DeleteReasonCommandHandler(FacilityHandlerServices services) : base(services)
     {
-        var reason = await Db.Reasons.FirstOrDefaultAsync(r => r.Id == request.Id && r.SchemeId == request.SchemeId, ct)
+    }
+
+    public async Task<BaseMessageResponse<bool>> Handle(DeleteReasonCommand request, CancellationToken ct)
+    {
+        var reason = await SchemeRepository.Reasons.FirstOrDefaultAsync(r => r.Id == request.Id && r.SchemeId == request.SchemeId, ct)
                      ?? throw FacilityDomainException.NotFound("مورد یافت نشد.");
         reason.Deactivate();
         Log(ChangeLogCategory.BasicInfo, "حذف از فهرست اطلاعات پایه", reason.Title, null);
-        await Db.SaveChangesAsync(ct);
+        await UnitOfWork.SaveChangesAsync(ct);
         return Ok(true);
     }
 }

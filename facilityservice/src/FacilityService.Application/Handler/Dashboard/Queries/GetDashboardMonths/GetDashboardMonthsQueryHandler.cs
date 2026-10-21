@@ -1,17 +1,16 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 
 namespace FacilityService.Application.Handler.Dashboard.Queries.GetDashboardMonths;
 
-public sealed class GetDashboardMonthsQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : DashboardHandlerBase(db, user, time), IRequestHandler<GetDashboardMonthsQuery, FacilityBaseMessageResponse<IReadOnlyList<MonthOptionDto>>>
+public sealed class GetDashboardMonthsQueryHandler : DashboardHandlerBase, IBaseHandler<GetDashboardMonthsQuery, BaseMessageResponse<IReadOnlyList<MonthOptionDto>>>
 {
-    private static readonly string[] Names =
-        ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+    public GetDashboardMonthsQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
 
-    public async Task<FacilityBaseMessageResponse<IReadOnlyList<MonthOptionDto>>> Handle(GetDashboardMonthsQuery request, CancellationToken ct)
+    private static readonly string[] Names =
+        { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };
+
+    public async Task<BaseMessageResponse<IReadOnlyList<MonthOptionDto>>> Handle(GetDashboardMonthsQuery request, CancellationToken ct)
     {
         var d = await LoadAsync(null, null, null, null, ct);
 

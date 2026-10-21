@@ -15,7 +15,7 @@ public static class RestoreKinds
     public const string PersonnelDelete = "personnel-delete";
     public const string BasicInfo = "basic-info";
 
-    public static readonly string[] All = [CompanyEdit, CompanyDelete, Balances, DocumentDelete, PersonnelEdit, PersonnelDelete, BasicInfo];
+    public static readonly string[] All = { CompanyEdit, CompanyDelete, Balances, DocumentDelete, PersonnelEdit, PersonnelDelete, BasicInfo };
 }
 
 // AfterVersion: نسخهٔ رکورد درست بعد از همین تغییر. اگر نسخهٔ فعلی با آن یکی نباشد، کسی بعداً رکورد را عوض کرده
@@ -42,13 +42,13 @@ public sealed record SchemeSettingsValues(
     int ContractDurationMonths, int GraceMonthsAfterExpiry, int MaxPlansPerCompany, int PersonnelIntroductionDelayMonths,
     int WaitingPeriodDays, IReadOnlyList<UsableRowValue> UsableTable)
 {
-    public static SchemeSettingsValues Of(SchemeSettings s) => new(
+    public static SchemeSettingsValues Of(SchemeSettingsEntity s) => new SchemeSettingsValues(
         s.ContractTypes.ToList(), s.QardHasanRate, s.MurabahaRates.ToList(), s.RepaymentTermsMonths.ToList(),
         s.SalaryFromSepahMultiplierYes, s.SalaryFromSepahMultiplierNo, s.ContractDurationMonths, s.GraceMonthsAfterExpiry,
         s.MaxPlansPerCompany, s.PersonnelIntroductionDelayMonths, s.WaitingPeriodDays,
         s.Plans.Where(p => p.IsActive).Select(p => new UsableRowValue(p.TermMonths, p.ContractType, p.Rate, p.UsablePercent)).ToList());
 
-    public void ApplyTo(SchemeSettings s) => s.Update(
+    public void ApplyTo(SchemeSettingsEntity s) => s.Update(
         ContractTypes, QardHasanRate, MurabahaRates, RepaymentTermsMonths, SalaryFromSepahMultiplierYes, SalaryFromSepahMultiplierNo,
         ContractDurationMonths, GraceMonthsAfterExpiry, MaxPlansPerCompany, PersonnelIntroductionDelayMonths, WaitingPeriodDays,
         UsableTable.Select(u => new UsablePercentRow(u.TermMonths, u.ContractType, u.Rate, u.UsablePercent)).ToList());

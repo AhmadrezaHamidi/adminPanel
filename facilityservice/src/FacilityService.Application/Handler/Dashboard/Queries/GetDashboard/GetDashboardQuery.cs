@@ -1,14 +1,8 @@
-using System.ComponentModel.DataAnnotations;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Dashboard.Queries.GetDashboard;
 
-public sealed record GetDashboardQuery : FacilityBaseQuery<FacilityBaseMessageResponse<DashboardDto>>
+public sealed record GetDashboardQuery : BaseQuery<BaseMessageResponse<DashboardDto>>
 {
     public DateOnly? From { get; init; }
     public DateOnly? To { get; init; }

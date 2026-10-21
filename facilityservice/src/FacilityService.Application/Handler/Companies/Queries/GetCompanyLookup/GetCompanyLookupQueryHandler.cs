@@ -1,17 +1,15 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Companies.Queries.GetCompanyLookup;
 
-public sealed class GetCompanyLookupQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : CompanyHandlerBase(db, user, time), IRequestHandler<GetCompanyLookupQuery, FacilityBaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>>
+public sealed class GetCompanyLookupQueryHandler : CompanyHandlerBase, IBaseHandler<GetCompanyLookupQuery, BaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>>
 {
-    public async Task<FacilityBaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>> Handle(GetCompanyLookupQuery request, CancellationToken ct)
+    public GetCompanyLookupQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>> Handle(GetCompanyLookupQuery request, CancellationToken ct)
     {
         var term = request.Term?.Trim();
         var found = new Dictionary<long, string>();

@@ -1,17 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.BasicInfo.Commands.UpdateBasicInfo;
 
 /// <summary>ذخیرهٔ کامل تنظیمات طرح (دکمهٔ «ذخیرهٔ تنظیمات پایه»). پر کردن همهٔ موارد الزامی نیست (نکتهٔ سند).</summary>
-public sealed record UpdateBasicInfoCommand : FacilityBaseCommand<FacilityBaseMessageResponse<BasicInfoDto>>
+public sealed record UpdateBasicInfoCommand : BaseCommand<BaseMessageResponse<BasicInfoDto>>
 {
     [JsonIgnore, BindNever] public int SchemeId { get; init; }
 

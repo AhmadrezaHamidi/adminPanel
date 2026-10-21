@@ -1,16 +1,10 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Employees.Commands.CreatePersonnel;
 
-public sealed record CreatePersonnelCommand : FacilityBaseCommand<FacilityBaseMessageResponse<PersonnelDetailsDto>>
+public sealed record CreatePersonnelCommand : BaseCommand<BaseMessageResponse<PersonnelDetailsDto>>
 {
     [JsonIgnore, BindNever] public long CompanyId { get; init; }
 

@@ -1,17 +1,15 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Companies.Queries.GetBalanceDocuments;
 
-public sealed class GetBalanceDocumentsQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : CompanyBalanceHandlerBase(db, user, time), IRequestHandler<GetBalanceDocumentsQuery, FacilityBaseMessageResponse<IReadOnlyList<BalanceDocumentDto>>>
+public sealed class GetBalanceDocumentsQueryHandler : CompanyBalanceHandlerBase, IBaseHandler<GetBalanceDocumentsQuery, BaseMessageResponse<IReadOnlyList<BalanceDocumentDto>>>
 {
-    public async Task<FacilityBaseMessageResponse<IReadOnlyList<BalanceDocumentDto>>> Handle(GetBalanceDocumentsQuery request, CancellationToken ct)
+    public GetBalanceDocumentsQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<IReadOnlyList<BalanceDocumentDto>>> Handle(GetBalanceDocumentsQuery request, CancellationToken ct)
     {
         await CompanyInScopeAsync(request.CompanyId, ct, K.CompaniesDocumentsView);
         return Ok(await DocumentsAsync(request.CompanyId, request.Month, ct));

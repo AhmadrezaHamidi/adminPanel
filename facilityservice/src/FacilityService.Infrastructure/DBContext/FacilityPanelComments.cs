@@ -1,4 +1,4 @@
-namespace FacilityService.Infrastructure.DBContext;
+namespace FacilityService.Infrastructure.Contexts;
 
 /// <summary>
 /// توضیح فارسی جدول‌ها و ستون‌ها؛ با HasComment روی مدل EF می‌نشیند، پس در SQL Server هم ثبت می‌شود

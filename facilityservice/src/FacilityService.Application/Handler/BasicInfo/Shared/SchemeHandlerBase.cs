@@ -1,6 +1,3 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.BasicInfo.Shared;
@@ -10,15 +7,18 @@ namespace FacilityService.Application.Handler.BasicInfo.Shared;
 /// فهرست‌های دلایل) و هر سه سرویس خواندن/نوشتن باید همان شکل را برگردانند، پس ساختنش
 /// یک جا نوشته شده.
 /// </summary>
-public abstract class SchemeHandlerBase(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : FacilityPanelHandlerBase(db, user, time)
+public abstract class SchemeHandlerBase : FacilityPanelHandlerBase
 {
-    protected async Task<SchemeFormDto> FormAsync(Scheme scheme, CancellationToken ct)
+    protected SchemeHandlerBase(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    protected async Task<SchemeFormDto> FormAsync(SchemeEntity scheme, CancellationToken ct)
     {
         var settings = await SettingsAsync(scheme.Id, ct);
-        var reasons = await Db.Reasons.Where(r => r.SchemeId == scheme.Id)
+        var reasons = await SchemeRepository.Reasons.Where(r => r.SchemeId == scheme.Id)
             .OrderBy(r => r.SortOrder).ThenBy(r => r.Id).ToListAsync(ct);
-        var companies = await Db.Companies.CountAsync(c => c.SchemeId == scheme.Id && c.DeletedAt == null, ct);
+        var companies = await CompanyRepository.Companies.CountAsync(c => c.SchemeId == scheme.Id && c.DeletedAt == null, ct);
 
         // غیرفعال‌ها فقط برای کسی که فرم طرح را ویرایش می‌کند؛ بقیه کشویی تمیز می‌خواهند.
         var showInactive = Permissions.HasAnywhere(FacilityPermissionKeys.BasicInfoEdit);
@@ -43,11 +43,11 @@ public abstract class SchemeHandlerBase(IFacilityPanelDbContext db, IFacilityCur
         var clean = titles.Select(t => (t ?? "").Trim()).Where(t => t.Length > 0).ToList();
         if (clean.Count != clean.Distinct().Count()) throw Invalid("در یکی از فهرست‌های طرح عنوان تکراری وجود دارد.");
 
-        var existing = await Db.Reasons.Where(r => r.SchemeId == schemeId && r.Type == type).ToListAsync(ct);
+        var existing = await SchemeRepository.Reasons.Where(r => r.SchemeId == schemeId && r.Type == type).ToListAsync(ct);
         for (var i = 0; i < clean.Count; i++)
         {
             var match = existing.FirstOrDefault(r => r.Title == clean[i]);
-            if (match == null) Db.Reasons.Add(new Reason(schemeId, type, clean[i], i));
+            if (match == null) SchemeRepository.Add(ReasonRules.Create(schemeId, type, clean[i], i));
             else match.Update(clean[i], isActive: true, sortOrder: i);
         }
         foreach (var gone in existing.Where(r => r.IsActive && !clean.Contains(r.Title))) gone.Deactivate();

@@ -1,17 +1,15 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Loans.Queries.PreviewLoanRequest;
 
-public sealed class PreviewLoanRequestQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : LoanHandlerBase(db, user, time), IRequestHandler<PreviewLoanRequestQuery, FacilityBaseMessageResponse<LoanRequestPreviewDto>>
+public sealed class PreviewLoanRequestQueryHandler : LoanHandlerBase, IBaseHandler<PreviewLoanRequestQuery, BaseMessageResponse<LoanRequestPreviewDto>>
 {
-    public async Task<FacilityBaseMessageResponse<LoanRequestPreviewDto>> Handle(PreviewLoanRequestQuery request, CancellationToken ct)
+    public PreviewLoanRequestQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<LoanRequestPreviewDto>> Handle(PreviewLoanRequestQuery request, CancellationToken ct)
     {
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.LoansCreate);
         var credit = await CreditAsync(company, request.BaseDate ?? Today, ct);
@@ -42,21 +40,17 @@ public sealed class PreviewLoanRequestQueryHandler(IFacilityPanelDbContext db, I
         long companyId, IReadOnlyList<long> personnelIds, DateOnly baseDate, CancellationToken ct)
     {
         var ids = personnelIds.Distinct().Where(id => id > 0).ToList();
-        if (ids.Count == 0) return [];
+        if (ids.Count == 0) return Array.Empty<RepeatAllocationDto>();
 
         var month = Jalali.MonthKey(baseDate);
-        var rows = await (from l in Db.LoanRequests
-                          join b in Db.LoanBatches on l.BatchId equals b.Id
-                          where l.CompanyId == companyId && ids.Contains(l.PersonnelId)
-                                && !LoanRequest.ReleasedStatuses.Contains(l.Status)
-                          select new { l.PersonnelId, l.Amount, b.BaseDate }).ToListAsync(ct);
+        var rows = await LoanRepository.GetPersonnelAllocationsAsync(companyId, ids, ct);
 
         var sameMonth = rows.Where(r => Jalali.MonthKey(r.BaseDate) == month)
             .GroupBy(r => r.PersonnelId)
             .ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
-        if (sameMonth.Count == 0) return [];
+        if (sameMonth.Count == 0) return Array.Empty<RepeatAllocationDto>();
 
-        var people = await Db.Personnel.Where(p => sameMonth.Keys.Contains(p.Id))
+        var people = await PersonnelRepository.Personnel.Where(p => sameMonth.Keys.Contains(p.Id))
             .Select(p => new { p.Id, p.FullName, p.PersonnelCode }).ToListAsync(ct);
 
         return people.Select(p => new RepeatAllocationDto(p.Id, p.FullName, p.PersonnelCode, month, sameMonth[p.Id]))

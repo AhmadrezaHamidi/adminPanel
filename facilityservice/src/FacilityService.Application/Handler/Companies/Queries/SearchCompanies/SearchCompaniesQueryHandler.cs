@@ -1,17 +1,15 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Companies.Queries.SearchCompanies;
 
-public sealed class SearchCompaniesQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : CompanyHandlerBase(db, user, time), IRequestHandler<SearchCompaniesQuery, FacilityBaseMessageResponse<CompanySearchResultDto>>
+public sealed class SearchCompaniesQueryHandler : CompanyHandlerBase, IBaseHandler<SearchCompaniesQuery, BaseMessageResponse<CompanySearchResultDto>>
 {
-    public async Task<FacilityBaseMessageResponse<CompanySearchResultDto>> Handle(SearchCompaniesQuery request, CancellationToken ct)
+    public SearchCompaniesQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<CompanySearchResultDto>> Handle(SearchCompaniesQuery request, CancellationToken ct)
     {
         var scoped = ScopedCompanies(K.CompaniesView);
         var activeCount = await scoped.CountAsync(c => c.Status == CompanyStatus.Active, ct);

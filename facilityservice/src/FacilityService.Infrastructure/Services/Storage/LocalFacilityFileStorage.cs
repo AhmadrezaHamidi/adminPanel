@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using FacilityService.Contracts.Persistence;
+using FacilityService.Contracts.Services.Storage;
 
 namespace FacilityService.Infrastructure.Services.Storage;
 

@@ -1,19 +1,17 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Loans.Commands.AddLoanBatchMember;
 
-public sealed class AddLoanBatchMemberCommandHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : LoanHandlerBase(db, user, time), IRequestHandler<AddLoanBatchMemberCommand, FacilityBaseMessageResponse<LoanBatchDto>>
+public sealed class AddLoanBatchMemberCommandHandler : LoanHandlerBase, IBaseHandler<AddLoanBatchMemberCommand, BaseMessageResponse<LoanBatchDto>>
 {
-    public async Task<FacilityBaseMessageResponse<LoanBatchDto>> Handle(AddLoanBatchMemberCommand request, CancellationToken ct)
+    public AddLoanBatchMemberCommandHandler(FacilityHandlerServices services) : base(services)
     {
-        var batch = await Db.LoanBatches.Include(b => b.Requests).FirstOrDefaultAsync(b => b.Id == request.BatchId, ct)
+    }
+
+    public async Task<BaseMessageResponse<LoanBatchDto>> Handle(AddLoanBatchMemberCommand request, CancellationToken ct)
+    {
+        var batch = await LoanRepository.Batches.Include(b => b.Requests).FirstOrDefaultAsync(b => b.Id == request.BatchId, ct)
                     ?? throw FacilityDomainException.NotFound("درخواست یافت نشد.");
         var company = await CompanyInScopeAsync(batch.CompanyId, ct, K.LoansMembersEdit);
         if (!batch.AcceptsNewMembers) throw Invalid("بعد از تأیید اعتبارات امکان افزودن فرد به این درخواست نیست.");
@@ -29,13 +27,13 @@ public sealed class AddLoanBatchMemberCommandHandler(IFacilityPanelDbContext db,
                      ?? throw Invalid("مبلغ وام را وارد کنید.");
         if (amount > plan.RemainingThisMonth) throw Invalid($"مبلغ بیشتر از اعتبار باقی‌ماندهٔ طرح ({PersianText.Rial(plan.RemainingThisMonth)}) است.");
 
-        var person = (await EligiblePersonnelAsync(company.Id, [request.Item.PersonnelId], ct))[request.Item.PersonnelId];
-        var added = batch.Add(person.Id, amount, request.Item.PaymentOrder ?? person.Priority, Me, Now);
+        var person = (await EligiblePersonnelAsync(company.Id, new[] { request.Item.PersonnelId }, ct))[request.Item.PersonnelId];
+        var added = batch.AddRequest(person.Id, amount, request.Item.PaymentOrder ?? person.Priority, Me, Now);
         if (CanOn(K.ManagerApprovalApprove, company))
-            added.TryDecide(ApprovalStage.Manager, true, false, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now);
+            added.TryDecide(ApprovalStage.Manager, true, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now);
         company.ReserveCredit();
         Log(ChangeLogCategory.Loan, "افزودن فرد به درخواست", $"{company.Name}: {person.FullName} — {PersianText.Rial(amount)}", company);
-        await Db.SaveChangesAsync(ct);
+        await UnitOfWork.SaveChangesAsync(ct);
         return Ok(await BatchDtoAsync(batch, ct));
     }
 }

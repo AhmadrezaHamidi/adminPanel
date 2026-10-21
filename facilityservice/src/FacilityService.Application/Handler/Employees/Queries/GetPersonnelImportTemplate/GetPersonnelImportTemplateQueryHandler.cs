@@ -1,17 +1,19 @@
+using FacilityService.Contracts.Services.Storage;
 using System.Text.Json;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Employees.Queries.GetPersonnelImportTemplate;
 
-public sealed class GetPersonnelImportTemplateQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time, IFacilityFileStorage storage)
-    : PersonnelHandlerBase(db, user, time), IRequestHandler<GetPersonnelImportTemplateQuery, FacilityBaseMessageResponse<FileLinkDto>>
+public sealed class GetPersonnelImportTemplateQueryHandler : PersonnelHandlerBase, IBaseHandler<GetPersonnelImportTemplateQuery, BaseMessageResponse<FileLinkDto>>
 {
-    public async Task<FacilityBaseMessageResponse<FileLinkDto>> Handle(GetPersonnelImportTemplateQuery request, CancellationToken ct) =>
-        Ok(await ExportAsync(storage, "personnel-sample.xlsx", PersonnelSheetReader.TemplateXlsx(), ct));
+    private readonly IFacilityFileStorage _storage;
+
+    public GetPersonnelImportTemplateQueryHandler(FacilityHandlerServices services, IFacilityFileStorage storage) : base(services)
+    {
+        _storage = storage;
+    }
+
+    public async Task<BaseMessageResponse<FileLinkDto>> Handle(GetPersonnelImportTemplateQuery request, CancellationToken ct) =>
+        Ok(await ExportAsync(_storage, "personnel-sample.xlsx", PersonnelSheetReader.TemplateXlsx(), ct));
 }

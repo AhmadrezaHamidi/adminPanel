@@ -1,22 +1,26 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
+using FacilityService.Domain.Services.Companies;
 using Microsoft.EntityFrameworkCore;
+using static OmidBank.Common.Enums;
 
 namespace FacilityService.Application.Handler.Internal.Queries.InternalCompanyLookup;
 
-public sealed class InternalCompanyLookupQueryHandler(IFacilityPanelDbContext db)
-    : IRequestHandler<InternalCompanyLookupQuery, FacilityBaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>>
+/// <summary>سرویس‌به‌سرویس: بدون کاربر پنل و بدون دامنه (همهٔ شرکت‌های حذف‌نشده).</summary>
+public sealed class InternalCompanyLookupQueryHandler : IBaseHandler<InternalCompanyLookupQuery, BaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>>
 {
-    public async Task<FacilityBaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>> Handle(InternalCompanyLookupQuery request, CancellationToken ct)
+    private readonly ICompanyRepository _companyRepository;
+
+    public InternalCompanyLookupQueryHandler(ICompanyRepository companyRepository)
     {
-        var q = db.Companies.Where(c => c.DeletedAt == null);
+        _companyRepository = companyRepository;
+    }
+
+    public async Task<BaseMessageResponse<IReadOnlyList<FacilityLookupItemDto>>> Handle(InternalCompanyLookupQuery request, CancellationToken ct)
+    {
+        var q = _companyRepository.Companies.Where(c => c.DeletedAt == null);
         var term = request.Term?.Trim();
         if (!string.IsNullOrEmpty(term)) q = q.Where(c => c.Name.Contains(term) || c.NationalId.Contains(term));
         var items = await q.OrderBy(c => c.Name).Take(50).Select(c => new { c.Id, c.Name }).ToListAsync(ct);
-        return MessageResponse.GenerateMessageResponse<IReadOnlyList<FacilityLookupItemDto>>(200,
-            items.Select(c => new FacilityLookupItemDto(c.Id, c.Name)).ToList(), null);
+        IReadOnlyList<FacilityLookupItemDto> data = items.Select(c => new FacilityLookupItemDto(c.Id, c.Name)).ToList();
+        return MessageResponse.GenerateMessageResponse<IReadOnlyList<FacilityLookupItemDto>>(EResponseStatusCode.DoneSuccessfully, data);
     }
 }

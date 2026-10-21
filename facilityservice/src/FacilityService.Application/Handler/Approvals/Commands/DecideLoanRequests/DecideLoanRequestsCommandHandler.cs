@@ -1,17 +1,19 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
+using FacilityService.Contracts.Services.Storage;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Approvals.Commands.DecideLoanRequests;
 
-public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time, IFacilityFileStorage storage)
-    : ApprovalHandlerBase(db, user, time), IRequestHandler<DecideLoanRequestsCommand, FacilityBaseMessageResponse<DecisionResultDto>>
+public sealed class DecideLoanRequestsCommandHandler : ApprovalHandlerBase, IBaseHandler<DecideLoanRequestsCommand, BaseMessageResponse<DecisionResultDto>>
 {
-    public async Task<FacilityBaseMessageResponse<DecisionResultDto>> Handle(DecideLoanRequestsCommand request, CancellationToken ct)
+    private readonly IFacilityFileStorage _storage;
+
+    public DecideLoanRequestsCommandHandler(FacilityHandlerServices services, IFacilityFileStorage storage) : base(services)
+    {
+        _storage = storage;
+    }
+
+    public async Task<BaseMessageResponse<DecisionResultDto>> Handle(DecideLoanRequestsCommand request, CancellationToken ct)
     {
         var approve = request.Decision == DecisionType.Approve;
         var key = DecideKey(request.Stage, approve);
@@ -21,7 +23,7 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
 
         // دلیل‌ها به طرح تعلق دارند و یک دسته می‌تواند شرکت‌هایی از چند طرح داشته باشد، پس
         // دلیل بدون قید طرح خوانده و تطابقش برای هر ردیف بررسی می‌شود.
-        Reason? rejectReason = null;
+        ReasonEntity? rejectReason = null;
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         if (!approve)
         {
@@ -37,7 +39,7 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
         }
 
         // مرحلهٔ پس از تأیید در همین تصمیم (درخواست فرانت): کلید جدا دارد و فقط در تأیید معنی دارد.
-        Reason? postReason = null;
+        ReasonEntity? postReason = null;
         if (request.PostStage is { } postStage)
         {
             if (!approve) throw Invalid("«مرحلهٔ پس از تأیید» فقط در تأیید قابل ثبت است.");
@@ -48,14 +50,14 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
                     "برای «عدم اعطای تسهیلات غیرحضوری» انتخاب دلیل الزامی است.", ct);
         }
 
-        var loans = await Db.LoanRequests.Include(l => l.History).Where(l => ids.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
+        var loans = await LoanRepository.Requests.Include(l => l.History).Where(l => ids.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
         var inScope = loans.Values.Where(l => CanOn(key, l)).ToList();
         var companyIds = inScope.Select(l => l.CompanyId).Distinct().ToList();
-        var companies = await Db.Companies.Where(c => companyIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
+        var companies = await CompanyRepository.Companies.Where(c => companyIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
 
-        StoredFile? attachment = null;
+        StoredFileEntity? attachment = null;
         if (request.Attachment != null)
-            attachment = await StoreAsync(storage, request.Attachment, FileRules.LetterExtensions, FileRules.FiveMb, required: false, ct);
+            attachment = await StoreAsync(_storage, request.Attachment, FileRules.LetterExtensions, FileRules.FiveMb, required: false, ct);
 
         var stageTitle = request.Stage == ApprovalStage.Manager ? "مدیر شرکت" : "تأیید اعتبارات";
         var skipped = new List<SkippedRequestDto>();
@@ -90,8 +92,8 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
                 $"{stageTitle}: درخواست {PersianText.Number(loan.Id)}" + (reasonTitle != null ? $" — {reasonTitle}" : ""), company,
                 new { status = before }, new { status = loan.Status });
         }
-        if (processed == 0 && attachment != null) Db.Files.Remove(attachment);
-        await Db.SaveChangesAsync(ct);
+        if (processed == 0 && attachment != null) FileRepository.Remove(attachment);
+        await UnitOfWork.SaveChangesAsync(ct);
         return Ok(new DecisionResultDto(processed, skipped),
             $"{PersianText.Number(processed)} درخواست {(approve ? "تأیید" : "رد")} شد" + (skipped.Count > 0 ? $"؛ {PersianText.Number(skipped.Count)} مورد انجام نشد." : "."));
     }

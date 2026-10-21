@@ -1,15 +1,13 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.BasicInfo.Queries.GetBasicInfo;
 
-public sealed class GetBasicInfoQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : FacilityPanelHandlerBase(db, user, time), IRequestHandler<GetBasicInfoQuery, FacilityBaseMessageResponse<BasicInfoDto>>
+public sealed class GetBasicInfoQueryHandler : FacilityPanelHandlerBase, IBaseHandler<GetBasicInfoQuery, BaseMessageResponse<BasicInfoDto>>
 {
-    public async Task<FacilityBaseMessageResponse<BasicInfoDto>> Handle(GetBasicInfoQuery request, CancellationToken ct) =>
+    public GetBasicInfoQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<BasicInfoDto>> Handle(GetBasicInfoQuery request, CancellationToken ct) =>
         Ok((await SettingsAsync(request.SchemeId, ct)).ToDto());
 }

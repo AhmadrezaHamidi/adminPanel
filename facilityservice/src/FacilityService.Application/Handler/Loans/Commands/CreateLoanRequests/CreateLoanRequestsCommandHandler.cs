@@ -1,17 +1,15 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Loans.Commands.CreateLoanRequests;
 
-public sealed class CreateLoanRequestsCommandHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : LoanHandlerBase(db, user, time), IRequestHandler<CreateLoanRequestsCommand, FacilityBaseMessageResponse<LoanBatchDto>>
+public sealed class CreateLoanRequestsCommandHandler : LoanHandlerBase, IBaseHandler<CreateLoanRequestsCommand, BaseMessageResponse<LoanBatchDto>>
 {
-    public async Task<FacilityBaseMessageResponse<LoanBatchDto>> Handle(CreateLoanRequestsCommand request, CancellationToken ct)
+    public CreateLoanRequestsCommandHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<LoanBatchDto>> Handle(CreateLoanRequestsCommand request, CancellationToken ct)
     {
         var company = await CompanyInScopeAsync(request.CompanyId, ct, K.LoansCreate);
 
@@ -31,23 +29,23 @@ public sealed class CreateLoanRequestsCommandHandler(IFacilityPanelDbContext db,
             throw Invalid($"مجموع مبالغ ({PersianText.Rial(total)}) بیشتر از اعتبار باقی‌ماندهٔ این طرح ({PersianText.Rial(plan.RemainingThisMonth)}) است.");
 
         var people = await EligiblePersonnelAsync(company.Id, request.Items.Select(i => i.PersonnelId).ToList(), ct);
-        var batch = new LoanBatch(company.Id, company.BranchCode, plan.Plan.Id, request.Mode, request.BaseDate, request.Description, Me, Now);
+        var batch = LoanBatchRules.Create(company.Id, company.BranchCode, plan.Plan.Id, request.Mode, request.BaseDate, request.Description, Me, Now);
         for (var i = 0; i < request.Items.Count; i++)
         {
             var person = people[request.Items[i].PersonnelId];
-            batch.Add(person.Id, amounts[i], request.Items[i].PaymentOrder ?? person.Priority, Me, Now);
+            batch.AddRequest(person.Id, amounts[i], request.Items[i].PaymentOrder ?? person.Priority, Me, Now);
         }
         // قاعدهٔ فرایندی ۱: صف «تأیید مدیر شرکت» برای درخواست‌های منابع انسانی است. اگر ثبت‌کننده خودش تأییدکنندهٔ
         // این مرحله است (مدیر شرکت یا ادمین)، درخواست به صف تأیید خودش نمی‌رود و مستقیم به «تأیید اعتبارات» می‌رسد.
         if (CanOn(K.ManagerApprovalApprove, company))
             foreach (var r in batch.Requests)
-                r.TryDecide(ApprovalStage.Manager, true, false, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now);
+                r.TryDecide(ApprovalStage.Manager, true, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now);
         company.ReserveCredit();
-        Db.LoanBatches.Add(batch);
+        LoanRepository.Add(batch);
         Log(ChangeLogCategory.Loan, "ثبت درخواست وام",
             $"{company.Name}: {PersianText.Number(request.Items.Count)} نفر، {plan.Plan.Title}، مجموع {PersianText.Rial(total)}", company,
             after: new { plan = plan.Plan.Id, total, people = request.Items.Count });
-        await Db.SaveChangesAsync(ct);
+        await UnitOfWork.SaveChangesAsync(ct);
         return Ok(await BatchDtoAsync(batch, ct));
     }
 }

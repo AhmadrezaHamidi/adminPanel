@@ -1,4 +1,3 @@
-using FacilityService.Application.Common;
 
 namespace FacilityService.Application.Handler.ChangeLogs.Queries.GetChangeLogUsers;
 
@@ -9,4 +8,4 @@ namespace FacilityService.Application.Handler.ChangeLogs.Queries.GetChangeLogUse
 /// کاربر ردیف‌هایشان را می‌بیند؛ فهرست کامل کاربران پنل هم دامنه را لو می‌دهد و هم پر از
 /// کسانی است که انتخابشان صفر نتیجه می‌دهد.
 /// </summary>
-public sealed record GetChangeLogUsersQuery : FacilityBaseQuery<FacilityBaseMessageResponse<IReadOnlyList<RegistrarDto>>>;
+public sealed record GetChangeLogUsersQuery : BaseQuery<BaseMessageResponse<IReadOnlyList<RegistrarDto>>>;

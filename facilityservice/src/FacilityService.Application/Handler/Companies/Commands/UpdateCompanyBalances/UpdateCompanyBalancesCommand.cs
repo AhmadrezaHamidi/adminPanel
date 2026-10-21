@@ -1,12 +1,6 @@
-using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace FacilityService.Application.Handler.Companies.Commands.UpdateCompanyBalances;
@@ -24,7 +18,7 @@ namespace FacilityService.Application.Handler.Companies.Commands.UpdateCompanyBa
 ///
 /// بدنه multipart است (فایل دارد).
 /// </summary>
-public sealed record UpdateCompanyBalancesCommand : FacilityBaseCommand<FacilityBaseMessageResponse<CompanyBalancesDto>>
+public sealed record UpdateCompanyBalancesCommand : BaseCommand<BaseMessageResponse<CompanyBalancesDto>>
 {
     [JsonIgnore, BindNever] public long CompanyId { get; init; }
     // = new List — نه [] : آرایهٔ ثابت‌اندازه جلوی Model Binding فرم (multipart) را می‌گیرد و فهرست خالی می‌ماند.
@@ -38,5 +32,5 @@ public sealed record UpdateCompanyBalancesCommand : FacilityBaseCommand<Facility
     [StringLength(500)] public string? DocumentDescription { get; init; }
 
     /// <summary>یک یا چند فایل؛ pdf, doc, docx, xls, xlsx, zip, jpg, png تا ۵ مگابایت هر کدام.</summary>
-    [JsonIgnore, BindNever] public IReadOnlyList<IFormFile> Files { get; init; } = [];
+    [JsonIgnore, BindNever] public IReadOnlyList<IFormFile> Files { get; init; } = new List<IFormFile>();
 }

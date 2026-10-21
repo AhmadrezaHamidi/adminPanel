@@ -1,33 +1,31 @@
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Dashboard.Queries.GetDashboard;
 
-public sealed class GetDashboardQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : DashboardHandlerBase(db, user, time), IRequestHandler<GetDashboardQuery, FacilityBaseMessageResponse<DashboardDto>>
+public sealed class GetDashboardQueryHandler : DashboardHandlerBase, IBaseHandler<GetDashboardQuery, BaseMessageResponse<DashboardDto>>
 {
-    public async Task<FacilityBaseMessageResponse<DashboardDto>> Handle(GetDashboardQuery request, CancellationToken ct)
+    public GetDashboardQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<DashboardDto>> Handle(GetDashboardQuery request, CancellationToken ct)
     {
         var d = await LoadAsync(request.CompanyId, request.BranchCode, request.From, request.To, ct);
         var live = d.Companies.Where(c => !c.IsDeleted).ToList();
-        var pending = d.Loans.Where(l => LoanRequest.OpenStatuses.Contains(l.Status)).ToList();
+        var pending = d.Loans.Where(l => LoanRequestRules.OpenStatuses.Contains(l.Status)).ToList();
         var approved = d.Loans.Where(l => l.Status == LoanRequestStatus.Approved).ToList();
-        var allocated = d.Loans.Where(l => !LoanRequest.ReleasedStatuses.Contains(l.Status)).GroupBy(l => l.CompanyId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount));
+        var allocated = d.Loans.Where(l => !LoanRequestRules.ReleasedStatuses.Contains(l.Status)).GroupBy(l => l.CompanyId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount));
         var plans = d.Settings.Values.SelectMany(s => s.Plans).ToDictionary(p => p.Id);
 
-        long Created(Company c) => d.Settings.TryGetValue(c.SchemeId, out var s)
-            ? CreditRules.Calculate(s, c, PlansOf(c, s), [], Today).Plans.Sum(p => p.CreatedCredit)
+        long Created(CompanyEntity c) => d.Settings.TryGetValue(c.SchemeId, out var s)
+            ? CreditRules.Calculate(s, c, PlansOf(c, s), Array.Empty<Allocation>(), Today).Plans.Sum(p => p.CreatedCredit)
             : 0;
 
         var byBranch = Permissions.Can(K.DashboardView, FacilityResource.None);
         var groups = byBranch
             ? live.GroupBy(c => c.BranchCode).Select(g => (Id: g.Key, Title: $"شعبه {PersianText.Digits(g.Key)}", List: g.ToList()))
-            : live.Select(c => (Id: c.Id.ToString(), Title: c.Name, List: new List<Company> { c }));
+            : live.Select(c => (Id: c.Id.ToString(), Title: c.Name, List: new List<CompanyEntity> { c }));
 
         var dto = new DashboardDto(
             new DashboardKpisDto(live.Count(c => c.Status == CompanyStatus.Active), d.Loans.Count, approved.Sum(l => l.Amount), pending.Sum(l => l.Amount)),
@@ -40,7 +38,7 @@ public sealed class GetDashboardQueryHandler(IFacilityPanelDbContext db, IFacili
             live.GroupBy(c => Jalali.MonthKey(c.ContractDate)).OrderBy(g => g.Key)
                 .Select(g => new ContractsByMonthDto(g.Key, g.Count(), g.Select(c => c.Name).ToList())).ToList(),
             live.Select(c => new MonthlyAllocationDto(c.Id, c.Name,
-                d.Loans.Where(l => l.CompanyId == c.Id && !LoanRequest.ReleasedStatuses.Contains(l.Status))
+                d.Loans.Where(l => l.CompanyId == c.Id && !LoanRequestRules.ReleasedStatuses.Contains(l.Status))
                     .GroupBy(l => Jalali.MonthKey(DateOnly.FromDateTime(l.CreatedAt)))
                     .ToDictionary(g => g.Key, g => g.Sum(l => l.Amount)))).ToList(),
             Removed(d, allocated));

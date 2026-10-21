@@ -1,5 +1,6 @@
 #nullable enable
-using FacilityService.Application.Common;
+using FacilityService.Application.Handler.Shared;
+using OmidBank.Common.Base.Shared;
 using Microsoft.AspNetCore.Http;
 
 namespace FacilityService.Tests.Handlers;
@@ -28,15 +29,17 @@ public static class TestData
     /// <summary>محتوای فایلی که سرویس دانلود/خروجی لینکش را داده (از ذخیره‌ساز حافظه‌ای تست).</summary>
     public static byte[] Read(this InMemoryFileStorage storage, FileLinkDto link) => storage.ContentOf(link.Url);
 
-    public static T Ok<T>(this FacilityBaseMessageResponse<T> r)
+    public static T Ok<T>(this BaseMessageResponse<T> r)
     {
         Assert.True(r.IsSuccess, $"{r.StatusCode}: {r.Message}");
         return r.Data!;
     }
 
-    public static void Fails<T>(this FacilityBaseMessageResponse<T> r, int status, string? messagePart = null)
+    /// <summary>status = کد HTTP که کنترلر برمی‌گرداند (FacilityStatus.ToHttp)؛ مثل قبل ۴۰۰، ۴۰۳، ۴۰۴، ۴۰۹، ۴۲۲.</summary>
+    public static void Fails<T>(this BaseMessageResponse<T> r, int status, string? messagePart = null)
     {
-        Assert.Equal(status, r.StatusCode);
+        Assert.False(r.IsSuccess);
+        Assert.Equal(status, FacilityStatus.ToHttp(r.StatusCode));
         if (messagePart != null) Assert.Contains(messagePart, r.Message);
     }
 }

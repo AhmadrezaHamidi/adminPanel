@@ -1,18 +1,16 @@
 using System.Text.Json;
-using FacilityService.Application.Authorization;
-using FacilityService.Application.Common;
-using FacilityService.Contracts.Common;
-using FacilityService.Contracts.Persistence;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityService.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityService.Application.Handler.Employees.Queries.GetPersonnel;
 
-public sealed class GetPersonnelQueryHandler(IFacilityPanelDbContext db, IFacilityCurrentUser user, TimeProvider time)
-    : PersonnelHandlerBase(db, user, time), IRequestHandler<GetPersonnelQuery, FacilityBaseMessageResponse<PersonnelDetailsDto>>
+public sealed class GetPersonnelQueryHandler : PersonnelHandlerBase, IBaseHandler<GetPersonnelQuery, BaseMessageResponse<PersonnelDetailsDto>>
 {
-    public async Task<FacilityBaseMessageResponse<PersonnelDetailsDto>> Handle(GetPersonnelQuery request, CancellationToken ct)
+    public GetPersonnelQueryHandler(FacilityHandlerServices services) : base(services)
+    {
+    }
+
+    public async Task<BaseMessageResponse<PersonnelDetailsDto>> Handle(GetPersonnelQuery request, CancellationToken ct)
     {
         var (person, _) = await PersonAsync(request.Id, ct, K.PersonnelView);
         return Ok(person.ToDetails(await IsLockedAsync(person.Id, ct)));

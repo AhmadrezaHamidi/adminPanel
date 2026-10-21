@@ -3,13 +3,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using FacilityService.Api.Authorization;
-using FacilityService.Contracts.Persistence;
-using FacilityService.Application.Authorization;
-using FacilityService.Infrastructure;
-using FacilityService.Infrastructure.DBContext;
+using FacilityService.Contracts.Services.Storage;
+using FacilityService.Infrastructure.Contexts;
 using FacilityService.Infrastructure.Seed;
-using FacilityService.Infrastructure.Services.Storage;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -17,19 +14,20 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OmidBank.Common.Attribute.V2;
 
 namespace FacilityService.Tests.Handlers;
 
 /// <summary>
-/// از HTTP تا دیتابیس: کنترلرهای واقعی، [RequireFacilityPermission]، Model Binding (JSON و multipart)، MediatR و EF روی SQLite.
-/// Identity با یک کلاینت جعلی جایگزین شده (توکن = نام کاربر). جریان: ثبت شرکت ← میانگین ← معرفی پرسنل ← تأیید ← درخواست وام ← تأیید مدیر.
+/// از HTTP تا دیتابیس (میزبان Admin.Api): کنترلرهای واقعی، [RequireFacilityPermission]، Model Binding (JSON و multipart)، MediatR و EF روی SQLite.
+/// Identity با یک IPanelAccessProvider جعلی جایگزین شده (توکن هدر Bearer = نام کاربر). جریان: ثبت شرکت ← میانگین ← معرفی پرسنل ← تأیید ← درخواست وام ← تأیید مدیر.
 /// </summary>
 public class HttpPipelineTests : IAsyncLifetime
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _connection = new SqliteConnection("DataSource=:memory:");
     private WebApplicationFactory<Program> _factory = null!;
-    private readonly FakeIdentity _identity = new();
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly FakeIdentity _identity = new FakeIdentity();
+    private static readonly JsonSerializerOptions Json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
     public async Task InitializeAsync()
     {
@@ -37,14 +35,14 @@ public class HttpPipelineTests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
-            b.UseSetting("ConnectionStrings:FacilityPanel", "Data Source=unused");
+            b.UseSetting("ConnectionStrings:FacilityConnection", "Data Source=unused");
             b.UseSetting("FacilityPanel:Provider", "Sqlite");
             b.ConfigureTestServices(s =>
             {
-                s.RemoveAll<DbContextOptions<FacilityPanelDbContext>>();
-                s.AddDbContext<FacilityPanelDbContext>(o => o.UseSqlite(_connection));
-                s.RemoveAll<IIdentityAuthorizationClient>();
-                s.AddSingleton<IIdentityAuthorizationClient>(_identity);
+                s.RemoveAll<DbContextOptions<FacilityDBContext>>();
+                s.AddDbContext<FacilityDBContext>(o => o.UseSqlite(_connection));
+                s.RemoveAll<IPanelAccessProvider>();
+                s.AddSingleton<IPanelAccessProvider>(_identity);
                 s.RemoveAll<IFacilityFileStorage>();
                 s.AddSingleton<IFacilityFileStorage>(new InMemoryFileStorage());
                 s.RemoveAll<TimeProvider>();
@@ -52,7 +50,7 @@ public class HttpPipelineTests : IAsyncLifetime
             });
         });
         await using var scope = _factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<FacilityPanelDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<FacilityDBContext>();
         await db.Database.EnsureCreatedAsync();
         await FacilityPanelSeed.EnsureSeedAsync(db);
     }
@@ -104,7 +102,7 @@ public class HttpPipelineTests : IAsyncLifetime
             { new StringContent(contract.ToString("yyyy-MM-dd")), "AccountOpeningDate" },
             { new StringContent("true"), "SalaryFromSepah" },
             { new StringContent(qard12.ToString()), "PlanIds" },
-            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new("application/pdf") } }, "agreementFile", "agreement.pdf" },
+            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "agreementFile", "agreement.pdf" },
         };
         var company = await Data(await As("branch").PostAsync("Companies", form));
         var companyId = company.GetProperty("id").GetInt64();
@@ -126,7 +124,7 @@ public class HttpPipelineTests : IAsyncLifetime
             { new StringContent(month!), "Months[0].Month" },
             { new StringContent("5000000000"), "Months[0].AverageBalance" },
             { new StringContent(documentType.ToString()), "DocumentTypeId" },
-            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new("application/pdf") } }, "files", "bank.pdf" },
+            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "files", "bank.pdf" },
         }));
 
         // نقش‌های شرکت حالا که Id شرکت معلوم است
@@ -152,7 +150,7 @@ public class HttpPipelineTests : IAsyncLifetime
         var requestId = batch.GetProperty("requests")[0].GetProperty("id").GetInt64();
 
         // تأیید/رد به کلید متفاوت نیاز دارد: منابع انسانی ← 403
-        MultipartFormDataContent Decision(long id) => new() { { new StringContent(id.ToString()), "RequestIds" }, { new StringContent("1"), "Decision" } };
+        MultipartFormDataContent Decision(long id) => new MultipartFormDataContent { { new StringContent(id.ToString()), "RequestIds" }, { new StringContent("1"), "Decision" } };
         Assert.Equal(HttpStatusCode.Forbidden, (await As("hr").PostAsync("ManagerApprovals/Decisions", Decision(requestId))).StatusCode);
         var decision = await Data(await As("manager").PostAsync("ManagerApprovals/Decisions", Decision(requestId)));
         Assert.Equal(1, decision.GetProperty("processed").GetInt32());
@@ -162,7 +160,7 @@ public class HttpPipelineTests : IAsyncLifetime
         {
             { new StringContent(requestId.ToString()), "RequestIds" },
             { new StringContent("1"), "Decision" },
-            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new("application/pdf") } }, "attachment", "approval.pdf" },
+            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "attachment", "approval.pdf" },
         };
         var creditDecision = await Data(await As("branch").PostAsync("CreditApprovals/Decisions", creditForm));
         Assert.Equal(1, creditDecision.GetProperty("processed").GetInt32());
@@ -196,7 +194,7 @@ public class HttpPipelineTests : IAsyncLifetime
         var invalid = await As("manager").PostAsync("ManagerApprovals/Decisions", new MultipartFormDataContent { { new StringContent("1"), "Decision" } });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         var body = JsonDocument.Parse(await invalid.Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal(400, body.GetProperty("statusCode").GetInt32());
+        Assert.False(body.GetProperty("isSuccess").GetBoolean());
         Assert.StartsWith("اطلاعات ورودی معتبر نیست", body.GetProperty("message").GetString());
         Assert.True(body.GetProperty("errors").TryGetProperty("requestIds", out _));
 
@@ -207,17 +205,23 @@ public class HttpPipelineTests : IAsyncLifetime
         Assert.Contains("سرویس احراز هویت در دسترس نیست", await down.Content.ReadAsStringAsync());
     }
 
-    private sealed class FakeIdentity : IIdentityAuthorizationClient
+    /// <summary>به‌جای IdentityAuthorizationService: توکن هدر Authorization: Bearer = نام کاربر؛ Down ← HttpRequestException (503).</summary>
+    private sealed class FakeIdentity : IPanelAccessProvider
     {
-        private readonly Dictionary<string, FacilityPanelUser> _users = [];
+        private readonly Dictionary<string, PanelAccess> _users = new Dictionary<string, PanelAccess>();
 
         public bool Down { get; set; }
 
         public void Add(string token, string role, PanelScopeType scope, string? scopeId, string branch) =>
-            _users[token] = new FacilityPanelUser(_users.Count + 1, token, token, "U" + token, branch, "شعبه " + branch, 1,
-                new PanelPermissions(FacilityTestHost.RoleKeys[role].Select(k => new PanelGrant(k, PanelPermissionEffect.Allow, scope, scopeId)).ToList()));
+            _users[token] = FacilityTestHost.Access(_users.Count + 1, token, branch, scope, scopeId, FacilityTestHost.RoleKeys[role]);
 
-        public Task<FacilityPanelUser?> ResolveAsync(string token, CancellationToken ct) =>
-            Down ? throw new HttpRequestException("identity down") : Task.FromResult(_users.GetValueOrDefault(token));
+        public string? ReadToken(HttpContext httpContext)
+        {
+            var header = httpContext.Request.Headers.Authorization.ToString();
+            return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header.Substring(7) : null;
+        }
+
+        public Task<PanelAccess?> GetByTokenAsync(string token, CancellationToken cancellationToken) =>
+            Down ? throw new HttpRequestException("identity down") : Task.FromResult(_users.TryGetValue(token, out var a) ? a : null);
     }
 }
