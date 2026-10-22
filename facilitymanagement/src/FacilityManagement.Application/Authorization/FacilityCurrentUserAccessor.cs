@@ -1,6 +1,6 @@
-using FacilityManagement.Application.Authorization;
+using Microsoft.AspNetCore.Http;
 
-namespace Admin.Api.Authorization;
+namespace FacilityManagement.Application.Authorization;
 
 /// <summary>
 /// کاربر جاری Handlerها: همان PanelAccess که [RequirePermission] (FacilityManagement.Common.Authorization) در HttpContext گذاشته،

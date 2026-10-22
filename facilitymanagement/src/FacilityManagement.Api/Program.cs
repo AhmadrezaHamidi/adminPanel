@@ -1,5 +1,3 @@
-using FacilityManagement.Application;
-using FacilityManagement.Infrastructure;
 using FacilityManagement.IoC;
 using Microsoft.AspNetCore.Mvc.Versioning;
 using Microsoft.OpenApi.Models;
@@ -11,8 +9,7 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.InfrastructureRegisterServices(builder.Configuration).AddApplicationService(builder.Configuration);
-DependencyContainer.RegisterServices(builder.Services);
+builder.Services.AddFacilityCore(builder.Configuration);   // FacilityManagement.IoC
 
 builder.Services.AddControllers();
 builder.Services.AddApiVersioning(opt =>

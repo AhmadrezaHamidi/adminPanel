@@ -1,10 +1,8 @@
 using Admin.Api.Middlewares;
 using Admin.Api.Swagger;
-using FacilityManagement.Application;
 using FacilityManagement.Application.Authorization;
 using FacilityManagement.Infrastructure;
 using FacilityManagement.IoC;
-using FacilityManagement.Services.Services;
 using Microsoft.AspNetCore.Mvc.Versioning;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,16 +13,9 @@ using Microsoft.AspNetCore.Mvc.Versioning;
 var builder = WebApplication.CreateBuilder(args);
 const string CORSPolicy = "_FACILITY_ADMIN_CORS_POLICY";
 
-// لایه‌ها (همان ترتیب Identity): زیرساخت ← Application ← Repositoryها (Scrutor)
-builder.Services.InfrastructureRegisterServices(builder.Configuration).AddApplicationService(builder.Configuration);
-DependencyContainer.RegisterServices(builder.Services);
-
-// مجوز پنل: توکن (کوکی یا Authorization: Bearer) ← Identity Internal/Authorization/Resolve ← PanelAccess
-builder.Services.AddIdentityAuthorization(builder.Configuration);
+// همهٔ لایه‌ها + مجوز پنل (FacilityManagement.IoC.ServiceCollectionExtensions)
+builder.Services.AddFacilityPanel(builder.Configuration, builder.Environment);
 var bypassPermissions = BypassPanelAccessProvider.Enabled(builder.Configuration, builder.Environment);
-if (bypassPermissions)
-    builder.Services.AddScoped<IPanelAccessProvider, BypassPanelAccessProvider>();   // فقط توسعه/تست: جای Identity
-builder.Services.AddScoped<IFacilityCurrentUser, FacilityCurrentUserAccessor>();
 
 builder.Services.AddCors(options =>
 {

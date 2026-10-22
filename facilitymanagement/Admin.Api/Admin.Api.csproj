@@ -2,7 +2,6 @@
 
 	<!--
 	میزبان پنل Facility — همان چیدمان Admin.Api ِ Identity:
-	  Authorization/   [RequirePermission] و کاربر جاری (از Identity)
 	  Base/            BaseFacilityAdminApi
 	  Controllers/V2/  کنترلرهای پنل
 	  Middlewares/     قالب یکسان خطاها

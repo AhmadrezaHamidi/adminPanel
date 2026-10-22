@@ -3,7 +3,6 @@ global using FacilityManagement.Common.Authorization;
 global using OmidBank.Common.Base;
 global using OmidBank.Common.Base.MediatR;
 global using OmidBank.Common.Base.Shared;
-global using Admin.Api.Authorization;
 global using FacilityManagement.Domain.Enums;
 global using FacilityManagement.Contracts.Approvals.CommandResponses;
 global using FacilityManagement.Contracts.Approvals.ReadModels;
