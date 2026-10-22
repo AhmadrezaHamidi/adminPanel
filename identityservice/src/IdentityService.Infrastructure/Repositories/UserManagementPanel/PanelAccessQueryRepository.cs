@@ -46,6 +46,23 @@ public sealed class PanelAccessQueryRepository : IPanelAccessQueryRepository
         return rows.Select(r => (r.RoleId, r.Key)).ToList();
     }
 
+    public async Task<List<PanelTestUser>> GetPanelUsersForTestAsync(CancellationToken cancellationToken)
+    {
+        var users = await _db.PanelUser.AsNoTracking()
+            .OrderBy(u => u.Id)
+            .Select(u => new
+            {
+                u.Id, u.UserName, u.Person.FirstName, u.Person.LastName, u.IsActive,
+                u.UserCode, u.BranchCode, u.BranchName, u.CompanyId,
+                Roles = u.PanelUserRoles.Where(ur => ur.Role.IsActive).Select(ur => ur.Role.Title).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        return users.Select(u => new PanelTestUser(
+            u.Id, u.UserName, $"{u.FirstName} {u.LastName}".Trim(), u.IsActive,
+            u.UserCode, u.BranchCode, u.BranchName, u.CompanyId, u.Roles)).ToList();
+    }
+
     public Task<List<int>> GetPanelUserIdsByRoleAsync(int roleId, CancellationToken cancellationToken)
         => _db.PanelUserRole.AsNoTracking()
             .Where(ur => ur.RoleId == roleId)

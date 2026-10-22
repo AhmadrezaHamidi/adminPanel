@@ -1,5 +1,6 @@
 #nullable enable
 using IdentityService.Common.Authorization;
+using IdentityService.Domain.Services.UserManagementPanel;
 
 namespace Admin.Api.Controllers;
 
@@ -25,6 +26,32 @@ public sealed class PanelAccessController : ControllerBase
                 scopeType = (byte)access.ScopeType, access.ScopeId,
                 keys = access.Keys.OrderBy(k => k),
             },
+        });
+    }
+
+    /// <summary>
+    /// فقط محیط تست: فهرست نام کاربری همهٔ کاربران پنل با نقش، شعبه و شرکت (برای انتخاب کاربر هنگام تست).
+    /// در Production همیشه 404؛ رمز و اطلاعات حساس برنمی‌گردد.
+    /// </summary>
+    [HttpGet("TestUsers")]
+    public async Task<IActionResult> TestUsers(
+        [FromServices] IWebHostEnvironment environment,
+        [FromServices] IPanelAccessQueryRepository repository,
+        CancellationToken cancellationToken)
+    {
+        if (environment.IsProduction())
+            return NotFound();
+
+        var users = await repository.GetPanelUsersForTestAsync(cancellationToken);
+        return Ok(new
+        {
+            isSuccess = true,
+            statusCode = 200,
+            data = users.Select(u => new
+            {
+                u.PanelUserId, u.UserName, u.FullName, u.IsActive, u.UserCode,
+                u.BranchCode, u.BranchName, u.CompanyId, u.Roles,
+            }),
         });
     }
 }

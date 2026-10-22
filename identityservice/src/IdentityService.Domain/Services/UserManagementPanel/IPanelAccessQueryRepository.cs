@@ -1,3 +1,4 @@
+#nullable enable
 using IdentityService.Domain.Entity;
 
 namespace IdentityService.Domain.Services.UserManagementPanel;
@@ -22,6 +23,9 @@ public interface IPanelAccessQueryRepository
     /// </summary>
     Task<List<(int RoleId, string Key)>> GetActiveRoleKeysAsync(List<int> roleIds, CancellationToken cancellationToken);
 
+    /// <summary>فهرست همهٔ کاربران پنل با نقش‌هایشان (فقط برای محیط تست: Panel/TestUsers).</summary>
+    Task<List<PanelTestUser>> GetPanelUsersForTestAsync(CancellationToken cancellationToken);
+
     /// <summary>کاربرانی که این نقش (یا گروه) را دارند.</summary>
     Task<List<int>> GetPanelUserIdsByRoleAsync(int roleId, CancellationToken cancellationToken);
 
@@ -34,3 +38,8 @@ public interface IPanelAccessQueryRepository
     /// <summary>ActiveTokenهای فعال این کاربران را غیرفعال می‌کند؛ تعداد ردیف‌های تغییرکرده.</summary>
     Task<int> DeactivateActiveTokensAsync(List<int> panelUserIds, CancellationToken cancellationToken);
 }
+
+/// <summary>یک ردیف فهرست کاربران تست (Panel/TestUsers).</summary>
+public sealed record PanelTestUser(
+    int PanelUserId, string UserName, string? FullName, bool IsActive,
+    string? UserCode, string? BranchCode, string? BranchName, string? CompanyId, IReadOnlyList<string> Roles);
