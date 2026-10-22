@@ -124,6 +124,7 @@ export const TABS = [
   { id: 4, title: 'تخصیص وام', url: '/loans', key: 'facility.loans.view' },
   { id: 5, title: 'تأیید مدیر شرکت', url: '/manager-approval', key: 'facility.manager-approval.view' },
   { id: 6, title: 'تأیید اعتبارات', url: '/credit-approval', key: 'facility.credit-approval.view' },
+  { id: 10, title: 'تأیید شعبهٔ دیجیتال', url: '/digital-approval', key: 'facility.digital-approval.decide' },
   { id: 7, title: 'داشبورد مدیریتی', url: '/dashboard', key: 'facility.dashboard.view' },
   { id: 8, title: 'مدیریت کاربران', url: '/users', key: 'admin.users.read' },
   { id: 9, title: 'گزارش تغییرات', url: '/change-log', key: 'facility.audit.view' },

@@ -1,6 +1,6 @@
 import { Route } from 'react-router-dom';
 import type { MenuItem } from '../api/types';
-import { CreditApprovalPage, ManagerApprovalPage } from './ApprovalPages';
+import { CreditApprovalPage, DigitalApprovalPage, ManagerApprovalPage } from './ApprovalPages';
 import { BasicInfoPage } from './BasicInfoPage';
 import { ChangeLogPage } from './ChangeLogPage';
 import { CompaniesPage } from './CompaniesPage';
@@ -16,6 +16,7 @@ const PAGES: Record<string, () => JSX.Element> = {
   '/loans': LoansPage,
   '/manager-approval': ManagerApprovalPage,
   '/credit-approval': CreditApprovalPage,
+  '/digital-approval': DigitalApprovalPage,
   '/dashboard': DashboardPage,
   '/users': UsersPage,
   '/change-log': ChangeLogPage,

@@ -83,6 +83,8 @@ export interface PanelApi {
     managerDecide(input: Omit<T.DecisionInput, 'attachment'>): Promise<T.DecisionResult>;
     creditQueue(q: { companyId?: number; status?: T.LoanStatus }): Promise<T.Paged<T.LoanRequestListItem>>;
     creditDecide(input: T.DecisionInput): Promise<T.DecisionResult>;
+    digitalQueue(q: { companyId?: number }): Promise<T.Paged<T.LoanRequestListItem>>;
+    digitalDecide(input: T.DecisionInput): Promise<T.DecisionResult>;
     setPostStage(requestId: number, stage: T.PostStage, reasonId?: number | null, description?: string | null): Promise<T.LoanRequestListItem>;
     pendingCounts(): Promise<T.PendingCounts>;
   };

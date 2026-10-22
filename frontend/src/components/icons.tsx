@@ -35,6 +35,6 @@ export const IconBrand = (p: P) => <Svg {...p}><path d="M12 3 4 6v6c0 4.5 3.2 7.
 /** آدرس منو ← آیکون (آدرس‌های Identity و نام‌های جایگزین هر دو). */
 export const MENU_ICONS: Record<string, (p: P) => JSX.Element> = {
   '/basic-info': IconSettings, '/companies': IconBuilding, '/personnel': IconUsers, '/loans': IconWallet, '/loan-allocation': IconWallet,
-  '/manager-approval': IconUserCheck, '/credit-approval': IconShieldCheck, '/dashboard': IconBarChart,
+  '/manager-approval': IconUserCheck, '/credit-approval': IconShieldCheck, '/digital-approval': IconCheckCircle, '/dashboard': IconBarChart,
   '/users': IconShieldUser, '/user-management': IconShieldUser, '/change-log': IconHistory,
 };

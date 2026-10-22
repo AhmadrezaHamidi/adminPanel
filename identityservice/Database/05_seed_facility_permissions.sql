@@ -184,9 +184,10 @@ INSERT @menuMap VALUES
  (N'/loan-allocation',   'facility.loans.view',           4),   -- ⚠ تخصیص وام
  (N'/manager-approval',  'facility.manager-approval.view', 5),  -- ⚠ تأیید مدیر شرکت
  (N'/credit-approval',   'facility.credit-approval.view', 6),   -- ⚠ تأیید اعتبارات
- (N'/dashboard',         'facility.dashboard.view',       7),   -- ⚠ داشبورد مدیریتی
- (N'/user-management',   'admin.users.read',              8),   -- ⚠ مدیریت کاربران
- (N'/change-log',        'facility.audit.view',           9);   -- ⚠ گزارش تغییرات
+ (N'/digital-approval',  'facility.digital-approval.decide', 7), -- ⚠ تأیید شعبهٔ دیجیتال (Q9، Q14)
+ (N'/dashboard',         'facility.dashboard.view',       8),   -- ⚠ داشبورد مدیریتی
+ (N'/user-management',   'admin.users.read',              9),   -- ⚠ مدیریت کاربران
+ (N'/change-log',        'facility.audit.view',           10);  -- ⚠ گزارش تغییرات
 
 UPDATE m SET m.RequiredPermissionId = p.Id, m.SortOrder = mm.SortOrder
 FROM dbo.PanelMenu m

@@ -19,7 +19,7 @@ const tabs = (page: Page) => page.getByRole('navigation', { name: 'بخش‌ها
 
 test.describe.configure({ mode: 'serial' });
 
-for (const [user, count] of [['admin', 9], ['digital', 8], ['branch', 5], ['manager', 5], ['hr.alfa', 2]] as const) {
+for (const [user, count] of [['admin', 10], ['digital', 9], ['branch', 5], ['manager', 5], ['hr.alfa', 2]] as const) {
   test(`${user}: ${count} تب`, async ({ page }) => {
     await login(page, user);
     await expect(tabs(page)).toHaveCount(count);

@@ -19,7 +19,7 @@ export function ManagerApprovalPage() {
       <p className="muted">فقط درخواست‌هایی که اینجا تأیید شوند، برای بررسی به مرحلهٔ «تأیید اعتبارات» می‌روند.</p>
       <CompanyPicker value={companyId} onChange={setCompanyId} />
       {companyId ? (
-        <Queue key={companyId} approveKey="facility.manager-approval.approve" rejectKey="facility.manager-approval.reject"
+        <Queue key={companyId} pending={LoanStatus.PendingManager} approveKey="facility.manager-approval.approve" rejectKey="facility.manager-approval.reject"
           load={() => api.approvals.managerQueue({ companyId })} decide={(input) => api.approvals.managerDecide(input)} />
       ) : <p className="muted">ابتدا یک شرکت انتخاب کنید.</p>}
     </section>
@@ -34,13 +34,29 @@ export function CreditApprovalPage() {
     <section className="card">
       <h2>درخواست‌های ثبت‌شده</h2>
       <CompanyPicker value={companyId} onChange={setCompanyId} allowAll />
-      <Queue key={companyId ?? 0} approveKey="facility.credit-approval.approve" rejectKey="facility.credit-approval.reject" withAttachment withStage
+      <Queue key={companyId ?? 0} pending={LoanStatus.PendingCredit} approveKey="facility.credit-approval.approve" rejectKey="facility.credit-approval.reject" withAttachment withStage
         load={() => api.approvals.creditQueue({ companyId: companyId ?? undefined })} decide={(input) => api.approvals.creditDecide(input)} />
     </section>
   );
 }
 
-function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage }: {
+/** تب «تأیید شعبهٔ دیجیتال» — Q9، Q14؛ فقط وقتی در اطلاعات پایه روشن باشد درخواستی به این مرحله می‌رسد. */
+export function DigitalApprovalPage() {
+  const api = useApi();
+  const [companyId, setCompanyId] = useState<number | null>(null);
+  return (
+    <section className="card">
+      <h2>درخواست‌های در انتظار تأیید شعبهٔ دیجیتال</h2>
+      <p className="muted">اگر مرحلهٔ «تأیید شعبهٔ دیجیتال» در اطلاعات پایه فعال باشد، درخواست‌های تأییدشده در «تأیید اعتبارات» برای تصمیم نهایی به اینجا می‌آیند.</p>
+      <CompanyPicker value={companyId} onChange={setCompanyId} allowAll />
+      <Queue key={companyId ?? 0} pending={LoanStatus.PendingDigital} approveKey="facility.digital-approval.decide" rejectKey="facility.digital-approval.decide" withAttachment
+        load={() => api.approvals.digitalQueue({ companyId: companyId ?? undefined })} decide={(input) => api.approvals.digitalDecide(input)} />
+    </section>
+  );
+}
+
+function Queue({ pending, load, decide, approveKey, rejectKey, withAttachment, withStage }: {
+  pending: LoanStatus;
   load: () => Promise<{ items: LoanRequestListItem[] }>;
   decide: (input: { requestIds: number[]; decision: Decision; reasonId?: number | null; description?: string | null; attachment?: File | null }) => Promise<{ processed: number; skipped: { requestId: number; reason: string }[] }>;
   approveKey: string; rejectKey: string; withAttachment?: boolean; withStage?: boolean;
@@ -51,7 +67,8 @@ function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage 
   const [decision, setDecision] = useState<{ decision: Decision; ids: number[] } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const items = data?.items ?? [];
-  const actionable = (r: LoanRequestListItem) => r.status === LoanStatus.PendingManager || r.status === LoanStatus.PendingCredit;
+  // صف اعتبارات «در انتظار دیجیتال» را هم نشان می‌دهد؛ فقط وضعیت انتظارِ همین مرحله قابل تصمیم است.
+  const actionable = (r: LoanRequestListItem) => r.status === pending;
   const res = (r: LoanRequestListItem) => ({ companyId: r.companyId, branchCode: r.branchCode });
   const canApprove = (r: LoanRequestListItem) => can(approveKey, res(r));
   const canReject = (r: LoanRequestListItem) => can(rejectKey, res(r));

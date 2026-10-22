@@ -176,18 +176,25 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
     return { batchId, companyId: first.companyId, planId: first.planId, mode: 1, total: items.filter((l) => l.status !== 8).reduce((s, l) => s + l.amount, 0), requests: items.map((l) => loanItem(l, cx)) };
   }
 
+  const STAGE_TITLE = { manager: 'مدیر شرکت', credit: 'تأیید اعتبارات', digital: 'شعبهٔ دیجیتال' } as const;
+
   /** تصمیم گروهی: همه در یک «تراکنش»؛ خارج از دامنه یا مرحله در Skipped. */
-  function decide(cx: Ctx, stage: 'manager' | 'credit', input: Omit<T.DecisionInput, 'attachment'>): T.DecisionResult {
+  function decide(cx: Ctx, stage: 'manager' | 'credit' | 'digital', input: Omit<T.DecisionInput, 'attachment'>): T.DecisionResult {
     const isApprove = input.decision === 1;
     const key = stage === 'manager'
       ? (isApprove ? 'facility.manager-approval.approve' : 'facility.manager-approval.reject')
-      : (isApprove ? 'facility.credit-approval.approve' : 'facility.credit-approval.reject');
+      : stage === 'credit'
+        ? (isApprove ? 'facility.credit-approval.approve' : 'facility.credit-approval.reject')
+        : 'facility.digital-approval.decide'; // Q9: تأیید و رد دیجیتال یک کلید دارند
     need(cx, key);
     if (!input.requestIds.length) fail(400, 'حداقل یک درخواست انتخاب کنید.');
     if (!isApprove && !input.reasonId) fail(400, 'برای رد، انتخاب دلیل الزامی است.');
     if (!isApprove && !(input.description ?? '').trim()) fail(400, 'برای رد، درج توضیحات الزامی است.');
-    const from: T.LoanStatus = stage === 'manager' ? 1 : 3;
-    const to: T.LoanStatus = isApprove ? (stage === 'manager' ? 3 : 7) : (stage === 'manager' ? 2 : 4);
+    // مثل LoanRequest.TryDecide: تأیید اعتبارات اگر مرحلهٔ دیجیتال روشن باشد به «در انتظار تأیید شعبهٔ دیجیتال» می‌رود.
+    const from: T.LoanStatus = stage === 'manager' ? 1 : stage === 'credit' ? 3 : 5;
+    const to: T.LoanStatus = stage === 'manager' ? (isApprove ? 3 : 2)
+      : stage === 'credit' ? (isApprove ? (state.basicInfo.digitalApprovalEnabled ? 5 : 7) : 4)
+      : (isApprove ? 7 : 6);
     const skipped: T.DecisionResult['skipped'] = [];
     let processed = 0;
     for (const id of input.requestIds) {
@@ -199,7 +206,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       l.decidedAt = nowIso();
       if (!isApprove) l.description = `${state.reasons.find((r) => r.id === input.reasonId)?.title ?? ''} — ${input.description}`;
       processed++;
-      log(cx, 3, isApprove ? 'تأیید درخواست' : 'رد درخواست', `${stage === 'manager' ? 'مدیر شرکت' : 'تأیید اعتبارات'}: درخواست ${id}`, companyOf(l.companyId), { status: before }, { status: to });
+      log(cx, 3, isApprove ? 'تأیید درخواست' : 'رد درخواست', `${STAGE_TITLE[stage]}: درخواست ${id}`, companyOf(l.companyId), { status: before }, { status: to });
     }
     return { processed, skipped };
   }
@@ -714,11 +721,19 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
       managerDecide: (input) => run(() => decide(ctx(), 'manager', input)),
       creditQueue: (q) => run(() => {
         const cx = ctx(); need(cx, 'facility.credit-approval.view');
-        const statuses: T.LoanStatus[] = q.status ? [q.status] : [3, 4, 7];
+        const statuses: T.LoanStatus[] = q.status ? [q.status] : [3, 4, 5, 7];
         const list = state.loans.filter((l) => canOn(cx, 'facility.credit-approval.view', companyOf(l.companyId)) && (!q.companyId || l.companyId === q.companyId) && statuses.includes(l.status));
         return page(list.sort((a, b) => a.status - b.status || b.id - a.id).map((l) => loanItem(l, cx)), 1, 100);
       }),
       creditDecide: (input) => run(() => decide(ctx(), 'credit', input)),
+      digitalQueue: (q) => run(() => {
+        const cx = ctx(); need(cx, 'facility.digital-approval.decide', 'facility.credit-approval.view');
+        // مثل ApprovalHandlerBase.ViewKey: تصمیم‌گیرندهٔ دیجیتال با دامنهٔ همان کلید، بقیه با دامنهٔ دیدن اعتبارات
+        const key = hasAnywhere(cx.grants, 'facility.digital-approval.decide') ? 'facility.digital-approval.decide' : 'facility.credit-approval.view';
+        const list = state.loans.filter((l) => canOn(cx, key, companyOf(l.companyId)) && (!q.companyId || l.companyId === q.companyId) && l.status === 5);
+        return page(list.sort((a, b) => b.id - a.id).map((l) => loanItem(l, cx)), 1, 100);
+      }),
+      digitalDecide: (input) => run(() => decide(ctx(), 'digital', input)),
       setPostStage: (requestId, stage, reasonId, description) => run(() => {
         const cx = ctx(); need(cx, 'facility.credit-approval.stage');
         const l = state.loans.find((x) => x.id === requestId) ?? fail(404, 'درخواست یافت نشد.');
@@ -739,7 +754,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
           managerApproval: count('facility.manager-approval.view', 1),
           creditApproval: count('facility.credit-approval.view', 3),
           personnelApproval: hasAnywhere(cx.grants, 'facility.personnel.approve') ? state.personnel.filter((p) => p.status === 1 && canOn(cx, 'facility.personnel.approve', companyOf(p.companyId))).length : null,
-          digitalApproval: null,
+          digitalApproval: count('facility.digital-approval.decide', 5),
         };
       }),
     },

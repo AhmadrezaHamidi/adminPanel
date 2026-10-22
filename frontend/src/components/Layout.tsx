@@ -28,7 +28,8 @@ export function Layout() {
   }, [open]);
 
   const badge = (url?: string | null) => {
-    const n = url === '/manager-approval' ? counts.managerApproval : url === '/credit-approval' ? counts.creditApproval : null;
+    const n = url === '/manager-approval' ? counts.managerApproval : url === '/credit-approval' ? counts.creditApproval
+      : url === '/digital-approval' ? counts.digitalApproval : null;
     return n ? <span className="badge" aria-label={`${n} در انتظار`}>{faDigits(n)}</span> : null;
   };
   const current = menu.find((m) => m.url === pathname);

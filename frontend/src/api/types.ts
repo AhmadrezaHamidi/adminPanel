@@ -56,6 +56,8 @@ export interface BasicInfo {
   schemeId: number; contractTypes: ContractType[]; qardHasanRate: number; murabahaRates: number[]; repaymentTermsMonths: number[];
   salaryFromSepahMultiplierYes: number; salaryFromSepahMultiplierNo: number; contractDurationMonths: number; graceMonthsAfterExpiry: number;
   maxPlansPerCompany: number; personnelIntroductionDelayMonths: number; waitingPeriodDays: number; usableTable: UsablePercent[]; rowVersion: string;
+  /** Q14: مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات. */
+  digitalApprovalEnabled?: boolean;
 }
 export interface Plan { id: number; contractType: ContractType; rate: number; termMonths: number; usablePercent: number; title: string }
 export type ReasonType = 1 | 2 | 3 | 4 | 5 | 6;

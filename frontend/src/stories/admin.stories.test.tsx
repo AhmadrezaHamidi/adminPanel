@@ -8,7 +8,7 @@ import { apiAs, file, openPanelAs, openTab, row, tableText, TODAY, USERS, visibl
 describe('ادمین', () => {
   it('US-A1: به همهٔ بخش‌ها و دادهٔ همهٔ شرکت‌ها دسترسی دارد', async () => {
     const { user } = await openPanelAs(USERS.admin);
-    expect(visibleTabs()).toHaveLength(9);
+    expect(visibleTabs()).toHaveLength(10);
     await openTab(user, 'مدیریت شرکت‌ها');
     expect(await screen.findByText(/۳ شرکت فعال از ۳ شرکت ثبت‌شده/)).toBeInTheDocument();
   });
