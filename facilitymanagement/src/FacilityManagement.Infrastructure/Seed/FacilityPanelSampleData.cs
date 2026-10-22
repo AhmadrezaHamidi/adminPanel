@@ -18,7 +18,13 @@ public static class FacilityPanelSampleData
     public static async Task<FacilityPanelSampleIds> SeedAsync(FacilityDBContext db, DateOnly today, DateTime now,
         IFacilityFileStorage? files = null, CancellationToken ct = default)
     {
-        var settings = await db.SchemeSettings.Include(s => s.Plans).SingleAsync(ct);
+        // طرح نگین میثاق (Migration ِ SeedNeginMisaghScheme یا FacilityPanelSeed)؛ اگر طرح دیگری هم ساخته شده، همین را برمی‌دارد
+        var negin = await db.Schemes.Where(x => x.Code == "NEGIN").Select(x => (int?)x.Id).FirstOrDefaultAsync(ct);
+        var settings = await db.SchemeSettings.Include(s => s.Plans)
+                           .OrderBy(s => s.SchemeId == negin ? 0 : 1).ThenBy(s => s.SchemeId)
+                           .FirstOrDefaultAsync(ct)
+                       ?? throw new InvalidOperationException(
+                           "دادهٔ نمونه: اطلاعات پایهٔ هیچ طرحی (panel.SchemeSettings) نیست. Migration ِ SeedNeginMisaghScheme اجرا نشده یا دیتابیس اشتباه است.");
         var qard12 = settings.Plans.Single(p => p.ContractType == ContractType.QardHasan && p.TermMonths == 12).Id;
         var murabaha12 = settings.Plans.Single(p => p.ContractType == ContractType.Murabaha && p.TermMonths == 12 && p.Rate == 5).Id;
         var branchUser = new Registrar(3, "کارشناس شعبه بازار", "399", "شعبه بازار تهران", "150002");
@@ -109,7 +115,13 @@ public static class FacilityPanelSampleData
     public static async Task SeedShowcaseAsync(FacilityDBContext db, FacilityPanelSampleIds ids, DateOnly today, DateTime now,
         CancellationToken ct = default)
     {
-        var settings = await db.SchemeSettings.Include(s => s.Plans).SingleAsync(ct);
+        // طرح نگین میثاق (Migration ِ SeedNeginMisaghScheme یا FacilityPanelSeed)؛ اگر طرح دیگری هم ساخته شده، همین را برمی‌دارد
+        var negin = await db.Schemes.Where(x => x.Code == "NEGIN").Select(x => (int?)x.Id).FirstOrDefaultAsync(ct);
+        var settings = await db.SchemeSettings.Include(s => s.Plans)
+                           .OrderBy(s => s.SchemeId == negin ? 0 : 1).ThenBy(s => s.SchemeId)
+                           .FirstOrDefaultAsync(ct)
+                       ?? throw new InvalidOperationException(
+                           "دادهٔ نمونه: اطلاعات پایهٔ هیچ طرحی (panel.SchemeSettings) نیست. Migration ِ SeedNeginMisaghScheme اجرا نشده یا دیتابیس اشتباه است.");
         var qard12 = settings.Plans.Single(p => p.ContractType == ContractType.QardHasan && p.TermMonths == 12).Id;
         var reasons = await db.Reasons.Where(r => r.IsActive).ToListAsync(ct);
         ReasonEntity ReasonOf(ReasonType type) => reasons.First(r => r.Type == type);
