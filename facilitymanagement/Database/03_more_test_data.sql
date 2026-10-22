@@ -2,7 +2,7 @@
    Facility — دادهٔ تست بیشتر برای همهٔ تب‌ها (فقط دیتابیس توسعه/تست، نه عملیاتی)
    ---------------------------------------------------------------------
    پیش‌نیاز: facility_panel_migrations.sql و 02_test_data.sql
-   بعد از این: identityservice/Database/08b_more_test_data.sql روی Identity (کاربران همین شرکت‌ها)
+   بعد از این: identityservice/Database/02c_panel_access_more_test_users.sql روی Identity (کاربران همین شرکت‌ها)
 
    ۷ شرکت دیگر در ۴ شعبه، هر کدام در یک وضعیت:
      دلتا     150002  فعال، روز انتقال = امروز، ۲ طرح، مدیر و منابع انسانی دارد
@@ -87,7 +87,7 @@ IF (SELECT COUNT(*) FROM @plans) <> 5 THROW 50302, N'یکی از طرح‌های
 DECLARE @reasons TABLE (Type TINYINT, n INT, Id INT, Title NVARCHAR(100), PRIMARY KEY (Type, n));
 INSERT @reasons SELECT Type, ROW_NUMBER() OVER (PARTITION BY Type ORDER BY SortOrder, Id), Id, Title FROM panel.Reasons WHERE IsActive = 1;
 
-/* ── ثبت‌کننده‌ها (کاربران تست Identity؛ 08b همین‌ها را می‌سازد) ── */
+/* ── ثبت‌کننده‌ها (فقط عکس فوری برای نمایش؛ کاربران Identity را 02b و 02c می‌سازند) ── */
 DECLARE @reg TABLE (k VARCHAR(20) PRIMARY KEY, UserId INT, Json NVARCHAR(400));
 INSERT @reg (k, UserId, Json)
 SELECT k, id, CONCAT(N'{"panelUserId":', id, N',"userName":"', name, N'","userCode":"', code, N'","branchName":"', bname, N'","branchCode":"', bcode, N'"}')
@@ -441,7 +441,7 @@ SELECT c.Name AS [شرکت], c.Id AS [شناسه], c.BranchCode AS [شعبه],
        (SELECT COUNT(*) FROM @lr r JOIN @lb b ON b.b = r.b WHERE b.Co = c.k) AS [درخواست وام]
 FROM @co c ORDER BY c.Id;
 
-SELECT N'شناسهٔ شرکت‌ها برای 08b_more_test_data.sql' AS [مورد],
+SELECT N'شناسهٔ شرکت‌ها برای 02c_panel_access_more_test_users.sql' AS [مورد],
        CONCAT(N'دلتا=', (SELECT Id FROM @co WHERE k = 'delta'), N'  زتا=', (SELECT Id FROM @co WHERE k = 'zeta')) AS [مقدار]
 UNION ALL SELECT N'گزارش تغییرات', CAST((SELECT COUNT(*) FROM @log) AS NVARCHAR(10));
 GO

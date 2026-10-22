@@ -10,6 +10,8 @@ public sealed class ReasonEntityConfiguration : IEntityTypeConfiguration<ReasonE
     {
         e.ToTable("Reasons", Schema);
         e.Property(x => x.Title).HasMaxLength(100).IsRequired();
+        // هر دلیل به یک طرح تعلق دارد (فهرست‌های ۱۱ تا ۱۴ فرم طرح)؛ طرحی که دلیل دارد حذف نمی‌شود
+        e.HasOne<SchemeEntity>().WithMany().HasForeignKey(x => x.SchemeId).OnDelete(DeleteBehavior.Restrict);
         // کشویی‌ها همیشه با (طرح، نوع) خوانده می‌شوند
         e.HasIndex(x => new { x.SchemeId, x.Type, x.IsActive, x.SortOrder });
         // عنوان تکراری در یک طرح و یک نوع پذیرفته نمی‌شود؛ غیرفعال‌ها بیرون‌اند تا

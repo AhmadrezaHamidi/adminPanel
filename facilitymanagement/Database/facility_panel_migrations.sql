@@ -2746,5 +2746,103 @@ BEGIN
 END;
 GO
 
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'IF COL_LENGTH(N''panel.Reasons'', N''SchemeId'') IS NULL
+    ALTER TABLE [panel].[Reasons] ADD [SchemeId] int NOT NULL CONSTRAINT [DF_Reasons_SchemeId] DEFAULT (0);');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'EXEC(N''
+DECLARE @scheme int = (SELECT TOP (1) [Id] FROM [panel].[Schemes] ORDER BY [IsActive] DESC, [Id]);
+IF @scheme IS NOT NULL
+    UPDATE [panel].[Reasons] SET [SchemeId] = @scheme WHERE [SchemeId] = 0;
+IF EXISTS (SELECT 1 FROM [panel].[Reasons] WHERE [SchemeId] = 0)
+    THROW 50001, N''''Reasons بدون طرح ماند: هیچ ردیفی در panel.Schemes نیست.'''', 1;'');');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE [name] = N''DF_Reasons_SchemeId'' AND [parent_object_id] = OBJECT_ID(N''panel.Reasons''))
+    ALTER TABLE [panel].[Reasons] DROP CONSTRAINT [DF_Reasons_SchemeId];');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'IF EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''IX_Reasons_Type_IsActive_SortOrder'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
+    DROP INDEX [IX_Reasons_Type_IsActive_SortOrder] ON [panel].[Reasons];');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''IX_Reasons_SchemeId_Type_IsActive_SortOrder'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
+    EXEC(N''CREATE INDEX [IX_Reasons_SchemeId_Type_IsActive_SortOrder] ON [panel].[Reasons] ([SchemeId], [Type], [IsActive], [SortOrder]);'');');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'IF EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''UX_Reasons_SchemeId_Type_Title'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
+    EXEC sp_rename N''panel.Reasons.UX_Reasons_SchemeId_Type_Title'', N''IX_Reasons_SchemeId_Type_Title'', N''INDEX'';
+ELSE IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''IX_Reasons_SchemeId_Type_Title'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
+    EXEC(N''CREATE UNIQUE INDEX [IX_Reasons_SchemeId_Type_Title] ON [panel].[Reasons] ([SchemeId], [Type], [Title]) WHERE [IsActive] = 1;'');');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE [name] = N''FK_Reasons_Schemes_SchemeId'')
+    EXEC(N''ALTER TABLE [panel].[Reasons] ADD CONSTRAINT [FK_Reasons_Schemes_SchemeId] FOREIGN KEY ([SchemeId]) REFERENCES [panel].[Schemes] ([Id]) ON DELETE NO ACTION;'');');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    EXEC(N'IF NOT EXISTS (SELECT 1 FROM sys.extended_properties
+               WHERE [major_id] = OBJECT_ID(N''panel.Reasons'') AND [name] = N''MS_Description''
+                 AND [minor_id] = COLUMNPROPERTY(OBJECT_ID(N''panel.Reasons''), N''SchemeId'', ''ColumnId''))
+    EXEC sp_addextendedproperty ''MS_Description'', N''طرحی که این مورد به آن تعلق دارد'', ''SCHEMA'', N''panel'', ''TABLE'', N''Reasons'', ''COLUMN'', N''SchemeId'';');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    INSERT INTO [panel].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261022093000_ReasonsPerScheme', N'8.0.10');
+END;
+GO
+
 COMMIT;
 GO

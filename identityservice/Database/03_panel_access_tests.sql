@@ -71,13 +71,16 @@ INSERT #R VALUES (N'سرویس بدون تب مشاهده وجود ندارد', 
 SELECT @n = COUNT(*) FROM #Access WHERE UserName = 'admin.test';
 INSERT #R VALUES (N'ادمین همهٔ کلیدها را دارد', N'US-A1', IIF(@n = @all, 'PASS', 'FAIL'), CONCAT(@n, N' از ', @all));
 
-SELECT @n = COUNT(DISTINCT UserName) FROM #Access WHERE [Key] = 'facility.basic-info.edit' AND UserName <> 'admin.test';
+-- بر اساس نقش (نه نام کاربر) تا روی Stage با کاربران واقعی و 02c هم درست باشد
+SELECT @n = COUNT(DISTINCT a.UserName) FROM #Access a WHERE a.[Key] = 'facility.basic-info.edit' AND NOT EXISTS (SELECT 1 FROM dbo.PanelUser u JOIN dbo.PanelUserRole ur ON ur.PanelUserId = u.Id JOIN dbo.Role r ON r.Id = ur.RoleId AND r.IsActive = 1 WHERE u.UserName = a.UserName AND r.Title IN ('admin'));
 INSERT #R VALUES (N'فقط ادمین اطلاعات پایه را ویرایش می‌کند', N'US-A2', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'دیگران: ', @n));
 
-SELECT @n = COUNT(DISTINCT UserName) FROM #Access WHERE [Key] IN ('admin.users.write','admin.roles.write') AND UserName NOT IN ('admin.test','digital.test');
+-- بر اساس نقش (نه نام کاربر) تا روی Stage با کاربران واقعی و 02c هم درست باشد
+SELECT @n = COUNT(DISTINCT a.UserName) FROM #Access a WHERE a.[Key] IN ('admin.users.write','admin.roles.write') AND NOT EXISTS (SELECT 1 FROM dbo.PanelUser u JOIN dbo.PanelUserRole ur ON ur.PanelUserId = u.Id JOIN dbo.Role r ON r.Id = ur.RoleId AND r.IsActive = 1 WHERE u.UserName = a.UserName AND r.Title IN ('admin','digital_branch'));
 INSERT #R VALUES (N'فقط ادمین و دیجیتال نقش و دسترسی را تغییر می‌دهند', N'US-A3، ماتریس سند', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'دیگران: ', @n));
 
-SELECT @n = COUNT(DISTINCT UserName) FROM #Access WHERE [Key] = 'facility.audit.restore' AND UserName <> 'admin.test';
+-- بر اساس نقش (نه نام کاربر) تا روی Stage با کاربران واقعی و 02c هم درست باشد
+SELECT @n = COUNT(DISTINCT a.UserName) FROM #Access a WHERE a.[Key] = 'facility.audit.restore' AND NOT EXISTS (SELECT 1 FROM dbo.PanelUser u JOIN dbo.PanelUserRole ur ON ur.PanelUserId = u.Id JOIN dbo.Role r ON r.Id = ur.RoleId AND r.IsActive = 1 WHERE u.UserName = a.UserName AND r.Title IN ('admin'));
 INSERT #R VALUES (N'فقط ادمین دکمهٔ بازگردانی دارد', N'US-A4، معیار ۲', IIF(@n = 0, 'PASS', 'FAIL'), CONCAT(N'دیگران: ', @n));
 
 /* --- شعبهٔ دیجیتال --- */

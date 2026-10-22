@@ -30,10 +30,16 @@ public sealed class PanelAccessQueryRepository : IPanelAccessQueryRepository
         return roles.Select(r => (r.RoleId, r.AllowedScopeType)).ToList();
     }
 
+    /// <summary>
+    /// کلیدهای مجوز نقش‌ها: فقط ActionName با پیشوند facility. یا admin. و بدون تکرار، همان‌جا در SQL
+    /// (منوهای قدیمی بی‌کلید و کلیدی که در چند نقش هست به برنامه نمی‌آیند). از IX_RolePanelMenu_RoleId استفاده می‌کند.
+    /// </summary>
     public Task<List<string>> GetActiveActionNamesAsync(List<int> roleIds, CancellationToken cancellationToken)
         => _db.RolePanelMenu.AsNoTracking()
-            .Where(rm => roleIds.Contains(rm.RoleId) && rm.PanelMenu.IsActive && rm.PanelMenu.ActionName != null)
+            .Where(rm => roleIds.Contains(rm.RoleId) && rm.PanelMenu.IsActive && rm.PanelMenu.ActionName != null
+                         && (rm.PanelMenu.ActionName!.StartsWith("facility.") || rm.PanelMenu.ActionName!.StartsWith("admin.")))
             .Select(rm => rm.PanelMenu.ActionName!)
+            .Distinct()
             .ToListAsync(cancellationToken);
 
     public Task<List<int>> GetPanelUserIdsByRoleAsync(int roleId, CancellationToken cancellationToken)
