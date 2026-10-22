@@ -19,7 +19,7 @@ using FacilityManagement.Common.Authorization;
 namespace FacilityManagement.Tests.Handlers;
 
 /// <summary>
-/// از HTTP تا دیتابیس (میزبان Admin.Api): کنترلرهای واقعی، [RequireFacilityPermission]، Model Binding (JSON و multipart)، MediatR و EF روی SQLite.
+/// از HTTP تا دیتابیس (میزبان Admin.Api): کنترلرهای واقعی، [RequirePermission]، Model Binding (JSON و multipart)، MediatR و EF روی SQLite.
 /// Identity با یک IPanelAccessProvider جعلی جایگزین شده (توکن هدر Bearer = نام کاربر). جریان: ثبت شرکت ← میانگین ← معرفی پرسنل ← تأیید ← درخواست وام ← تأیید مدیر.
 /// </summary>
 public class HttpPipelineTests : IAsyncLifetime

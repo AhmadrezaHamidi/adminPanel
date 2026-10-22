@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc.Versioning;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // میزبان پنل Facility (مثل Admin.Api ِ Identity): شرکت‌ها، پرسنل، وام، تأییدها، داشبورد، گزارش تغییرات.
-// ورود و توکن از Identity است (Admin.Api ِ Identity)؛ این‌جا فقط [RequireFacilityPermission].
+// ورود و توکن از Identity است (Admin.Api ِ Identity)؛ این‌جا فقط [RequirePermission].
 // ─────────────────────────────────────────────────────────────────────────────
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +21,9 @@ DependencyContainer.RegisterServices(builder.Services);
 
 // مجوز پنل: توکن (کوکی یا Authorization: Bearer) ← Identity Internal/Authorization/Resolve ← PanelAccess
 builder.Services.AddIdentityAuthorization(builder.Configuration);
+var bypassPermissions = BypassPanelAccessProvider.Enabled(builder.Configuration, builder.Environment);
+if (bypassPermissions)
+    builder.Services.AddScoped<IPanelAccessProvider, BypassPanelAccessProvider>();   // فقط توسعه/تست: جای Identity
 builder.Services.AddScoped<IFacilityCurrentUser, FacilityCurrentUserAccessor>();
 
 builder.Services.AddCors(options =>
@@ -56,7 +59,7 @@ builder.Services.AddFacilitySwagger();
 
 var app = builder.Build();
 
-if (FacilityCurrentUserAccessor.BypassEnabled(app.Configuration, app.Environment))
+if (bypassPermissions)
     app.Logger.LogWarning("FacilityPanel:BypassPermissions is ON: every request runs as a global user with all Facility keys. Never enable this outside development/test.");
 
 app.UseFacilityErrorHandling();                                           // باید اولین middleware باشد

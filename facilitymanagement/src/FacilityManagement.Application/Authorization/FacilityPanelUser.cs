@@ -1,7 +1,7 @@
 namespace FacilityManagement.Application.Authorization;
 
 /// <summary>
-/// کاربر پنل جاری در Handlerها؛ از PanelAccess (FacilityManagement.Common.Authorization) که [RequireFacilityPermission] از Identity گرفته ساخته می‌شود.
+/// کاربر پنل جاری در Handlerها؛ از PanelAccess (FacilityManagement.Common.Authorization) که [RequirePermission] از Identity گرفته ساخته می‌شود.
 /// </summary>
 public sealed record FacilityPanelUser(
     int PanelUserId,

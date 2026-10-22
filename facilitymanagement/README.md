@@ -6,7 +6,7 @@ Solution جدا، با همان معماری IdentityService (دو میزبان�
 facilitymanagement/
 ├── FacilityManagement.sln
 ├── custom-nuget/NuGet.Config           فید OmidBank.Common (مثل Identity)
-├── Admin.Api/                          میزبان پنل: Controllers/V2، Authorization ([RequireFacilityPermission])، Base، Middlewares، Swagger
+├── Admin.Api/                          میزبان پنل: Controllers/V2، Authorization ([RequirePermission])، Base، Middlewares، Swagger
 ├── src/
 │   ├── FacilityManagement.Api             میزبان داخلی/سرویس‌به‌سرویس: Controllers/V2/Internal ([FacilityInternalApiKey])
 │   ├── FacilityManagement.Common          Authorization (PanelAccess، IPanelAccessProvider) و Attributes مشترک دو میزبان
@@ -23,7 +23,7 @@ facilitymanagement/
 ```
 
 جریان یک درخواست پنل:
-`Controller (BaseFacilityAdminApi)` ← `[RequireFacilityPermission(کلید، …)]` (توکن از کوکی یا `Authorization: Bearer` ← Identity) ←
+`Controller (BaseFacilityAdminApi)` ← `[RequirePermission(کلید، …)]` (توکن از کوکی یا `Authorization: Bearer` ← Identity) ←
 `MediatR` ← `Handler` ← `Repository` ← `IUnitOfWork.SaveChangesAsync` ← `BaseResult` (کد HTTP مثل قبل: ۴۰۰، ۴۰۱، ۴۰۳، ۴۰۴، ۴۰۹، ۴۲۲، ۵۰۳).
 
 ## اجرا و تست
