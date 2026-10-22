@@ -28,6 +28,9 @@ for (const [user, count] of [['admin', 9], ['digital', 8], ['branch', 5], ['mana
 }
 
 test('جریان وام: منابع انسانی ثبت می‌کند ← مدیر شرکت تأیید می‌کند', async ({ page }) => {
+  // ثبت درخواست فقط در «روز مجاز انتقال» (۲۹ هر ماه در دادهٔ نمونه) ممکن است؛ ساعت مرورگر روی ۲۹ مهر ۱۴۰۵
+  // تا نتیجهٔ تست به تاریخ اجرای آن وابسته نباشد.
+  await page.clock.install({ time: new Date('2026-10-21T10:00:00+03:30') });
   await login(page, 'hr.alfa');
   await page.getByRole('link', { name: 'تخصیص وام' }).click();
   await page.getByLabel('مبلغ وام برای هر نفر (ریال)').fill('50000000');

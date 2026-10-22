@@ -22,7 +22,7 @@ export function UsersPage() {
       <section className="card">
         <div className="card-head">
           <h2>فهرست کاربران</h2>
-          {api.users.fullAdmin && <Can perm="admin.users.write"><button type="button" className="btn" onClick={() => setEditing('new')}>افزودن کاربر</button></Can>}
+          <Can perm="admin.users.write"><button type="button" className="btn" onClick={() => setEditing('new')}>افزودن کاربر</button></Can>
         </div>
         <input aria-label="جستجوی کاربر" placeholder="نام کاربری، نام، کد کاربر یا شعبه" value={term} onChange={(e) => { setPage(1); setTerm(e.target.value); }} />
         <Alert>{users.error ?? s.error}</Alert>
@@ -37,23 +37,23 @@ export function UsersPage() {
                   <td>{u.roles.map((r) => r.roleTitle).join('، ')}</td><td>{u.isActive ? 'فعال' : 'غیرفعال'}</td>
                   <td className="actions">
                     <Can perm="admin.users.write">
-                      {api.users.fullAdmin && <button type="button" className="btn small ghost" onClick={async () => setEditing(await api.users.get(u.id))}>ویرایش {u.userName}</button>}
+                      <button type="button" className="btn small ghost" onClick={async () => setEditing(await api.users.get(u.id))}>ویرایش {u.userName}</button>
                       <button type="button" className="btn small ghost" onClick={() => void s.submit(async () => { await api.users.setActive(u.id, !u.isActive); await users.reload(); })}>
                         {u.isActive ? `غیرفعال‌سازی ${u.userName}` : `فعال‌سازی ${u.userName}`}
                       </button>
                     </Can>
-                    {api.users.fullAdmin && <>
+                    {api.users.fullAdmin && (
                       <Can perm="admin.roles.write">
                         <button type="button" className="btn small ghost" onClick={async () => setOverrides(await api.users.get(u.id))}>دسترسی‌های {u.userName}</button>
                       </Can>
-                      <Can perm="admin.users.write">
-                        <button type="button" className="btn small ghost" onClick={() => setResetting(u)}>بازنشانی رمز {u.userName}</button>
-                        <button type="button" className="btn small ghost" onClick={() => {
-                          if (!window.confirm(`همهٔ نشست‌های ${u.userName} بسته شود؟ کاربر باید دوباره وارد شود.`)) return;
-                          void s.submit(async () => { await api.users.revokeSessions(u.id); }, `نشست‌های ${u.userName} بسته شد.`);
-                        }}>خروج اجباری {u.userName}</button>
-                      </Can>
-                    </>}
+                    )}
+                    <Can perm="admin.users.write">
+                      <button type="button" className="btn small ghost" onClick={() => setResetting(u)}>بازنشانی رمز {u.userName}</button>
+                      <button type="button" className="btn small ghost" onClick={() => {
+                        if (!window.confirm(`همهٔ نشست‌های ${u.userName} بسته شود؟ کاربر باید دوباره وارد شود.`)) return;
+                        void s.submit(async () => { await api.users.revokeSessions(u.id); }, `نشست‌های ${u.userName} بسته شد.`);
+                      }}>خروج اجباری {u.userName}</button>
+                    </Can>
                   </td>
                 </tr>
               ))}
