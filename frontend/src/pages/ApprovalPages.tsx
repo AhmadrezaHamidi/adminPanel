@@ -3,8 +3,9 @@ import { useApi } from '../api/ApiContext';
 import { Decision, LoanStatus, ReasonType, type LoanRequestListItem, type PostStage } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { DecisionModal } from '../components/DecisionModal';
-import { Alert, CompanyPicker, LoanChip, Modal, Money, Field, useReasons, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, EmptyState, LoanChip, Modal, Money, Field, TableStatus, useReasons, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali } from '../lib/format';
+import { required } from '../lib/validate';
 import { useLoad } from '../lib/useLoad';
 
 const STAGES: [PostStage, string][] = [[1, 'تشکیل پرونده در شعبه'], [2, 'دریافت تسهیلات از امید بانک'], [3, 'دریافت تسهیلات در شعبه'], [4, 'عدم اعطای تسهیلات غیرحضوری']];
@@ -21,7 +22,7 @@ export function ManagerApprovalPage() {
       {companyId ? (
         <Queue key={companyId} approveKey="facility.manager-approval.approve" rejectKey="facility.manager-approval.reject" pending={LoanStatus.PendingManager}
           load={() => api.approvals.managerQueue({ companyId })} decide={(input) => api.approvals.managerDecide(input)} />
-      ) : <p className="muted">ابتدا یک شرکت انتخاب کنید.</p>}
+      ) : <EmptyState title="ابتدا یک شرکت انتخاب کنید.">صف تأیید پس از انتخاب شرکت نمایش داده می‌شود.</EmptyState>}
     </section>
   );
 }
@@ -66,7 +67,7 @@ function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage,
   pending: LoanStatus; label?: string;
 }) {
   const { can, isSystemAdmin } = useAuth();
-  const { data, error, reload } = useLoad(load, []);
+  const { data, error, loading, reload } = useLoad(load, []);
   const [selected, setSelected] = useState<number[]>([]);
   const [decision, setDecision] = useState<{ decision: Decision; ids: number[] } | null>(null);
   const [result, setResult] = useState<string | null>(null);
@@ -108,7 +109,7 @@ function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage,
                 </td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan={11} className="muted">درخواستی وجود ندارد.</td></tr>}
+            <TableStatus loading={loading && !data} empty={!error && !items.length} colSpan={11} title="درخواستی وجود ندارد.">درخواست‌های در انتظار تصمیم شما اینجا نمایش داده می‌شوند.</TableStatus>
           </tbody>
         </table>
       </div>
@@ -133,19 +134,21 @@ function StageCell({ request, onChanged }: { request: LoanRequestListItem; onCha
   const s = useSubmit();
   const current = STAGES.find(([v]) => v === request.postStage)?.[1] ?? '—';
   if (!can('facility.credit-approval.stage', { companyId: request.companyId, branchCode: request.branchCode })) return <span>{current}</span>;
-  const set = (stage: PostStage, reason?: number | null) => s.submit(async () => { await api.approvals.setPostStage(request.id, stage, reason ?? null); await onChanged(); });
+  const set = (stage: PostStage, reason?: number | null) => s.submit(async () => { await api.approvals.setPostStage(request.id, stage, reason ?? null); await onChanged(); },
+    undefined, stage === 4 ? { reason: required(reason, 'انتخاب علت عدم اعطای تسهیلات غیرحضوری الزامی است.') } : undefined);
+  const errors = { reason: required(reasonId, 'انتخاب علت عدم اعطای تسهیلات غیرحضوری الزامی است.') };
   return (
     <>
       <select aria-label={`مرحله پس از تأیید ${request.personnelName}`} value={request.postStage ?? ''}
         onChange={(e) => { const v = Number(e.target.value) as PostStage; if (v === 4) setAsking(true); else if (v) void set(v); }}>
         <option value="">— انتخاب کنید —</option>{STAGES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
-      <Alert>{s.error}</Alert>
+      {!asking && <Alert>{s.error}</Alert>}
       {asking && (
         <Modal title="علت عدم اعطای تسهیلات غیرحضوری" onClose={() => setAsking(false)}>
-          <Field label="علت">{(id) => <select id={id} value={reasonId ?? ''} onChange={(e) => setReasonId(Number(e.target.value) || null)}><option value="">— انتخاب کنید —</option>{reasons.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}</Field>
-          <button type="button" className="btn" onClick={async () => { if (await set(4, reasonId)) setAsking(false); }}>ثبت مرحله</button>
-          <Alert>{s.error}</Alert>
+          <Field label="علت" required error={s.fieldError(errors.reason)}>{(id, a11y) => <select id={id} {...a11y} value={reasonId ?? ''} onChange={(e) => setReasonId(Number(e.target.value) || null)}><option value="">— انتخاب کنید —</option>{reasons.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}</Field>
+          <Alert>{s.alertText(errors)}</Alert>
+          <button type="button" className="btn" disabled={s.busy} onClick={async () => { if (await set(4, reasonId)) setAsking(false); }}>ثبت مرحله</button>
         </Modal>
       )}
     </>

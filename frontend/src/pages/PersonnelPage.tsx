@@ -3,9 +3,10 @@ import { useApi } from '../api/ApiContext';
 import { Decision, PersonnelStatus, ReasonType, type PersonnelInput, type PersonnelListItem, type PersonnelImportResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { DecisionModal } from '../components/DecisionModal';
-import { Alert, CompanyPicker, DateInput, Field, Modal, Pager, PersonnelChip, saveDownload, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, DateInput, EmptyState, Field, Modal, Pager, PersonnelChip, TableStatus, saveDownload, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali, isoToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
+import { required, v } from '../lib/validate';
 
 const EMPTY: PersonnelInput = { fullName: '', nationalCode: '', mobile: '', personnelCode: '', hireDate: '', priority: 1 };
 
@@ -16,7 +17,7 @@ export function PersonnelPage() {
     <section className="card">
       <h2>پرسنل شرکت</h2>
       <CompanyPicker value={companyId} onChange={setCompanyId} />
-      {companyId ? <PersonnelOfCompany companyId={companyId} /> : <p className="muted">ابتدا یک شرکت انتخاب کنید.</p>}
+      {companyId ? <PersonnelOfCompany companyId={companyId} /> : <EmptyState title="ابتدا یک شرکت انتخاب کنید.">فهرست پرسنل و امکان معرفی پرسنل پس از انتخاب شرکت نمایش داده می‌شود.</EmptyState>}
     </section>
   );
 }
@@ -29,7 +30,7 @@ function PersonnelOfCompany({ companyId }: { companyId: number }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
-  const { data, error, reload } = useLoad(() => api.personnel.search({ companyId, term, hireDateFrom: from || undefined, hireDateTo: to || undefined, page }), [companyId, term, from, to, page]);
+  const { data, error, loading, reload } = useLoad(() => api.personnel.search({ companyId, term, hireDateFrom: from || undefined, hireDateTo: to || undefined, page }), [companyId, term, from, to, page]);
   const [editing, setEditing] = useState<{ id: number | null; input: PersonnelInput; rowVersion?: string } | null>(null);
   const [deleting, setDeleting] = useState<PersonnelListItem | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
@@ -105,7 +106,9 @@ function PersonnelOfCompany({ companyId }: { companyId: number }) {
                 </td>
               </tr>
             ))}
-            {data && !data.items.length && <tr><td colSpan={10} className="muted">پرسنلی یافت نشد.</td></tr>}
+            <TableStatus loading={loading && !data} empty={!!data && !data.items.length} colSpan={10} title="پرسنلی یافت نشد.">
+              {term || from || to ? 'فیلترهای جستجو را تغییر دهید یا پاک کنید.' : 'با «افزودن پرسنل» یا آپلود فایل اکسل، پرسنل این شرکت را معرفی کنید.'}
+            </TableStatus>
           </tbody>
         </table>
       </div>
@@ -129,21 +132,30 @@ function PersonnelForm({ state, companyId, onClose, onSaved }: { state: { id: nu
   const [f, setF] = useState(state.input);
   const s = useSubmit();
   const set = (p: Partial<PersonnelInput>) => setF({ ...f, ...p });
+  const errors = {
+    fullName: v.fullName(f.fullName),
+    nationalCode: v.nationalCode(f.nationalCode),
+    mobile: v.mobile(f.mobile),
+    personnelCode: v.personnelCode(f.personnelCode),
+    hireDate: required(f.hireDate, 'تاریخ استخدام را به شکل ۱۴۰۵/۰۷/۲۰ وارد کنید.'),
+    priority: v.range(f.priority, 1, 999, 'اولویت باید عددی از ۱ تا ۹۹۹ باشد.'),
+  };
+  const err = (k: keyof typeof errors) => s.fieldError(errors[k]);
   return (
     <Modal title={state.id ? 'ویرایش پرسنل' : 'افزودن پرسنل'} onClose={onClose}>
-      <Field label="نام و نام خانوادگی">{(id) => <input id={id} value={f.fullName} onChange={(e) => set({ fullName: e.target.value })} />}</Field>
-      <Field label="کد ملی">{(id) => <input id={id} dir="ltr" maxLength={10} value={f.nationalCode} onChange={(e) => set({ nationalCode: e.target.value })} />}</Field>
-      <Field label="شماره موبایل">{(id) => <input id={id} dir="ltr" maxLength={11} value={f.mobile} onChange={(e) => set({ mobile: e.target.value })} />}</Field>
-      <Field label="کد پرسنلی">{(id) => <input id={id} dir="ltr" value={f.personnelCode} onChange={(e) => set({ personnelCode: e.target.value })} />}</Field>
-      <Field label="تاریخ استخدام (شمسی)">{(id) => <DateInput id={id} value={f.hireDate} onChange={(v) => set({ hireDate: v })} />}</Field>
-      <Field label="اولویت تخصیص (عدد کوچک‌تر = اولویت بالاتر)">{(id) => <input id={id} type="number" min={1} max={999} value={f.priority} onChange={(e) => set({ priority: Number(e.target.value) })} />}</Field>
-      <Alert>{s.error}</Alert>
+      <Field label="نام و نام خانوادگی" required error={err('fullName')}>{(id, a) => <input id={id} {...a} value={f.fullName} onChange={(e) => set({ fullName: e.target.value })} />}</Field>
+      <Field label="کد ملی" required error={err('nationalCode')} hint="۱۰ رقم، با ارقام لاتین">{(id, a) => <input id={id} {...a} dir="ltr" inputMode="numeric" maxLength={10} value={f.nationalCode} onChange={(e) => set({ nationalCode: e.target.value })} />}</Field>
+      <Field label="شماره موبایل" required error={err('mobile')} hint="۱۱ رقم، با ۰۹ شروع می‌شود">{(id, a) => <input id={id} {...a} dir="ltr" inputMode="tel" maxLength={11} value={f.mobile} onChange={(e) => set({ mobile: e.target.value })} />}</Field>
+      <Field label="کد پرسنلی" required error={err('personnelCode')}>{(id, a) => <input id={id} {...a} dir="ltr" value={f.personnelCode} onChange={(e) => set({ personnelCode: e.target.value })} />}</Field>
+      <Field label="تاریخ استخدام (شمسی)" required error={err('hireDate')}>{(id, a) => <DateInput id={id} a11y={a} value={f.hireDate} onChange={(v) => set({ hireDate: v })} />}</Field>
+      <Field label="اولویت تخصیص (عدد کوچک‌تر = اولویت بالاتر)" required error={err('priority')}>{(id, a) => <input id={id} {...a} type="number" min={1} max={999} value={f.priority} onChange={(e) => set({ priority: Number(e.target.value) })} />}</Field>
+      <Alert>{s.alertText(errors)}</Alert>
       <div className="actions">
         <button type="button" className="btn" disabled={s.busy} onClick={() => void s.submit(async () => {
           if (state.id) await api.personnel.update(state.id, { ...f, rowVersion: state.rowVersion! });
           else await api.personnel.create(companyId, f);
           await onSaved();
-        })}>ثبت پرسنل</button>
+        }, undefined, errors)}>ثبت پرسنل</button>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>
@@ -155,13 +167,14 @@ function DeletePersonnel({ person, onClose, onDone }: { person: PersonnelListIte
   const [description, setDescription] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const s = useSubmit();
+  const errors = { description: v.minText(description, 5, 'درج توضیحات حذف (حداقل ۵ حرف) الزامی است.'), file: required(file, 'الصاق فایل حذف الزامی است.') };
   return (
     <Modal title={`حذف ${person.fullName}`} onClose={onClose}>
-      <Field label="توضیحات حذف">{(id) => <textarea id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
-      <Field label="فایل مستند حذف">{(id) => <input id={id} type="file" accept=".pdf,.jpg,.png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}</Field>
-      <Alert>{s.error}</Alert>
+      <Field label="توضیحات حذف" required error={s.fieldError(errors.description)}>{(id, a) => <textarea id={id} {...a} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
+      <Field label="فایل مستند حذف" required error={s.fieldError(errors.file)}>{(id, a) => <input id={id} {...a} type="file" accept=".pdf,.jpg,.png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}</Field>
+      <Alert>{s.alertText(errors)}</Alert>
       <div className="actions">
-        <button type="button" className="btn danger" onClick={() => void s.submit(async () => { await api.personnel.remove(person.id, description, file); await onDone(); })}>ثبت حذف</button>
+        <button type="button" className="btn danger" disabled={s.busy} onClick={() => void s.submit(async () => { await api.personnel.remove(person.id, description, file); await onDone(); }, undefined, errors)}>ثبت حذف</button>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>

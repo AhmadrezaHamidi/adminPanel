@@ -112,6 +112,11 @@ textarea { min-height: 84px; resize: vertical; }
 input:disabled, select:disabled, textarea:disabled { background: var(--surface-3); color: var(--ink-faint); cursor: not-allowed; }
 ::placeholder { color: var(--ink-faint); opacity: .8; }
 .hint { font-size: 12px; color: var(--ink-soft); margin-top: 2px; } .hint.warn { color: var(--warn); } .hint.words { color: var(--info); font-weight: 500; }
+/* الزامی: ستاره با CSS تا نام دسترس‌پذیر برچسب دست نخورد؛ خطا زیر فیلد با رنگ + متن (نه فقط رنگ) */
+.field.required > label::after { content: " *"; color: var(--danger); }
+.field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--danger); }
+.field.invalid input:focus, .field.invalid select:focus, .field.invalid textarea:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 24%, transparent); }
+.field-error { font-size: 12px; color: var(--danger); font-weight: 500; }
 .inline { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; } .inline input { max-width: 360px; }
 .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; } .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .password-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
@@ -177,6 +182,9 @@ tbody tr { transition: background var(--t); } tbody tr:hover { background: var(-
 .loading { display: grid; gap: 12px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .skeleton { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 37%, var(--surface-3) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
 .skeleton.line { height: 14px; } .skeleton.block { height: 120px; } .skeleton.w60 { width: 60%; } .skeleton.w80 { width: 80%; }
+.table-skeleton { display: grid; gap: 10px; padding: 8px 0; }
+tbody tr.table-status:hover { background: transparent; } .table-status .empty { padding: 20px 12px; }
+.card > .empty, .subcard > .empty { border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); margin-top: 8px; }
 @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 
 /* ── مودال ── */
