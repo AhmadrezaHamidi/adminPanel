@@ -84,12 +84,27 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
             // 401/403 از خود Resolve یعنی X-Api-Key («InternalApi:Key») دو سرویس یکی نیست، نه توکن کاربر.
             if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                 _logger.LogError("Identity rejected the internal API key ({StatusCode}); check InternalApi:Key on both services", (int)response.StatusCode);
+            else
+                // مثلاً 400 «UnsupportedApiVersion» وقتی x-api-version با [ApiVersion] ِ InternalAuthorizationController یکی نیست، یا 404 آدرس غلط
+                _logger.LogError("Identity Resolve returned {StatusCode} at {Url}: {Body}", (int)response.StatusCode,
+                    response.RequestMessage?.RequestUri, await response.Content.ReadAsStringAsync(cancellationToken));
             _cache.Set(key, (PanelAccess?)null, CacheDuration);
             return null;
         }
 
         var body = await response.Content.ReadFromJsonAsync<ResolveSessionResponse>(Json, cancellationToken);
-        var access = body != null && body.IsSuccess && body.Data != null ? ToAccess(body.Data) : null;
+        if (body == null || !body.IsSuccess || body.Data == null)
+        {
+            // نشست نامعتبر از نگاه Identity: Redis نشست را ندارد، JWT نامعتبر، کاربر غیرفعال، بدون نقش فعال،
+            // یا دامنهٔ بسته (نقش شعبه بدون BranchCode، نقش شرکت بدون CompanyId، شعبه و شرکت با هم) — علت در لاگ Identity
+            _logger.LogWarning("Identity did not resolve the panel session: {Message}", body?.Message);
+            _cache.Set(key, (PanelAccess?)null, CacheDuration);
+            return null;
+        }
+
+        var access = ToAccess(body.Data);
+        _logger.LogDebug("Panel user {UserId} resolved: scope {ScopeType} {ScopeId}, {KeyCount} keys",
+            access.PanelUserId, access.ScopeType, access.ScopeId, access.Keys.Count);
         _cache.Set(key, access, CacheDuration);
         return access;
     }
