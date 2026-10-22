@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApi } from '../api/ApiContext';
 import { Eligibility, ReasonType, type AllocationMode, type CompanyCredit, type LoanPreview, type LoanRequestListItem, type PersonnelListItem } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, CompanyPicker, DateInput, Field, LoanChip, Modal, Money, MoneyInput, useReasons, useSubmit } from '../components/ui';
+import { Alert, CompanyPicker, DateInput, EmptyState, Field, Loading, LoanChip, Modal, Money, MoneyInput, TableStatus, useReasons, useSubmit } from '../components/ui';
 import { faDigits, isoDateTimeToJalali } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
+import { required, v } from '../lib/validate';
 
 /** تب «تخصیص وام» — US-E4، E5، D2..D6. */
 export function LoansPage() {
@@ -14,7 +15,7 @@ export function LoansPage() {
       <section className="card">
         <h2>تخصیص وام</h2>
         <CompanyPicker value={companyId} onChange={setCompanyId} />
-        {!companyId && <p className="muted">ابتدا یک شرکت انتخاب کنید.</p>}
+        {!companyId && <EmptyState title="ابتدا یک شرکت انتخاب کنید.">اعتبار، فرم تخصیص و درخواست‌های وام شرکت پس از انتخاب نمایش داده می‌شوند.</EmptyState>}
       </section>
       {companyId && <CompanyLoans key={companyId} companyId={companyId} />}
     </>
@@ -32,10 +33,11 @@ function CompanyLoans({ companyId }: { companyId: number }) {
   const reloadAll = async () => { await Promise.all([credit.reload(), requests.reload()]); };
   return (
     <>
+      {credit.loading && !credit.data && <Loading label="در حال بارگذاری اعتبار شرکت…" />}
       {credit.data && <CreditSummary credit={credit.data} />}
       <Alert>{credit.error}</Alert>
       {credit.data && can('facility.loans.create', res) && <RequestForm companyId={companyId} credit={credit.data} onCreated={reloadAll} />}
-      <RequestList items={requests.data?.items ?? []} error={requests.error} onChanged={reloadAll} />
+      <RequestList items={requests.data?.items ?? []} loading={requests.loading && !requests.data} error={requests.error} onChanged={reloadAll} />
     </>
   );
 }
@@ -59,6 +61,7 @@ function CreditSummary({ credit }: { credit: CompanyCredit }) {
                 <td>{faDigits(p.usablePercent)}٪</td><td><Money value={p.createdCredit} /></td><td><Money value={p.allocated} /></td><td><Money value={p.remainingThisMonth} /></td>
               </tr>
             ))}
+            <TableStatus loading={false} empty={!credit.plans.length} colSpan={8} title="طرحی در تفاهم‌نامهٔ این شرکت ثبت نشده است." />
           </tbody>
         </table>
       </div>
@@ -77,6 +80,12 @@ function RequestForm({ companyId, credit, onCreated }: { companyId: number; cred
   const [hint, setHint] = useState<LoanPreview | null>(null);
   const s = useSubmit();
   const blocked = credit.banner.status !== Eligibility.Allowed;
+  const errors = {
+    plan: required(planId, 'انتخاب طرح الزامی است.'),
+    baseDate: required(baseDate, 'تاریخ مبنا را به شکل ۱۴۰۵/۰۷/۲۰ وارد کنید.'),
+    amount: mode === 1 ? required(amount || null, 'مبلغ وام برای هر نفر الزامی است.') : null,
+    people: Object.keys(picked).length ? null : 'حداقل یک نفر از پرسنل را انتخاب کنید.',
+  };
 
   const items = useMemo(
     () => Object.entries(picked).map(([id, v]) => ({ personnelId: Number(id), amount: mode === 2 ? v.amount : null, paymentOrder: v.order })),
@@ -102,19 +111,19 @@ function RequestForm({ companyId, credit, onCreated }: { companyId: number; cred
       <h2>ثبت درخواست تخصیص وام به پرسنل</h2>
       <p className="muted">ابتدا طرح را انتخاب کنید، سپس پرسنل و مبلغ وام. فقط طرح‌های مندرج در تفاهم‌نامهٔ این شرکت قابل انتخاب است.</p>
       <div className="grid3">
-        <Field label="طرح">
-          {(id) => <select id={id} value={planId ?? ''} onChange={(e) => setPlanId(e.target.value ? Number(e.target.value) : null)}>
+        <Field label="طرح" required error={s.fieldError(errors.plan)}>
+          {(id, a11y) => <select id={id} {...a11y} value={planId ?? ''} onChange={(e) => setPlanId(e.target.value ? Number(e.target.value) : null)}>
             <option value="">— انتخاب طرح —</option>{credit.plans.map((p) => <option key={p.planId} value={p.planId}>{p.title}</option>)}
           </select>}
         </Field>
-        <Field label="تاریخ مبنای محاسبهٔ اعتبار (شمسی)">{(id) => <DateInput id={id} value={baseDate} onChange={setBaseDate} />}</Field>
+        <Field label="تاریخ مبنای محاسبهٔ اعتبار (شمسی)" required error={s.fieldError(errors.baseDate)}>{(id, a11y) => <DateInput id={id} a11y={a11y} value={baseDate} onChange={setBaseDate} />}</Field>
         <fieldset className="field">
           <legend>نوع تخصیص</legend>
           <label><input type="radio" name="mode" checked={mode === 1} onChange={() => setMode(1)} /> مبلغ یکسان برای همه</label>
           <label><input type="radio" name="mode" checked={mode === 2} onChange={() => setMode(2)} /> مبلغ متفاوت برای هرکس</label>
         </fieldset>
       </div>
-      {mode === 1 && <Field label="مبلغ وام برای هر نفر (ریال)">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>}
+      {mode === 1 && <Field label="مبلغ وام برای هر نفر (ریال)" required error={s.fieldError(errors.amount)}>{(id, a11y) => <MoneyInput id={id} a11y={a11y} value={amount} onChange={setAmount} />}</Field>}
 
       <h3>انتخاب پرسنل <span className="muted">({faDigits(items.length)} نفر انتخاب‌شده)</span></h3>
       <div className="table-wrap">
@@ -130,7 +139,9 @@ function RequestForm({ companyId, credit, onCreated }: { companyId: number; cred
                 {mode === 2 && <td>{picked[p.id] && <MoneyInput label={`مبلغ ${p.fullName}`} value={picked[p.id].amount} onChange={(v) => setPicked({ ...picked, [p.id]: { ...picked[p.id], amount: v } })} />}</td>}
               </tr>
             ))}
-            {staff.data && !staff.data.items.length && <tr><td colSpan={6} className="muted">پرسنل تأییدشدهٔ بدون درخواست باز وجود ندارد.</td></tr>}
+            <TableStatus loading={staff.loading && !staff.data} empty={!!staff.data && !staff.data.items.length} colSpan={6} title="پرسنل تأییدشدهٔ بدون درخواست باز وجود ندارد.">
+              پرسنل پس از تأیید مدیر شرکت و تا وقتی درخواست باز ندارند اینجا دیده می‌شوند.
+            </TableStatus>
           </tbody>
         </table>
       </div>
@@ -138,20 +149,20 @@ function RequestForm({ companyId, credit, onCreated }: { companyId: number; cred
       <div className="suggestion" data-testid="loan-hints" aria-live="polite">
         {hint?.messages.map((m, i) => <div key={i} className={`hint-l${m.level}`}>{m.text}</div>)}
       </div>
-      <Alert>{s.error}</Alert>
+      <Alert>{s.alertText(errors)}</Alert>
       <Alert kind="success">{s.message}</Alert>
       <button type="button" className="btn" disabled={s.busy || blocked || !hint?.isAllowed}
         onClick={() => void s.submit(async () => {
           await api.loans.create(companyId, { planId: planId!, baseDate, mode, amount, items });
           setPicked({}); setAmount(null); await onCreated();
-        }, 'درخواست ثبت شد و به صف «تأیید مدیر شرکت» رفت.')}>
+        }, 'درخواست ثبت شد و به صف «تأیید مدیر شرکت» رفت.', errors)}>
         ثبت درخواست برای پرسنل انتخاب‌شده
       </button>
     </section>
   );
 }
 
-function RequestList({ items, error, onChanged }: { items: LoanRequestListItem[]; error: string | null; onChanged: () => Promise<void> }) {
+function RequestList({ items, loading, error, onChanged }: { items: LoanRequestListItem[]; loading: boolean; error: string | null; onChanged: () => Promise<void> }) {
   const api = useApi();
   const { can } = useAuth();
   const [cancelling, setCancelling] = useState<LoanRequestListItem | null>(null);
@@ -176,7 +187,7 @@ function RequestList({ items, error, onChanged }: { items: LoanRequestListItem[]
                 </td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan={7} className="muted">درخواستی ثبت نشده است.</td></tr>}
+            <TableStatus loading={loading} empty={!error && !items.length} colSpan={7} title="درخواستی ثبت نشده است.">درخواست‌های ثبت‌شده برای پرسنل این شرکت اینجا پیگیری می‌شوند.</TableStatus>
           </tbody>
         </table>
       </div>
@@ -191,13 +202,14 @@ function CancelLoan({ request, onClose, onDone }: { request: LoanRequestListItem
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [description, setDescription] = useState('');
   const s = useSubmit();
+  const errors = { reason: required(reasonId, 'انتخاب دلیل لغو الزامی است.'), description: v.minText(description, 5, 'درج توضیحات لغو (حداقل ۵ حرف) الزامی است.') };
   return (
     <Modal title={`لغو درخواست ${request.personnelName}`} onClose={onClose}>
-      <Field label="دلیل لغو">{(id) => <select id={id} value={reasonId ?? ''} onChange={(e) => setReasonId(e.target.value ? Number(e.target.value) : null)}><option value="">— انتخاب کنید —</option>{reasons.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}</Field>
-      <Field label="توضیحات">{(id) => <textarea id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
-      <Alert>{s.error}</Alert>
+      <Field label="دلیل لغو" required error={s.fieldError(errors.reason)}>{(id, a11y) => <select id={id} {...a11y} value={reasonId ?? ''} onChange={(e) => setReasonId(e.target.value ? Number(e.target.value) : null)}><option value="">— انتخاب کنید —</option>{reasons.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}</Field>
+      <Field label="توضیحات" required error={s.fieldError(errors.description)}>{(id, a11y) => <textarea id={id} {...a11y} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
+      <Alert>{s.alertText(errors)}</Alert>
       <div className="actions">
-        <button type="button" className="btn danger" onClick={() => void s.submit(async () => { await api.loans.cancel(request.id, reasonId ?? 0, description); await onDone(); })}>ثبت لغو</button>
+        <button type="button" className="btn danger" disabled={s.busy} onClick={() => void s.submit(async () => { await api.loans.cancel(request.id, reasonId ?? 0, description); await onDone(); }, undefined, errors)}>ثبت لغو</button>
         <button type="button" className="btn ghost" onClick={onClose}>انصراف</button>
       </div>
     </Modal>

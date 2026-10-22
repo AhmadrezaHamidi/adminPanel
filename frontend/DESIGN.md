@@ -26,9 +26,22 @@
 - بدون ایموجی؛ آیکون‌ها SVG خطی و تزئینی (`aria-hidden`)؛ دکمهٔ فقط‌آیکون همیشه `aria-label` دارد.
 - حلقهٔ فوکوس `:focus-visible` همه‌جا؛ لینک «رفتن به محتوا»؛ هدف لمس ≥ 44px روی صفحهٔ لمسی (`pointer: coarse`).
 - حرکت ۱۴۰–۲۲۰ms، فقط `opacity/transform`؛ `prefers-reduced-motion` همه را خاموش می‌کند.
-- بارگذاری: اسکلت (`<Loading/>`) با `role=status`؛ حالت خالی: `<EmptyState/>`.
+- بارگذاری: اسکلت (`<Loading/>`) با `role=status`؛ حالت خالی: `<EmptyState/>`. جزئیات در «فرم‌ها و وضعیت‌ها».
 - اعداد جدول با `font-variant-numeric: tabular-nums`.
 
+## فرم‌ها و وضعیت‌ها
+- **اعتبارسنجی سمت کاربر** در `lib/validate.ts`، با **همان متن پیام سرور** (کد ملی، موبایل، شناسهٔ ملی شرکت، شمارهٔ حساب، نام فارسی، حداقل طول توضیح).
+  سرور مرجع نهایی است (تکراری بودن، تاریخ آینده و…)؛ کاربر فقط خطاهای واضح را زودتر می‌بیند و درخواستی به سرور نمی‌رود.
+- هر فرم یک شیء `errors` می‌سازد و به `useSubmit().submit(fn, success, errors)` می‌دهد. خطاها **پس از اولین تلاش ارسال** نمایش داده می‌شوند
+  (نه هنگام اولین تایپ) و با اصلاح هر فیلد همان لحظه برداشته می‌شوند.
+- `Field` با `error` و `required`: خطا زیر فیلد (`.field-error`، رنگ + متن)، `aria-invalid` و `aria-describedby` (خطا + راهنما) و
+  `aria-required` روی کنترل؛ کنترل‌ها این‌ها را از آرگومان دوم `children(id, a11y)` می‌گیرند (`DateInput`/`MoneyInput` با `a11y`).
+  ستارهٔ الزامی با CSS است تا نام دسترس‌پذیر برچسب دست نخورد.
+- در هر فرم **فقط یک** `<Alert>` خطا (`s.alertText(errors)`): خطای سرور، یا خلاصهٔ خطاهای فیلدها.
+- جدول‌ها: `<TableStatus loading empty colSpan title>` در `tbody` — اسکلت **فقط در بارگذاری اول** (`loading && !data`، تا بارگذاری مجدد
+  پس از هر Command جدول را پرش ندهد)، و حالت خالی با جملهٔ راهنمای بعدی (مثلاً «فیلترها را پاک کنید» وقتی جستجو فعال است).
+- پیش از انتخاب شرکت: `<EmptyState title="ابتدا یک شرکت انتخاب کنید.">` با توضیح آنچه پس از انتخاب نمایش داده می‌شود.
+
 ## کامپوننت‌ها
-`components/Layout.tsx` (قالب)، `components/ui.tsx` (Field، Alert، Modal، Loading، EmptyState، چیپ‌های وضعیت…)،
+`components/Layout.tsx` (قالب)، `components/ui.tsx` (Field، Alert، Modal، Loading، EmptyState، TableStatus، useSubmit، چیپ‌های وضعیت…)، `lib/validate.ts` (قواعد فرم)،
 `components/icons.tsx` (آیکون‌ها + نگاشت منو)، `lib/theme.ts` (تم).

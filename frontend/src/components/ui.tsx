@@ -4,6 +4,7 @@ import type { CompanyStatus, DownloadedFile, LoanStatus, LookupItem, PersonnelSt
 import { useAuth } from '../auth/AuthContext';
 import type { Resource } from '../auth/permissions';
 import { fmt, isoToJalali, jalaliToIso, parseAmount, tomanWords, toman } from '../lib/format';
+import { errorMessages, type FieldErrors } from '../lib/validate';
 import { IconClose, IconInbox } from './icons';
 
 /** فقط اگر کاربر مجوز دارد نمایش بده (دکمه‌ها برای «فقط مشاهده» مخفی‌اند، نه غیرفعال). */
@@ -12,13 +13,24 @@ export function Can({ perm, resource, children }: { perm: string; resource?: Res
   return can(perm, resource) ? <>{children}</> : null;
 }
 
-export function Field({ label, children, hint }: { label: string; children: (id: string) => ReactNode; hint?: ReactNode }) {
+/** ویژگی‌های دسترس‌پذیری که Field به کنترل خود می‌دهد (خطا و الزامی بودن را به صفحه‌خوان می‌رساند). */
+export type FieldA11y = { 'aria-invalid'?: true; 'aria-describedby'?: string; 'aria-required'?: true };
+
+/** فیلد فرم: برچسب، کنترل، راهنما و خطای زیر فیلد. ستارهٔ «الزامی» با CSS می‌آید تا نام دسترس‌پذیر برچسب تغییر نکند. */
+export function Field({ label, children, hint, error, required }: {
+  label: string; children: (id: string, a11y: FieldA11y) => ReactNode; hint?: ReactNode; error?: string | null; required?: boolean;
+}) {
   const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
+  const a11y: FieldA11y = { ...(error && { 'aria-invalid': true as const }), ...(describedBy && { 'aria-describedby': describedBy }), ...(required && { 'aria-required': true as const }) };
   return (
-    <div className="field">
+    <div className={`field${required ? ' required' : ''}${error ? ' invalid' : ''}`}>
       <label htmlFor={id}>{label}</label>
-      {children(id)}
-      {hint && <div className="hint">{hint}</div>}
+      {children(id, a11y)}
+      {hint && <div id={hintId} className="hint">{hint}</div>}
+      {error && <div id={errorId} className="field-error">{error}</div>}
     </div>
   );
 }
@@ -57,6 +69,24 @@ export function Loading({ label = 'در حال بارگذاری…' }: { label?:
   );
 }
 
+/** ردیف وضعیت داخل جدول: اسکلت در بارگذاری اول، حالت خالی وقتی داده‌ای نیست؛ در غیر این صورت چیزی رندر نمی‌کند. */
+export function TableStatus({ loading, empty, colSpan, title, children }: { loading: boolean; empty: boolean; colSpan: number; title: string; children?: ReactNode }) {
+  if (loading) {
+    return (
+      <tr className="table-status">
+        <td colSpan={colSpan}>
+          <div role="status" aria-live="polite" className="table-skeleton">
+            <span className="skeleton line" /><span className="skeleton line w80" /><span className="skeleton line w60" />
+            <span className="sr-only">در حال بارگذاری…</span>
+          </div>
+        </td>
+      </tr>
+    );
+  }
+  if (!empty) return null;
+  return <tr className="table-status"><td colSpan={colSpan}><EmptyState title={title}>{children}</EmptyState></td></tr>;
+}
+
 /** حالت خالی: پیام راهنما به‌جای فضای سفید. */
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -72,12 +102,12 @@ export const Money = ({ value }: { value: number | null | undefined }) =>
   value == null ? <span>—</span> : <span title={tomanWords(value)}>{fmt(value)} ریال <small className="muted">({fmt(toman(value))} تومان)</small></span>;
 
 /** مبلغ با جداکنندهٔ سه‌رقمی و نمایش زندهٔ «به حروف» (معیار: هرجا عدد ثبت می‌شود). */
-export function MoneyInput({ id, value, onChange, disabled, label }: { id?: string; value: number | null; onChange: (v: number | null) => void; disabled?: boolean; label?: string }) {
+export function MoneyInput({ id, value, onChange, disabled, label, a11y }: { id?: string; value: number | null; onChange: (v: number | null) => void; disabled?: boolean; label?: string; a11y?: FieldA11y }) {
   const [text, setText] = useState(value == null ? '' : value.toLocaleString('en-US'));
   useEffect(() => { setText((t) => (parseAmount(t) === value ? t : value == null ? '' : value.toLocaleString('en-US'))); }, [value]);
   return (
     <>
-      <input id={id} aria-label={label} inputMode="numeric" dir="ltr" value={text} disabled={disabled}
+      <input id={id} aria-label={label} {...a11y} inputMode="numeric" dir="ltr" value={text} disabled={disabled}
         onChange={(e) => { setText(e.target.value); onChange(parseAmount(e.target.value)); }} />
       {value ? <div className="hint words">{tomanWords(value)}</div> : null}
     </>
@@ -85,12 +115,12 @@ export function MoneyInput({ id, value, onChange, disabled, label }: { id?: stri
 }
 
 /** تاریخ شمسی «۱۴۰۵/۰۷/۲۰» ← ISO */
-export function DateInput({ id, value, onChange, label }: { id?: string; value: string; onChange: (iso: string) => void; label?: string }) {
+export function DateInput({ id, value, onChange, label, a11y }: { id?: string; value: string; onChange: (iso: string) => void; label?: string; a11y?: FieldA11y }) {
   const [text, setText] = useState(value ? isoToJalali(value) : '');
   // فقط وقتی مقدار از بیرون عوض شد متن را بازنویسی کن، نه وسط تایپ کاربر
   useEffect(() => { setText((t) => ((jalaliToIso(t) ?? '') === value ? t : value ? isoToJalali(value) : '')); }, [value]);
   return (
-    <input id={id} aria-label={label} placeholder="۱۴۰۵/۰۷/۲۰" dir="ltr" value={text}
+    <input id={id} aria-label={label} {...a11y} placeholder="۱۴۰۵/۰۷/۲۰" dir="ltr" value={text}
       onChange={(e) => { setText(e.target.value); const iso = jalaliToIso(e.target.value); onChange(iso ?? ''); }} />
   );
 }
@@ -150,16 +180,27 @@ export function saveDownload(file: DownloadedFile) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** فرم + خطا + وضعیت ارسال برای هر Command. */
+/**
+ * فرم + خطا + وضعیت ارسال برای هر Command.
+ * اگر errors داده شود و خطایی داشته باشد، Command اجرا نمی‌شود. خطای فیلدها پس از اولین تلاش ارسال
+ * نمایش داده می‌شوند (نه هنگام تایپ اول) و با اصلاح هر فیلد همان لحظه برداشته می‌شوند.
+ */
 export function useSubmit() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const submit = async (fn: () => Promise<unknown>, success?: string) => {
+  const [attempted, setAttempted] = useState(false);
+  const submit = async (fn: () => Promise<unknown>, success?: string, errors?: FieldErrors) => {
+    setAttempted(true);
+    if (errors && errorMessages(errors).length) { setError(null); setMessage(null); return false; }
     setBusy(true); setError(null); setMessage(null);
-    try { await fn(); if (success) setMessage(success); return true; }
+    try { await fn(); if (success) setMessage(success); setAttempted(false); return true; }
     catch (e) { setError((e as Error).message); return false; }
     finally { setBusy(false); }
   };
-  return { error, message, busy, submit, setError, setMessage };
+  /** خطای یک فیلد، فقط پس از تلاش ارسال. */
+  const fieldError = (msg: string | null | undefined) => (attempted && msg ? msg : null);
+  /** متن هشدار فرم: خطای سرور، یا خلاصهٔ خطاهای فیلدها پس از تلاش ارسال. */
+  const alertText = (errors?: FieldErrors) => error ?? (attempted && errors && errorMessages(errors).length ? errorMessages(errors).join(' ') : null);
+  return { error, message, busy, submit, setError, setMessage, fieldError, alertText };
 }
