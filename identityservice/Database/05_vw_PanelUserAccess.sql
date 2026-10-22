@@ -3,6 +3,7 @@
    ----------------------------------------------------------------------------
    هر کاربر پنل با نقش‌ها، دامنهٔ مؤثر و کلیدهای مجوزش، با همان قاعدهٔ Admin.Api/Authorization/PanelAccessProvider:
      - فقط نقش‌های فعال؛ کلیدها = ActionName ِ ردیف‌های فعال PanelMenu با پیشوند facility. یا admin.
+     - دامنه فقط از نقش‌هایی که کلید پنل می‌دهند (نقش بی‌کلید با «[بدون کلید]» در Roles نشان داده می‌شود)
      - دامنه: اگر یکی از نقش‌ها سراسری است سراسری؛ وگرنه همهٔ نقش‌ها باید یک نوع باشند (شعبه یا شرکت)
        و کاربر BranchCode یا CompanyId داشته باشد، وگرنه دسترسی بسته است (401).
    AccessStatus همان نتیجه‌ای است که کاربر در پنل می‌گیرد.
@@ -19,20 +20,27 @@ GO
 
 CREATE OR ALTER VIEW dbo.vw_PanelUserAccess
 AS
-WITH UserRoles AS
+WITH RoleKeys AS
 (
-    SELECT ur.PanelUserId, r.Id AS RoleId, r.Title, r.PersianTitle, r.AllowedScopeType, r.IsActive
+    /* کلیدهای پنل هر نقش (همان GetActiveRoleKeysAsync) */
+    SELECT DISTINCT rm.RoleId, m.ActionName
+    FROM dbo.RolePanelMenu rm
+    JOIN dbo.PanelMenu m ON m.Id = rm.PanelMenuId AND m.IsActive = 1
+    WHERE m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%'
+),
+UserRoles AS
+(
+    SELECT ur.PanelUserId, r.Id AS RoleId, r.Title, r.PersianTitle, r.AllowedScopeType, r.IsActive,
+           CASE WHEN EXISTS (SELECT 1 FROM RoleKeys k WHERE k.RoleId = r.Id) THEN 1 ELSE 0 END AS HasKeys
     FROM dbo.PanelUserRole ur
     JOIN dbo.Role r ON r.Id = ur.RoleId
 ),
 UserKeys AS
 (
-    SELECT DISTINCT ur.PanelUserId, m.ActionName
+    SELECT DISTINCT ur.PanelUserId, k.ActionName
     FROM UserRoles ur
-    JOIN dbo.RolePanelMenu rm ON rm.RoleId = ur.RoleId
-    JOIN dbo.PanelMenu m ON m.Id = rm.PanelMenuId AND m.IsActive = 1
+    JOIN RoleKeys k ON k.RoleId = ur.RoleId
     WHERE ur.IsActive = 1
-      AND (m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%')
 )
 SELECT
     pu.Id AS PanelUserId, pu.UserName, pu.Email, pu.IsActive AS UserActive, pu.CreationTime,
@@ -54,13 +62,17 @@ FROM dbo.PanelUser pu
 LEFT JOIN dbo.Person p ON p.Id = pu.PersonId
 OUTER APPLY
 (
-    SELECT STRING_AGG(CAST(CONCAT(x.Title, N' (', x.PersianTitle, N')', IIF(x.IsActive = 0, N' [غیرفعال]', N'')) AS NVARCHAR(MAX)),
+    /* دامنه فقط از نقش‌های فعالی که کلید پنل می‌دهند (نقش‌های قدیمی بی‌کلید مثل SuperAdmin با AllowedScopeType پیش‌فرض ۰
+       دامنه را سراسری نکنند)؛ اگر هیچ نقشی کلید ندارد، همهٔ نقش‌های فعال — همان قاعدهٔ PanelAccessProvider */
+    SELECT STRING_AGG(CAST(CONCAT(x.Title, N' (', x.PersianTitle, N')', IIF(x.IsActive = 0, N' [غیرفعال]', N''),
+                                  IIF(x.IsActive = 1 AND x.HasKeys = 0, N' [بدون کلید]', N'')) AS NVARCHAR(MAX)),
                       CAST(N' | ' AS NVARCHAR(10))) AS Roles,
            SUM(CASE WHEN x.IsActive = 1 THEN 1 ELSE 0 END) AS ActiveRoleCount,
-           MAX(CASE WHEN x.IsActive = 1 AND x.AllowedScopeType = 0 THEN 1 ELSE 0 END) AS HasGlobal,
-           COUNT(DISTINCT CASE WHEN x.IsActive = 1 THEN x.AllowedScopeType END) AS ScopeTypeCount,
-           MAX(CASE WHEN x.IsActive = 1 THEN x.AllowedScopeType END) AS ScopeType
+           MAX(CASE WHEN x.IsActive = 1 AND x.AllowedScopeType = 0 AND (x.HasKeys = 1 OR kr.KeyedRoles = 0) THEN 1 ELSE 0 END) AS HasGlobal,
+           COUNT(DISTINCT CASE WHEN x.IsActive = 1 AND (x.HasKeys = 1 OR kr.KeyedRoles = 0) THEN x.AllowedScopeType END) AS ScopeTypeCount,
+           MAX(CASE WHEN x.IsActive = 1 AND (x.HasKeys = 1 OR kr.KeyedRoles = 0) THEN x.AllowedScopeType END) AS ScopeType
     FROM UserRoles x
+    CROSS APPLY (SELECT COUNT(*) AS KeyedRoles FROM UserRoles y WHERE y.PanelUserId = pu.Id AND y.IsActive = 1 AND y.HasKeys = 1) kr
     WHERE x.PanelUserId = pu.Id
 ) r
 OUTER APPLY

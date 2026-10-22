@@ -16,8 +16,11 @@ public interface IPanelAccessQueryRepository
     /// <summary>نقش‌های فعال کاربر با نوع دامنهٔ هر نقش.</summary>
     Task<List<(int RoleId, byte AllowedScopeType)>> GetActiveRoleScopesAsync(int panelUserId, CancellationToken cancellationToken);
 
-    /// <summary>ActionName ردیف‌های فعال PanelMenu که به این نقش‌ها داده شده‌اند (بدون فیلتر پیشوند).</summary>
-    Task<List<string>> GetActiveActionNamesAsync(List<int> roleIds, CancellationToken cancellationToken);
+    /// <summary>
+    /// کلیدهای مجوز هر نقش: ActionName ردیف‌های فعال PanelMenu با پیشوند facility. یا admin. (بدون تکرار).
+    /// به تفکیک نقش، تا دامنه فقط از نقش‌هایی حساب شود که واقعاً کلید پنل می‌دهند.
+    /// </summary>
+    Task<List<(int RoleId, string Key)>> GetActiveRoleKeysAsync(List<int> roleIds, CancellationToken cancellationToken);
 
     /// <summary>کاربرانی که این نقش (یا گروه) را دارند.</summary>
     Task<List<int>> GetPanelUserIdsByRoleAsync(int roleId, CancellationToken cancellationToken);

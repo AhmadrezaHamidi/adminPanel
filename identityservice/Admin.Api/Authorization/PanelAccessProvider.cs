@@ -19,9 +19,6 @@ public sealed class PanelAccessProvider(
     IRedisCacheManager cache,
     ILogger<PanelAccessProvider> logger) : IPanelAccessProvider
 {
-    /// <summary>فقط ردیف‌هایی از PanelMenu که ActionName آن‌ها با این پیشوندها شروع شود کلید مجوز حساب می‌شوند.</summary>
-    private static readonly string[] KeyPrefixes = ["facility.", "admin."];
-
     public string? ReadToken(HttpContext httpContext)
     {
         if (httpContext.Request.Cookies.TryGetValue(CookieKey.Token, out var token) && !string.IsNullOrWhiteSpace(token))
@@ -54,12 +51,19 @@ public sealed class PanelAccessProvider(
             return null;
 
         var roleIds = roles.Select(r => r.RoleId).ToList();
-        var keys = (await repository.GetActiveActionNamesAsync(roleIds, cancellationToken))
-            .Where(k => KeyPrefixes.Any(p => k.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var roleKeys = await repository.GetActiveRoleKeysAsync(roleIds, cancellationToken);
+        var keys = roleKeys.Select(k => k.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // یک دامنه برای کاربر: اگر یکی از نقش‌ها سراسری است سراسری، وگرنه همهٔ نقش‌ها باید یک نوع باشند
-        var types = roles.Select(r => (PanelScopeType)r.AllowedScopeType).Distinct().ToList();
+        // دامنه فقط از نقش‌هایی که کلید پنل می‌دهند. نقش‌های قدیمی بی‌کلید (مثل SuperAdmin یا Operator) به‌خاطر
+        // پیش‌فرض ستون AllowedScopeType = 0 «سراسری» هستند؛ اگر حساب شوند، کاربر شعبه/شرکت که چنین نقشی هم دارد
+        // ناخواسته همهٔ شعبه‌ها و شرکت‌ها را می‌بیند. اگر هیچ نقشی کلید ندارد، همهٔ نقش‌ها (کاربر به‌هرحال تبی نمی‌بیند).
+        var keyedRoleIds = roleKeys.Select(k => k.RoleId).ToHashSet();
+        var scopeRoles = roles.Where(r => keyedRoleIds.Contains(r.RoleId)).ToList();
+        if (scopeRoles.Count == 0)
+            scopeRoles = roles;
+
+        // یک دامنه برای کاربر: اگر یکی از نقش‌ها سراسری است سراسری (scopeId = null یعنی «همه»)، وگرنه همهٔ نقش‌ها باید یک نوع باشند
+        var types = scopeRoles.Select(r => (PanelScopeType)r.AllowedScopeType).Distinct().ToList();
         PanelScopeType scopeType;
         string? scopeId;
         if (types.Contains(PanelScopeType.Global)) { scopeType = PanelScopeType.Global; scopeId = null; }
