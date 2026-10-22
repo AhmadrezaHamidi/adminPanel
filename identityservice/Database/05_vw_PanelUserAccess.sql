@@ -11,7 +11,7 @@
 
    مثال:
      SELECT UserName, Roles, EffectiveScope, KeyCount, AccessStatus FROM dbo.vw_PanelUserAccess ORDER BY PanelUserId;
-     SELECT * FROM dbo.vw_PanelUserAccess WHERE AccessStatus <> N'✅ OK';
+     SELECT * FROM dbo.vw_PanelUserAccess WHERE UserActive = 0 OR ScopeClosed = 1 OR KeyCount = 0;   -- کسانی که مشکل دارند
    ============================================================================ */
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
@@ -41,11 +41,12 @@ SELECT
     r.Roles,
     r.ActiveRoleCount,
     s.EffectiveScope,
+    s.ScopeClosed,
     k.KeyCount,
     k.PermissionKeys,
     CASE
         WHEN pu.IsActive = 0                   THEN N'⛔ کاربر غیرفعال'
-        WHEN s.EffectiveScope LIKE N'⛔%'      THEN N'⛔ دسترسی بسته: ' + SUBSTRING(s.EffectiveScope, 3, 200)
+        WHEN s.ScopeClosed = 1                 THEN N'⛔ دسترسی بسته: ' + s.EffectiveScope
         WHEN ISNULL(k.KeyCount, 0) = 0         THEN N'⚠ وارد می‌شود ولی هیچ تبی نمی‌بیند'
         ELSE N'✅ OK'
     END AS AccessStatus
@@ -71,14 +72,24 @@ OUTER APPLY
 ) k
 CROSS APPLY
 (
-    SELECT EffectiveScope = CASE
-        WHEN ISNULL(r.ActiveRoleCount, 0) = 0 THEN N'⛔ بدون نقش فعال'
-        WHEN r.HasGlobal = 1                  THEN N'سراسری'
-        WHEN r.ScopeTypeCount > 1             THEN N'⛔ نقش‌های شعبه و شرکت با هم'
-        WHEN r.ScopeType = 1 THEN IIF(NULLIF(LTRIM(pu.BranchCode), N'') IS NULL, N'⛔ نقش شعبه بدون BranchCode',
-                                      CONCAT(N'شعبه: ', pu.BranchCode, N' - ', pu.BranchName))
-        ELSE IIF(NULLIF(LTRIM(pu.CompanyId), '') IS NULL, N'⛔ نقش شرکت بدون CompanyId', CONCAT(N'شرکت: ', pu.CompanyId))
-    END
+    /* ScopeClosed جدا حساب می‌شود: مقایسهٔ متن با «⛔» در collationهای قدیمی (مثل SQL_Latin1_General_CP1_CI_AS)
+       برای همهٔ ردیف‌ها درست درمی‌آید، چون آن نویسه در مقایسه وزن ندارد. */
+    SELECT
+        ScopeClosed = CASE
+            WHEN ISNULL(r.ActiveRoleCount, 0) = 0 THEN 1
+            WHEN r.HasGlobal = 1                  THEN 0
+            WHEN r.ScopeTypeCount > 1             THEN 1
+            WHEN r.ScopeType = 1 THEN IIF(NULLIF(LTRIM(pu.BranchCode), N'') IS NULL, 1, 0)
+            ELSE IIF(NULLIF(LTRIM(pu.CompanyId), '') IS NULL, 1, 0)
+        END,
+        EffectiveScope = CASE
+            WHEN ISNULL(r.ActiveRoleCount, 0) = 0 THEN N'بدون نقش فعال'
+            WHEN r.HasGlobal = 1                  THEN N'سراسری'
+            WHEN r.ScopeTypeCount > 1             THEN N'نقش‌های شعبه و شرکت با هم'
+            WHEN r.ScopeType = 1 THEN IIF(NULLIF(LTRIM(pu.BranchCode), N'') IS NULL, N'نقش شعبه بدون BranchCode',
+                                          CONCAT(N'شعبه: ', pu.BranchCode, N' - ', pu.BranchName))
+            ELSE IIF(NULLIF(LTRIM(pu.CompanyId), '') IS NULL, N'نقش شرکت بدون CompanyId', CONCAT(N'شرکت: ', pu.CompanyId))
+        END
 ) s;
 GO
 
