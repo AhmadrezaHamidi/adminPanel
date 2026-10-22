@@ -38,7 +38,8 @@ Risk: `InitialiseDatabaseAsync` may try EF migrations/seed on the copy -> run it
 | R7 | Every guarded request = Redis read + JWT validate + 3 DB queries; Facility calls Resolve per request | Per-request cache already exists (`HttpContext.Items`); add nothing until load is measured; note for the bank perf test | low | - |
 | R8 | Scope conflict (`types.Count != 1`) or missing branch/company silently returns null -> user sees 401 | Log a warning with user id and reason (house logger) so support can explain the lockout | low | 03 already covers data; check log line |
 | R9 | `Captcha:DevBypass` honoured whenever `ASPNETCORE_ENVIRONMENT=Development` | Make sure the bank test env is not "Development"; add a startup warning log when bypass is configured | medium (security) | grep test-env config; startup log |
-| R10 | `InternalApi:Key` absent from appsettings -> Resolve closed (by design) | Add an empty placeholder key + README line for ops; value only from env/secret store | low | Run-Local smoke "Resolve with shared key" |
+| R10 | **done (fix/open-tasks)**: `InternalApi:Key` absent from appsettings -> Resolve closed (by design) | Add an empty placeholder key + README line for ops; value only from env/secret store | low | Run-Local smoke "Resolve with shared key" |
+| R11 | **done (fix/open-tasks)**: panel users could not be created from the panel; a Person with an empty mobile / empty email made the 2nd user fail on `UX_Person_MobileNumber` / `UK_PanelUser_Email` | `POST/PUT UserManagement/PanelUsers*` (create, profile, roles, reset password, revoke sessions); placeholder mobile `P`+10 digits, email `<user>@panel.local`; password via `UserModel.SetPassword` | medium (needs U2 build) | `Test-PanelAccess.ps1` creates 2 users in a row and logs both in; vitest `users-create.stories` |
 
 ## 3. Release readiness for the bank test environment
 | # | Item | Owner | Depends | Acceptance |

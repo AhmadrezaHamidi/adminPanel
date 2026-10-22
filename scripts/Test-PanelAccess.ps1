@@ -15,6 +15,9 @@
   Usage:
     pwsh ./scripts/Test-PanelAccess.ps1 -IdentityUrl http://localhost:5005 -FacilityUrl http://localhost:55454 -Password <pwd> -CaptchaBypass <value>
     pwsh ./scripts/Test-PanelAccess.ps1 -FakeTokens -IdentityDb "<connection string>"   (local harness)
+  Also (-Login mode): admin.test creates two panel users one after the other (UserManagement/PanelUsers, the case that
+  used to fail on the second user), then each new user logs in and must see only its branch in Facility.
+  Identity's Authentication and UserManagement controllers are API version 2: requests send header x-api-version: 2.
   Output: table + scripts/out/panel-access-e2e.txt / .json
 #>
 param(
@@ -26,6 +29,7 @@ param(
   [hashtable]$UserIds = @{}
 )
 $ErrorActionPreference = 'Stop'
+$v2 = @{ 'x-api-version' = '2' }   # Admin.Api: Authentication/UserManagement are [ApiVersion("2")], default is 1
 
 function Get-Token([string]$user) {
   if ($FakeTokens) {
@@ -34,9 +38,9 @@ function Get-Token([string]$user) {
     return 'jwt-' + $UserIds[$user]
   }
   if ($user -eq '(none)') { return $null }
-  if ($user -like 'revoked:*') { $t = Get-Token $user.Substring(8); Invoke-WebRequest "$IdentityUrl/Authentication/Logout" -Headers @{ Authorization = "Bearer $t" } -SkipHttpErrorCheck | Out-Null; return $t }
+  if ($user -like 'revoked:*') { $t = Get-Token $user.Substring(8); Invoke-WebRequest "$IdentityUrl/Authentication/Logout" -Headers ($v2 + @{ Authorization = "Bearer $t" }) -SkipHttpErrorCheck | Out-Null; return $t }
   $body = @{ username = $user; password = $Password; captchaToken = [guid]::NewGuid(); captchaValue = $CaptchaBypass } | ConvertTo-Json
-  $r = Invoke-RestMethod "$IdentityUrl/Authentication/Login" -Method Post -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
+  $r = Invoke-RestMethod "$IdentityUrl/Authentication/Login" -Method Post -ContentType 'application/json' -Body $body -Headers $v2 -SkipHttpErrorCheck
   return $r.data.token
 }
 
@@ -87,6 +91,40 @@ $rows = foreach ($c in $cases) {
   $ok = $r.Status -eq $c.E -and -not "$detail".StartsWith('FAIL')
   [pscustomobject]@{ Result = $(if ($ok) { 'PASS' } else { 'FAIL' }); Story = $c.S; User = $c.U; Call = "$($c.M) $($c.P)"; Expected = $c.E; Got = $r.Status; Detail = "$detail" }
 }
+# ── create two panel users in a row (Person.MobileNumber / PanelUser.Email are unique: the 2nd used to fail) ──
+function Identity([string]$token, [string]$method, [string]$path, $body) {
+  $args = @{ Uri = "$IdentityUrl$path"; Method = $method; Headers = ($v2 + @{ Authorization = "Bearer $token" }); SkipHttpErrorCheck = $true }
+  if ($null -ne $body) { $args.Body = ($body | ConvertTo-Json -Depth 5); $args.ContentType = 'application/json; charset=utf-8' }
+  $resp = Invoke-WebRequest @args
+  $json = $null
+  try { $json = $resp.Content | ConvertFrom-Json } catch { }
+  return [pscustomobject]@{ Status = [int]$resp.StatusCode; Json = $json }
+}
+if (-not $FakeTokens) {
+  $adminToken = Get-Token 'admin.test'
+  $roles = Identity $adminToken 'GET' '/UserManagement/Roles?page=1&pageSize=100'
+  $branchRole = @($roles.Json.data.items | Where-Object { $_.title -eq 'branch_user' })[0]
+  $stamp = Get-Date -Format 'HHmmss'
+  foreach ($n in 1, 2) {
+    $name = "e2e$stamp.$n"
+    $pwd = "E2e$($stamp)pass$n"
+    $create = Identity $adminToken 'POST' '/UserManagement/PanelUsers' @{
+      userName = $name; password = $pwd; fullName = "کاربر آزمون $n"; userCode = "E$stamp$n"
+      branchCode = '150002'; branchName = 'شعبه بازار تهران'; roleIds = @($branchRole.id) }
+    $created = $create.Status -eq 200 -and $create.Json.isSuccess -and $create.Json.data -gt 0
+    $rows = @($rows) + [pscustomobject]@{ Result = $(if ($created) { 'PASS' } else { 'FAIL' }); Story = 'R5 create user'; User = 'admin.test'
+      Call = "POST /UserManagement/PanelUsers ($name)"; Expected = 200; Got = $create.Status; Detail = "id=$($create.Json.data) $($create.Json.message)" }
+    if (-not $created) { continue }
+    $login = Invoke-RestMethod "$IdentityUrl/Authentication/Login" -Method Post -ContentType 'application/json' -Headers $v2 -SkipHttpErrorCheck `
+      -Body (@{ username = $name; password = $pwd; captchaToken = [guid]::NewGuid(); captchaValue = $CaptchaBypass } | ConvertTo-Json)
+    $r = Invoke-WebRequest "$FacilityUrl/Companies?pageSize=100" -Headers @{ Authorization = "Bearer $($login.data.token)" } -SkipHttpErrorCheck
+    $b = try { @(($r.Content | ConvertFrom-Json).data.page.items.branchCode | Sort-Object -Unique) -join ',' } catch { '' }
+    $ok = [int]$r.StatusCode -eq 200 -and $b -eq '150002'
+    $rows = @($rows) + [pscustomobject]@{ Result = $(if ($ok) { 'PASS' } else { 'FAIL' }); Story = 'R5 new user logs in'; User = $name
+      Call = 'GET /Companies'; Expected = 200; Got = [int]$r.StatusCode; Detail = "branches=$b" }
+  }
+}
+
 $out = Join-Path $PSScriptRoot 'out'
 New-Item -ItemType Directory -Force $out | Out-Null
 $rows | Format-Table -AutoSize | Out-String -Width 220 | Tee-Object (Join-Path $out 'panel-access-e2e.txt')

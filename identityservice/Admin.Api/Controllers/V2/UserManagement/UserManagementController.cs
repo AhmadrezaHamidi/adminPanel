@@ -122,6 +122,45 @@ namespace Admin.Api.Controllers.V2.UserManagement
         public async Task<IActionResult> SetPanelUserActive(int id, [FromQuery] bool isActive, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new SetPanelUserActiveCommand(id, isActive), cancellationToken));
 
+        /// <summary>تعریف کاربر (سند: نکات تکمیلی، جدول ۶.۹). خروجی: شناسهٔ کاربر.</summary>
+        [HttpPost("PanelUsers")]
+        [AuthenticationUserAdminByCookie]
+        [RequirePermission("admin.users.write")]
+        public async Task<IActionResult> CreatePanelUser([FromBody] CreatePanelUserCommand command, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(command, cancellationToken));
+
+        /// <summary>ویرایش مشخصات؛ تغییر شعبه دامنهٔ نقش شعبه را عوض می‌کند ← کاربر خارج می‌شود.</summary>
+        [HttpPut("PanelUsers/{id:int}")]
+        [AuthenticationUserAdminByCookie]
+        [RequirePermission("admin.users.write")]
+        [LogoutAffectedPanelUsers(PanelAccessTarget.User)]
+        public async Task<IActionResult> UpdatePanelUser(int id, [FromBody] UpdatePanelUserCommand command, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(command with { Id = id }, cancellationToken));
+
+        /// <summary>جایگزینی نقش‌های کاربر (و شرکت برای نقش شرکت) ← کاربر خارج می‌شود (معیار دسترسی ۶).</summary>
+        [HttpPut("PanelUsers/{id:int}/Roles")]
+        [AuthenticationUserAdminByCookie]
+        [RequirePermission("admin.users.write")]
+        [LogoutAffectedPanelUsers(PanelAccessTarget.User)]
+        public async Task<IActionResult> UpdatePanelUserRoles(int id, [FromBody] UpdatePanelUserRolesCommand command, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(command with { Id = id }, cancellationToken));
+
+        /// <summary>بازنشانی رمز توسط ادمین ← نشست‌های کاربر بسته می‌شود.</summary>
+        [HttpPost("PanelUsers/{id:int}/ResetPassword")]
+        [AuthenticationUserAdminByCookie]
+        [RequirePermission("admin.users.write")]
+        [LogoutAffectedPanelUsers(PanelAccessTarget.User)]
+        public async Task<IActionResult> ResetPanelUserPassword(int id, [FromBody] ResetPanelUserPasswordCommand command, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(command with { Id = id }, cancellationToken));
+
+        /// <summary>خروج اجباری از همهٔ نشست‌ها (ابطال در LogoutAffectedPanelUsers).</summary>
+        [HttpPost("PanelUsers/{id:int}/RevokeSessions")]
+        [AuthenticationUserAdminByCookie]
+        [RequirePermission("admin.users.write")]
+        [LogoutAffectedPanelUsers(PanelAccessTarget.User)]
+        public async Task<IActionResult> RevokePanelUserSessions(int id, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(new RevokePanelUserSessionsCommand(id), cancellationToken));
+
         // ── ماتریس دسترسی: هر Role/Group به چه دسترسی‌هایی دسترسی دارد ──────────────
         [HttpGet("AccessMatrix")]
         [AuthenticationUserAdminByCookie]
