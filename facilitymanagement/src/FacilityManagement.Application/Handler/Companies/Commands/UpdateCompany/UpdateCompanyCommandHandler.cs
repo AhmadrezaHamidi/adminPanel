@@ -37,6 +37,6 @@ public sealed class UpdateCompanyCommandHandler : CompanyHandlerBase, IBaseHandl
             RestoreKinds.CompanyEdit, new CompanyEditRestorePayload(company.Id, company.Version, beforeData.Name, beforeData.AgreementNumber,
                 beforeData.AccountNumber, beforeData.ContractDate, beforeData.AccountOpeningDate, beforeData.SalaryFromSepah, beforeData.PlanIds));
         await UnitOfWork.SaveChangesAsync(ct);
-        return Ok(company.ToDetails(settings.Plans));
+        return Ok(company.ToDetails(settings.Plans.ToList()));
     }
 }

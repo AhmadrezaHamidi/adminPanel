@@ -21,7 +21,7 @@ public class DashboardAndBasicInfoTests
         Assert.Equal(3, saved.MaxPlansPerCompany);
         Assert.Equal(25, saved.UsableTable.Count);
         Assert.Equal(qard12, await host.PlanIdAsync(ContractType.QardHasan, 4, 12));   // شناسهٔ طرح ثابت می‌ماند
-        Assert.Equal(25, (await host.As("admin", new GetPlansQuery(1))).Ok().Count);   // ردیف حذف‌شده غیرفعال
+        Assert.Equal(25, (await host.As("admin", new GetPlansQuery(1))).Ok().Plans.Count);   // ردیف حذف‌شده غیرفعال
         Assert.Equal(4, saved.QardHasanRate);                                           // فیلد خالی تغییر نمی‌کند
 
         (await host.As("admin", new UpdateBasicInfoCommand { SchemeId = 1, MaxPlansPerCompany = 4, RowVersion = info.RowVersion })).Fails(409);
@@ -47,21 +47,21 @@ public class DashboardAndBasicInfoTests
         // ترتیب طرح‌ها مثل buildPlanMatrix نمونه: قرض‌الحسنه، بعد هر نرخ مرابحه با همهٔ مدت‌ها
         var plans = (await host.As("admin", new GetPlansQuery(1))).Ok();
         Assert.Equal(await host.PlanIdAsync(ContractType.Murabaha, 5, 12) + 1, await host.PlanIdAsync(ContractType.Murabaha, 5, 24));
-        Assert.Equal(30, plans.Count);
+        Assert.Equal(30, plans.Plans.Count);
     }
 
     [Fact]
     public async Task Reasons_are_soft_deleted_and_hidden_from_dropdowns()
     {
         await using var host = await FacilityTestHost.CreateAsync();
-        var created = (await host.As("admin", new CreateReasonCommand { Type = ReasonType.LoanCancel, Title = "بازنشستگی" })).Ok();
-        Assert.Equal(3, (await host.As("manager", new GetReasonsQuery(ReasonType.LoanCancel))).Ok().Count);
-        (await host.As("admin", new CreateReasonCommand { Type = ReasonType.LoanCancel, Title = "بازنشستگی" })).Fails(400, "وجود دارد");
+        var created = (await host.As("admin", new CreateReasonCommand { SchemeId = 1, Type = ReasonType.LoanCancel, Title = "بازنشستگی" })).Ok();
+        Assert.Equal(3, (await host.As("manager", new GetReasonsQuery(1, ReasonType.LoanCancel))).Ok().Count);
+        (await host.As("admin", new CreateReasonCommand { SchemeId = 1, Type = ReasonType.LoanCancel, Title = "بازنشستگی" })).Fails(400, "وجود دارد");
 
-        (await host.As("admin", new DeleteReasonCommand(created.Id))).Ok();
-        Assert.Equal(2, (await host.As("manager", new GetReasonsQuery(ReasonType.LoanCancel))).Ok().Count);
-        Assert.Equal(3, (await host.As("admin", new GetReasonsQuery(ReasonType.LoanCancel, IncludeInactive: true))).Ok().Count);
-        Assert.Equal(2, (await host.As("manager", new GetReasonsQuery(ReasonType.LoanCancel, IncludeInactive: true))).Ok().Count);
+        (await host.As("admin", new DeleteReasonCommand(1, created.Id))).Ok();
+        Assert.Equal(2, (await host.As("manager", new GetReasonsQuery(1, ReasonType.LoanCancel))).Ok().Count);
+        Assert.Equal(3, (await host.As("admin", new GetReasonsQuery(1, ReasonType.LoanCancel, IncludeInactive: true))).Ok().Count);
+        Assert.Equal(2, (await host.As("manager", new GetReasonsQuery(1, ReasonType.LoanCancel, IncludeInactive: true))).Ok().Count);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class DashboardAndBasicInfoTests
             CompanyId = host.Alfa, RowVersion = balances.RowVersion, Months = new[] { new MonthlyBalanceInput { Month = balances.Months[0].Month, AverageBalance = 1_000 } },
             DocumentTypeId = await host.ReasonIdAsync(ReasonType.DocumentType), Files = new[] { TestData.Pdf() },
         })).Ok();
-        (await host.As("admin", new CreateReasonCommand { Type = ReasonType.LoanReject, Title = "سابقهٔ چک برگشتی" })).Ok();
+        (await host.As("admin", new CreateReasonCommand { SchemeId = 1, Type = ReasonType.LoanReject, Title = "سابقهٔ چک برگشتی" })).Ok();
 
         var log = (await host.As("branch", new SearchChangeLogsQuery())).Ok();
         Assert.Single(log.Items);                          // ثبت میانگین؛ نه تغییر اطلاعات پایه (بدون شرکت)

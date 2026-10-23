@@ -36,6 +36,6 @@ public sealed class CreateCompanyCommandHandler : CompanyHandlerBase, IBaseHandl
         CompanyRepository.Add(company);
         Log(ChangeLogCategory.Company, "ثبت شرکت", $"ثبت شرکت جدید: {company.Name}", company);
         await UnitOfWork.SaveChangesAsync(ct);
-        return Ok(company.ToDetails(settings.Plans));
+        return Ok(company.ToDetails(settings.Plans.ToList()));
     }
 }

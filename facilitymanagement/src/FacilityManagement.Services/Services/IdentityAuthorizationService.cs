@@ -72,10 +72,10 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
         if ((int)response.StatusCode >= 500)
         {
             // خطای داخلی خود Identity (Redis، دیتابیس، …) — توکن کاربر مشکلی ندارد؛ کش نمی‌شود و فیلتر 503 برمی‌گرداند.
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
             var requestId = response.Headers.TryGetValues("LogRequestId", out var ids) ? ids.FirstOrDefault() : null;
             _logger.LogError("Identity Resolve failed with {StatusCode} (Identity LogRequestId {RequestId}): {Body}",
-                (int)response.StatusCode, requestId, body.Length > 2000 ? body.Substring(0, 2000) : body);
+                (int)response.StatusCode, requestId, errorBody.Length > 2000 ? errorBody.Substring(0, 2000) : errorBody);
             throw new HttpRequestException($"Identity Resolve returned {(int)response.StatusCode}", null, response.StatusCode);
         }
 
