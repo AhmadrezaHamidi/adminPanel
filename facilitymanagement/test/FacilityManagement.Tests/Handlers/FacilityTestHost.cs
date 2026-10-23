@@ -153,6 +153,13 @@ public sealed class FacilityTestHost : IAsyncDisposable
         return await query(scope.ServiceProvider.GetRequiredService<FacilityDBContext>());
     }
 
+    /// <summary>یک Scope جدید (مثل یک درخواست HTTP) برای تست‌هایی که Rules و UnitOfWork را مستقیم صدا می‌زنند.</summary>
+    public async Task<T> Scoped<T>(Func<IServiceProvider, Task<T>> action)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return await action(scope.ServiceProvider);
+    }
+
     public Task<int> PlanIdAsync(ContractType type, decimal rate, int term) =>
         Db(db => db.SchemePlans.Where(p => p.ContractType == type && p.Rate == rate && p.TermMonths == term).Select(p => p.Id).SingleAsync());
 

@@ -1,6 +1,7 @@
 using System.Reflection;
 using FacilityManagement.Application.Authorization;
 using FacilityManagement.Application.Handler.Shared;
+using FacilityManagement.Contracts.Transaction;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,6 +22,10 @@ public static class DependencyInjection
             cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
             cfg.AddOpenBehavior(typeof(FacilityExceptionBehavior<,>));
         });
+        // Handlerهای رویداد دامین (ChangeLog و ...): هر کلاس IDomainEventHandler<T> خودکار ثبت می‌شود.
+        foreach (var type in Assembly.GetExecutingAssembly().GetTypes().Where(t => t.IsClass && !t.IsAbstract))
+            foreach (var contract in type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>)))
+                services.AddScoped(contract, type);
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<FacilityHandlerServices>();
 

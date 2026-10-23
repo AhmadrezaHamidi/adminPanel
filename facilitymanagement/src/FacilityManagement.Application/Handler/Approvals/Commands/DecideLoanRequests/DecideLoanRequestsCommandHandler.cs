@@ -59,7 +59,6 @@ public sealed class DecideLoanRequestsCommandHandler : ApprovalHandlerBase, IBas
         if (request.Attachment != null)
             attachment = await StoreAsync(_storage, request.Attachment, FileRules.LetterExtensions, FileRules.FiveMb, required: false, ct);
 
-        var stageTitle = request.Stage == ApprovalStage.Manager ? "مدیر شرکت" : "تأیید اعتبارات";
         var skipped = new List<SkippedRequestDto>();
         var processed = 0;
         foreach (var id in ids)
@@ -77,7 +76,6 @@ public sealed class DecideLoanRequestsCommandHandler : ApprovalHandlerBase, IBas
                 continue;
             }
             var reasonTitle = rejectReason?.Title;
-            var before = loan.Status;
             if (!loan.TryDecide(request.Stage, approve, reasonTitle, description, Me, Now))
             {
                 skipped.Add(new(id, "در این مرحله نیست"));
@@ -86,11 +84,8 @@ public sealed class DecideLoanRequestsCommandHandler : ApprovalHandlerBase, IBas
             if (attachment != null) loan.AttachDocument(attachment);
             // فقط درخواستی که با همین تصمیم تأییدشده شد (تأیید اعتبارات).
             if (request.PostStage is { } stage && loan.Status == LoanRequestStatus.Approved && CanOn(K.CreditApprovalStage, loan))
-                loan.SetPostStage(stage, postReason, description, Me, Now);
+                loan.SetPostStage(stage, postReason, description, Me, Now, raiseEvent: false);
             processed++;
-            Log(ChangeLogCategory.Loan, approve ? "تأیید درخواست" : "رد درخواست",
-                $"{stageTitle}: درخواست {PersianText.Number(loan.Id)}" + (reasonTitle != null ? $" — {reasonTitle}" : ""), company,
-                new { status = before }, new { status = loan.Status });
         }
         if (processed == 0 && attachment != null) FileRepository.Remove(attachment);
         await UnitOfWork.SaveChangesAsync(ct);

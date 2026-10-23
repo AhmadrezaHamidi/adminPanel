@@ -11,6 +11,7 @@ Plan source: `docs/TEAM-LEAD-PLAN.md`. Code map: `identityservice/docs/ARCHITECT
 - Running: Q5 backend-dev, Q7 frontend-dev, T1/T2 db-dev, Q4 facility-runner.
 
 ## Done
+- Domain events (Loans + Approvals) in `facilitymanagement` (2026-10-23, branch `feat/v2-domain-events`): `DomainEntity` base, `Domain/Events/Loans`, dispatch inside `EfUnitOfWork.SaveChangesAsync` (before save, same transaction), ChangeLog written from events instead of 6 manual `Log(...)` calls (text/category/JSON unchanged). 5 new tests in `LoanDomainEventTests`; suite 86 pass / 17 fail, the same 17 as before the change (SQLite "APPLY" query in loan list, ER/migration scripts, access matrix). Also fixed 3 compile errors and stale tests on v2 HEAD.
 - Access model on Base Identity: 5 columns, no new tables; SQL 01/02/03; `[RequirePermission]`, Resolve, `Panel/Me`, logout on access change.
 - UserManagement endpoints protected; digital branch has user-management write (document matrix).
 - `Run-Local.ps1` on SQL 01/02/03 + `Test-PanelAccess.ps1` (24/24 with fake JWT/Redis).
@@ -75,6 +76,8 @@ gantt
 - Collect Q5, Q7, T1/T2, Q4 reports; commit after review; then Q6, T3, T4.
 
 ## Backlog
+- [ ] **Domain events, remaining 18 manual `Log(...)` sites** in `facilitymanagement` Application: Companies (7), Employees (6), BasicInfo (6: CreateReason, DeleteReason, UpdateReason, UpdateBasicInfo, SaveScheme, DeleteScheme). These carry restore payloads (RestoreKinds, versions, snapshots), so events must carry that data; port one context at a time with parity tests. Then Outbox/Inbox and Gateway (see `Docs/Domain-Events-Design.md` on `feat/facility-domain-events`).
+- [ ] v2 test suite: 17 baseline failures (EF SQLite "APPLY" in loan list query, ER doc and migration script tests, PanelAccessE2E matrix, SampleData). Not caused by domain events.
 - OmidBank package (bank VPN, `.nupkg`, or `bin` of a working build) + dev Redis + real Base DB backup -> unblocks U1..U6, R1..R10.
 
 ## Questions for the user
@@ -84,4 +87,4 @@ gantt
 4. Digital-branch approval step: is removing `facility.digital-approval.decide` from the role enough, or a global on/off in Basic Info?
 5. "Facility name like Identity": one example please.
 
-Last updated: 2026-10-20 02:30
+Last updated: 2026-10-23 18:00
