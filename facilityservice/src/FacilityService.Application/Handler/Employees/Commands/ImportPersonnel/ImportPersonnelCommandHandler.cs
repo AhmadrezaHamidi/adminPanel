@@ -40,7 +40,7 @@ public sealed class ImportPersonnelCommandHandler(IFacilityPanelDbContext db, IF
                 var data = new PersonnelData(Cell(0), PersonnelSheetReader.Latin(Cell(1)), PersonnelSheetReader.Latin(Cell(2)),
                     PersonnelSheetReader.Latin(Cell(3)), hire.Value, priority).Normalize(Today);
                 if (!existing.Add(data.NationalCode)) { errors.Add(new(row, PersonnelSheetReader.Header[1], "این کد ملی قبلاً در این شرکت ثبت شده است.")); continue; }
-                accepted.Add(Personnel.Create(company.Id, data, Me, Now));
+                accepted.Add(Personnel.Create(company.Id, data, Me, Now, raiseEvent: false));
             }
             catch (FacilityDomainException ex)
             {
@@ -49,8 +49,6 @@ public sealed class ImportPersonnelCommandHandler(IFacilityPanelDbContext db, IF
         }
         foreach (var p in accepted) Db.Personnel.Add(p);
         batch.Complete(rows.Count, accepted.Count, JsonSerializer.Serialize(errors, Json));
-        Log(ChangeLogCategory.Personnel, "بارگذاری گروهی پرسنل",
-            $"{company.Name}: {PersianText.Number(accepted.Count)} نفر از {PersianText.Number(rows.Count)} ردیف", company);
         await Db.SaveChangesAsync(ct);
         return Ok(new PersonnelImportResultDto(batch.Id, rows.Count, accepted.Count, errors.Count, errors));
     }

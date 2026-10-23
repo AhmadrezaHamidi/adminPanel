@@ -4,7 +4,7 @@ namespace FacilityService.Domain.Entity.Common;
 /// همزمانی خوش‌بینانه: Version با هر تغییر یک واحد زیاد می‌شود و EF آن را Concurrency Token می‌گیرد.
 /// RowVersion در API همین عدد به‌صورت رشته است (روی SQL Server و SQLite یکسان کار می‌کند).
 /// </summary>
-public abstract class VersionedEntity
+public abstract class VersionedEntity : AggregateRoot
 {
     public int Version { get; protected set; } = 1;
 

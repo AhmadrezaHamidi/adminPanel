@@ -27,8 +27,7 @@ public sealed class AddLoanBatchMemberCommandHandler(IFacilityPanelDbContext db,
         if (amount > plan.RemainingThisMonth) throw Invalid($"مبلغ بیشتر از اعتبار باقی‌ماندهٔ طرح ({PersianText.Rial(plan.RemainingThisMonth)}) است.");
 
         var person = (await EligiblePersonnelAsync(company.Id, [request.Item.PersonnelId], ct))[request.Item.PersonnelId];
-        batch.Add(person.Id, amount, request.Item.PaymentOrder ?? person.Priority, Me, Now);
-        Log(ChangeLogCategory.Loan, "افزودن فرد به درخواست", $"{company.Name}: {person.FullName} — {PersianText.Rial(amount)}", company);
+        batch.AddMember(person.Id, amount, request.Item.PaymentOrder ?? person.Priority, Me, Now);
         await Db.SaveChangesAsync(ct);
         return Ok(await BatchDtoAsync(batch, ct));
     }

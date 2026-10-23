@@ -18,8 +18,6 @@ public sealed class RemoveLoanBatchMemberCommandHandler(IFacilityPanelDbContext 
         var company = await CompanyInScopeAsync(batch.CompanyId, ct, K.LoansMembersEdit);
         var loan = batch.Requests.FirstOrDefault(r => r.Id == request.RequestId) ?? throw FacilityDomainException.NotFound("درخواست یافت نشد.");
         loan.RemoveFromBatch(Me, Now);
-        Log(ChangeLogCategory.Loan, "حذف فرد از درخواست", $"{company.Name}: درخواست {PersianText.Number(loan.Id)}", company,
-            new { status = LoanRequestStatus.PendingManager }, new { status = LoanRequestStatus.Cancelled });
         await Db.SaveChangesAsync(ct);
         return Ok(await BatchDtoAsync(batch, ct));
     }

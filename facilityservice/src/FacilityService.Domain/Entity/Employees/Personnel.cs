@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FacilityService.Domain.Events.Employees;
 
 namespace FacilityService.Domain.Entity.Employees;
 
@@ -27,11 +28,13 @@ public class Personnel : VersionedEntity
     private Personnel() { }
 
     /// <param name="data">قبلاً با <see cref="PersonnelData.Normalize"/> اعتبارسنجی شده</param>
-    public static Personnel Create(long companyId, PersonnelData data, Registrar by, DateTime now, long? importBatchId = null)
+    /// <param name="raiseEvent">بارگذاری گروهی false می‌دهد و خودش یک رویداد خلاصه دارد.</param>
+    public static Personnel Create(long companyId, PersonnelData data, Registrar by, DateTime now, long? importBatchId = null, bool raiseEvent = true)
     {
         var p = new Personnel { CompanyId = companyId, Registrar = by, CreatedAt = now, ImportBatchId = importBatchId };
         p.Set(data);
         p.History.Add(new PersonnelHistory(null, PersonnelStatus.PendingManager, null, null, by, now));
+        if (raiseEvent) p.Raise(new PersonnelIntroduced(companyId, p.FullName, by, now));
         return p;
     }
 
@@ -41,6 +44,7 @@ public class Personnel : VersionedEntity
         EnsureNotDeleted();
         if (isLocked) throw new FacilityDomainException("این فرد در درخواست وام استفاده شده و ویرایش او ممکن نیست.");
         if (Status == PersonnelStatus.Approved) throw new FacilityDomainException("فرد تأییدشده قابل ویرایش نیست.");
+        var before = Snapshot();
         Set(data);
         if (Status == PersonnelStatus.Rejected)
         {
@@ -50,7 +54,10 @@ public class Personnel : VersionedEntity
             DecidedAt = null;
         }
         Bump();
+        Raise(new PersonnelEdited(Id, CompanyId, FullName, before.Status == PersonnelStatus.Rejected, before, Snapshot(), by, now));
     }
+
+    private PersonnelSnapshot Snapshot() => new(FullName, NationalCode, Mobile, PersonnelCode, HireDate, Priority, Status);
 
     /// <summary>US-D1: تأیید یا رد مدیر شرکت. فقط از «در انتظار».</summary>
     public bool TryDecide(bool approve, string? reasonTitle, string? description, Registrar by, DateTime now)
@@ -62,6 +69,7 @@ public class Personnel : VersionedEntity
         DecidedAt = now;
         RejectReason = approve ? null : reasonTitle ?? description;
         Bump();
+        Raise(new PersonnelDecided(Id, CompanyId, FullName, approve, reasonTitle, by, now));
         return true;
     }
 
@@ -77,6 +85,7 @@ public class Personnel : VersionedEntity
         DeleteDescription = description;
         DeleteFile = file;
         Bump();
+        Raise(new PersonnelDeleted(Id, CompanyId, FullName, description, before, by, now));
         return before;
     }
 

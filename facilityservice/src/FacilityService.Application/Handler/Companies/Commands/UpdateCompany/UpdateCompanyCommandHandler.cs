@@ -24,12 +24,9 @@ public sealed class UpdateCompanyCommandHandler(IFacilityPanelDbContext db, IFac
                 && !LoanRequest.ReleasedStatuses.Contains(l.Status), ct))
             throw Invalid("طرحی که درخواست وام فعال دارد را نمی‌توان از تفاهم‌نامه حذف کرد.");
 
-        var before = new { company.Name, company.AgreementNumber, company.AccountNumber, company.ContractDate, company.AccountOpeningDate, company.SalaryFromSepah, Plans = company.Plans.Select(p => p.PlanId).ToList() };
         var file = await StoreAsync(storage, request.AgreementFile, FileRules.AgreementExtensions, FileRules.FiveMb, required: false, ct);
         company.Update(new CompanyData(request.Name, request.AgreementNumber, request.AccountNumber, request.ContractDate,
-            request.AccountOpeningDate, request.SalaryFromSepah, request.PlanIds), settings.MaxPlansPerCompany, file);
-        Log(ChangeLogCategory.Company, "ویرایش شرکت", company.Name, company, before,
-            new { company.Name, company.AgreementNumber, company.AccountNumber, company.ContractDate, company.AccountOpeningDate, company.SalaryFromSepah, Plans = company.Plans.Select(p => p.PlanId).ToList() });
+            request.AccountOpeningDate, request.SalaryFromSepah, request.PlanIds), settings.MaxPlansPerCompany, file, Me, Now);
         await Db.SaveChangesAsync(ct);
         return Ok(company.ToDetails(settings.Plans));
     }

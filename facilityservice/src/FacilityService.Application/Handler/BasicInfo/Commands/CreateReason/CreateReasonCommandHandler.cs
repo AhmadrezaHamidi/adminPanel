@@ -17,9 +17,8 @@ public sealed class CreateReasonCommandHandler(IFacilityPanelDbContext db, IFaci
         if (await Db.Reasons.AnyAsync(r => r.Type == request.Type && r.IsActive && r.Title == title, ct))
             throw Invalid("این عنوان در فهرست وجود دارد.");
         var order = await Db.Reasons.Where(r => r.Type == request.Type).Select(r => (int?)r.SortOrder).MaxAsync(ct) ?? -1;
-        var reason = new Reason(request.Type, title, order + 1);
+        var reason = Reason.Create(request.Type, title, order + 1, Me, Now);
         Db.Reasons.Add(reason);
-        Log(ChangeLogCategory.Company, "افزودن به فهرست اطلاعات پایه", title, null);
         await Db.SaveChangesAsync(ct);
         return Ok(reason.ToDto());
     }

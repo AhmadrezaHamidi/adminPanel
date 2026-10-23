@@ -1,3 +1,5 @@
+using FacilityService.Domain.Events.BasicInfo;
+
 namespace FacilityService.Domain.Entity.BasicInfo;
 
 /// <summary>
@@ -27,13 +29,17 @@ public class SchemeSettings : VersionedEntity
 
     public SchemeSettings(int schemeId) => SchemeId = schemeId;
 
-    /// <summary>ذخیرهٔ تنظیمات. مقدار null یعنی «تغییر نکند» (پر کردن همهٔ موارد الزامی نیست).</summary>
+    /// <summary>
+    /// ذخیرهٔ تنظیمات. مقدار null یعنی «تغییر نکند» (پر کردن همهٔ موارد الزامی نیست).
+    /// by/at فقط وقتی کاربر پنل تغییر می‌دهد پر می‌شود و رویداد می‌دهد؛ Seed بدون آن‌ها رویداد ندارد.
+    /// </summary>
     public void Update(
         IReadOnlyList<ContractType>? contractTypes, decimal? qardHasanRate, IReadOnlyList<decimal>? murabahaRates,
         IReadOnlyList<int>? repaymentTerms, decimal? multiplierYes, decimal? multiplierNo, int? contractDurationMonths,
         int? graceMonths, int? maxPlans, int? introductionDelayMonths, int? waitingPeriodDays, bool? digitalApprovalEnabled,
-        IReadOnlyList<UsablePercentRow>? usableTable)
+        IReadOnlyList<UsablePercentRow>? usableTable, Registrar? by = null, DateTime? at = null)
     {
+        var before = by != null ? Snapshot() : null;
         if (contractTypes != null)
         {
             if (contractTypes.Count is < 1 or > 2 || contractTypes.Distinct().Count() != contractTypes.Count || contractTypes.Any(t => !Enum.IsDefined(t)))
@@ -69,7 +75,10 @@ public class SchemeSettings : VersionedEntity
         if (digitalApprovalEnabled != null) DigitalApprovalEnabled = digitalApprovalEnabled.Value;
         if (usableTable != null) ReplacePlans(usableTable);
         Bump();
+        if (by != null && at != null) Raise(new SchemeSettingsChanged(SchemeId, before!, Snapshot(), by, at.Value));
     }
+
+    private SchemeSettingsSnapshot Snapshot() => new(MaxPlansPerCompany, QardHasanRate, ContractDurationMonths, Plans.Count(p => p.IsActive));
 
     /// <summary>
     /// طرح‌ها با (نوع عقد، نرخ، مدت) شناخته می‌شوند تا Id طرح‌هایی که شرکت‌ها و درخواست‌ها دارند ثابت بماند.

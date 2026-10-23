@@ -1,3 +1,4 @@
+using FacilityService.Contracts.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FacilityService.Application.Handler.Shared;
@@ -15,6 +16,10 @@ public static class FacilityPanelApplicationRegistration
             cfg.RegisterServicesFromAssemblyContaining<FacilityPanelHandlerBase>();
             cfg.AddOpenBehavior(typeof(FacilityExceptionBehavior<,>));
         });
+        // Handlerهای رویداد دامین (ChangeLog و ...): هر کلاس IDomainEventHandler<T> خودکار ثبت می‌شود.
+        foreach (var type in typeof(FacilityPanelHandlerBase).Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false }))
+            foreach (var contract in type.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>)))
+                services.AddScoped(contract, type);
         services.AddSingleton(TimeProvider.System);
         return services;
     }

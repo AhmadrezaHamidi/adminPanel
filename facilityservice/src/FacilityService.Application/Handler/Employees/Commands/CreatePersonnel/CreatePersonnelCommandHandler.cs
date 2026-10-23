@@ -20,7 +20,6 @@ public sealed class CreatePersonnelCommandHandler(IFacilityPanelDbContext db, IF
         await EnsureUniqueAsync(company.Id, data.NationalCode, null, ct);
         var person = Personnel.Create(company.Id, data, Me, Now);
         Db.Personnel.Add(person);
-        Log(ChangeLogCategory.Personnel, "معرفی پرسنل", $"{person.FullName} ({company.Name})", company);
         await Db.SaveChangesAsync(ct);
         return Ok(person.ToDetails(false));
     }

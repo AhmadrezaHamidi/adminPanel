@@ -1,7 +1,9 @@
+using FacilityService.Domain.Events.BasicInfo;
+
 namespace FacilityService.Domain.Entity.BasicInfo;
 
 /// <summary>فهرست‌های داینامیک اطلاعات پایه (دلایل لغو، رد، نوع مستند، ...).</summary>
-public class Reason
+public class Reason : AggregateRoot
 {
     public int Id { get; private set; }
     public ReasonType Type { get; private set; }
@@ -18,6 +20,14 @@ public class Reason
         SortOrder = sortOrder;
     }
 
+    /// <summary>افزودن توسط کاربر پنل (با رویداد). سازندهٔ ساده برای Seed است و رویداد ندارد.</summary>
+    public static Reason Create(ReasonType type, string title, int sortOrder, Registrar by, DateTime at)
+    {
+        var reason = new Reason(type, title, sortOrder);
+        reason.Raise(new ReasonCreated(reason.Title, by, at));
+        return reason;
+    }
+
     public void Rename(string title)
     {
         title = (title ?? "").Trim();
@@ -25,13 +35,19 @@ public class Reason
         Title = title;
     }
 
-    public void Update(string title, bool isActive, int sortOrder)
+    public void Update(string title, bool isActive, int sortOrder, Registrar by, DateTime at)
     {
+        var before = Title;
         Rename(title);
         IsActive = isActive;
         SortOrder = sortOrder;
+        Raise(new ReasonUpdated(Id, before, Title, IsActive, by, at));
     }
 
     /// <summary>حذف نرم: رکوردهای قدیمی که این دلیل را دارند سالم می‌مانند.</summary>
-    public void Deactivate() => IsActive = false;
+    public void Deactivate(Registrar by, DateTime at)
+    {
+        IsActive = false;
+        Raise(new ReasonDeactivated(Id, Title, by, at));
+    }
 }

@@ -1,10 +1,12 @@
+using FacilityService.Domain.Events.Loans;
+
 namespace FacilityService.Domain.Entity.Loans;
 
 /// <summary>
 /// یک «ثبت» تخصیص وام: چند درخواست هم‌طرح که با هم ثبت شدند (US-D3). هر درخواست به‌ازای یک نفر است.
 /// جریان هر درخواست: در انتظار مدیر شرکت ← در انتظار اعتبارات ← [در انتظار شعبهٔ دیجیتال] ← تأییدشده ← مرحلهٔ پس از تأیید.
 /// </summary>
-public class LoanBatch
+public class LoanBatch : AggregateRoot
 {
     public long Id { get; private set; }
     public long CompanyId { get; private set; }
@@ -51,6 +53,21 @@ public class LoanBatch
     {
         var r = LoanRequest.Create(this, personnelId, amount, paymentOrder, by, at);
         Requests.Add(r);
+        return r;
+    }
+
+    /// <summary>پایان ثبت اولیه: یک رویداد برای کل دسته (نه یکی برای هر نفر).</summary>
+    public void Submit(Registrar by, DateTime at)
+    {
+        var active = Requests.Where(r => r.Status != LoanRequestStatus.Cancelled).ToList();
+        Raise(new LoanBatchSubmitted(CompanyId, PlanId, active.Count, active.Sum(r => r.Amount), by, at));
+    }
+
+    /// <summary>US-D4: افزودن فرد به دستهٔ موجود (برخلاف Add در ثبت اولیه، رویداد جدا دارد).</summary>
+    public LoanRequest AddMember(long personnelId, long amount, int paymentOrder, Registrar by, DateTime at)
+    {
+        var r = Add(personnelId, amount, paymentOrder, by, at);
+        Raise(new LoanBatchMemberAdded(Id, CompanyId, personnelId, amount, by, at));
         return r;
     }
 

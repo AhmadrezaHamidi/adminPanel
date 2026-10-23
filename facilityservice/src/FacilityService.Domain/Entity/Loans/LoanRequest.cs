@@ -1,3 +1,5 @@
+using FacilityService.Domain.Events.Loans;
+
 namespace FacilityService.Domain.Entity.Loans;
 
 public class LoanRequest : VersionedEntity
@@ -80,8 +82,10 @@ public class LoanRequest : VersionedEntity
             (_, true) => LoanRequestStatus.Approved,
             _ => LoanRequestStatus.RejectedByDigital,
         };
+        var from = Status;
         Transition(to, null, reasonTitle, description, by, at);
         if (!approve) Description = string.Join(" — ", new[] { reasonTitle, description }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        Raise(new LoanRequestStageDecided(Id, CompanyId, stage, approve, from, to, reasonTitle, by, at));
         return true;
     }
 
@@ -93,8 +97,10 @@ public class LoanRequest : VersionedEntity
         if (reason.Type != ReasonType.LoanCancel || !reason.IsActive) throw new FacilityDomainException("انتخاب دلیل لغو الزامی است.");
         description = (description ?? "").Trim();
         if (description.Length is < 5 or > 1000) throw new FacilityDomainException("درج توضیحات لغو (۵ تا ۱۰۰۰ حرف) الزامی است.");
+        var from = Status;
         Transition(LoanRequestStatus.Cancelled, null, reason.Title, description, by, at);
         Description = $"{reason.Title} — {description}";
+        Raise(new LoanRequestCancelled(Id, CompanyId, from, reason.Title, by, at));
     }
 
     /// <summary>US-D4: حذف فرد از ثبت، فقط قبل از هر تصمیم.</summary>
@@ -102,6 +108,7 @@ public class LoanRequest : VersionedEntity
     {
         if (Status != LoanRequestStatus.PendingManager) throw new FacilityDomainException("فقط قبل از هر تصمیمی می‌توان فرد را از درخواست حذف کرد.");
         Transition(LoanRequestStatus.Cancelled, null, null, "حذف از درخواست", by, at);
+        Raise(new LoanRequestRemovedFromBatch(Id, CompanyId, by, at));
     }
 
     /// <summary>مرحلهٔ پس از تأیید (نمونهٔ پنل). «عدم اعطای غیرحضوری» دلیل لازم دارد.</summary>
@@ -111,8 +118,10 @@ public class LoanRequest : VersionedEntity
         if (!Enum.IsDefined(stage)) throw new FacilityDomainException("مرحله نامعتبر است.");
         if (stage == PostApprovalStage.RemoteGrantDenied && (reason is null || reason.Type != ReasonType.RemoteGrantDenied))
             throw new FacilityDomainException("برای «عدم اعطای تسهیلات غیرحضوری» انتخاب دلیل الزامی است.");
+        var fromStage = PostStage;
         PostStage = stage;
         History.Add(new LoanRequestHistory(Status, Status, stage, reason?.Title, description, by, at));
+        Raise(new LoanPostStageChanged(Id, CompanyId, fromStage, stage, by, at));
         if (stage == PostApprovalStage.RemoteGrantDenied)
             Description = string.Join(" — ", new[] { reason!.Title, description }.Where(s => !string.IsNullOrWhiteSpace(s)));
         Bump();

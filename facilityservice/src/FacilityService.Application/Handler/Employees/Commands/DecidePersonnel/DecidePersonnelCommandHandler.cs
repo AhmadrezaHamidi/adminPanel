@@ -29,7 +29,6 @@ public sealed class DecidePersonnelCommandHandler(IFacilityPanelDbContext db, IF
             if (!companies.TryGetValue(person.CompanyId, out var company) || !CanOn(K.PersonnelApprove, company)) continue;
             if (!person.TryDecide(approve, reasonTitle, request.Description?.Trim(), Me, Now)) continue;
             processed++;
-            Log(ChangeLogCategory.Personnel, approve ? "تأیید پرسنل" : "رد پرسنل", person.FullName + (reasonTitle != null ? $" — {reasonTitle}" : ""), company);
         }
         await Db.SaveChangesAsync(ct);
         return Ok(processed, $"{PersianText.Number(processed)} نفر {(approve ? "تأیید" : "رد")} شد.");

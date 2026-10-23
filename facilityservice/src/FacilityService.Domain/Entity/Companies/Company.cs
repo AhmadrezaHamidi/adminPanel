@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FacilityService.Domain.Events.Companies;
 
 namespace FacilityService.Domain.Entity.Companies;
 
@@ -50,18 +51,24 @@ public class Company : VersionedEntity
             AgreementFile = agreementFile,
         };
         c.Apply(data, maxPlans);
+        c.Raise(new CompanyRegistered(c, by, now));
         return c;
     }
 
     public bool IsDeleted => DeletedAt != null;
 
-    public void Update(CompanyData data, int maxPlans, StoredFile? newAgreementFile)
+    public void Update(CompanyData data, int maxPlans, StoredFile? newAgreementFile, Registrar by, DateTime now)
     {
         EnsureNotDeleted();
+        var before = Snapshot();
         Apply(data, maxPlans);
         if (newAgreementFile != null) AgreementFile = newAgreementFile;
         Bump();
+        Raise(new CompanyUpdated(Id, before, Snapshot(), by, now));
     }
+
+    private CompanySnapshot Snapshot() =>
+        new(Name, AgreementNumber, AccountNumber, ContractDate, AccountOpeningDate, SalaryFromSepah, Plans.Select(p => p.PlanId).ToList());
 
     private void Apply(CompanyData d, int maxPlans)
     {
@@ -98,10 +105,11 @@ public class Company : VersionedEntity
         Status = CompanyStatus.Cancelled;
         Cancellation = new CompanyCancellation(cancelDate, reason.Id, reason.Title, description, letterFile, by, now);
         Bump();
+        Raise(new CompanyContractCancelled(Id, reason.Title, by, now));
     }
 
     /// <summary>حذف نرم؛ در داشبورد «شرکت‌های حذف‌شده» می‌ماند. شرکتی که درخواست تأییدشده دارد حذف نمی‌شود (بررسی در Handler).</summary>
-    public void Delete(string description, DateTime now)
+    public void Delete(string description, Registrar by, DateTime now)
     {
         EnsureNotDeleted();
         description = (description ?? "").Trim();
@@ -110,6 +118,7 @@ public class Company : VersionedEntity
         DeleteDescription = description;
         Status = CompanyStatus.Deleted;
         Bump();
+        Raise(new CompanyDeleted(Id, description, by, now));
     }
 
     /// <summary>US-B4: ثبت میانگین موجودی ماه‌های سال جاری قرارداد. null یعنی خالی کردن ماه.</summary>
@@ -124,6 +133,7 @@ public class Company : VersionedEntity
             if (!valid.Contains(month)) throw new FacilityDomainException($"ماه {PersianText.Digits(month)} در سال جاری قرارداد نیست.");
             if (amount is < 1 or > 999_999_999_999_999) throw new FacilityDomainException("میانگین موجودی باید بین ۱ ریال و ۱۵ رقم باشد.");
         }
+        var snapshotBefore = BalanceSnapshot();
         var changes = new List<(string, long?, long?)>();
         foreach (var (month, amount) in months)
         {
@@ -136,6 +146,8 @@ public class Company : VersionedEntity
             changes.Add((month, before, amount));
         }
         BalancesVersion++;
+        if (changes.Count > 0)
+            Raise(new MonthlyBalancesSet(Id, changes.Select(c => new BalanceChange(c.Item1, c.Item2, c.Item3)).ToList(), snapshotBefore, BalanceSnapshot(), by, now));
         return changes;
     }
 
@@ -156,6 +168,13 @@ public class Company : VersionedEntity
     {
         if (rowVersion != BalancesVersion.ToString()) throw FacilityDomainException.Conflict("میانگین‌ها هم‌زمان توسط کاربر دیگری تغییر کرده است.");
     }
+
+    /// <summary>مستندهای میانگین موجودی خودشان ردیف‌های جدا هستند؛ این متد فقط وقوع الصاق را برای رویداد ثبت می‌کند.</summary>
+    public void RecordDocumentsAttached(IReadOnlyList<string> fileNames, Registrar by, DateTime at) =>
+        Raise(new BalanceDocumentsAttached(Id, fileNames, by, at));
+
+    public void RecordDocumentRemoved(string fileName, Registrar by, DateTime at) =>
+        Raise(new BalanceDocumentRemoved(Id, fileName, by, at));
 
     public IReadOnlyDictionary<string, long> BalanceSnapshot() => Balances.ToDictionary(b => b.Month, b => b.Amount);
 

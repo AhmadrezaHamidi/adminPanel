@@ -32,7 +32,6 @@ public sealed class CreateCompanyCommandHandler(IFacilityPanelDbContext db, IFac
                 request.SalaryFromSepah, request.PlanIds),
             settings.MaxPlansPerCompany, Me, Now, file);
         Db.Companies.Add(company);
-        Log(ChangeLogCategory.Company, "ثبت شرکت", $"ثبت شرکت جدید: {company.Name}", company);
         await Db.SaveChangesAsync(ct);
         return Ok(company.ToDetails(settings.Plans));
     }

@@ -17,7 +17,7 @@ public sealed class DeleteBalanceDocumentCommandHandler(IFacilityPanelDbContext 
         var doc = await Db.BalanceDocuments.Include(d => d.File).FirstOrDefaultAsync(d => d.Id == request.DocumentId && d.CompanyId == company.Id, ct)
                   ?? throw FacilityDomainException.NotFound("مستند یافت نشد.");
         Db.BalanceDocuments.Remove(doc);
-        Log(ChangeLogCategory.Company, "حذف مستند", $"{company.Name}: {doc.File.FileName}", company);
+        company.RecordDocumentRemoved(doc.File.FileName, Me, Now);
         await Db.SaveChangesAsync(ct);
         return Ok(true);
     }

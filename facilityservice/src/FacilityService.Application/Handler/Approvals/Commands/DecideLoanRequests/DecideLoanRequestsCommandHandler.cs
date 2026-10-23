@@ -38,14 +38,12 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
         if (request.Attachment != null)
             attachment = await StoreAsync(storage, request.Attachment, FileRules.LetterExtensions, FileRules.FiveMb, required: false, ct);
 
-        var stageTitle = request.Stage switch { ApprovalStage.Manager => "مدیر شرکت", ApprovalStage.Credit => "تأیید اعتبارات", _ => "شعبهٔ دیجیتال" };
         var skipped = new List<SkippedRequestDto>();
         var processed = 0;
         foreach (var id in ids)
         {
             if (!loans.TryGetValue(id, out var loan) || !CanOn(key, loan)) { skipped.Add(new(id, "خارج از دامنهٔ شما")); continue; }
             var company = companies[loan.CompanyId];
-            var before = loan.Status;
             if (!loan.TryDecide(request.Stage, approve, digital.GetValueOrDefault(company.SchemeId), reasonTitle, description, Me, Now))
             {
                 skipped.Add(new(id, "در این مرحله نیست"));
@@ -53,9 +51,6 @@ public sealed class DecideLoanRequestsCommandHandler(IFacilityPanelDbContext db,
             }
             if (attachment != null) loan.AttachDocument(attachment);
             processed++;
-            Log(ChangeLogCategory.Loan, approve ? "تأیید درخواست" : "رد درخواست",
-                $"{stageTitle}: درخواست {PersianText.Number(loan.Id)}" + (reasonTitle != null ? $" — {reasonTitle}" : ""), company,
-                new { status = before }, new { status = loan.Status });
         }
         if (processed == 0 && attachment != null) Db.Files.Remove(attachment);
         await Db.SaveChangesAsync(ct);

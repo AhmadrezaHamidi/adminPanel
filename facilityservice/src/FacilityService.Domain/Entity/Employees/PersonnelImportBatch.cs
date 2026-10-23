@@ -1,9 +1,10 @@
 using System.Text.RegularExpressions;
+using FacilityService.Domain.Events.Employees;
 
 namespace FacilityService.Domain.Entity.Employees;
 
 /// <summary>نتیجهٔ بارگذاری گروهی (US-E2) برای GET Personnel/Imports/{id}.</summary>
-public class PersonnelImportBatch
+public class PersonnelImportBatch : AggregateRoot
 {
     public long Id { get; private set; }
     public long CompanyId { get; private set; }
@@ -34,5 +35,6 @@ public class PersonnelImportBatch
         Accepted = accepted;
         Rejected = total - accepted;
         ErrorsJson = errorsJson;
+        Raise(new PersonnelImportCompleted(CompanyId, accepted, total, Registrar, CreatedAt));
     }
 }

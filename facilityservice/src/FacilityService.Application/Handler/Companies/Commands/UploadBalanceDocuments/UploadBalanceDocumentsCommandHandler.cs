@@ -29,7 +29,7 @@ public sealed class UploadBalanceDocumentsCommandHandler(IFacilityPanelDbContext
             var stored = await StoreAsync(storage, f, FileRules.BalanceDocumentExtensions, FileRules.FiveMb, required: true, ct);
             Db.BalanceDocuments.Add(new BalanceDocument(company.Id, request.Month, request.DocumentTypeId, request.Description?.Trim(), stored!));
         }
-        Log(ChangeLogCategory.Company, "الصاق مستند", $"{company.Name}: {string.Join("، ", request.Files.Select(f => f.FileName))}", company);
+        company.RecordDocumentsAttached(request.Files.Select(f => f.FileName).ToList(), Me, Now);
         await Db.SaveChangesAsync(ct);
         return Ok(await DocumentsAsync(company.Id, request.Month, ct));
     }

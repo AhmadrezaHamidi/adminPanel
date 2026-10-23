@@ -19,6 +19,14 @@ public static class FacilityPanelSampleData
     public static async Task<FacilityPanelSampleIds> SeedAsync(FacilityPanelDbContext db, DateOnly today, DateTime now,
         IFacilityFileStorage? files = null, CancellationToken ct = default)
     {
+        db.DomainEventsEnabled = false;   // دادهٔ نمونه گزارش تغییرات را خودش می‌سازد
+        try { return await SeedCoreAsync(db, today, now, files, ct); }
+        finally { db.DomainEventsEnabled = true; }
+    }
+
+    private static async Task<FacilityPanelSampleIds> SeedCoreAsync(FacilityPanelDbContext db, DateOnly today, DateTime now,
+        IFacilityFileStorage? files, CancellationToken ct)
+    {
         var settings = await db.SchemeSettings.Include(s => s.Plans).SingleAsync(ct);
         var qard12 = settings.Plans.Single(p => p.ContractType == ContractType.QardHasan && p.TermMonths == 12).Id;
         var murabaha12 = settings.Plans.Single(p => p.ContractType == ContractType.Murabaha && p.TermMonths == 12 && p.Rate == 5).Id;
@@ -103,6 +111,14 @@ public static class FacilityPanelSampleData
     /// </summary>
     public static async Task SeedShowcaseAsync(FacilityPanelDbContext db, FacilityPanelSampleIds ids, DateOnly today, DateTime now,
         CancellationToken ct = default)
+    {
+        db.DomainEventsEnabled = false;   // دادهٔ نمونه گزارش تغییرات را خودش می‌سازد
+        try { await SeedShowcaseCoreAsync(db, ids, today, now, ct); }
+        finally { db.DomainEventsEnabled = true; }
+    }
+
+    private static async Task SeedShowcaseCoreAsync(FacilityPanelDbContext db, FacilityPanelSampleIds ids, DateOnly today, DateTime now,
+        CancellationToken ct)
     {
         var settings = await db.SchemeSettings.Include(s => s.Plans).SingleAsync(ct);
         var qard12 = settings.Plans.Single(p => p.ContractType == ContractType.QardHasan && p.TermMonths == 12).Id;

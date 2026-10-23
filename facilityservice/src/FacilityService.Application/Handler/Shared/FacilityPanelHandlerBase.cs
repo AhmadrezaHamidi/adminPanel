@@ -1,3 +1,4 @@
+using FacilityService.Application.Handler.ChangeLogs.Shared;
 using System.Text.Json;
 using FacilityService.Application.Authorization;
 using FacilityService.Application.Common;
@@ -125,11 +126,7 @@ public abstract class FacilityPanelHandlerBase(IFacilityPanelDbContext db, IFaci
     }
 
     // ── گزارش تغییرات ──
-
-    protected static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
+    protected static readonly JsonSerializerOptions Json = ChangeLogJson.Options;
 
     protected static string? ToJson(object? value) => value == null ? null : JsonSerializer.Serialize(value, Json);
 

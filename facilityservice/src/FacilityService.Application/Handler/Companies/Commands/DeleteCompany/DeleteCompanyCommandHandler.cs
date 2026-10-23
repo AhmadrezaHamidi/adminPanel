@@ -16,8 +16,7 @@ public sealed class DeleteCompanyCommandHandler(IFacilityPanelDbContext db, IFac
         var company = await CompanyInScopeAsync(request.Id, ct, K.CompaniesDelete);
         if (await Db.LoanRequests.AnyAsync(l => l.CompanyId == company.Id && l.Status == LoanRequestStatus.Approved, ct))
             throw Invalid("شرکتی که درخواست تأییدشده دارد حذف نمی‌شود؛ قرارداد را لغو کنید.");
-        company.Delete(request.Description, Now);
-        Log(ChangeLogCategory.Company, "حذف شرکت", $"{company.Name} — {request.Description.Trim()}", company);
+        company.Delete(request.Description, Me, Now);
         await Db.SaveChangesAsync(ct);
         return Ok(true);
     }

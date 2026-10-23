@@ -47,6 +47,10 @@
   ⚠ زیر فشار حافظه (~۳۰۰MB آزاد) Facility گاهی 503 «سرویس احراز هویت در دسترس نیست» می‌دهد: Timeout پنج‌ثانیه‌ای `IdentityAuthorizationClient`.
 
 - بهبود فرم‌ها و حالت خالی/اسکلت فرانت (2026-10-17، Frontend Lead، **commit نشده**): در `components/ui.tsx` سه چیز اضافه شد: `TableState` (ردیف‌های اسکلت هنگام بارگذاری + حالت خالی با آیکون و راهنما در همهٔ جدول‌ها: شرکت‌ها، پرسنل، صف‌های تأیید، درخواست‌های وام، انتخاب پرسنل وام، گزارش تغییرات)، `SubmitButton` (چرخنده + `aria-busy` بدون تغییر متن) و `Field` با `required` (ستاره با CSS) و `error`. نوار `.form-actions` در همهٔ فرم/مودال‌ها، طرح‌ها به‌صورت کارت قابل انتخاب، اسکلت برای میانگین موجودی؛ `DESIGN.md` به‌روز شد. typecheck سبز. تست فرانت (mock فقط داخل تست‌ها): اجرای کامل با تایم‌اوت ۱۲۰ثانیه ← ۵۹ پاس و ۲ شکست از ۶۱؛ یک شکست خرابی Worker به‌خاطر حافظه (`MEM_COMMIT failed`، یک فایل تست اجرا نشد) و دیگری تست «ورود از آدرسی که در منوی کاربر نیست… اولین تب» (`acceptance.test.tsx:39`) که روی HEAD بدون این تغییرها هم شکست می‌خورد (با `git archive HEAD` در پوشهٔ موقت امتحان شد) ← از قبل بوده. **اجرای کامل ۶۵ تست دوباره لازم است** وقتی حافظه آزاد شد. پنل روی API واقعی (Vite حالت `real` روی ۵۱۷۳، Identity ۵۰۷۹، Facility ۵۰۸۹) باز شد و صفحهٔ اطلاعات پایه با دادهٔ واقعی رندر شد؛ اما پنل مرورگر مخفی بود (نشست در پنجره‌ای باز نبود) ← صفحهٔ شرکت‌ها/فرم‌ها، اسکرین‌شات، کنسول و نمای موبایل **بررسی بصری نشد**. نکته: برای کار روزمره `npm run dev:real` استفاده شود، نه `npm run dev` (mock).
+  اسموک مرورگر روی پشتهٔ واقعی (2026-10-18، `playwright test -c playwright.real.config.ts e2e/tabs.spec.ts` با Chrome سیستم، `CHROMIUM_PATH`): همهٔ تب‌های ۷ کاربر ← admin/branch/branch2/manager/manager3 پاس؛ hr.alfa بار اول به‌خاطر کندی ورود شکست و بار دوم پاس. **digital در ۳ اجرا شکست خورد:** درخواست `POST /Authentication/Login` از مرورگر ~۲۰ ثانیه معلق می‌ماند (لاگ Identity: ۴۹۹ بعد از ۱۷٫۸ و ۲۱٫۷ ثانیه) و تست بعد از ۵ ثانیه رد می‌شود؛ همان ورود مستقیم به API ~۲۰۰ms و از طریق پروکسی Vite ~۵۰۰ms–۱s است، پس علت (کپچا/StrictMode دوبار `Generate`؟ کندی مرورگر زیر فشار حافظه؟) پیدا نشد؛ باید با ورود دستی در مرورگر دیده شود. این اسموک فقط ورود و باز شدن تب‌ها و نبود `role=alert` را می‌سنجد، نه فرم‌ها/حالت خالی جدید را.
+- Domain Event در Facility، بخش وام (2026-10-23): `IDomainEvent`/`AggregateRoot` در Domain، رویدادهای `Domain/Events/Loans`، Dispatcher در `FacilityPanelDbContext.SaveChangesAsync` (پیش از ذخیره، همان تراکنش)، گزارش تغییرات وام از روی رویداد (`Handler/ChangeLogs/EventHandlers`) به‌جای `Log(...)` دستی؛ ۶ فراخوانی دستی حذف شد، متن/JSON ChangeLog یکسان. تست: Facility 80 سبز + 5 تست جدید (`LoanDomainEventTests`)، 1 Skip، 1 شکست قدیمی `Entity_document_matches_ef_model` (در HEAD هم شکست می‌خورد: ER سند 161 فیلد، مدل 159). طراحی: `Docs/Domain-Events-Design.md`
+- طراحی DDD و Domain Eventها (فقط سند — 2026-10-22): `Docs/Domain-Events-Design.md`؛ ۴ تصمیم (Gateway/Broker/...) در §۸ سند
+- Domain Event برای Companies، Employees و BasicInfo (2026-10-23): ۱۶ فراخوانی دستی `Log(...)` حذف و ChangeLog از رویداد ساخته می‌شود؛ ۶ تست `ChangeLogEventParityTests`؛ تست Facility: 86 سبز، 1 Skip، 1 شکست قدیمی ER (در HEAD هم هست). فقط `Log` در `RestoreChange` مانده (کد Unreachable، Q16)
 
 ## Next task
 صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14؛ `Docs/Story-Gap-Report.md` بخش ۳ و ۶)، سپس Idempotency-Key برای ثبت درخواست وام.
@@ -58,6 +62,7 @@
 - [ ] بازچینی Identity: `Contracts/Admin/{CommandResponses,ReadModels}`، `IoC`، `Handler/<Context>/Commands|Queries/<Name>/` (الان `Handler/Admin` و قراردادها داخل Application)
 - [ ] پروژهٔ `Services` (اگر سرویس بیرونی مشترک لازم شد)؛ نام stub `FacilityPanel.Api.Attribute` را با کد واقعی هماهنگ کن
 - [ ] Worker صف Outbox (Identity)
+- [ ] **Domain Event — ادامه** (`Docs/Domain-Events-Design.md`): Outbox/Inbox در Facility، ابطال نشست Redis از Outbox، Gateway. ⚠ تصمیم کاربر دربارهٔ Gateway (YARP و/یا Ocelot) و Broker (پیام ۲۳ اکتبر ضد و نقیض بود: «بدون Broker» در پیام قطع‌شده، «با Broker» در پیام بعدی) هنوز روشن نیست
 - [ ] اعمال پچ `IdentityMerge/` روی ریپوی واقعی identityservice و اجرای اسکریپت‌های `identityservice/Database/02..07` روی دیتابیس واقعی
 
 ### امنیت (یافته‌های بازبینی 2026-10-16)
@@ -101,4 +106,4 @@
 - [ ] ⚠ حافظهٔ commit سیستم نزدیک سقف (۲٫۳ از ۲۵٫۸ گیگ آزاد، ۲۸ پروسهٔ node) ← Facility و Vite وسط کار crash کردند و UI «خطای سرور» (۵۰۰ پروکسی) نشان داد
 - [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
 
-Last updated: 2026-10-17 10:40
+Last updated: 2026-10-23 12:00

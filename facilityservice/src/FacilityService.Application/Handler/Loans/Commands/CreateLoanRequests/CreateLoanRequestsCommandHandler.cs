@@ -60,10 +60,8 @@ public sealed class CreateLoanRequestsCommandHandler(IFacilityPanelDbContext db,
             batch.Add(person.Id, amounts[i], request.Items[i].PaymentOrder ?? person.Priority, Me, Now);
         }
         if (scopedKey != null) batch.UseIdempotency(scopedKey, hash!);
+        batch.Submit(Me, Now);
         Db.LoanBatches.Add(batch);
-        Log(ChangeLogCategory.Loan, "ثبت درخواست وام",
-            $"{company.Name}: {PersianText.Number(request.Items.Count)} نفر، {plan.Plan.Title}، مجموع {PersianText.Rial(total)}", company,
-            after: new { plan = plan.Plan.Id, total, people = request.Items.Count });
         try
         {
             await Db.SaveChangesAsync(ct);

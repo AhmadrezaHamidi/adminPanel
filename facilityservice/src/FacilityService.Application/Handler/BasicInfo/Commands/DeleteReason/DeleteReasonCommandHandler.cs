@@ -13,8 +13,7 @@ public sealed class DeleteReasonCommandHandler(IFacilityPanelDbContext db, IFaci
     public async Task<FacilityBaseMessageResponse<bool>> Handle(DeleteReasonCommand request, CancellationToken ct)
     {
         var reason = await Db.Reasons.FirstOrDefaultAsync(r => r.Id == request.Id, ct) ?? throw FacilityDomainException.NotFound("مورد یافت نشد.");
-        reason.Deactivate();
-        Log(ChangeLogCategory.Company, "حذف از فهرست اطلاعات پایه", reason.Title, null);
+        reason.Deactivate(Me, Now);
         await Db.SaveChangesAsync(ct);
         return Ok(true);
     }
