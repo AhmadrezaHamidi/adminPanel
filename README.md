@@ -8,7 +8,7 @@
 |---|---|
 | Swagger Identity (Admin.Api) | http://localhost:5005/swagger |
 | Swagger Facility | http://localhost:55454/swagger |
-| دسترسی کاربر جاری (برای تب‌های فرانت) | `GET http://localhost:5005/Panel/Me` |
+| دسترسی کاربر جاری (برای تب‌های فرانت) | `GET http://localhost:5005/Panel/Profile` |
 | Facility ← Identity | `POST http://localhost:5005/Internal/Authorization/Resolve` (هدر `X-Api-Key`) |
 
 - **بدون جدول جدید**؛ ۵ ستون: `PanelUser.UserCode/BranchCode/BranchName/CompanyId` و `Role.AllowedScopeType`.
@@ -96,7 +96,7 @@ Then deploy the services:
 4. Identity Admin.Api: set `InternalApi:Key` (from the secret store, not in git) and leave
    `Captcha:DevBypass` **empty** in production.
 5. FacilityManagement: same `InternalApi:Key` value as Admin.Api.
-6. Smoke: `Panel/Me` returns the signed-in user's menus; `Resolve` with a wrong
+6. Smoke: `Panel/Profile` returns the signed-in user's menus; `Resolve` with a wrong
    `InternalApi:Key` returns **401**.
 
 Rollback: run `99_panel_access_rollback.sql`, then redeploy the previous service builds.

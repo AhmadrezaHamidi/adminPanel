@@ -10,7 +10,7 @@ namespace Admin.Api.Authorization;
 /// دسترسی کاربر پنل از جدول‌های موجود، بدون جدول جدید:
 ///   کلیدها = PanelMenu.ActionName ردیف‌های فعالِ نقش‌های فعال کاربر (PanelUserRole ← Role ← RolePanelMenu ← PanelMenu)
 ///   دامنه  = Role.AllowedScopeType نقش‌ها، با PanelUser.BranchCode (شعبه) یا PanelUser.CompanyId (شرکت)
-/// نشست همان نشست ورود فعلی است: کلید Redis «TosanUserSessionId» و JWT (مثل AuthenticationUserAdminByCookie).
+/// نشست همان نشست ورود فعلی است: کلید Redis «TosanUserSessionId» و JWT.
 /// کوئری‌ها در IPanelAccessQueryRepository (Infrastructure)؛ اینجا فقط قاعدهٔ دامنه.
 /// </summary>
 public sealed class PanelAccessProvider(

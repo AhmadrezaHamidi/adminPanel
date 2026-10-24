@@ -2,9 +2,8 @@
 
 هر تغییری که Claude اینجا انجام می‌دهد: چه چیزی، چرا، کجا.
 
-> **Scope of the first push of branch v3: only the Facility backend (`facilitymanagement/`) and this file.**
-> In this file: sections 3, 6 (Facility part), 7, 8, 9 and the "Final results" are in that push.
-> Sections 1, 2 (Identity), 4 (`tools/OmidBank.Common.Local`), 5 and 6 (frontend part), the Panel/Profile change in Identity, and the scripts in `scripts/` are only in the working folder and are NOT pushed yet.
+> **Branch v3 was pushed in two steps: commit b05cdae = Facility backend + this file; the second commit = everything else (frontend, Identity, scripts, local OmidBank.Common stub, PLANNER).**
+> Identity (`Admin.Api`) could not be compiled on this machine (private package, masked files); only `IdentityService.Common` was built.
 ## 2026-10-24 — حذف سه برنچ merge‌شده از origin
 - **چه:** `git push origin --delete` برای سه برنچ.
 - **چرا:** هر سه کامل داخل `feature/v2-combined` merge شده‌اند (آن برنچ نزدیک‌ترین به v2 است: ۰ کامیت عقب، ۱۸ جلو).

@@ -3,6 +3,8 @@
 Plan source: `docs/TEAM-LEAD-PLAN.md`. Code map: `identityservice/docs/ARCHITECTURE.md`. Board owner: scrum-master; assigner: panel-hub.
 
 ## Current status
+- 2026-10-24 branch `v3` (worktree `C:\Users\ASUS\Projects\adminPanel-v3`, from `feature/v2-combined`): `[AuthenticationUserAdminByCookie]` removed from Identity (`[RequirePermission]` only), Facility Resolve cache 30s via `Identity:AccessCacheSeconds`, local OmidBank.Common 14.7.4.8 stub so Facility builds/VS Code restore here. NOT committed. Details: `CHANGELOG-CLAUDE.md`.
+- v3 (2026-10-24): Facility runs on SQL Server only, JWT Bearer only, with a dev-only mock Identity inside Facility (`Identity:Mock`, users and company numbers built from the panel data). `scripts/Run-FacilityDev.ps1` brings up DB + data + Facility + frontend + tests. Facility tests: 115, 114 pass, 1 skip (Minio), 0 fail; frontend tsc clean, vitest 100/100; `Test-FacilityMock.ps1` 193/193. Real Identity login still not testable here (Admin.Api does not build).
 - `v2` at 7b912ee (frontend on `Panel/Me` + UserManagement, docs). Q5 changes (Facility) not committed yet.
 - Identity cannot build here: `OmidBank.Common` 14.4.4 missing, feed `nuget.abromid.ir` unreachable -> U1..U6, R1..R10 blocked.
 - Local up: Facility http://localhost:55454, frontend http://localhost:5173 (`dev:real`), SQLEXPRESS `FacilityPanel_Test`
@@ -73,7 +75,8 @@ gantt
 ```
 
 ## Next task
-- Collect Q5, Q7, T1/T2, Q4 reports; commit after review; then Q6, T3, T4.
+- Review v3 changes, then commit/push `v3` (not done). Then decide: restore a dev Identity host (`PanelBuildCheck`, deleted in 2576c77) for a real login test, or get the OmidBank package.
+- Run scripts/Test-BearerLogin.ps1 against the real Identity (needs the OmidBank package / a running Identity).
 
 ## Backlog
 - [ ] **Domain events, remaining 18 manual `Log(...)` sites** in `facilitymanagement` Application: Companies (7), Employees (6), BasicInfo (6: CreateReason, DeleteReason, UpdateReason, UpdateBasicInfo, SaveScheme, DeleteScheme). These carry restore payloads (RestoreKinds, versions, snapshots), so events must carry that data; port one context at a time with parity tests. Then Outbox/Inbox and Gateway (see `Docs/Domain-Events-Design.md` on `feat/facility-domain-events`).
@@ -87,4 +90,4 @@ gantt
 4. Digital-branch approval step: is removing `facility.digital-approval.decide` from the role enough, or a global on/off in Basic Info?
 5. "Facility name like Identity": one example please.
 
-Last updated: 2026-10-23 18:00
+Last updated: 2026-10-24 22:00

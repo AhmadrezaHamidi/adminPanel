@@ -4,7 +4,7 @@ import type * as T from './types';
 /**
  * اتصال به سرویس‌های واقعی. Vite در حالت real مسیرها را پروکسی می‌کند:
  *   /api/admin/*    → Admin.Api         /api/facility/* → Facility Admin.Api
- * احراز هویت با کوکی HttpOnly (credentials: include). پاسخ‌ها: { isSuccess, statusCode, message, data }.
+ * احراز هویت با JWT در هدر Authorization: Bearer (کوکی فرستاده نمی‌شود). پاسخ‌ها: { isSuccess, statusCode, message, data }.
  * ⚠ قالب پاسخ پایهٔ OmidBank را با این تطبیق بده (unwrap پایین).
  */
 const ADMIN = '/api/admin';
@@ -12,7 +12,7 @@ const ADMIN = '/api/admin';
 const UM = `${ADMIN}/UserManagement`;
 const FAC = '/api/facility';
 /** Admin.Api: کنترلرهای Authentication و UserManagement فقط [ApiVersion("2")] هستند و نسخهٔ پیش‌فرض 1 است؛
- * بدون هدر x-api-version: 2 درخواست رد می‌شود. Panel/Me نسخه ندارد (پیش‌فرض) و هدر نمی‌گیرد. */
+ * بدون هدر x-api-version: 2 درخواست رد می‌شود. Panel/Profile نسخه ندارد (پیش‌فرض) و هدر نمی‌گیرد. */
 const ADMIN_V2 = [`${ADMIN}/Authentication/`, `${UM}/`];
 export const apiVersionHeaders = (url: string): Record<string, string> =>
   ADMIN_V2.some((p) => url.startsWith(p)) ? { 'x-api-version': '2' } : {};
@@ -30,13 +30,13 @@ export const PANEL_TABS = [
   { id: 9, title: 'گزارش تغییرات', url: '/change-log', key: 'facility.audit.view' },
 ] as const;
 
-/** پاسخ GET Panel/Me (Admin.Api/Controllers/PanelAccessController.cs). */
+/** پاسخ GET Panel/Profile (Admin.Api/Controllers/PanelAccessController.cs). */
 export interface PanelMe {
   panelUserId: number; userName: string; fullName?: string | null; userCode?: string | null;
   branchCode?: string | null; branchName?: string | null; scopeType: T.ScopeType; scopeId?: string | null; keys: string[];
 }
 
-/** Panel/Me ← Me فرانت: هر کلید یک دامنه دارد (دامنهٔ کاربر)، چون نقش‌های یک کاربر هم‌دامنه‌اند. */
+/** Panel/Profile ← Me فرانت: هر کلید یک دامنه دارد (دامنهٔ کاربر)، چون نقش‌های یک کاربر هم‌دامنه‌اند. */
 export function toMe(p: PanelMe): T.Me {
   const scope: T.MeScope = { scopeType: p.scopeType, scopeId: p.scopeId ?? null };
   return {
@@ -124,18 +124,41 @@ export async function unwrap<R>(res: Response): Promise<R> {
   return (body?.data ?? body) as R;
 }
 
+const TOKEN_KEY = 'panel.token';
+
+function readStoredToken(): string | null {
+  try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+/** توکن JWT ورود: در sessionStorage می‌ماند (با بستن تب پاک می‌شود) و در هدر Authorization: Bearer فرستاده می‌شود. */
+let authToken: string | null = readStoredToken();
+
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch { /* حالت خصوصی مرورگر */ }
+}
+
+export const getAuthToken = (): string | null => authToken;
+
+const authHeaders = (): Record<string, string> => (authToken ? { Authorization: `Bearer ${authToken}` } : {});
+
 async function call<R>(method: string, url: string, body?: unknown): Promise<R> {
-  const init: RequestInit = { method, credentials: 'include', headers: apiVersionHeaders(url) };
+  const init: RequestInit = { method, credentials: 'omit', headers: { ...apiVersionHeaders(url), ...authHeaders() } };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
     init.body = JSON.stringify(body);
     (init.headers as Record<string, string>)['Content-Type'] = 'application/json';
   }
-  return unwrap<R>(await fetch(url, init));
+  const res = await fetch(url, init);
+  if (res.status === 401) setAuthToken(null);
+  return unwrap<R>(res);
 }
 
 async function download(url: string): Promise<T.DownloadedFile> {
-  const res = await fetch(url, { credentials: 'include' });
+  const res = await fetch(url, { credentials: 'omit', headers: { ...apiVersionHeaders(url), ...authHeaders() } });
   if (!res.ok) await unwrap(res);
   const cd = res.headers.get('content-disposition') ?? '';
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(cd)?.[1] ?? 'download';
@@ -156,11 +179,16 @@ export function createHttpPanelApi(): PanelApi {
   return {
     auth: {
       captcha: () => call('GET', `${ADMIN}/Authentication/Generate`),
-      login: (input) => call('POST', `${ADMIN}/Authentication/Login`, input),
-      me: async () => toMe(await call<PanelMe>('GET', `${ADMIN}/Panel/Me`)),
-      menu: async () => menuFromKeys((await call<PanelMe>('GET', `${ADMIN}/Panel/Me`)).keys),
+      login: async (input) => {
+        const result = await call<{ token?: string } | null>('POST', `${ADMIN}/Authentication/Login`, input);
+        if (result?.token) setAuthToken(result.token);
+      },
+      me: async () => toMe(await call<PanelMe>('GET', `${ADMIN}/Panel/Profile`)),
+      menu: async () => menuFromKeys((await call<PanelMe>('GET', `${ADMIN}/Panel/Profile`)).keys),
       // Logout پروژه GET است (مثل Base).
-      logout: () => call('GET', `${ADMIN}/Authentication/Logout`),
+      logout: async () => {
+        try { await call('GET', `${ADMIN}/Authentication/Logout`); } finally { setAuthToken(null); }
+      },
       changePassword: (input) => call('POST', `${ADMIN}/Authentication/ChangePassword`, input),
     },
     users: {

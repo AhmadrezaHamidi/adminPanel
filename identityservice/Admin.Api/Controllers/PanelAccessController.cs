@@ -9,6 +9,7 @@ namespace Admin.Api.Controllers;
 [Route("Panel")]
 public sealed class PanelAccessController : ControllerBase
 {
+    [HttpGet("Profile")]
     [HttpGet("Me")]
     public async Task<IActionResult> Me()
     {

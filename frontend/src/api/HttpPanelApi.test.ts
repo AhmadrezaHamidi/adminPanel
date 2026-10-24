@@ -1,6 +1,6 @@
 import { ApiError } from './PanelApi';
 import { vi } from 'vitest';
-import { createHttpPanelApi, errorMessage, unwrap } from './HttpPanelApi';
+import { createHttpPanelApi, errorMessage, getAuthToken, setAuthToken, unwrap } from './HttpPanelApi';
 
 const json = (status: number, body: unknown, type = 'application/json') =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': type } });
@@ -36,7 +36,7 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
     keys: ['facility.companies.view', 'facility.companies.create', 'admin.users.read'],
   };
 
-  it('Panel/Me: کلیدها با دامنهٔ کاربر به Me و منوی تب‌ها تبدیل می‌شوند', async () => {
+  it('Panel/Profile: کلیدها با دامنهٔ کاربر به Me و منوی تب‌ها تبدیل می‌شوند', async () => {
     const fetch = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { isSuccess: true, statusCode: 200, data: panelMe }));
     vi.stubGlobal('fetch', fetch);
     const api = createHttpPanelApi();
@@ -46,7 +46,7 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
     expect((await api.auth.menu()).map((m) => [m.url, m.requiredPermission])).toEqual([
       ['/companies', 'facility.companies.view'], ['/user-management', 'admin.users.read'],
     ]);
-    expect(fetch.mock.calls.every((c) => c[0] === '/api/admin/Panel/Me')).toBe(true);
+    expect(fetch.mock.calls.every((c) => c[0] === '/api/admin/Panel/Profile')).toBe(true);
   });
 
   it('UserManagement: PagedResult و فعال/غیرفعال به مسیرهای Identity نگاشت می‌شوند', async () => {
@@ -68,7 +68,7 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
       ['POST', '/api/admin/UserManagement/PanelUsers/5/ResetPassword', JSON.stringify({ newPassword: 'Aa123456' })],
       ['POST', '/api/admin/UserManagement/PanelUsers/5/RevokeSessions', undefined],
     ]);
-    // نسخهٔ API: UserManagement و Authentication ← x-api-version: 2؛ Panel/Me و Facility بدون هدر
+    // نسخهٔ API: UserManagement و Authentication ← x-api-version: 2؛ Panel/Profile و Facility بدون هدر
     expect(fetch.mock.calls.every((c) => (c[1]?.headers as Record<string, string>)['x-api-version'] === '2')).toBe(true);
     await expect(api.users.updateOverrides(5, [], '')).rejects.toMatchObject({ status: 501 });
   });
@@ -95,14 +95,14 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
     expect(created).toMatchObject({ fullName: 'منابع انسانی آلفا', userCode: 'U12', branchCode: '150002' });
   });
 
-  it('ورود و کپچا با x-api-version: 2؛ Panel/Me بدون هدر', async () => {
+  it('ورود و کپچا با x-api-version: 2؛ Panel/Profile بدون هدر', async () => {
     const fetch = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { isSuccess: true, data: {} }));
     vi.stubGlobal('fetch', fetch);
     const api = createHttpPanelApi();
     await api.auth.captcha();
     await api.auth.me().catch(() => undefined);
     const headers = fetch.mock.calls.map((c) => [c[0], (c[1]?.headers as Record<string, string>)['x-api-version']]);
-    expect(headers).toEqual([['/api/admin/Authentication/Generate', '2'], ['/api/admin/Panel/Me', undefined]]);
+    expect(headers).toEqual([['/api/admin/Authentication/Generate', '2'], ['/api/admin/Panel/Profile', undefined]]);
   });
 
   it('صف و تصمیم شعبهٔ دیجیتال به Endpointهای DigitalApprovals می‌روند', async () => {
@@ -115,5 +115,45 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
       ['GET', '/api/facility/DigitalApprovals?pageSize=100&companyId=3'],
       ['POST', '/api/facility/DigitalApprovals/Decisions'],
     ]);
+  });
+});
+
+describe('HttpPanelApi — JWT در هدر Bearer (بدون کوکی)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); setAuthToken(null); });
+
+  const ok = (data: unknown) => json(200, { isSuccess: true, statusCode: 200, data });
+  const sentHeaders = (fetch: ReturnType<typeof vi.fn>, call: number) => (fetch.mock.calls[call][1] as RequestInit).headers as Record<string, string>;
+
+  it('بعد از ورود، توکن در هدر Authorization: Bearer می‌رود و کوکی فرستاده نمی‌شود', async () => {
+    const fetch = vi.fn(async (url: string, _init?: RequestInit) => (String(url).endsWith('/Authentication/Login') ? ok({ token: 'jwt-abc' }) : ok([])));
+    vi.stubGlobal('fetch', fetch);
+    const api = createHttpPanelApi();
+
+    await api.auth.login({ username: 'u', password: 'p', captchaToken: 't', captchaValue: 'v' });
+    expect(getAuthToken()).toBe('jwt-abc');
+
+    await api.auth.me().catch(() => undefined);
+    expect(sentHeaders(fetch, 1).Authorization).toBe('Bearer jwt-abc');
+    expect((fetch.mock.calls[1][1] as RequestInit).credentials).toBe('omit');
+  });
+
+  it('درخواست ورود هنوز توکنی ندارد و با خروج توکن پاک می‌شود', async () => {
+    const fetch = vi.fn(async () => ok({ token: 'jwt-xyz' }));
+    vi.stubGlobal('fetch', fetch);
+    const api = createHttpPanelApi();
+
+    await api.auth.login({ username: 'u', password: 'p', captchaToken: 't', captchaValue: 'v' });
+    expect(sentHeaders(fetch, 0).Authorization).toBeUndefined();
+
+    await api.auth.logout();
+    expect(getAuthToken()).toBeNull();
+    expect(sessionStorage.getItem('panel.token')).toBeNull();
+  });
+
+  it('پاسخ ۴۰۱ توکن را پاک می‌کند تا ورود دوباره خواسته شود', async () => {
+    setAuthToken('expired-jwt');
+    vi.stubGlobal('fetch', vi.fn(async () => json(401, { isSuccess: false })));
+    await expect(createHttpPanelApi().auth.me()).rejects.toMatchObject({ status: 401 });
+    expect(getAuthToken()).toBeNull();
   });
 });

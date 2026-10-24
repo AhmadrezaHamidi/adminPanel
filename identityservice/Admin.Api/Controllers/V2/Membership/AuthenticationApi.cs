@@ -1,6 +1,7 @@
 using IdentityService.Application.Handler.Admin;
 using IdentityService.Application.Handler.Admin.Commands.AdminLoginWithPhoneNumber;
 using IdentityService.Application.Handler.Admin.Commands.AdminVerifyLoginOtp;
+using IdentityService.Common.Authorization;
 using IdentityService.Contracts.Admin.CommandResponses;
 using Microsoft.AspNetCore.Mvc;
 using OmidBank.Common.Attribute;
@@ -44,8 +45,8 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
         return BaseResult(response);
     }
     [HttpGet("Logout")]
-    [AuthenticationUserAdminByCookie]
+    [RequirePermission]
     public async Task<IActionResult> LogOut([FromQuery] LogoutQuery query)
         => BaseResult(await _mediator.Send(query));
 
-}
+}

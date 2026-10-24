@@ -6,21 +6,25 @@ using Microsoft.Extensions.DependencyInjection;
 namespace IdentityService.Common.Authorization;
 
 /// <summary>
-/// چک دسترسی روی اکشن یا کنترلر: [RequirePermission("admin.users.read")].
-/// بدون توکن معتبر ← 401؛ بدون این کلید ← 403 (معیار پذیرش: «حتی با دستکاری URL»).
+/// چک دسترسی روی اکشن یا کنترلر:
+///   [RequirePermission("admin.users.read")]           همین کلید لازم است
+///   [RequirePermission("a.x", "a.y")]                 یکی از کلیدها کافی است
+///   [RequirePermission]                              فقط نشست معتبر (مثل Logout)
+/// بدون توکن معتبر ← 401؛ بدون کلید ← 403 (معیار پذیرش: «حتی با دستکاری URL»).
 /// دسترسی کاربر در HttpContext می‌ماند: HttpContext.GetPanelAccess().
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
-public sealed class RequirePermissionAttribute(string key) : Attribute, IAsyncAuthorizationFilter
+public sealed class RequirePermissionAttribute(params string[] anyOfKeys) : Attribute, IAsyncAuthorizationFilter
 {
-    public string Key { get; } = key;
+    /// <summary>داشتن یکی از این کلیدها کافی است؛ خالی یعنی فقط نشست معتبر.</summary>
+    public IReadOnlyList<string> AnyOfKeys { get; } = anyOfKeys;
 
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         var access = await PanelAccessHttpContext.LoadAsync(context.HttpContext);
         if (access is null)
             context.Result = Error(StatusCodes.Status401Unauthorized, "توکن نامعتبر است یا نشست منقضی شده.");
-        else if (!access.Has(Key))
+        else if (AnyOfKeys.Count > 0 && !AnyOfKeys.Any(access.Has))
             context.Result = Error(StatusCodes.Status403Forbidden, "شما به این بخش دسترسی ندارید.");
     }
 

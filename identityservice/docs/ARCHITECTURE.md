@@ -43,7 +43,7 @@ Private feed: `custom-nuget/NuGet.Config` (source `nuget-group`, `nuget.abromid.
   -> `src/IdentityService.Application/Handler/Admin/UserManagementPanel/AccessHandlers.cs`
   -> `src/IdentityService.Domain/Services/UserManagementPanel/IPanelAccessControlRepository.cs`
   -> `src/IdentityService.Infrastructure/Repositories/UserManagementPanel/PanelAccessControlRepository.cs`.
-- Panel endpoints: `[AuthenticationUserAdminByCookie]` + `[RequirePermission("admin.x.read")]`; access changes also
+- Panel endpoints: `[RequirePermission("admin.x.read")]` (token from the cookie or Bearer; session-only: `[RequirePermission]`); access changes also
   `[LogoutAffectedPanelUsers(PanelAccessTarget.User|Role|Menu)]` (`Admin.Api/Authorization/`).
 
 ## Domain and data
