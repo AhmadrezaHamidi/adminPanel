@@ -1,5 +1,3 @@
-using FacilityManagement.Domain.Events.Loans;
-
 namespace FacilityManagement.Domain.Rules;
 
 /// <summary>
@@ -56,16 +54,14 @@ public static class LoanRequestRules
     /// false یعنی درخواست در این مرحله نیست (در تصمیم گروهی Skipped می‌شود).
     /// </summary>
     public static bool TryDecide(this LoanRequestEntity request, ApprovalStage stage, bool approve, string? reasonTitle, string? description,
-        Registrar by, DateTime at, bool raiseEvent = true)
+        Registrar by, DateTime at)
     {
         if (request.Status != PendingStatusOf(stage)) return false;
-        var from = request.Status;
         LoanRequestStatus to;
         if (stage == ApprovalStage.Manager) to = approve ? LoanRequestStatus.PendingCredit : LoanRequestStatus.RejectedByManager;
         else to = approve ? LoanRequestStatus.Approved : LoanRequestStatus.RejectedByCredit;
         Transition(request, to, null, reasonTitle, description, by, at);
         if (!approve) request.Description = string.Join(" — ", new[] { reasonTitle, description }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        if (raiseEvent) request.Raise(new LoanRequestStageDecided(request.Id, request.CompanyId, stage, approve, from, request.Status, reasonTitle, by, at));
         return true;
     }
 
@@ -77,10 +73,8 @@ public static class LoanRequestRules
         if (reason.Type != ReasonType.LoanCancel || !reason.IsActive) throw new FacilityDomainException("انتخاب دلیل لغو الزامی است.");
         description = (description ?? "").Trim();
         if (description.Length is < 5 or > 1000) throw new FacilityDomainException("درج توضیحات لغو (۵ تا ۱۰۰۰ حرف) الزامی است.");
-        var from = request.Status;
         Transition(request, LoanRequestStatus.Cancelled, null, reason.Title, description, by, at);
         request.Description = $"{reason.Title} — {description}";
-        request.Raise(new LoanRequestCancelled(request.Id, request.CompanyId, from, reason.Title, by, at));
     }
 
     /// <summary>US-D4: حذف فرد از ثبت «قبل از تأیید اعتبارات» (در انتظار مدیر شرکت یا در انتظار اعتبارات).</summary>
@@ -88,26 +82,21 @@ public static class LoanRequestRules
     {
         if (request.Status is not (LoanRequestStatus.PendingManager or LoanRequestStatus.PendingCredit))
             throw new FacilityDomainException("پس از تصمیم تأیید اعتبارات، حذف فرد از درخواست ممکن نیست.");
-        var from = request.Status;
         Transition(request, LoanRequestStatus.Cancelled, null, null, "حذف از درخواست", by, at);
-        request.Raise(new LoanRequestRemovedFromBatch(request.Id, request.CompanyId, from, by, at));
     }
 
     /// <summary>مرحلهٔ پس از تأیید (نمونهٔ پنل). «عدم اعطای غیرحضوری» دلیل لازم دارد.</summary>
-    public static void SetPostStage(this LoanRequestEntity request, PostApprovalStage stage, ReasonEntity? reason, string? description, Registrar by, DateTime at,
-        bool raiseEvent = true)
+    public static void SetPostStage(this LoanRequestEntity request, PostApprovalStage stage, ReasonEntity? reason, string? description, Registrar by, DateTime at)
     {
         if (request.Status != LoanRequestStatus.Approved) throw new FacilityDomainException("مرحلهٔ پس از تأیید فقط برای درخواست تأییدشده است.");
         if (!Enum.IsDefined(stage)) throw new FacilityDomainException("مرحله نامعتبر است.");
         if (stage == PostApprovalStage.RemoteGrantDenied && (reason is null || reason.Type != ReasonType.RemoteGrantDenied))
             throw new FacilityDomainException("برای «عدم اعطای تسهیلات غیرحضوری» انتخاب دلیل الزامی است.");
-        var fromStage = request.PostStage;
         request.PostStage = stage;
         request.History.Add(NewHistory(request.Status, request.Status, stage, reason?.Title, description, by, at));
         if (stage == PostApprovalStage.RemoteGrantDenied)
             request.Description = string.Join(" — ", new[] { reason!.Title, description }.Where(s => !string.IsNullOrWhiteSpace(s)));
         request.Bump();
-        if (raiseEvent) request.Raise(new LoanPostStageChanged(request.Id, request.CompanyId, fromStage, stage, by, at));
     }
 
     public static void AttachDocument(this LoanRequestEntity request, StoredFileEntity file) =>

@@ -39,10 +39,12 @@ public sealed class CreateLoanRequestsCommandHandler : LoanHandlerBase, IBaseHan
         // این مرحله است (مدیر شرکت یا ادمین)، درخواست به صف تأیید خودش نمی‌رود و مستقیم به «تأیید اعتبارات» می‌رسد.
         if (CanOn(K.ManagerApprovalApprove, company))
             foreach (var r in batch.Requests)
-                r.TryDecide(ApprovalStage.Manager, true, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now, raiseEvent: false);
+                r.TryDecide(ApprovalStage.Manager, true, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now);
         company.ReserveCredit();
-        batch.Submit(Me, Now);
         LoanRepository.Add(batch);
+        Log(ChangeLogCategory.Loan, "ثبت درخواست وام",
+            $"{company.Name}: {PersianText.Number(request.Items.Count)} نفر، {plan.Plan.Title}، مجموع {PersianText.Rial(total)}", company,
+            after: new { plan = plan.Plan.Id, total, people = request.Items.Count });
         await UnitOfWork.SaveChangesAsync(ct);
         return Ok(await BatchDtoAsync(batch, ct));
     }

@@ -15,7 +15,10 @@ public sealed class CancelLoanRequestCommandHandler : LoanHandlerBase, IBaseHand
         if (loan == null || !CanOn(K.LoansCancel, loan)) throw FacilityDomainException.NotFound("درخواست یافت نشد.");
         var company = await CompanyInScopeAsync(loan.CompanyId, ct, K.LoansCancel);
         var reason = await ReasonAsync(request.ReasonId, ReasonType.LoanCancel, company.SchemeId, "انتخاب دلیل لغو الزامی است.", ct);
+        var before = loan.Status;
         loan.Cancel(reason, request.Description, Me, Now);
+        Log(ChangeLogCategory.Loan, "لغو درخواست وام", $"درخواست {PersianText.Number(loan.Id)}: {reason.Title}", company,
+            new { status = before }, new { status = loan.Status });
         await UnitOfWork.SaveChangesAsync(ct);
         return Ok((await LoanItemsAsync(new[] { loan }, ct))[0]);
     }

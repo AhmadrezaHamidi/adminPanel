@@ -4,7 +4,7 @@ namespace FacilityManagement.Domain.Entity;
 /// همزمانی خوش‌بینانه: Version با هر تغییر یک واحد زیاد می‌شود (VersionRules.Bump) و EF آن را Concurrency Token می‌گیرد.
 /// RowVersion در API همین عدد به‌صورت رشته است (روی SQL Server).
 /// </summary>
-public abstract class VersionedEntity : DomainEntity
+public abstract class VersionedEntity
 {
     public int Version { get; set; } = 1;
 

@@ -5,7 +5,7 @@ namespace FacilityManagement.Domain.Entity;
 /// جریان هر درخواست: در انتظار مدیر شرکت ← در انتظار اعتبارات ← تأییدشده ← مرحلهٔ پس از تأیید.
 /// قاعده‌ها: Rules/Loans/LoanBatchRules.
 /// </summary>
-public partial class LoanBatchEntity : DomainEntity
+public partial class LoanBatchEntity
 {
     public long Id { get; set; }
 

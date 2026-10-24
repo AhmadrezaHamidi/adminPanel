@@ -15,7 +15,10 @@ public sealed class RemoveLoanBatchMemberCommandHandler : LoanHandlerBase, IBase
                     ?? throw FacilityDomainException.NotFound("درخواست یافت نشد.");
         var company = await CompanyInScopeAsync(batch.CompanyId, ct, K.LoansMembersEdit);
         var loan = batch.Requests.FirstOrDefault(r => r.Id == request.RequestId) ?? throw FacilityDomainException.NotFound("درخواست یافت نشد.");
+        var before = loan.Status;
         loan.RemoveFromBatch(Me, Now);
+        Log(ChangeLogCategory.Loan, "حذف فرد از درخواست", $"{company.Name}: درخواست {PersianText.Number(loan.Id)}", company,
+            new { status = before }, new { status = LoanRequestStatus.Cancelled });
         await UnitOfWork.SaveChangesAsync(ct);
         return Ok(await BatchDtoAsync(batch, ct));
     }

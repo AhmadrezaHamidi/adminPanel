@@ -28,10 +28,11 @@ public sealed class AddLoanBatchMemberCommandHandler : LoanHandlerBase, IBaseHan
         if (amount > plan.RemainingThisMonth) throw Invalid($"مبلغ بیشتر از اعتبار باقی‌ماندهٔ طرح ({PersianText.Rial(plan.RemainingThisMonth)}) است.");
 
         var person = (await EligiblePersonnelAsync(company.Id, new[] { request.Item.PersonnelId }, ct))[request.Item.PersonnelId];
-        var added = batch.AddMember(person.Id, amount, request.Item.PaymentOrder ?? person.Priority, Me, Now);
+        var added = batch.AddRequest(person.Id, amount, request.Item.PaymentOrder ?? person.Priority, Me, Now);
         if (CanOn(K.ManagerApprovalApprove, company))
-            added.TryDecide(ApprovalStage.Manager, true, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now, raiseEvent: false);
+            added.TryDecide(ApprovalStage.Manager, true, null, "ثبت توسط تأییدکنندهٔ مرحلهٔ مدیر شرکت", Me, Now);
         company.ReserveCredit();
+        Log(ChangeLogCategory.Loan, "افزودن فرد به درخواست", $"{company.Name}: {person.FullName} — {PersianText.Rial(amount)}", company);
         await UnitOfWork.SaveChangesAsync(ct);
         return Ok(await BatchDtoAsync(batch, ct));
     }
