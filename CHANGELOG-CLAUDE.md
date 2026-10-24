@@ -107,3 +107,13 @@
 - **Tests:** `RequirePermissionTests` (6): the three texts and status codes, one-of-several keys, no key = session only, Identity down = 503 not 401.
 - **Handover for the OmidBank.Common team:** `docs/OmidBank.Common-Authorization.md`.
 - ⚠ The bank-side build fails until `OmidBank.Common` >= 14.7.5 with these files is published. `Admin.Api` of Identity was not compiled here.
+
+### 12. Facility Domain review fixes (items 3 to 6 of the review)
+| Class | Change | Why | Where |
+|---|---|---|---|
+| `CompanyRules.Delete` | takes `hasApprovedLoans` and `hasOpenLoans` and throws the two messages itself | the rule "a company with approved or open loans is not deleted" was only in the handler; now it is in the Domain, same pattern as `isLocked` in `PersonnelRules.Delete`. Texts unchanged | `Domain/Rules/Companies/CompanyRules.cs`, `Application/Handler/Companies/Commands/DeleteCompany/DeleteCompanyCommandHandler.cs` |
+| `PersonnelRules.Undelete` | refuses `Deleted` or an undefined status; clears `DeleteFile` and `DeleteFileId` | restore cleared the delete text but kept the delete letter on the person; the stored file itself stays | `Domain/Rules/Employees/PersonnelRules.cs` |
+| `CompanyRules.SetBalances` | `BalancesVersion` moves only when a month really changed | a save with no change gave a needless 409 to another user who had the table open | `Domain/Rules/Companies/CompanyRules.cs` |
+| `CompanyRules` | new constant `MinCancelDate` (1405/01/01) used by `Cancel` | the date was written inline | `Domain/Rules/Companies/CompanyRules.cs` |
+- **Tests:** new `DomainRulesTests` (4). Facility 120 tests, 119 passed, 1 skipped (Minio), 0 failed.
+- Not done (need a decision): separate credit version instead of bumping the company `Version` on loan registration; checking Murabaha rows of the usable-percent table against `MurabahaRates`.

@@ -12,12 +12,10 @@ public sealed class DeleteCompanyCommandHandler : CompanyHandlerBase, IBaseHandl
     public async Task<BaseMessageResponse<bool>> Handle(DeleteCompanyCommand request, CancellationToken ct)
     {
         var company = await CompanyInScopeAsync(request.Id, ct, K.CompaniesDelete);
-        if (await LoanRepository.Requests.AnyAsync(l => l.CompanyId == company.Id && l.Status == LoanRequestStatus.Approved, ct))
-            throw Invalid("شرکتی که درخواست تأییدشده دارد حذف نمی‌شود؛ قرارداد را لغو کنید.");
-        if (await LoanRepository.Requests.AnyAsync(l => l.CompanyId == company.Id && LoanRequestRules.OpenStatuses.Contains(l.Status), ct))
-            throw Invalid("این شرکت درخواست وام در جریان تأیید دارد؛ ابتدا آن درخواست‌ها را لغو یا تعیین وضعیت کنید.");
+        var hasApprovedLoans = await LoanRepository.Requests.AnyAsync(l => l.CompanyId == company.Id && l.Status == LoanRequestStatus.Approved, ct);
+        var hasOpenLoans = await LoanRepository.Requests.AnyAsync(l => l.CompanyId == company.Id && LoanRequestRules.OpenStatuses.Contains(l.Status), ct);
         var statusBefore = company.Status;
-        company.Delete(request.Description, Now);
+        company.Delete(request.Description, hasApprovedLoans, hasOpenLoans, Now);
         Log(ChangeLogCategory.Company, "حذف شرکت", $"{company.Name} — {request.Description.Trim()}", company,
             new { status = statusBefore }, new { status = company.Status },
             RestoreKinds.CompanyDelete, new CompanyDeleteRestorePayload(company.Id, statusBefore, company.Version));

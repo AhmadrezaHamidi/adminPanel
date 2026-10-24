@@ -83,9 +83,13 @@ public static class PersonnelRules
     public static void Undelete(this PersonnelEntity person, PersonnelStatus status, Registrar by, DateTime now)
     {
         if (person.Status != PersonnelStatus.Deleted) throw new FacilityDomainException("این فرد حذف‌شده نیست.");
+        if (status == PersonnelStatus.Deleted || !Enum.IsDefined(status)) throw new FacilityDomainException("وضعیت بازگردانی نامعتبر است.");
         person.History.Add(NewHistory(PersonnelStatus.Deleted, status, null, "بازگردانی", by, now));
         person.Status = status;
         person.DeleteDescription = null;
+        // فایل مستند حذف در StoredFiles می‌ماند؛ فقط ارجاع فرد به آن برداشته می‌شود (مثل توضیح حذف).
+        person.DeleteFile = null;
+        person.DeleteFileId = null;
         person.Bump();
     }
 

@@ -9,6 +9,9 @@ public static class CompanyRules
     public static readonly DateOnly MaxContractDate = Jalali.ToDate(1450, 12, 29);
     public static readonly DateOnly MinAccountOpeningDate = Jalali.ToDate(1380, 1, 1);
 
+    /// <summary>اولین تاریخ مجاز لغو قرارداد (US-B6).</summary>
+    public static readonly DateOnly MinCancelDate = Jalali.ToDate(1405, 1, 1);
+
     public static CompanyEntity Create(int schemeId, string nationalId, string branchCode, CompanyData data, int maxPlans,
         Registrar by, DateTime now, StoredFileEntity? agreementFile)
     {
@@ -43,7 +46,7 @@ public static class CompanyRules
         EnsureNotDeleted(company);
         if (company.Status != CompanyStatus.Active) throw new FacilityDomainException("قرارداد این شرکت فعال نیست.");
         if (reason.Type != ReasonType.ContractCancel || !reason.IsActive) throw new FacilityDomainException("انتخاب دلیل لغو الزامی است.");
-        if (cancelDate < Jalali.ToDate(1405, 1, 1) || cancelDate > today) throw new FacilityDomainException("تاریخ لغو باید از ۱۴۰۵/۰۱/۰۱ تا امروز باشد.");
+        if (cancelDate < MinCancelDate || cancelDate > today) throw new FacilityDomainException("تاریخ لغو باید از ۱۴۰۵/۰۱/۰۱ تا امروز باشد.");
         description = (description ?? "").Trim();
         if (description.Length is < 5 or > 1000) throw new FacilityDomainException("درج دلیل (۵ تا ۱۰۰۰ حرف) الزامی است.");
         company.Status = CompanyStatus.Cancelled;
@@ -60,10 +63,16 @@ public static class CompanyRules
         company.Bump();
     }
 
-    /// <summary>حذف نرم؛ در داشبورد «شرکت‌های حذف‌شده» می‌ماند. شرکتی که درخواست تأییدشده دارد حذف نمی‌شود (بررسی در Handler).</summary>
-    public static void Delete(this CompanyEntity company, string description, DateTime now)
+    /// <summary>
+    /// حذف نرم؛ در داشبورد «شرکت‌های حذف‌شده» می‌ماند. شرکتی که درخواست تأییدشده یا در جریان تأیید دارد حذف نمی‌شود
+    /// (Handler از Repository می‌پرسد و نتیجه را می‌دهد، مثل isLocked در PersonnelRules.Delete).
+    /// </summary>
+    public static void Delete(this CompanyEntity company, string description, bool hasApprovedLoans, bool hasOpenLoans, DateTime now)
     {
         EnsureNotDeleted(company);
+        if (hasApprovedLoans) throw new FacilityDomainException("شرکتی که درخواست تأییدشده دارد حذف نمی‌شود؛ قرارداد را لغو کنید.");
+        if (hasOpenLoans)
+            throw new FacilityDomainException("این شرکت درخواست وام در جریان تأیید دارد؛ ابتدا آن درخواست‌ها را لغو یا تعیین وضعیت کنید.");
         description = (description ?? "").Trim();
         if (description.Length is < 5 or > 500) throw new FacilityDomainException("توضیح حذف: ۵ تا ۵۰۰ حرف.");
         company.DeletedAt = now;
@@ -106,7 +115,8 @@ public static class CompanyRules
             else SetAmount(row, amount.Value, by, now);
             changes.Add((month, before, amount));
         }
-        company.BalancesVersion++;
+        // ذخیرهٔ بی‌تغییر نسخه را بالا نمی‌برد تا کاربر دیگری که هم‌زمان جدول را باز کرده بی‌دلیل خطای هم‌زمانی نگیرد.
+        if (changes.Count > 0) company.BalancesVersion++;
         return changes;
     }
 
