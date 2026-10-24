@@ -35,6 +35,7 @@ public sealed record FacilityErDocument(string Markdown, string Html, int TableC
     {
         ["SchemeSettings.SchemeId"] = "هر طرح یک فرم اطلاعات پایه",
         ["SchemePlans.SchemeId"] = "طرح‌های جدول درصد قابل استفاده",
+        ["Reasons.SchemeId"] = "دلایل و فهرست‌های هر طرح (فرم طرح، موارد ۱۱ تا ۱۴)",
         ["Companies.SchemeId"] = "شرکت عضو یک طرح کلان است",
         ["Companies.AgreementFileId"] = "فایل تفاهم‌نامه",
         ["CompanyPlans.CompanyId"] = "طرح‌های تفاهم‌نامهٔ شرکت (۱ تا سقف)",

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Admin.Api.Filters;
 using IdentityService.Common.Authorization;
 using Admin.Api.Authorization;
@@ -20,6 +21,11 @@ namespace Admin.Api.Controllers.V2.UserManagement
     /// </summary>
     [Route("UserManagement")]
     [ApiVersion("2")]
+    // احراز هویت و مجوز هر اکشن با [RequirePermission] است (توکن از کوکی یا Bearer ← PanelAccessProvider).
+    // [Authorize] ِ کلاس پایه (BaseApplicationApi ِ OmidBank) با JWT ِ ASP.NET کار می‌کند و توکن کوکی را نمی‌خواند؛
+    // بدون این، درخواست با کوکی قبل از رسیدن به [RequirePermission] 401 ِ خالی می‌گیرد.
+    // ⚠ هر اکشن تازه در این کنترلر باید [RequirePermission(...)] داشته باشد.
+    [AllowAnonymous]
     public class UserManagementController : BaseIdentityApplicationApi
     {
         // ── تب ۱: مدیریت دسترسی‌ها ────────────────────────────────────────────────

@@ -30,11 +30,38 @@ public sealed class PanelAccessQueryRepository : IPanelAccessQueryRepository
         return roles.Select(r => (r.RoleId, r.AllowedScopeType)).ToList();
     }
 
-    public Task<List<string>> GetActiveActionNamesAsync(List<int> roleIds, CancellationToken cancellationToken)
-        => _db.RolePanelMenu.AsNoTracking()
-            .Where(rm => roleIds.Contains(rm.RoleId) && rm.PanelMenu.IsActive && rm.PanelMenu.ActionName != null)
-            .Select(rm => rm.PanelMenu.ActionName!)
+    /// <summary>
+    /// کلیدهای مجوز هر نقش: فقط ActionName با پیشوند facility. یا admin. و بدون تکرار، همان‌جا در SQL
+    /// (منوهای قدیمی بی‌کلید به برنامه نمی‌آیند). از IX_RolePanelMenu_RoleId استفاده می‌کند.
+    /// </summary>
+    public async Task<List<(int RoleId, string Key)>> GetActiveRoleKeysAsync(List<int> roleIds, CancellationToken cancellationToken)
+    {
+        var rows = await _db.RolePanelMenu.AsNoTracking()
+            .Where(rm => roleIds.Contains(rm.RoleId) && rm.PanelMenu.IsActive && rm.PanelMenu.ActionName != null
+                         && (rm.PanelMenu.ActionName!.StartsWith("facility.") || rm.PanelMenu.ActionName!.StartsWith("admin.")))
+            .Select(rm => new { rm.RoleId, Key = rm.PanelMenu.ActionName! })
+            .Distinct()
             .ToListAsync(cancellationToken);
+
+        return rows.Select(r => (r.RoleId, r.Key)).ToList();
+    }
+
+    public async Task<List<PanelTestUser>> GetPanelUsersForTestAsync(CancellationToken cancellationToken)
+    {
+        var users = await _db.PanelUser.AsNoTracking()
+            .OrderBy(u => u.Id)
+            .Select(u => new
+            {
+                u.Id, u.UserName, u.Person.FirstName, u.Person.LastName, u.IsActive,
+                u.UserCode, u.BranchCode, u.BranchName, u.CompanyId,
+                Roles = u.PanelUserRoles.Where(ur => ur.Role.IsActive).Select(ur => ur.Role.Title).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        return users.Select(u => new PanelTestUser(
+            u.Id, u.UserName, $"{u.FirstName} {u.LastName}".Trim(), u.IsActive,
+            u.UserCode, u.BranchCode, u.BranchName, u.CompanyId, u.Roles)).ToList();
+    }
 
     public Task<List<int>> GetPanelUserIdsByRoleAsync(int roleId, CancellationToken cancellationToken)
         => _db.PanelUserRole.AsNoTracking()

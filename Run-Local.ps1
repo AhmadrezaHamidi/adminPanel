@@ -206,13 +206,19 @@ if ($IdentityDb) {
   Step "Identity database [$IdentityDb]"
   $db = "$Root\identityservice\Database"
   Sql $IdentityDb "$db\01_panel_access.sql" 'Identity 01: PanelUser.UserCode/BranchCode/BranchName/CompanyId + Role.AllowedScopeType'
-  Sql $IdentityDb "$db\02_panel_access_seed.sql" 'Identity 02: 39 keys, 5 roles, matrix'
-  $seed = Join-Path $out '02b_panel_access_test_users.local.sql'
-  $text = [IO.File]::ReadAllText("$db\02b_panel_access_test_users.sql", [Text.Encoding]::UTF8)
-  $text = $text -replace "(@TemplateUserName NVARCHAR\(100\) = N')[^']*'", "`${1}$TemplateUser'"
-  [IO.File]::WriteAllText($seed, $text, [Text.UTF8Encoding]::new($true))
-  Sql $IdentityDb $seed "Identity 02b: users admin.test / digital.test / branch.test / manager.test / hr.test ... (password = $TemplateUser's)"
-  if ($alfa -ne '1' -or $gamma -ne '3') { Bad "02b gives manager.test/hr.test company 1 and manager3.test company 3, but Facility has Alfa=$alfa Gamma=$gamma" }
+  Sql $IdentityDb "$db\02_panel_access_seed.sql" 'Identity 02: 37 keys, 5 roles, matrix'
+  Sql $IdentityDb "$db\05_vw_PanelUserAccess.sql" 'Identity 05: view dbo.vw_PanelUserAccess'
+  foreach ($name in '02b_panel_access_test_users', '02c_panel_access_more_test_users') {
+    $seed = Join-Path $out "$name.local.sql"
+    $text = [IO.File]::ReadAllText("$db\$name.sql", [Text.Encoding]::UTF8)
+    $text = $text -replace "(@TemplateUserName NVARCHAR\(100\) = N')[^']*'", "`${1}$TemplateUser'"
+    $text = $text -replace "(@AlfaCompanyId\s+VARCHAR\(50\) = ')[^']*'", "`${1}$alfa'"
+    $text = $text -replace "(@GammaCompanyId\s+VARCHAR\(50\) = ')[^']*'", "`${1}$gamma'"
+    $text = $text -replace "(@DeltaCompanyId\s+VARCHAR\(50\) = ')[^']*'", "`${1}$delta'"
+    $text = $text -replace "(@ZetaCompanyId\s+VARCHAR\(50\) = ')[^']*'", "`${1}$zeta'"
+    [IO.File]::WriteAllText($seed, $text, [Text.UTF8Encoding]::new($true))
+    Sql $IdentityDb $seed "Identity $($name.Substring(0, 3)): *.test users (password = $TemplateUser's; Alfa=$alfa Gamma=$gamma Delta=$delta Zeta=$zeta)"
+  }
   Sql $IdentityDb "$db\03_panel_access_tests.sql" 'Identity 03: access checks'
   $check = Join-Path $out 'sql-03_panel_access_tests.log'
   $fails = @(Select-String -Path $check -Pattern 'FAIL').Count

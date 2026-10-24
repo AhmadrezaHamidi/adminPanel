@@ -21,7 +21,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace FacilityManagement.Tests.Handlers;
 
 /// <summary>
-/// همان ۲۴ سناریوی scripts/Test-PanelAccess.ps1 بدون Identity واقعی: Facility کامل (HTTP، [RequireFacilityPermission]، EF روی SQLite)
+/// همان ۲۴ سناریوی scripts/Test-PanelAccess.ps1 بدون Identity واقعی: Facility کامل (HTTP، [RequirePermission]، EF روی SQLite)
 /// و سرویس واقعی IdentityAuthorizationService (توکن در هدر Authorization: Bearer)؛ فقط HTTP به Identity با یک Handler جعلی جواب داده می‌شود که دقیقاً قالب
 /// Admin.Api/Controllers/InternalAuthorizationController.cs را برمی‌گرداند. کلیدهای هر نقش از ماتریس
 /// identityservice/Database/02_panel_access_seed.sql خوانده می‌شود و کاربران همان 02b هستند.

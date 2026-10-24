@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    پیش‌نیاز: facility_panel_migrations.sql (جداول + طرح نگین میثاق + طرح‌ها و دلایل)
    ترتیب: اول همین فایل روی دیتابیس Facility، بعد
-          identityservice/Database/08_test_users.sql روی دیتابیس Identity (کاربران و نقش‌های تست).
+          identityservice/Database/02b_panel_access_test_users.sql روی دیتابیس Identity (کاربران و نقش‌های تست؛ شناسهٔ شرکت‌ها در @AlfaCompanyId و @GammaCompanyId).
 
    همان دادهٔ نمونهٔ کد (FacilityPanelSampleData) که تست‌های خودکار و فرانت با آن نوشته شده‌اند:
      ۳ شرکت   آلفا و بتا در شعبهٔ 150002، گاما در 150003؛ قرارداد ۳ ماه شمسی پیش
@@ -252,7 +252,7 @@ JOIN @companies co ON co.k = l.Company;
 COMMIT;
 
 /* ── گزارش ── */
-SELECT N'شناسهٔ شرکت‌ها (در 08_test_users.sql همین‌ها را بگذارید)' AS [مورد],
+SELECT N'شناسهٔ شرکت‌ها (در 02b_panel_access_test_users.sql همین‌ها را بگذارید)' AS [مورد],
        CONCAT(N'آلفا=', @alfa, N'  بتا=', @beta, N'  گاما=', @gamma) AS [مقدار]
 UNION ALL SELECT N'تاریخ قرارداد (شمسی)', CONCAT(@cy, '/', FORMAT(@cm, '00'), '/', FORMAT(@cd, '00'))
 UNION ALL SELECT N'پرسنل', CAST((SELECT COUNT(*) FROM @people) AS NVARCHAR(10))

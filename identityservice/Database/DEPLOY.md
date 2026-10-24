@@ -1,5 +1,7 @@
 # Panel access model: deploy guide for the bank DBA
 
+Stage step-by-step (Identity + Facility, Persian): `docs/STAGE-DEPLOY.md`.
+
 Target: the bank's **Identity** database (Base schema: `PanelUser`, `Role`, `PanelMenu`, `PanelUserRole`,
 `RolePanelMenu`, `Person`). No new tables. SQL Server 2016+ (2017+ only for the optional test script 03).
 
@@ -21,6 +23,9 @@ Business rule kept from the document matrix: `digital_branch` has `admin.users.w
 | `99_panel_access_rollback.sql` | Rollback after a committed deploy. |
 | `01_panel_access.sql`, `02_panel_access_seed.sql`, `04_panel_access_indexes.sql` | The same steps as separate scripts (development), in the order 01 -> 02 -> 04. |
 | `02b_panel_access_test_users.sql`, `03_panel_access_tests.sql` | Test users and tests. **Test/UAT copies only, never on production.** |
+| `05_vw_PanelUserAccess.sql` | Optional view `dbo.vw_PanelUserAccess`: each panel user's roles, effective scope, keys and the access result (same rule as PanelAccessProvider). Safe on production (read-only object). |
+| `06_assign_panel_users.sql` | Assign one of the 5 roles + branch/company to existing panel users. Fill `@Assign`, run with `@Apply = 0` (preview), then `@Apply = 1`. |
+| `02c_panel_access_more_test_users.sql` | More test users for the extra Facility test companies (03_more_test_data). **Test/UAT only.** |
 
 ## Steps
 1. Take a backup (`BACKUP DATABASE ... WITH COPY_ONLY`). Stop or drain Admin.Api if possible.

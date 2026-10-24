@@ -25,7 +25,7 @@ public static class DependencyInjection
         services.AddScoped<FacilityHandlerServices>();
 
         // پیش‌فرض برای میزبانی که کاربر پنل ندارد (FacilityManagement.Api ِ داخلی)؛ بدون این، اعتبارسنجی DI در Development
-        // روی FacilityHandlerServices خطا می‌دهد و برنامه بالا نمی‌آید. Admin.Api بعد از این، FacilityCurrentUserAccessor را ثبت می‌کند.
+        // روی FacilityHandlerServices خطا می‌دهد و برنامه بالا نمی‌آید. AddFacilityPanel (IoC) بعد از این، FacilityCurrentUserAccessor را ثبت می‌کند.
         services.TryAddScoped<IFacilityCurrentUser, NoPanelUser>();
         return services;
     }

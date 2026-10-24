@@ -13,7 +13,12 @@ GO
 -- رمز همهٔ کاربران تست = رمز این کاربر الگو (هش کپی می‌شود). اگر الگو نبود، ورود با این کاربران ممکن نیست
 -- ولی تست‌های SQL (03) کار می‌کنند.
 DECLARE @TemplateUserName NVARCHAR(100) = N'admin';   -- ⚠ یک کاربر پنل موجود
+-- ⚠ شناسهٔ شرکت‌ها در دیتابیس Facility (خروجی آخر facilitymanagement/Database/02_test_data.sql؛ روی دیتابیس تازه 1 و 3)
+DECLARE @AlfaCompanyId  VARCHAR(50) = '1';
+DECLARE @GammaCompanyId VARCHAR(50) = '3';
 DECLARE @Hash VARCHAR(100) = ISNULL((SELECT TOP 1 PasswordHash FROM dbo.PanelUser WHERE UserName = @TemplateUserName), 'SET-PASSWORD-IN-PANEL');
+IF @Hash = 'SET-PASSWORD-IN-PANEL'
+    PRINT N'⚠ 02b: کاربر الگو پیدا نشد؛ کاربران تست ساخته می‌شوند ولی با رمز نمی‌توانند وارد شوند.';
 
 DECLARE @Users TABLE (UserName NVARCHAR(100), FullName NVARCHAR(100), UserCode VARCHAR(20), RoleTitle VARCHAR(100),
                       BranchCode NVARCHAR(50), BranchName NVARCHAR(100), CompanyId VARCHAR(50), IsActive BIT, Mobile VARCHAR(11));
@@ -22,12 +27,12 @@ INSERT @Users VALUES
  (N'digital.test',  N'شعبهٔ دیجیتال تست',    'T002', 'digital_branch',  N'150001', N'شعبهٔ دیجیتال',     NULL, 1, '09120009002'),
  (N'branch.test',   N'کاربر شعبه بازار',     'T003', 'branch_user',     N'150002', N'شعبه بازار تهران', NULL, 1, '09120009003'),
  (N'branch2.test',  N'کاربر شعبه ونک',       'T004', 'branch_user',     N'150003', N'شعبه ونک',         NULL, 1, '09120009004'),
- (N'manager.test',  N'مدیر شرکت آلفا',       'T005', 'company_manager', N'150002', N'شعبه بازار تهران', '1',  1, '09120009005'),
- (N'hr.test',       N'منابع انسانی آلفا',    'T006', 'company_hr',      N'150002', N'شعبه بازار تهران', '1',  1, '09120009006'),
- (N'manager3.test', N'مدیر شرکت گاما',       'T007', 'company_manager', N'150003', N'شعبه ونک',         '3',  1, '09120009007'),
+ (N'manager.test',  N'مدیر شرکت آلفا',       'T005', 'company_manager', N'150002', N'شعبه بازار تهران', @AlfaCompanyId,  1, '09120009005'),
+ (N'hr.test',       N'منابع انسانی آلفا',    'T006', 'company_hr',      N'150002', N'شعبه بازار تهران', @AlfaCompanyId,  1, '09120009006'),
+ (N'manager3.test', N'مدیر شرکت گاما',       'T007', 'company_manager', N'150003', N'شعبه ونک',         @GammaCompanyId,  1, '09120009007'),
  (N'inactive.test', N'کاربر غیرفعال',        'T008', 'branch_user',     N'150002', N'شعبه بازار تهران', NULL, 0, '09120009008'),
  (N'noscope.test',  N'کاربر شعبه بدون شعبه', 'T009', 'branch_user',     NULL,      NULL,               NULL, 1, '09120009009'),
- (N'hr2.test',      N'منابع انسانی محدود',   'T010', 'hr2.test:personal', N'150002', N'شعبه بازار تهران', '1', 1, '09120009010');
+ (N'hr2.test',      N'منابع انسانی محدود',   'T010', 'hr2.test:personal', N'150002', N'شعبه بازار تهران', @AlfaCompanyId, 1, '09120009010');
 
 -- نقش شخصی (US-A3: اعطا/سلب جدا برای یک کاربر بدون جدول جدید): کپی نقش منابع انسانی، بدون «ثبت درخواست وام»
 IF NOT EXISTS (SELECT 1 FROM dbo.Role WHERE Title = 'hr2.test:personal')

@@ -10,10 +10,12 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 		<PackageReference Include="Scrutor" Version="4.2.2" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\FacilityManagement.Application\FacilityManagement.Application.csproj" />
 		<ProjectReference Include="..\FacilityManagement.Infrastructure\FacilityManagement.Infrastructure.csproj" />
 		<ProjectReference Include="..\FacilityManagement.Services\FacilityManagement.Services.csproj" />
 	</ItemGroup>

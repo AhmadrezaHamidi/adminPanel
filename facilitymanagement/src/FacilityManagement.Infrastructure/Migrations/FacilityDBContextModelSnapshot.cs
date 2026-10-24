@@ -819,6 +819,10 @@ namespace FacilityManagement.Infrastructure.Migrations
                         .HasColumnType("bit")
                         .HasComment("فعال");
 
+                    b.Property<int>("SchemeId")
+                        .HasColumnType("int")
+                        .HasComment("طرحی که این مورد به آن تعلق دارد");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("int")
                         .HasComment("ترتیب نمایش");
@@ -835,7 +839,11 @@ namespace FacilityManagement.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Type", "IsActive", "SortOrder");
+                    b.HasIndex("SchemeId", "Type", "IsActive", "SortOrder");
+
+                    b.HasIndex("SchemeId", "Type", "Title")
+                        .IsUnique()
+                        .HasFilter("[IsActive] = 1");
 
                     b.ToTable("Reasons", "panel", t =>
                         {
@@ -1252,6 +1260,15 @@ namespace FacilityManagement.Infrastructure.Migrations
                     b.HasOne("FacilityManagement.Domain.Entity.CompanyEntity", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FacilityManagement.Domain.Entity.ReasonEntity", b =>
+                {
+                    b.HasOne("FacilityManagement.Domain.Entity.SchemeEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SchemeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

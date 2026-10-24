@@ -1,13 +1,5 @@
 namespace FacilityManagement.Common.Authorization;
 
-/// <summary>دامنهٔ دادهٔ کاربر پنل (از Role.AllowedScopeType).</summary>
-public enum PanelScopeType : byte
-{
-    Global = 0,
-    Branch = 1,
-    Company = 2,
-}
-
 /// <summary>
 /// دسترسی مؤثر یک کاربر پنل: کلیدهای نقش‌های فعالش (PanelUserRole ← RolePanelMenu ← PanelMenu.ActionName)
 /// و یک دامنه برای همهٔ کلیدها: سراسری، شعبهٔ خودش (PanelUser.BranchCode) یا شرکت خودش (PanelUser.CompanyId).

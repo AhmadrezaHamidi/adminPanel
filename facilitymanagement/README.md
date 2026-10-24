@@ -6,16 +6,16 @@ Solution جدا، با همان معماری IdentityService (دو میزبان�
 facilitymanagement/
 ├── FacilityManagement.sln
 ├── custom-nuget/NuGet.Config           فید OmidBank.Common (مثل Identity)
-├── Admin.Api/                          میزبان پنل: Controllers/V2، Authorization ([RequireFacilityPermission])، Base، Middlewares، Swagger
+├── Admin.Api/                          میزبان پنل: Controllers/V2 ([RequirePermission])، Base، Middlewares، Swagger
 ├── src/
 │   ├── FacilityManagement.Api             میزبان داخلی/سرویس‌به‌سرویس: Controllers/V2/Internal ([FacilityInternalApiKey])
-│   ├── FacilityManagement.Common          Authorization (PanelAccess، IPanelAccessProvider) و Attributes مشترک دو میزبان
+│   ├── FacilityManagement.Common          Authorization ([RequirePermission]، PanelAccess، IPanelAccessProvider) و Attributes مشترک دو میزبان
 │   ├── FacilityManagement.Domain          Entity (XxxEntity)، Rules (قواعد کسب‌وکار)، Services (Interface ِ Repositoryها)، Enums، Helpers، Models
 │   ├── FacilityManagement.Contracts       ReadModels، CommandResponses، Services/Storage، Transaction (IUnitOfWork)
 │   ├── FacilityManagement.Application     Handler/<بخش>/{Commands,Queries,Shared} با BaseCommand/BaseQuery/BaseMessageResponse، Authorization
 │   ├── FacilityManagement.Services        IdentityAuthorizationService (توکن ← Identity Resolve ← PanelAccess)
 │   ├── FacilityManagement.Infrastructure  DBContext (FacilityDBContext)، Configuration، Migrations، Repositories، Seed، Services/Storage (Minio)
-│   └── FacilityManagement.IoC             DependencyContainer.RegisterServices (Scrutor روی Repositories)
+│   └── FacilityManagement.IoC             AddFacilityPanel / AddFacilityCore (ثبت همهٔ لایه‌ها) و DependencyContainer (Scrutor روی Repositories)
 ├── test/FacilityManagement.Tests          سناریوهای کسب‌وکار (Handler) + HTTP از کنترلر تا دیتابیس
 ├── tools/FacilityErDoc                 تولید سند ER
 ├── Database/                           اسکریپت Migration برای SQL Server
@@ -23,7 +23,7 @@ facilitymanagement/
 ```
 
 جریان یک درخواست پنل:
-`Controller (BaseFacilityAdminApi)` ← `[RequireFacilityPermission(کلید، …)]` (توکن از کوکی یا `Authorization: Bearer` ← Identity) ←
+`Controller (BaseFacilityAdminApi)` ← `[RequirePermission(کلید، …)]` (توکن از کوکی یا `Authorization: Bearer` ← Identity) ←
 `MediatR` ← `Handler` ← `Repository` ← `IUnitOfWork.SaveChangesAsync` ← `BaseResult` (کد HTTP مثل قبل: ۴۰۰، ۴۰۱، ۴۰۳، ۴۰۴، ۴۰۹، ۴۲۲، ۵۰۳).
 
 ## اجرا و تست
