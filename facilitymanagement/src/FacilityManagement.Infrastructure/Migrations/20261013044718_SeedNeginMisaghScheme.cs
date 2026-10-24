@@ -7,7 +7,7 @@ namespace FacilityManagement.Infrastructure.Migrations
     /// <summary>
     /// دادهٔ اولیهٔ صفحهٔ اول نمونهٔ پنل (اطلاعات پایه): طرح «نگین میثاق»، تنظیمات، ۳۰ طرح جدول درصد قابل استفاده
     /// (ترتیب buildPlanMatrix نمونه: قرض‌الحسنه، سپس هر نرخ مرابحه با همهٔ مدت‌ها) و فهرست‌های دلایل.
-    /// نرخ‌ها و درصدها «درصد» هستند. اجرای دوباره چیزی اضافه نمی‌کند. همان FacilityPanelSeed (برای SQLite محلی).
+    /// نرخ‌ها و درصدها «درصد» هستند. اجرای دوباره چیزی اضافه نمی‌کند. همان FacilityPanelSeed.
     /// </summary>
     public partial class SeedNeginMisaghScheme : Migration
     {

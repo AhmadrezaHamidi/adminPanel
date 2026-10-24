@@ -1,6 +1,6 @@
 # نقشهٔ دادهٔ پنل نگین میثاق (Facility)
 
-همهٔ 18 جدول سرویس Facility (اسکیمای `panel`) با 159 فیلد و 28 کلید خارجی؛ ساخته‌شده مستقیم از مدل EF.
+همهٔ 18 جدول سرویس Facility (اسکیمای `panel`) با 160 فیلد و 29 کلید خارجی؛ ساخته‌شده مستقیم از مدل EF.
 نسخهٔ HTML همین سند: [`Facility-ER.html`](Facility-ER.html). تولید دوباره: `dotnet run --project facilitymanagement/tools/FacilityErDoc` (تست `FacilityErDocumentTests` کهنه بودنش را می‌گیرد).
 
 **قراردادها:** مبلغ‌ها ریال؛ تاریخ‌ها میلادی ذخیره و شمسی نمایش؛ نرخ و درصد به درصد (۴ یعنی ۴٪). ستون‌های Registrar / By / EditedBy عکس فوری کاربر در لحظهٔ عملیات‌اند (JSON). توضیح هر جدول و ستون در SQL Server هم ثبت شده است (MS_Description).
@@ -36,6 +36,7 @@ erDiagram
   LoanRequests ||--o{ LoanRequestHistory : "RequestId"
   Files ||--o{ LoanRequestDocuments : "FileId"
   LoanRequests ||--o{ LoanRequestDocuments : "RequestId"
+  Schemes ||--o{ Reasons : "SchemeId"
   Companies |o--o{ ChangeLogs : "CompanyId"
   Schemes {
     int Id PK "شناسهٔ طرح (Identity)"
@@ -160,13 +161,13 @@ erDiagram
   LoanBatches {
     long Id PK "شناسهٔ ثبت"
     long CompanyId FK "شرکت"
+    string BranchCode "کپی شعبهٔ شرکت"
     int PlanId FK "طرح"
     byte Mode "۱ مبلغ یکسان، ۲ مبلغ جدا برای هر نفر"
     date BaseDate "تاریخ مبنا (فقط یک ماه گذشته)"
     string Description "توضیح"
     string Registrar "عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، ن…"
     datetime CreatedAt "زمان ثبت"
-    string BranchCode "کپی شعبهٔ شرکت"
   }
   LoanRequests {
     long Id PK "شناسهٔ درخواست"
@@ -202,8 +203,9 @@ erDiagram
   }
   Reasons {
     int Id PK "شناسه"
-    byte Type "۱ لغو قرارداد، ۲ رد وام، ۳ عدم اعطای غیرحضوری،…"
-    string Title "عنوان"
+    int SchemeId FK,UK "طرحی که این مورد به آن تعلق دارد"
+    byte Type UK "۱ لغو قرارداد، ۲ رد وام، ۳ عدم اعطای غیرحضوری،…"
+    string Title UK "عنوان"
     bool IsActive "فعال"
     int SortOrder "ترتیب نمایش"
   }
@@ -249,7 +251,7 @@ erDiagram
 | `Title` | `nvarchar(100)` |  |  | نام طرح |
 | `IsActive` | `bit` |  |  | فعال/غیرفعال |
 
-**ارجاع‌دهنده:** `SchemeSettings`، `Companies`
+**ارجاع‌دهنده:** `SchemeSettings`، `Companies`، `Reasons`
 
 ### `SchemeSettings` — اطلاعات پایهٔ طرح
 
@@ -465,13 +467,13 @@ US-E3: وضعیت‌ها با تاریخ و ساعت
 |---|---|---|---|---|
 | `Id` | `bigint` | PK |  | شناسهٔ ثبت |
 | `CompanyId` | `bigint` | FK |  | شرکت |
+| `BranchCode` | `varchar(50)` |  |  | کپی شعبهٔ شرکت |
 | `PlanId` | `int` | FK |  | طرح |
 | `Mode` | `tinyint` |  |  | ۱ مبلغ یکسان، ۲ مبلغ جدا برای هر نفر |
 | `BaseDate` | `date` |  |  | تاریخ مبنا (فقط یک ماه گذشته) |
 | `Description` | `nvarchar(1000)` |  | ✓ | توضیح |
 | `Registrar` | `nvarchar(400)` |  |  | عکس فوری کاربر (JSON): شناسه، نام، کد کاربر، نام و کد شعبه |
 | `CreatedAt` | `datetime2` |  |  | زمان ثبت |
-| `BranchCode` | `varchar(50)` |  |  | کپی شعبهٔ شرکت |
 
 **مرجع:** `CompanyId` → `Companies`، `PlanId` → `SchemePlans`
 
@@ -543,10 +545,13 @@ US-E3: وضعیت‌ها با تاریخ و ساعت
 | فیلد | نوع SQL | کلید | Null | توضیح |
 |---|---|---|---|---|
 | `Id` | `int` | PK |  | شناسه |
-| `Type` | `tinyint` | IX |  | ۱ لغو قرارداد، ۲ رد وام، ۳ عدم اعطای غیرحضوری، ۴ لغو درخواست، ۵ رد پرسنل، ۶ نوع مستند |
-| `Title` | `nvarchar(100)` |  |  | عنوان |
+| `SchemeId` | `int` | FK, UK |  | طرحی که این مورد به آن تعلق دارد |
+| `Type` | `tinyint` | UK |  | ۱ لغو قرارداد، ۲ رد وام، ۳ عدم اعطای غیرحضوری، ۴ لغو درخواست، ۵ رد پرسنل، ۶ نوع مستند |
+| `Title` | `nvarchar(100)` | UK |  | عنوان |
 | `IsActive` | `bit` | IX |  | فعال |
 | `SortOrder` | `int` | IX |  | ترتیب نمایش |
+
+**مرجع:** `SchemeId` → `Schemes`
 
 **ارجاع‌دهنده:** `CompanyCancellations`، `BalanceDocuments`
 
@@ -622,6 +627,7 @@ US-A4: هر ثبت، ویرایش، لغو، حذف و تصمیم
 | `LoanRequestHistory.RequestId` | `LoanRequests` | ۱ : N | ✓ | Cascade | تاریخچهٔ تصمیم‌ها |
 | `LoanRequestDocuments.FileId` | `Files` | ۱ : N | ✓ | Restrict | یک فایل برای چند درخواست گروهی |
 | `LoanRequestDocuments.RequestId` | `LoanRequests` | ۱ : N | ✓ | Cascade | پیوست‌های تصمیم |
+| `Reasons.SchemeId` | `Schemes` | ۱ : N | ✓ | Restrict | دلایل و فهرست‌های هر طرح (فرم طرح، موارد ۱۱ تا ۱۴) |
 | `ChangeLogs.CompanyId` | `Companies` | ۰..۱ : N | — | Restrict | گزارش تغییرات شرکت |
 
 ## رابطه‌های بدون کلید خارجی

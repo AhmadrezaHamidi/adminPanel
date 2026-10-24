@@ -19,13 +19,10 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
     public const string HttpClientName = "Identity";
 
     /// <summary>
-    /// نام پیش‌فرض کوکی توکن؛ باید با کوکی‌ای که Admin.Api ِ Identity هنگام Login می‌گذارد (CookieKey.Token) یکی باشد.
-    /// اگر فرق دارد در تنظیمات «FacilityPanel:TokenCookieName» بگذارید.
+    /// مدت کش نتیجهٔ Resolve اگر «Identity:AccessCacheSeconds» تنظیم نشده باشد.
+    /// ⚠ با نیاز «خروج فوری» (معیار ۶) هماهنگ کن؛ ۳۰ ثانیه یعنی تا ۳۰ ثانیه تأخیر.
     /// </summary>
-    public const string TokenCookie = "token";
-
-    /// <summary>⚠ با نیاز «خروج فوری» (معیار ۶) هماهنگ کن؛ ۵ ثانیه یعنی تا ۵ ثانیه تأخیر.</summary>
-    public static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(5);
+    public const int DefaultCacheSeconds = 30;
 
     private static readonly JsonSerializerOptions Json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
@@ -42,11 +39,9 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
         _logger = logger;
     }
 
-    /// <summary>کوکی پنل یا هدر Authorization: Bearer.</summary>
+    /// <summary>توکن JWT فقط از هدر Authorization: Bearer خوانده می‌شود (کوکی خوانده نمی‌شود).</summary>
     public string? ReadToken(HttpContext httpContext)
     {
-        var token = httpContext.Request.Cookies[_configuration["FacilityPanel:TokenCookieName"] ?? TokenCookie];
-        if (!string.IsNullOrEmpty(token)) return token;
         var header = httpContext.Request.Headers.Authorization.ToString();
         return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header.Substring(7).Trim() : null;
     }
@@ -56,6 +51,7 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
         var key = "facility:panel-session:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
         if (_cache.TryGetValue(key, out PanelAccess? cached))
             return cached;
+        var cacheDuration = TimeSpan.FromSeconds(_configuration.GetValue<int?>("Identity:AccessCacheSeconds") ?? DefaultCacheSeconds);
 
         HttpResponseMessage response;
         try
@@ -88,7 +84,7 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
                 // مثلاً 400 «UnsupportedApiVersion» وقتی x-api-version با [ApiVersion] ِ InternalAuthorizationController یکی نیست، یا 404 آدرس غلط
                 _logger.LogError("Identity Resolve returned {StatusCode} at {Url}: {Body}", (int)response.StatusCode,
                     response.RequestMessage?.RequestUri, await response.Content.ReadAsStringAsync(cancellationToken));
-            _cache.Set(key, (PanelAccess?)null, CacheDuration);
+            _cache.Set(key, (PanelAccess?)null, cacheDuration);
             return null;
         }
 
@@ -98,14 +94,14 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
             // نشست نامعتبر از نگاه Identity: Redis نشست را ندارد، JWT نامعتبر، کاربر غیرفعال، بدون نقش فعال،
             // یا دامنهٔ بسته (نقش شعبه بدون BranchCode، نقش شرکت بدون CompanyId، شعبه و شرکت با هم) — علت در لاگ Identity
             _logger.LogWarning("Identity did not resolve the panel session: {Message}", body?.Message);
-            _cache.Set(key, (PanelAccess?)null, CacheDuration);
+            _cache.Set(key, (PanelAccess?)null, cacheDuration);
             return null;
         }
 
         var access = ToAccess(body.Data);
         _logger.LogDebug("Panel user {UserId} resolved: scope {ScopeType} {ScopeId}, {KeyCount} keys",
             access.PanelUserId, access.ScopeType, access.ScopeId, access.Keys.Count);
-        _cache.Set(key, access, CacheDuration);
+        _cache.Set(key, access, cacheDuration);
         return access;
     }
 

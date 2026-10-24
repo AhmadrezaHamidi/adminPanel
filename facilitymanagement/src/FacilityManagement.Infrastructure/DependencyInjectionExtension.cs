@@ -12,7 +12,6 @@ namespace FacilityManagement.Infrastructure;
 /// Repositoryها را FacilityManagement.IoC.DependencyContainer.RegisterServices با Scrutor ثبت می‌کند.
 /// تنظیمات:
 ///   ConnectionStrings:FacilityConnection (یا FacilityPanel)
-///   FacilityPanel:Provider   = SqlServer (پیش‌فرض) | Sqlite (فقط اجرای محلی؛ مثلاً "Data Source=facility-panel.db")
 ///   FacilityPanel:Minio      = { Endpoint: "minio:9000", AccessKey, SecretKey, Bucket: "facility-panel", UseSsl: false, Region,
 ///                                PublicEndpoint: "files.bank.ir", PublicUseSsl: true }
 ///                              PublicEndpoint (اختیاری): آدرسی که مرورگر Minio را با آن می‌بیند؛ لینک‌های دانلود با آن امضا می‌شوند.
@@ -30,12 +29,7 @@ public static class DependencyInjectionExtension
     {
         var connection = configuration.GetConnectionString("FacilityConnection") ?? configuration.GetConnectionString("FacilityPanel")
                          ?? throw new InvalidOperationException("ConnectionStrings:FacilityConnection تنظیم نشده است.");
-        var sqlite = string.Equals(configuration["FacilityPanel:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase);
-        services.AddDbContext<FacilityDBContext>(options =>
-        {
-            if (sqlite) options.UseSqlite(connection);
-            else options.UseSqlServer(connection, FacilityPanelModel.SqlServer);
-        });
+        services.AddDbContext<FacilityDBContext>(options => options.UseSqlServer(connection, FacilityPanelModel.SqlServer));
         services.AddScoped<FacilityDBContextInitialiser>();
         services.AddFacilityFileStorage(configuration);
         return services;
@@ -77,7 +71,6 @@ public static class DependencyInjectionExtension
     /// <summary>
     /// به‌روزرسانی دیتابیس هنگام شروع (مثل InitialiseDatabaseAsync در Identity):
     ///   SQL Server ← اعمال Migrationهای باقی‌مانده (جداول + دادهٔ اولیهٔ طرح نگین میثاق)
-    ///   SQLite (فقط اجرای محلی) ← ساخت جداول از مدل و دادهٔ اولیه
     /// </summary>
     public static async Task InitialiseFacilityDatabaseAsync(this IServiceProvider services, CancellationToken ct = default)
     {

@@ -2,7 +2,7 @@ namespace FacilityManagement.Infrastructure.Seed;
 
 /// <summary>
 /// دادهٔ اولیه: طرح «نگین میثاق» با تنظیمات و جدول درصد قابل استفادهٔ نمونهٔ پنل و فهرست‌های داینامیک.
-/// همان دادهٔ Migration «SeedNeginMisaghScheme»؛ برای SQLite محلی و تست (روی SQL Server خود Migration این را می‌سازد).
+/// همان دادهٔ Migration «SeedNeginMisaghScheme»؛ برای تکمیل دادهٔ نمونه (روی SQL Server خود Migration این را می‌سازد).
 /// </summary>
 public static class FacilityPanelSeed
 {

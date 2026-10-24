@@ -17,7 +17,6 @@ public class MinioStorageTests
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
         {
             ["ConnectionStrings:FacilityPanel"] = "Data Source=unused",
-            ["FacilityPanel:Provider"] = "Sqlite",
             ["FacilityPanel:Minio:Endpoint"] = Environment.GetEnvironmentVariable("FACILITY_TEST_S3"),
             ["FacilityPanel:Minio:AccessKey"] = Environment.GetEnvironmentVariable("FACILITY_TEST_S3_KEY") ?? "test",
             ["FacilityPanel:Minio:SecretKey"] = Environment.GetEnvironmentVariable("FACILITY_TEST_S3_SECRET") ?? "testsecret",

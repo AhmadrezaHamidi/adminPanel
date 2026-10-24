@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -19,28 +18,26 @@ using FacilityManagement.Common.Authorization;
 namespace FacilityManagement.Tests.Handlers;
 
 /// <summary>
-/// از HTTP تا دیتابیس (میزبان Admin.Api): کنترلرهای واقعی، [RequirePermission]، Model Binding (JSON و multipart)، MediatR و EF روی SQLite.
+/// از HTTP تا دیتابیس (میزبان Admin.Api): کنترلرهای واقعی، [RequirePermission]، Model Binding (JSON و multipart)، MediatR و EF روی SQL Server.
 /// Identity با یک IPanelAccessProvider جعلی جایگزین شده (توکن هدر Bearer = نام کاربر). جریان: ثبت شرکت ← میانگین ← معرفی پرسنل ← تأیید ← درخواست وام ← تأیید مدیر.
 /// </summary>
 public class HttpPipelineTests : IAsyncLifetime
 {
-    private readonly SqliteConnection _connection = new SqliteConnection("DataSource=:memory:");
+    private readonly string _database = TestSql.NewDatabase();
     private WebApplicationFactory<Program> _factory = null!;
     private readonly FakeIdentity _identity = new FakeIdentity();
     private static readonly JsonSerializerOptions Json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
     public async Task InitializeAsync()
     {
-        await _connection.OpenAsync();
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
-            b.UseSetting("ConnectionStrings:FacilityConnection", "Data Source=unused");
-            b.UseSetting("FacilityPanel:Provider", "Sqlite");
+            b.UseSetting("ConnectionStrings:FacilityConnection", _database);
             b.ConfigureTestServices(s =>
             {
                 s.RemoveAll<DbContextOptions<FacilityDBContext>>();
-                s.AddDbContext<FacilityDBContext>(o => o.UseSqlite(_connection));
+                s.AddDbContext<FacilityDBContext>(o => TestSql.Use(o, _database));
                 s.RemoveAll<IPanelAccessProvider>();
                 s.AddSingleton<IPanelAccessProvider>(_identity);
                 s.RemoveAll<IFacilityFileStorage>();
@@ -51,14 +48,14 @@ public class HttpPipelineTests : IAsyncLifetime
         });
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FacilityDBContext>();
-        await db.Database.EnsureCreatedAsync();
-        await FacilityPanelSeed.EnsureSeedAsync(db);
+        await scope.ServiceProvider.GetRequiredService<FacilityDBContextInitialiser>().InitialiseAsync();
     }
 
     public async Task DisposeAsync()
     {
+        await using (var scope = _factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<FacilityDBContext>().Database.EnsureDeletedAsync();
         await _factory.DisposeAsync();
-        await _connection.DisposeAsync();
     }
 
     private HttpClient As(string token)
@@ -88,7 +85,7 @@ public class HttpPipelineTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await As("nobody").GetAsync("Companies")).StatusCode);
 
         // ثبت شرکت با فرم multipart و فایل تفاهم‌نامه
-        var plans = await Data(await As("branch").GetAsync("BasicInfo/1/Plans"));
+        var plans = (await Data(await As("branch").GetAsync("BasicInfo/1/Plans"))).GetProperty("plans");
         var qard12 = plans.EnumerateArray().First(p => p.GetProperty("contractType").GetInt32() == 1 && p.GetProperty("termMonths").GetInt32() == 12).GetProperty("id").GetInt32();
         var contract = Jalali.AddMonths(FacilityTestHost.Today, -3);
         var form = new MultipartFormDataContent

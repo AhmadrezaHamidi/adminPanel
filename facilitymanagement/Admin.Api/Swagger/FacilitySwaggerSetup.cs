@@ -30,26 +30,15 @@ public static class FacilitySwaggerSetup
             c.OperationFilter<HideIgnoredParametersFilter>();
             c.MapType<DateOnly>(() => new OpenApiSchema { Type = "string", Format = "date" });
 
-            c.AddSecurityDefinition("cookie", new OpenApiSecurityScheme
-            {
-                Type = SecuritySchemeType.ApiKey,
-                In = ParameterLocation.Cookie,
-                Name = IdentityAuthorizationService.TokenCookie,
-                Description = "همان کوکی ورود پنل (Admin.Api → Authentication/Login).",
-            });
             // توکن Identity در هدر (مثل Swagger ِ Admin.Api ِ Identity): Authorization: Bearer <token>
             c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Name = "Bearer",
                 BearerFormat = "JWT",
                 Scheme = "bearer",
-                Description = "توکن ورود پنل از Identity (همان توکن کوکی).",
+                Description = "توکن JWT ورود پنل از Identity (Authentication/Login) در هدر Authorization: Bearer.",
                 In = ParameterLocation.Header,
                 Type = SecuritySchemeType.Http,
-            });
-            c.AddSecurityRequirement(new OpenApiSecurityRequirement
-            {
-                [new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "cookie" } }] = new List<string>(),
             });
             c.AddSecurityRequirement(new OpenApiSecurityRequirement
             {

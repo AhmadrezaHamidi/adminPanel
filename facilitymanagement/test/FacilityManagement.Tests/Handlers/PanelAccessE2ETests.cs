@@ -13,7 +13,6 @@ using FacilityManagement.Services.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace FacilityManagement.Tests.Handlers;
 
 /// <summary>
-/// همان ۲۴ سناریوی scripts/Test-PanelAccess.ps1 بدون Identity واقعی: Facility کامل (HTTP، [RequirePermission]، EF روی SQLite)
+/// همان ۲۴ سناریوی scripts/Test-PanelAccess.ps1 بدون Identity واقعی: Facility کامل (HTTP، [RequirePermission]، EF روی SQL Server)
 /// و سرویس واقعی IdentityAuthorizationService (توکن در هدر Authorization: Bearer)؛ فقط HTTP به Identity با یک Handler جعلی جواب داده می‌شود که دقیقاً قالب
 /// Admin.Api/Controllers/InternalAuthorizationController.cs را برمی‌گرداند. کلیدهای هر نقش از ماتریس
 /// identityservice/Database/02_panel_access_seed.sql خوانده می‌شود و کاربران همان 02b هستند.
@@ -29,7 +28,7 @@ namespace FacilityManagement.Tests.Handlers;
 public class PanelAccessE2ETests : IAsyncLifetime
 {
     private const string InternalKey = "e2e-internal-key";
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly string _database = TestSql.NewDatabase();
     private WebApplicationFactory<Program> _factory = null!;
     private FakeIdentityResolve _identity = null!;
     private FacilityPanelSampleIds _ids = null!;
@@ -37,19 +36,17 @@ public class PanelAccessE2ETests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await _connection.OpenAsync();
         _identity = new FakeIdentityResolve(InternalKey, SeedMatrix.Load());
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
-            b.UseSetting("ConnectionStrings:FacilityConnection", "Data Source=unused");
-            b.UseSetting("FacilityPanel:Provider", "Sqlite");
+            b.UseSetting("ConnectionStrings:FacilityConnection", _database);
             b.UseSetting("Identity:BaseUrl", "http://identity.test/");
             b.UseSetting("InternalApi:Key", InternalKey);
             b.ConfigureTestServices(s =>
             {
                 s.RemoveAll<DbContextOptions<FacilityDBContext>>();
-                s.AddDbContext<FacilityDBContext>(o => o.UseSqlite(_connection));
+                s.AddDbContext<FacilityDBContext>(o => TestSql.Use(o, _database));
                 // سرویس واقعی؛ فقط لایهٔ شبکه جعلی است
                 s.AddHttpClient<IIdentityAuthorizationService, IdentityAuthorizationService>().ConfigurePrimaryHttpMessageHandler(() => _identity);
                 s.RemoveAll<IFacilityFileStorage>();
@@ -60,8 +57,7 @@ public class PanelAccessE2ETests : IAsyncLifetime
         });
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FacilityDBContext>();
-        await db.Database.EnsureCreatedAsync();
-        await FacilityPanelSeed.EnsureSeedAsync(db);
+        await scope.ServiceProvider.GetRequiredService<FacilityDBContextInitialiser>().InitialiseAsync();
         _ids = await FacilityPanelSampleData.SeedAsync(db, FacilityTestHost.Today, new DateTime(2026, 10, 12, 6, 0, 0, DateTimeKind.Utc));
         _qard12 = await db.SchemePlans.Where(p => p.ContractType == ContractType.QardHasan && p.TermMonths == 12).Select(p => p.Id).FirstAsync();
         _identity.CompanyIds["1"] = _ids.Alfa.ToString();   // 02b: CompanyId '1' = آلفا، '3' = گاما
@@ -70,8 +66,9 @@ public class PanelAccessE2ETests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        await using (var scope = _factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<FacilityDBContext>().Database.EnsureDeletedAsync();
         await _factory.DisposeAsync();
-        await _connection.DisposeAsync();
     }
 
     private async Task<(HttpStatusCode Status, JsonElement Data)> Call(string? user, HttpMethod method, string path, object? body = null)
@@ -125,8 +122,10 @@ public class PanelAccessE2ETests : IAsyncLifetime
     [InlineData("US-C2", "digital.test", "Companies/{alfa}/Balances")]
     public async Task Digital_branch_cannot_write(string story, string user, string path)
     {
-        var (status, _) = await Call(user, HttpMethod.Put, path.Replace("{alfa}", _ids.Alfa.ToString()), new { rowVersion = "1", months = Array.Empty<object>() });
-        Assert.True(status == HttpStatusCode.Forbidden, $"{story}: {(int)status}");
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", user);
+        var response = await client.PutAsync(path.Replace("{alfa}", _ids.Alfa.ToString()), new MultipartFormDataContent { { new StringContent("1"), "RowVersion" } });
+        Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{story}: {(int)response.StatusCode}");
     }
 
     [Theory]

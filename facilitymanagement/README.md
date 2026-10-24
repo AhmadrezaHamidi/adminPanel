@@ -31,7 +31,7 @@ facilitymanagement/
 cd facilitymanagement
 dotnet restore FacilityManagement.sln --configfile custom-nuget\NuGet.Config
 dotnet build FacilityManagement.sln
-dotnet test  FacilityManagement.sln                                   # SQLite درون‌حافظه؛ SQL Server/Minio لازم نیست
+dotnet test  FacilityManagement.sln                                   # تست‌ها روی SQL Server محلی (پیش‌فرض .\SQLEXPRESS؛ با FACILITY_TEST_SQLSERVER عوض می‌شود)؛ Minio لازم نیست
 dotnet run --project Admin.Api                                     # پنل: http://localhost:55454/swagger
 dotnet run --project src\FacilityManagement.Api                       # داخلی: http://localhost:55464/swagger
 ```

@@ -694,7 +694,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [panel].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261013044702_InitialFacilityPanel', N'8.0.10');
+    VALUES (N'20261013044702_InitialFacilityPanel', N'8.0.0');
 END;
 GO
 
@@ -709,18 +709,15 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261013044718_SeedNeginMisaghScheme'
 )
 BEGIN
-
     IF NOT EXISTS (SELECT 1 FROM [panel].[Schemes] WHERE [Code] = N'NEGIN')
     BEGIN
         DECLARE @scheme int;
         INSERT INTO [panel].[Schemes] ([Code], [Title], [IsActive]) VALUES (N'NEGIN', N'نگین میثاق', 1);
         SET @scheme = SCOPE_IDENTITY();
-
         INSERT INTO [panel].[SchemeSettings] ([SchemeId], [ContractTypes], [QardHasanRate], [MurabahaRates], [RepaymentTermsMonths],
             [SalaryFromSepahMultiplierYes], [SalaryFromSepahMultiplierNo], [ContractDurationMonths], [GraceMonthsAfterExpiry],
             [MaxPlansPerCompany], [PersonnelIntroductionDelayMonths], [WaitingPeriodDays], [DigitalApprovalEnabled], [Version])
         VALUES (@scheme, '[1,2]', 4, '[5,10,15,20,23]', '[12,24,36,48,60]', 1.10, 1.00, 12, 4, 5, 1, 0, 0, 1);
-
         INSERT INTO [panel].[SchemePlans] ([SchemeId], [ContractType], [Rate], [TermMonths], [UsablePercent], [IsActive]) VALUES
         (@scheme, 1, 4, 12, 8, 1),
         (@scheme, 1, 4, 24, 6, 1),
@@ -753,7 +750,6 @@ BEGIN
         (@scheme, 2, 23, 48, 15, 1),
         (@scheme, 2, 23, 60, 10, 1);
     END;
-
     IF NOT EXISTS (SELECT 1 FROM [panel].[Reasons])
         INSERT INTO [panel].[Reasons] ([Type], [Title], [IsActive], [SortOrder]) VALUES
         (1, N'عدم تمدید به درخواست شرکت', 1, 0),
@@ -769,7 +765,6 @@ BEGIN
         (6, N'تصویر بنکو', 1, 0),
         (6, N'نامه', 1, 1),
         (6, N'گردش حساب', 1, 2);
-
 END;
 GO
 
@@ -779,7 +774,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [panel].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261013044718_SeedNeginMisaghScheme', N'8.0.10');
+    VALUES (N'20261013044718_SeedNeginMisaghScheme', N'8.0.0');
 END;
 GO
 
@@ -2742,7 +2737,23 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [panel].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261013050730_AddSchemaComments', N'8.0.10');
+    VALUES (N'20261013050730_AddSchemaComments', N'8.0.0');
+END;
+GO
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [panel].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
+)
+BEGIN
+    IF COL_LENGTH(N'panel.Reasons', N'SchemeId') IS NULL
+        ALTER TABLE [panel].[Reasons] ADD [SchemeId] int NOT NULL CONSTRAINT [DF_Reasons_SchemeId] DEFAULT (0);
 END;
 GO
 
@@ -2751,8 +2762,12 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
 )
 BEGIN
-    EXEC(N'IF COL_LENGTH(N''panel.Reasons'', N''SchemeId'') IS NULL
-    ALTER TABLE [panel].[Reasons] ADD [SchemeId] int NOT NULL CONSTRAINT [DF_Reasons_SchemeId] DEFAULT (0);');
+    EXEC(N'
+    DECLARE @scheme int = (SELECT TOP (1) [Id] FROM [panel].[Schemes] ORDER BY [IsActive] DESC, [Id]);
+    IF @scheme IS NOT NULL
+        UPDATE [panel].[Reasons] SET [SchemeId] = @scheme WHERE [SchemeId] = 0;
+    IF EXISTS (SELECT 1 FROM [panel].[Reasons] WHERE [SchemeId] = 0)
+        THROW 50001, N''Reasons بدون طرح ماند: هیچ ردیفی در panel.Schemes نیست.'', 1;');
 END;
 GO
 
@@ -2761,12 +2776,8 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
 )
 BEGIN
-    EXEC(N'EXEC(N''
-DECLARE @scheme int = (SELECT TOP (1) [Id] FROM [panel].[Schemes] ORDER BY [IsActive] DESC, [Id]);
-IF @scheme IS NOT NULL
-    UPDATE [panel].[Reasons] SET [SchemeId] = @scheme WHERE [SchemeId] = 0;
-IF EXISTS (SELECT 1 FROM [panel].[Reasons] WHERE [SchemeId] = 0)
-    THROW 50001, N''''Reasons بدون طرح ماند: هیچ ردیفی در panel.Schemes نیست.'''', 1;'');');
+    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE [name] = N'DF_Reasons_SchemeId' AND [parent_object_id] = OBJECT_ID(N'panel.Reasons'))
+        ALTER TABLE [panel].[Reasons] DROP CONSTRAINT [DF_Reasons_SchemeId];
 END;
 GO
 
@@ -2775,8 +2786,8 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
 )
 BEGIN
-    EXEC(N'IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE [name] = N''DF_Reasons_SchemeId'' AND [parent_object_id] = OBJECT_ID(N''panel.Reasons''))
-    ALTER TABLE [panel].[Reasons] DROP CONSTRAINT [DF_Reasons_SchemeId];');
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Reasons_Type_IsActive_SortOrder' AND [object_id] = OBJECT_ID(N'panel.Reasons'))
+        DROP INDEX [IX_Reasons_Type_IsActive_SortOrder] ON [panel].[Reasons];
 END;
 GO
 
@@ -2785,8 +2796,8 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
 )
 BEGIN
-    EXEC(N'IF EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''IX_Reasons_Type_IsActive_SortOrder'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
-    DROP INDEX [IX_Reasons_Type_IsActive_SortOrder] ON [panel].[Reasons];');
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Reasons_SchemeId_Type_IsActive_SortOrder' AND [object_id] = OBJECT_ID(N'panel.Reasons'))
+        EXEC(N'CREATE INDEX [IX_Reasons_SchemeId_Type_IsActive_SortOrder] ON [panel].[Reasons] ([SchemeId], [Type], [IsActive], [SortOrder]);');
 END;
 GO
 
@@ -2795,8 +2806,10 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
 )
 BEGIN
-    EXEC(N'IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''IX_Reasons_SchemeId_Type_IsActive_SortOrder'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
-    EXEC(N''CREATE INDEX [IX_Reasons_SchemeId_Type_IsActive_SortOrder] ON [panel].[Reasons] ([SchemeId], [Type], [IsActive], [SortOrder]);'');');
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'UX_Reasons_SchemeId_Type_Title' AND [object_id] = OBJECT_ID(N'panel.Reasons'))
+        EXEC sp_rename N'panel.Reasons.UX_Reasons_SchemeId_Type_Title', N'IX_Reasons_SchemeId_Type_Title', N'INDEX';
+    ELSE IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_Reasons_SchemeId_Type_Title' AND [object_id] = OBJECT_ID(N'panel.Reasons'))
+        EXEC(N'CREATE UNIQUE INDEX [IX_Reasons_SchemeId_Type_Title] ON [panel].[Reasons] ([SchemeId], [Type], [Title]) WHERE [IsActive] = 1;');
 END;
 GO
 
@@ -2805,10 +2818,8 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
 )
 BEGIN
-    EXEC(N'IF EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''UX_Reasons_SchemeId_Type_Title'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
-    EXEC sp_rename N''panel.Reasons.UX_Reasons_SchemeId_Type_Title'', N''IX_Reasons_SchemeId_Type_Title'', N''INDEX'';
-ELSE IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N''IX_Reasons_SchemeId_Type_Title'' AND [object_id] = OBJECT_ID(N''panel.Reasons''))
-    EXEC(N''CREATE UNIQUE INDEX [IX_Reasons_SchemeId_Type_Title] ON [panel].[Reasons] ([SchemeId], [Type], [Title]) WHERE [IsActive] = 1;'');');
+    IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE [name] = N'FK_Reasons_Schemes_SchemeId')
+        EXEC(N'ALTER TABLE [panel].[Reasons] ADD CONSTRAINT [FK_Reasons_Schemes_SchemeId] FOREIGN KEY ([SchemeId]) REFERENCES [panel].[Schemes] ([Id]) ON DELETE NO ACTION;');
 END;
 GO
 
@@ -2817,20 +2828,10 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
 )
 BEGIN
-    EXEC(N'IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE [name] = N''FK_Reasons_Schemes_SchemeId'')
-    EXEC(N''ALTER TABLE [panel].[Reasons] ADD CONSTRAINT [FK_Reasons_Schemes_SchemeId] FOREIGN KEY ([SchemeId]) REFERENCES [panel].[Schemes] ([Id]) ON DELETE NO ACTION;'');');
-END;
-GO
-
-IF NOT EXISTS (
-    SELECT * FROM [panel].[__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261022093000_ReasonsPerScheme'
-)
-BEGIN
-    EXEC(N'IF NOT EXISTS (SELECT 1 FROM sys.extended_properties
-               WHERE [major_id] = OBJECT_ID(N''panel.Reasons'') AND [name] = N''MS_Description''
-                 AND [minor_id] = COLUMNPROPERTY(OBJECT_ID(N''panel.Reasons''), N''SchemeId'', ''ColumnId''))
-    EXEC sp_addextendedproperty ''MS_Description'', N''طرحی که این مورد به آن تعلق دارد'', ''SCHEMA'', N''panel'', ''TABLE'', N''Reasons'', ''COLUMN'', N''SchemeId'';');
+    IF NOT EXISTS (SELECT 1 FROM sys.extended_properties
+                   WHERE [major_id] = OBJECT_ID(N'panel.Reasons') AND [name] = N'MS_Description'
+                     AND [minor_id] = COLUMNPROPERTY(OBJECT_ID(N'panel.Reasons'), N'SchemeId', 'ColumnId'))
+        EXEC sp_addextendedproperty 'MS_Description', N'طرحی که این مورد به آن تعلق دارد', 'SCHEMA', N'panel', 'TABLE', N'Reasons', 'COLUMN', N'SchemeId';
 END;
 GO
 
@@ -2840,7 +2841,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [panel].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261022093000_ReasonsPerScheme', N'8.0.10');
+    VALUES (N'20261022093000_ReasonsPerScheme', N'8.0.0');
 END;
 GO
 

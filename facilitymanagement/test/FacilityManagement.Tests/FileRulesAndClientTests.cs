@@ -78,6 +78,25 @@ public class IdentityAuthorizationServiceTests
     }
 
     [Fact]
+    public void Token_is_read_only_from_the_bearer_header_never_from_a_cookie()
+    {
+        var (client, _) = Create(HttpStatusCode.OK, Ok);
+
+        var cookieOnly = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        cookieOnly.Request.Headers.Cookie = "token=cookie-jwt";
+        Assert.Null(client.ReadToken(cookieOnly));
+
+        var bearer = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        bearer.Request.Headers.Authorization = "Bearer header-jwt";
+        bearer.Request.Headers.Cookie = "token=cookie-jwt";
+        Assert.Equal("header-jwt", client.ReadToken(bearer));
+
+        var other = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        other.Request.Headers.Authorization = "Basic abc";
+        Assert.Null(client.ReadToken(other));
+    }
+
+    [Fact]
     public async Task Unauthorized_or_failed_body_returns_null()
     {
         Assert.Null(await Create(HttpStatusCode.Unauthorized, "{}").Client.GetByTokenAsync("tok", default));

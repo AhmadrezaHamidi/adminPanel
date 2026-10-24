@@ -7,7 +7,7 @@ using FacilityManagement.Infrastructure.Seed;
 using FacilityManagement.IoC;
 using FacilityManagement.Common.Authorization;
 using MediatR;
-using Microsoft.Data.Sqlite;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using K = FacilityManagement.Application.Authorization.FacilityPermissionKeys;
@@ -15,21 +15,17 @@ using K = FacilityManagement.Application.Authorization.FacilityPermissionKeys;
 namespace FacilityManagement.Tests.Handlers;
 
 /// <summary>
-/// میزبان تست Handlerها: SQLite در حافظه با همان مدل EF، MediatR واقعی با FacilityExceptionBehavior و
+/// میزبان تست Handlerها: SQL Server واقعی (دیتابیس موقت با همان Migrationهای تولید)، MediatR واقعی با FacilityExceptionBehavior و
 /// همان دادهٔ نمونهٔ بک‌اند شبیه‌سازی‌شدهٔ فرانت (frontend/src/mock/state.ts) تا هر دو یک رفتار را تست کنند.
 /// «امروز» = ۱۴۰۵/۰۷/۲۰ (2026-10-12) مثل تست‌های فرانت.
-/// با متغیر محیطی FACILITY_TEST_SQLSERVER (رشتهٔ اتصال به master) همین تست‌ها روی SQL Server واقعی اجرا می‌شوند؛
+/// رشتهٔ اتصال به master با متغیر محیطی FACILITY_TEST_SQLSERVER عوض می‌شود (پیش‌فرض: .\SQLEXPRESS)؛
 /// هر میزبان یک دیتابیس موقت می‌سازد و در پایان حذف می‌کند.
 /// </summary>
 public sealed class FacilityTestHost : IAsyncDisposable
 {
     public static readonly DateOnly Today = new(2026, 10, 12);
 
-    private readonly SqliteConnection? _connection;
-    private readonly string? _sqlServer;
-
-    /// <summary>رشتهٔ اتصال SQL Server برای اجرای تست‌ها روی دیتابیس واقعی؛ null یعنی SQLite.</summary>
-    public static string? SqlServerMaster => Environment.GetEnvironmentVariable("FACILITY_TEST_SQLSERVER");
+    private readonly string _sqlServer = TestSql.NewDatabase();
     private readonly ServiceProvider _provider;
     public FixedTime Time { get; } = new FixedTime(new DateTimeOffset(2026, 10, 12, 6, 0, 0, TimeSpan.Zero));
     public InMemoryFileStorage Files { get; } = new();
@@ -43,23 +39,12 @@ public sealed class FacilityTestHost : IAsyncDisposable
 
     private FacilityTestHost()
     {
-        if (SqlServerMaster is { } master)
-            _sqlServer = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(master) { InitialCatalog = "FacilityTest_" + Guid.NewGuid().ToString("N")[..12] }.ConnectionString;
-        else
-        {
-            _connection = new SqliteConnection("DataSource=:memory:");
-            _connection.Open();
-        }
         var services = new ServiceCollection();
         services.AddLogging();
         // همان ثبت Admin.Api: Application ← DbContext ← Repositoryها (Scrutor)
         services.AddApplicationService();
         services.AddSingleton<TimeProvider>(Time);
-        services.AddDbContext<FacilityDBContext>(o =>
-        {
-            if (_sqlServer != null) o.UseSqlServer(_sqlServer, FacilityPanelModel.SqlServer);
-            else o.UseSqlite(_connection!);
-        });
+        services.AddDbContext<FacilityDBContext>(o => TestSql.Use(o, _sqlServer));
         services.AddScoped<FacilityDBContextInitialiser>();
         DependencyContainer.RegisterServices(services);
         services.AddSingleton<IFacilityFileStorage>(Files);
@@ -73,7 +58,7 @@ public sealed class FacilityTestHost : IAsyncDisposable
         var host = new FacilityTestHost();
         await using var scope = host._provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FacilityDBContext>();
-        // SQL Server: همان Migrationهای تولید (جداول + دادهٔ اولیه)؛ SQLite: ساخت از مدل + همان دادهٔ اولیه
+        // همان Migrationهای تولید (جداول + دادهٔ اولیه)
         await scope.ServiceProvider.GetRequiredService<FacilityDBContextInitialiser>().InitialiseAsync();
         if (seedCompanies) await host.SeedCompaniesAsync(db);
         return host;
@@ -177,13 +162,9 @@ public sealed class FacilityTestHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_sqlServer != null)
-        {
-            await using var scope = _provider.CreateAsyncScope();
+        await using (var scope = _provider.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<FacilityDBContext>().Database.EnsureDeletedAsync();
-        }
         await _provider.DisposeAsync();
-        if (_connection != null) await _connection.DisposeAsync();
     }
 }
 
@@ -228,4 +209,19 @@ public sealed class InMemoryFileStorage : IFacilityFileStorage
         Task.FromResult<Stream?>(_files.TryGetValue(storageKey, out var c) ? new MemoryStream(c, writable: false) : null);
 
     public byte[] ContentOf(string url) => _files[url["memory://".Length..]];
+}
+
+/// <summary>اتصال تست‌ها به SQL Server محلی؛ هر نمونه دیتابیس موقت خودش را دارد (حذف در Dispose).</summary>
+public static class TestSql
+{
+    /// <summary>اتصال به master؛ با FACILITY_TEST_SQLSERVER عوض می‌شود.</summary>
+    public static string Master => Environment.GetEnvironmentVariable("FACILITY_TEST_SQLSERVER")
+        ?? @"Server=.\SQLEXPRESS;Database=master;Trusted_Connection=True;TrustServerCertificate=True";
+
+    public static string NewDatabase() =>
+        new SqlConnectionStringBuilder(Master) { InitialCatalog = "FacilityTest_" + Guid.NewGuid().ToString("N")[..12] }.ConnectionString;
+
+    /// <summary>همان تنظیمات تولید + CommandTimeout بلندتر برای SQL Express کند.</summary>
+    public static void Use(DbContextOptionsBuilder options, string connection) =>
+        options.UseSqlServer(connection, sql => { FacilityPanelModel.SqlServer(sql); sql.CommandTimeout(180); });
 }

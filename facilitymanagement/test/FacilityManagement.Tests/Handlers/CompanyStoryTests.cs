@@ -3,7 +3,7 @@ using K = FacilityManagement.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityManagement.Tests.Handlers;
 
-/// <summary>تب «مدیریت شرکت‌ها» روی Handlerهای واقعی + SQLite — US-A5، US-B1..B6.</summary>
+/// <summary>تب «مدیریت شرکت‌ها» روی Handlerهای واقعی + SQL Server — US-A5، US-B1..B6.</summary>
 public class CompanyStoryTests
 {
     private static async Task<CreateCompanyCommand> NewCompany(FacilityTestHost host, string nid = "40404040404", params int[] plans) => new()

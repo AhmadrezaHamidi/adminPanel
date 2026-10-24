@@ -22,12 +22,6 @@ public sealed class FacilityDBContextInitialiser
 
     public async Task InitialiseAsync(CancellationToken ct = default)
     {
-        if (_db.Database.IsSqlite())
-        {
-            await _db.Database.EnsureCreatedAsync(ct);
-            await FacilityPanelSeed.EnsureSeedAsync(_db, ct);
-            return;
-        }
         await _db.Database.MigrateAsync(ct);
     }
 

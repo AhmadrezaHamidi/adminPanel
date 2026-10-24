@@ -1,3 +1,4 @@
+using Admin.Api.DevIdentity;
 using Admin.Api.Middlewares;
 using Admin.Api.Swagger;
 using FacilityManagement.Application.Authorization;
@@ -16,6 +17,8 @@ const string CORSPolicy = "_FACILITY_ADMIN_CORS_POLICY";
 // همهٔ لایه‌ها + مجوز پنل (FacilityManagement.IoC.ServiceCollectionExtensions)
 builder.Services.AddFacilityPanel(builder.Configuration, builder.Environment);
 var bypassPermissions = BypassPanelAccessProvider.Enabled(builder.Configuration, builder.Environment);
+var devIdentity = DevIdentityOptions.Enabled(builder.Configuration, builder.Environment);
+if (devIdentity) builder.Services.AddDevIdentity();                       // Identity جعلی (فقط توسعه/تست)، جای Identity واقعی می‌نشیند
 
 builder.Services.AddCors(options =>
 {
@@ -59,12 +62,17 @@ if (!app.Environment.IsProduction())
     app.UseFacilitySwagger();
 
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("FacilityPanel:ApplyMigrationsOnStartup"))
-    await app.Services.InitialiseFacilityDatabaseAsync();                // Migrationها (SQL Server) / ساخت جداول (SQLite محلی)
+    await app.Services.InitialiseFacilityDatabaseAsync();                // Migrationها (SQL Server)
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("FacilityPanel:SeedSampleData"))
     await app.Services.SeedFacilitySampleDataAsync();                   // فقط توسعه: ۳ شرکت، ۱۴ پرسنل، ۸ درخواست در همهٔ وضعیت‌ها
 
 app.UseRouting();
 app.UseCors(CORSPolicy);
+if (devIdentity)
+{
+    app.Logger.LogWarning("Identity:Mock is ON: login, JWT and Panel/Profile are served by this service; users and company numbers come from the panel data (GET /DevIdentity/Users). Never enable this outside development/test.");
+    app.MapDevIdentity();
+}
 app.MapControllers();
 app.Run();
 
