@@ -58,7 +58,7 @@ public class PersonnelStoryTests
                   "پویا مرادی,1234567891,09121112235,P902,1499/99/99,3\n" +
                   "تکرار کاوه,1234567891,09121112236,P903,1403/02/15,4\n";
         var rejected = await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = TestData.Csv(csv) });
-        Assert.Equal(422, rejected.StatusCode);
+        Assert.Equal(422, FacilityStatus.ToHttp(rejected.StatusCode));
         Assert.Contains("هیچ فردی ثبت نشد", rejected.Message);
         Assert.Equal(4, rejected.Data!.TotalRows);
         Assert.Equal(0, rejected.Data.Accepted);
@@ -113,7 +113,7 @@ public class PersonnelStoryTests
         // ردیف‌های ۲ و ۳ بدون خطا خوانده می‌شوند (کد ملی عددی و تاریخ اکسل)؛ ردیف ۴ خطا دارد، پس طبق «همه یا هیچ» کل فایل رد می‌شود.
         var xls = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "personnel.xls"));
         var result = await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = TestData.File(xls, "personnel.xls", "application/vnd.ms-excel") });
-        Assert.Equal(422, result.StatusCode);
+        Assert.Equal(422, FacilityStatus.ToHttp(result.StatusCode));
         Assert.Equal(3, result.Data!.TotalRows);
         Assert.Equal(4, Assert.Single(result.Data.Errors).Row);
         Assert.Empty((await host.As("hr.alfa", new SearchPersonnelQuery { CompanyId = host.Alfa, Term = "بهرام" })).Ok().Items);
