@@ -52,4 +52,40 @@ public interface IPanelAccessControlRepository
     Task<PanelUserEntity?> GetPanelUserAsync(int id, CancellationToken cancellationToken);
 
     Task<bool> SetPanelUserActiveAsync(int id, bool isActive, CancellationToken cancellationToken);
+
+    // ── تب ۴: تعریف و ویرایش کاربر (فرم «تعریف کاربر» سند، جدول ۶.۹) ─────────────
+
+    /// <summary>کاربر همراه Person و نقش‌ها (برای جزئیات و فرم ویرایش).</summary>
+    Task<PanelUserEntity?> GetPanelUserWithRolesAsync(int id, CancellationToken cancellationToken);
+
+    Task<bool> PanelUserNameExistsAsync(string userName, CancellationToken cancellationToken);
+
+    Task<bool> PanelUserCodeExistsAsync(string userCode, int? exceptId, CancellationToken cancellationToken);
+
+    /// <summary>ایندکس UK_PanelUser_Email فقط بین کاربران فعال یکتاست؛ همین قاعده.</summary>
+    Task<bool> PanelUserEmailExistsAsync(string email, int? exceptId, CancellationToken cancellationToken);
+
+    /// <summary>نقش‌ها (Kind = نقش) با این شناسه‌ها؛ برای اعتبارسنجی نقش و دامنه.</summary>
+    Task<List<RoleEntity>> GetRolesByIdsAsync(List<int> roleIds, CancellationToken cancellationToken);
+
+    /// <summary>Person با این موبایل همراه PanelUser آن (اگر دارد).</summary>
+    Task<PersonEntity?> GetPersonByMobileAsync(string mobileNumber, CancellationToken cancellationToken);
+
+    Task<bool> MobileNumberExistsAsync(string mobileNumber, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// ساخت کاربر در یک تراکنش: Person (اگر <paramref name="existingPersonId"/> خالی است) + PanelUser + PanelUserRole.
+    /// خروجی شناسهٔ کاربر.
+    /// </summary>
+    Task<int> AddPanelUserAsync(PersonEntity? newPerson, int? existingPersonId, PanelUserEntity user, List<int> roleIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>ویرایش مشخصات (نام روی Person، بقیه روی PanelUser)؛ کاربر نبود ← false.</summary>
+    Task<bool> UpdatePanelUserProfileAsync(int id, string? firstName, string? lastName, string? userCode, string? branchCode,
+        string? branchName, string email, CancellationToken cancellationToken);
+
+    /// <summary>جایگزینی کامل نقش‌های کاربر و شرکت او (دامنهٔ نقش شرکت)؛ کاربر نبود ← false.</summary>
+    Task<bool> ReplacePanelUserRolesAsync(int id, List<int> roleIds, string? companyId, CancellationToken cancellationToken);
+
+    Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, CancellationToken cancellationToken);
 }

@@ -11,6 +11,11 @@ const ADMIN = '/api/admin';
 /** کنترلر مدیریت کاربران Identity (Admin.Api/Controllers/V2/UserManagement) با [RequirePermission]. */
 const UM = `${ADMIN}/UserManagement`;
 const FAC = '/api/facility';
+/** Admin.Api: کنترلرهای Authentication و UserManagement فقط [ApiVersion("2")] هستند و نسخهٔ پیش‌فرض 1 است؛
+ * بدون هدر x-api-version: 2 درخواست رد می‌شود. Panel/Me نسخه ندارد (پیش‌فرض) و هدر نمی‌گیرد. */
+const ADMIN_V2 = [`${ADMIN}/Authentication/`, `${UM}/`];
+export const apiVersionHeaders = (url: string): Record<string, string> =>
+  ADMIN_V2.some((p) => url.startsWith(p)) ? { 'x-api-version': '2' } : {};
 
 /** تب‌های پنل و کلید دیدن هر کدام: همان ردیف‌های PanelMenu در identityservice/Database/02_panel_access_seed.sql. */
 export const PANEL_TABS = [
@@ -49,13 +54,29 @@ export function menuFromKeys(keys: string[]): T.MenuItem[] {
 const notSupported = (): Promise<never> => Promise.reject(new ApiError('این عملیات در Identity پیاده نشده است.', 501));
 
 interface UmPaged<I> { items: I[]; total: number; page: number; pageSize: number }
-interface UmUser { id: number; userName: string; email?: string | null; personId: number; isActive: boolean; creationTime: string }
-interface UmRole { id: number; title: string; persianTitle: string; description?: string | null; isActive: boolean; accessIds?: number[]; userNames?: string[] }
+interface UmUserRole { roleId: number; persianTitle: string; allowedScopeType: number }
+interface UmUser {
+  id: number; userName: string; email?: string | null; personId: number; isActive: boolean; creationTime: string;
+  fullName?: string | null; userCode?: string | null; branchCode?: string | null; branchName?: string | null; companyId?: string | null;
+  roles?: UmUserRole[];
+}
+interface UmRole { id: number; title: string; persianTitle: string; description?: string | null; isActive: boolean; allowedScopeType?: number; accessIds?: number[]; userNames?: string[] }
 interface UmMatrix { menus: { id: number; title: string }[]; roles: { roleId: number; title: string; persianTitle: string; kind: number; menuIds: number[] }[] }
 
+const toScope = (s: number): T.ScopeType => (s === 1 ? 1 : s === 2 ? 2 : 0);
+/** دامنهٔ هر نقش از روی کاربر: نقش شعبه ← BranchCode، نقش شرکت ← CompanyId (مدل Identity: دامنه روی PanelUser). */
 const toUser = (u: UmUser): T.PanelUserDetails => ({
-  id: u.id, userName: u.userName, email: u.email, isActive: u.isActive, creationTime: u.creationTime, roles: [], overrides: [], rowVersion: '',
+  id: u.id, userName: u.userName, email: u.email, isActive: u.isActive, creationTime: u.creationTime,
+  fullName: u.fullName ?? null, userCode: u.userCode ?? null, branchCode: u.branchCode ?? null, branchName: u.branchName ?? null,
+  roles: (u.roles ?? []).map((r) => {
+    const scopeType = toScope(r.allowedScopeType);
+    return { roleId: r.roleId, roleTitle: r.persianTitle, scopeType, scopeId: scopeType === 1 ? u.branchCode ?? null : scopeType === 2 ? u.companyId ?? null : null };
+  }),
+  overrides: [], rowVersion: '',
 });
+/** شرکت کاربر از انتساب نقش شرکت (فرم یک نقش دارد). */
+const companyOf = (assignments: T.RoleAssignmentInput[]): string | null =>
+  assignments.find((a) => a.scope.scopeType === 2)?.scope.scopeId ?? null;
 /** سقف PageSize در قرارداد Facility؛ صف‌ها و فهرست پرسنل یکجا نمایش داده می‌شوند. */
 const MAX_PAGE = 100;
 
@@ -104,7 +125,7 @@ export async function unwrap<R>(res: Response): Promise<R> {
 }
 
 async function call<R>(method: string, url: string, body?: unknown): Promise<R> {
-  const init: RequestInit = { method, credentials: 'include', headers: {} };
+  const init: RequestInit = { method, credentials: 'include', headers: apiVersionHeaders(url) };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
     init.body = JSON.stringify(body);
@@ -150,17 +171,31 @@ export function createHttpPanelApi(): PanelApi {
         return { items: r.items.map(toUser), totalCount: r.total, page: r.page, pageSize: r.pageSize };
       },
       get: async (id) => toUser(await call<UmUser>('GET', `${UM}/PanelUsers/${id}`)),
-      create: notSupported,
-      update: notSupported,
+      // تعریف کاربر: خروجی شناسه ← جزئیات
+      create: async (input) => {
+        const id = await call<number>('POST', `${UM}/PanelUsers`, {
+          userName: input.userName, password: input.password, fullName: input.fullName, userCode: input.userCode || null,
+          branchCode: input.branchCode || null, branchName: input.branchName || null, email: input.email ?? null,
+          roleIds: input.assignments.map((a) => a.roleId), companyId: companyOf(input.assignments),
+        });
+        return toUser(await call<UmUser>('GET', `${UM}/PanelUsers/${id}`));
+      },
+      update: async (id, input) => toUser(await call<UmUser>('PUT', `${UM}/PanelUsers/${id}`, {
+        fullName: input.fullName, userCode: input.userCode || null, branchCode: input.branchCode || null,
+        branchName: input.branchName || null, email: input.email ?? null,
+      })),
       setActive: (id, isActive) => call('PUT', `${UM}/PanelUsers/${id}/Active${qs({ isActive })}`),
-      updateAssignments: notSupported,
+      // تغییر نقش ← Identity کاربر را خارج می‌کند (معیار دسترسی ۶)
+      updateAssignments: async (id, assignments) => toUser(await call<UmUser>('PUT', `${UM}/PanelUsers/${id}/Roles`, {
+        roleIds: assignments.map((a) => a.roleId), companyId: companyOf(assignments),
+      })),
       updateOverrides: notSupported,
-      resetPassword: notSupported,
-      revokeSessions: notSupported,
-      // نقش‌ها (Kind=0)؛ دامنه در فهرست نقش برنمی‌گردد ← سراسری
+      resetPassword: async (id, newPassword) => { await call('POST', `${UM}/PanelUsers/${id}/ResetPassword`, { newPassword }); },
+      revokeSessions: async (id) => { await call('POST', `${UM}/PanelUsers/${id}/RevokeSessions`); },
+      // نقش‌ها (Kind=0) با دامنهٔ مجاز هر نقش (Role.AllowedScopeType)
       roleLookup: async () => {
         const r = await call<UmPaged<UmRole>>('GET', `${UM}/Roles${qs({ page: 1, pageSize: MAX_PAGE })}`);
-        return r.items.map((x) => ({ id: x.id, persianTitle: x.persianTitle, kind: 0 as const, allowedScopeType: 0 as const }));
+        return r.items.filter((x) => x.isActive).map((x) => ({ id: x.id, persianTitle: x.persianTitle, kind: 0 as const, allowedScopeType: toScope(x.allowedScopeType ?? 0) }));
       },
       // ماتریس Identity: ستون‌ها ردیف‌های PanelMenu (تب و سرویس)، هر نقش menuIds
       accessMatrix: async () => {
@@ -186,6 +221,7 @@ export function createHttpPanelApi(): PanelApi {
       createRole: async (input) => {
         const id = await call<number>('POST', `${UM}/Roles`, {
           kind: 0, persianTitle: input.persianTitle, title: input.title, description: input.description ?? null, isActive: true, accessIds: input.permissionIds, userNames: [],
+          allowedScopeType: input.allowedScopeType,
         });
         return { id, persianTitle: input.persianTitle, kind: 0, allowedScopeType: input.allowedScopeType };
       },

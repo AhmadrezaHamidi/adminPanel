@@ -62,7 +62,47 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
       ['GET', '/api/admin/UserManagement/PanelUsers?term=hr&page=1&pageSize=20'],
       ['PUT', '/api/admin/UserManagement/PanelUsers/5/Active?isActive=false'],
     ]);
-    await expect(api.users.resetPassword(5, 'x')).rejects.toMatchObject({ status: 501 });
+    await api.users.resetPassword(5, 'Aa123456');
+    await api.users.revokeSessions(5);
+    expect(fetch.mock.calls.slice(2).map((c) => [c[1]?.method, c[0], c[1]?.body])).toEqual([
+      ['POST', '/api/admin/UserManagement/PanelUsers/5/ResetPassword', JSON.stringify({ newPassword: 'Aa123456' })],
+      ['POST', '/api/admin/UserManagement/PanelUsers/5/RevokeSessions', undefined],
+    ]);
+    // نسخهٔ API: UserManagement و Authentication ← x-api-version: 2؛ Panel/Me و Facility بدون هدر
+    expect(fetch.mock.calls.every((c) => (c[1]?.headers as Record<string, string>)['x-api-version'] === '2')).toBe(true);
+    await expect(api.users.updateOverrides(5, [], '')).rejects.toMatchObject({ status: 501 });
+  });
+
+  it('تعریف کاربر: POST PanelUsers با roleIds و شرکت نقش شرکت، بعد جزئیات با دامنهٔ نقش', async () => {
+    const detail = {
+      id: 12, userName: 'alfa.hr', email: 'alfa.hr@panel.local', personId: 30, isActive: true, creationTime: '2026-10-22T00:00:00',
+      fullName: 'منابع انسانی آلفا', userCode: 'U12', branchCode: '150002', branchName: 'بازار', companyId: '1',
+      roles: [{ roleId: 5, persianTitle: 'منابع انسانی شرکت', allowedScopeType: 2 }],
+    };
+    const fetch = vi.fn(async (url: string, _init?: RequestInit) =>
+      json(200, { isSuccess: true, data: url.endsWith('/PanelUsers') ? 12 : detail }));
+    vi.stubGlobal('fetch', fetch);
+    const api = createHttpPanelApi();
+    const created = await api.users.create({
+      userName: 'alfa.hr', password: 'Aa123456', fullName: 'منابع انسانی آلفا', userCode: 'U12', branchCode: '150002', branchName: 'بازار',
+      assignments: [{ roleId: 5, scope: { scopeType: 2, scopeId: '1' } }],
+    });
+    expect(JSON.parse(fetch.mock.calls[0][1]?.body as string)).toMatchObject({ userName: 'alfa.hr', roleIds: [5], companyId: '1', branchCode: '150002' });
+    expect(fetch.mock.calls.map((c) => [c[1]?.method, c[0]])).toEqual([
+      ['POST', '/api/admin/UserManagement/PanelUsers'], ['GET', '/api/admin/UserManagement/PanelUsers/12'],
+    ]);
+    expect(created.roles).toEqual([{ roleId: 5, roleTitle: 'منابع انسانی شرکت', scopeType: 2, scopeId: '1' }]);
+    expect(created).toMatchObject({ fullName: 'منابع انسانی آلفا', userCode: 'U12', branchCode: '150002' });
+  });
+
+  it('ورود و کپچا با x-api-version: 2؛ Panel/Me بدون هدر', async () => {
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { isSuccess: true, data: {} }));
+    vi.stubGlobal('fetch', fetch);
+    const api = createHttpPanelApi();
+    await api.auth.captcha();
+    await api.auth.me().catch(() => undefined);
+    const headers = fetch.mock.calls.map((c) => [c[0], (c[1]?.headers as Record<string, string>)['x-api-version']]);
+    expect(headers).toEqual([['/api/admin/Authentication/Generate', '2'], ['/api/admin/Panel/Me', undefined]]);
   });
 
   it('صف و تصمیم شعبهٔ دیجیتال به Endpointهای DigitalApprovals می‌روند', async () => {

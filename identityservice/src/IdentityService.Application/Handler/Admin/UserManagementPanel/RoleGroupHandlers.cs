@@ -27,7 +27,8 @@ public sealed record RoleListItem(
     string? Description,
     bool IsActive,
     DateTime? CreatedAtUtc,
-    int? CreatedByPanelUserId);
+    int? CreatedByPanelUserId,
+    byte AllowedScopeType);
 
 public sealed record RoleDetail(
     int Id,
@@ -55,7 +56,7 @@ public sealed class SearchRolesQueryHandler
 
         var response = MessageResponse.GenerateMessageResponse<PagedResult<RoleListItem>>(EResponseStatusCode.DoneSuccessfully);
         response.Data = new PagedResult<RoleListItem>(
-            items.Select(r => new RoleListItem(r.Id, r.Title, r.PersianTitle, r.Description, r.IsActive, r.CreatedAt, r.CreatedByPanelUserId)).ToList(),
+            items.Select(r => new RoleListItem(r.Id, r.Title, r.PersianTitle, r.Description, r.IsActive, r.CreatedAt, r.CreatedByPanelUserId, r.AllowedScopeType)).ToList(),
             total, query.Page <= 0 ? 1 : query.Page, query.PageSize <= 0 ? 20 : query.PageSize);
         return response;
     }
@@ -105,7 +106,7 @@ public sealed class CreateRoleCommandHandler : IBaseHandler<CreateRoleCommand, B
 
     public async Task<BaseMessageResponse<int>> Handle(CreateRoleCommand command, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(command.PersianTitle))
+        if (string.IsNullOrWhiteSpace(command.PersianTitle) || command.AllowedScopeType is > 2)
             return MessageResponse.GenerateMessageResponse<int>(EResponseStatusCode.WrongParameters);
 
         // طرح: «نام نقش تکراری است، قبلا با این نام نقشی ایجاد شده است.»
@@ -124,6 +125,8 @@ public sealed class CreateRoleCommandHandler : IBaseHandler<CreateRoleCommand, B
             IsActive = command.IsActive,
             CreatedAt = DateTime.UtcNow,
             CreatedByPanelUserId = ResolvePanelUserId(command.Token),
+            // دامنهٔ دادهٔ نقش: ۰ سراسری، ۱ شعبهٔ کاربر، ۲ شرکت کاربر (CK_Role_AllowedScopeType)
+            AllowedScopeType = command.AllowedScopeType ?? 0,
         };
 
         var response = MessageResponse.GenerateMessageResponse<int>(EResponseStatusCode.DoneSuccessfully);
@@ -154,7 +157,8 @@ public sealed record CreateRoleCommand(
     bool IsActive,
     List<int>? AccessIds,
     List<string>? UserNames,
-    string? Token) : BaseCommand<BaseMessageResponse<int>>;
+    string? Token,
+    byte? AllowedScopeType = null) : BaseCommand<BaseMessageResponse<int>>;
 
 // ── ویرایش ──────────────────────────────────────────────────────────────────
 public sealed class UpdateRoleCommandHandler : IBaseHandler<UpdateRoleCommand, BaseMessageResponse<bool>>

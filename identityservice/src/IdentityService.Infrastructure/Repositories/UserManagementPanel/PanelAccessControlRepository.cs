@@ -188,10 +188,19 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
     public async Task<(List<PanelUserEntity> Items, int Total)> SearchPanelUsersAsync(
         string? term, int page, int pageSize, CancellationToken cancellationToken)
     {
-        var query = _db.PanelUser.AsNoTracking().AsQueryable();
+        var query = _db.PanelUser.AsNoTracking()
+            .Include(u => u.Person)
+            .Include(u => u.PanelUserRoles).ThenInclude(r => r.Role)
+            .AsQueryable();
 
+        // جستجو: نام کاربری، ایمیل، نام، کد کاربر یا شعبه (placeholder «جستجوی کاربر» فرانت)
         if (!string.IsNullOrWhiteSpace(term))
-            query = query.Where(u => u.UserName.Contains(term) || u.Email.Contains(term));
+            query = query.Where(u => u.UserName.Contains(term) || u.Email.Contains(term)
+                || (u.UserCode != null && u.UserCode.Contains(term))
+                || (u.BranchCode != null && u.BranchCode.Contains(term))
+                || (u.BranchName != null && u.BranchName.Contains(term))
+                || (u.Person.FirstName != null && u.Person.FirstName.Contains(term))
+                || (u.Person.LastName != null && u.Person.LastName.Contains(term)));
 
         var total = await query.CountAsync(cancellationToken);
         var items = await query
@@ -212,6 +221,111 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
         if (user is null) return false;
 
         user.IsActive = isActive;
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    // ── تب ۴: تعریف و ویرایش کاربر ───────────────────────────────────────────
+    public Task<PanelUserEntity?> GetPanelUserWithRolesAsync(int id, CancellationToken cancellationToken)
+        => _db.PanelUser.AsNoTracking()
+            .Include(u => u.Person)
+            .Include(u => u.PanelUserRoles).ThenInclude(r => r.Role)
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+    public Task<bool> PanelUserNameExistsAsync(string userName, CancellationToken cancellationToken)
+        => _db.PanelUser.AnyAsync(u => u.UserName == userName, cancellationToken);
+
+    public Task<bool> PanelUserCodeExistsAsync(string userCode, int? exceptId, CancellationToken cancellationToken)
+        => _db.PanelUser.AnyAsync(u => u.UserCode == userCode && (exceptId == null || u.Id != exceptId), cancellationToken);
+
+    public Task<bool> PanelUserEmailExistsAsync(string email, int? exceptId, CancellationToken cancellationToken)
+        => _db.PanelUser.AnyAsync(u => u.IsActive && u.Email == email && (exceptId == null || u.Id != exceptId), cancellationToken);
+
+    public Task<List<RoleEntity>> GetRolesByIdsAsync(List<int> roleIds, CancellationToken cancellationToken)
+        => _db.Role.AsNoTracking().Where(r => roleIds.Contains(r.Id)).ToListAsync(cancellationToken);
+
+    public Task<PersonEntity?> GetPersonByMobileAsync(string mobileNumber, CancellationToken cancellationToken)
+        => _db.People.AsNoTracking().Include(p => p.PanelUser)
+            .FirstOrDefaultAsync(p => p.MobileNumber == mobileNumber, cancellationToken);
+
+    public Task<bool> MobileNumberExistsAsync(string mobileNumber, CancellationToken cancellationToken)
+        => _db.People.AnyAsync(p => p.MobileNumber == mobileNumber, cancellationToken);
+
+    public async Task<int> AddPanelUserAsync(PersonEntity? newPerson, int? existingPersonId, PanelUserEntity user, List<int> roleIds,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        if (newPerson is not null)
+        {
+            await _db.People.AddAsync(newPerson, cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
+            user.PersonId = newPerson.Id;
+        }
+        else
+        {
+            user.PersonId = existingPersonId ?? throw new ArgumentNullException(nameof(existingPersonId));
+        }
+
+        await _db.PanelUser.AddAsync(user, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _db.PanelUserRole.AddRangeAsync(
+            roleIds.Distinct().Select(roleId => new PanelUserRoleEntity { PanelUserId = user.Id, RoleId = roleId }),
+            cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return user.Id;
+    }
+
+    public async Task<bool> UpdatePanelUserProfileAsync(int id, string? firstName, string? lastName, string? userCode, string? branchCode,
+        string? branchName, string email, CancellationToken cancellationToken)
+    {
+        var user = await _db.PanelUser.Include(u => u.Person).FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null) return false;
+
+        user.UserCode = userCode;
+        user.BranchCode = branchCode;
+        user.BranchName = branchName;
+        user.Email = email;
+        if (user.Person is not null && (firstName is not null || lastName is not null))
+        {
+            user.Person.FirstName = firstName;
+            user.Person.LastName = lastName;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> ReplacePanelUserRolesAsync(int id, List<int> roleIds, string? companyId, CancellationToken cancellationToken)
+    {
+        var user = await _db.PanelUser.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null) return false;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        user.CompanyId = companyId;
+        var current = await _db.PanelUserRole.Where(x => x.PanelUserId == id).ToListAsync(cancellationToken);
+        _db.PanelUserRole.RemoveRange(current);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _db.PanelUserRole.AddRangeAsync(
+            roleIds.Distinct().Select(roleId => new PanelUserRoleEntity { PanelUserId = id, RoleId = roleId }),
+            cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, CancellationToken cancellationToken)
+    {
+        var user = await _db.PanelUser.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null) return false;
+
+        user.PasswordHash = passwordHash;
         await _db.SaveChangesAsync(cancellationToken);
         return true;
     }

@@ -14,6 +14,12 @@
 - **بدون جدول جدید**؛ ۵ ستون: `PanelUser.UserCode/BranchCode/BranchName/CompanyId` و `Role.AllowedScopeType`.
   کلید مجوز در `PanelMenu.ActionName`، ماتریس در `RolePanelMenu`، نقش کاربر در `PanelUserRole`.
 - چک دسترسی: `[RequirePermission("key")]` در پروژهٔ جدید `identityservice/src/IdentityService.Common`.
+- تعریف و ویرایش کاربر پنل (`admin.users.write`، API نسخهٔ ۲ با هدر `x-api-version: 2`):
+  `POST UserManagement/PanelUsers` (نام کاربری، رمز، نام کامل، کد کاربر، شعبه، `roleIds`، `companyId` برای نقش شرکت)،
+  `PUT PanelUsers/{id}` (مشخصات)، `PUT PanelUsers/{id}/Roles`، `POST PanelUsers/{id}/ResetPassword`، `POST PanelUsers/{id}/RevokeSessions`.
+  سه مورد آخر و تغییر مشخصات، کاربر را خارج می‌کنند (معیار دسترسی ۶). بدون موبایل، Person با شناسهٔ یکتای `P` + ۱۰ رقم ساخته می‌شود
+  و بدون ایمیل `<نام‌کاربری>@panel.local` (ستون‌های یکتا؛ قبلاً کاربر دوم خطا می‌داد).
+- `InternalApi:Key` در `Admin.Api/appsettings.json` خالی است (Resolve بسته)؛ مقدار فقط از متغیر محیطی `InternalApi__Key` یا مخزن secret.
 - اجرا روی دیتابیس توسعهٔ Identity به ترتیب:
   `Database/01_panel_access.sql` (ستون‌ها) ← `02_panel_access_seed.sql` (کاتالوگ، ۵ نقش، ماتریس) ← `02b_panel_access_test_users.sql` (کاربران `*.test`، فقط توسعه/تست؛ نه روی دیتابیس بانک) ← `03_panel_access_tests.sql` (۳۱ تست PASS/FAIL، به 02b نیاز دارد).
   برگرداندن همه: `99_panel_access_rollback.sql` (02b، 02 و 01؛ دادهٔ قبلی Base می‌ماند).
