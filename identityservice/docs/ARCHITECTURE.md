@@ -13,7 +13,7 @@ Paths are relative to `identityservice/`.
 | `src/IdentityService.IoC` | Infrastructure, Services | Scrutor 4.2.2 |
 | `src/IdentityService.Services` | Domain | |
 | `src/IdentityService.Domain` | none | **only `PackageReference OmidBank.Common 14.4.4`** (others get it transitively) |
-| `src/IdentityService.Common` | none (`Microsoft.AspNetCore.App`) | panel access: `[RequirePermission]`, `IPanelAccessProvider`, `PanelAccess` |
+| (not a project) | `OmidBank.Common.Authorization` | panel access: `[RequirePermission]`, `IPanelAccessProvider`, `PanelAccess`, `PanelScopeType`, shared with Facility; see `docs/OmidBank.Common-Authorization.md` |
 
 Private feed: `custom-nuget/NuGet.Config` (source `nuget-group`, `nuget.abromid.ir`), bank network only.
 
@@ -65,4 +65,4 @@ Private feed: `custom-nuget/NuGet.Config` (source `nuget-group`, `nuget.abromid.
 ## What OmidBank.Common provides
 `Enums`/`MessageResponse`, `Base.MediatR`, `Base.Model`, `Controller.V2` (`BaseApplicationApi`, `BaseResult`), `Repository`
 (`BaseGenericRepository`), `Cache` (Redis), `Cookie`, `JwtHelper`, `Cryptography`, `Handler.Admin`, `Helper.*`,
-`Middleware`, `Mongo`, third-party clients. Without the package nothing in Identity except `IdentityService.Common` builds.
+`Middleware`, `Mongo`, third-party clients. Without the package nothing in Identity builds.

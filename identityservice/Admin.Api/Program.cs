@@ -60,8 +60,8 @@ builder.AddOmidTechBaseConfiguration();
 //var logger = NLogBuilder.ConfigureNLog("nlog.config").GetCurrentClassLogger();
 //builder.WebHost.UseSentry();
 builder.Services.AddMemoryCache();
-// دسترسی پنل (پروژهٔ IdentityService.Common): [RequirePermission("...")] و Internal/Authorization/Resolve برای Facility
-builder.Services.AddScoped<IdentityService.Common.Authorization.IPanelAccessProvider, Admin.Api.Authorization.PanelAccessProvider>();
+// دسترسی پنل (OmidBank.Common.Authorization، مشترک با Facility): [RequirePermission("...")] و Internal/Authorization/Resolve برای Facility
+builder.Services.AddScoped<OmidBank.Common.Authorization.IPanelAccessProvider, Admin.Api.Authorization.PanelAccessProvider>();
 builder.Services.AddRedisConfiguration(builder.Configuration);
 builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
 

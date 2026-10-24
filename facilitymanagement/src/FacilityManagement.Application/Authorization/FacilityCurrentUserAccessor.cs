@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 namespace FacilityManagement.Application.Authorization;
 
 /// <summary>
-/// کاربر جاری Handlerها: همان PanelAccess که [RequirePermission] (FacilityManagement.Common.Authorization) در HttpContext گذاشته،
+/// کاربر جاری Handlerها: همان PanelAccess که [RequirePermission] (OmidBank.Common.Authorization) در HttpContext گذاشته،
 /// به FacilityPanelUser تبدیل می‌شود (یک بار در هر درخواست).
 /// </summary>
 public sealed class FacilityCurrentUserAccessor : IFacilityCurrentUser

@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Http;
 
-namespace IdentityService.Common.Authorization;
+namespace OmidBank.Common.Authorization;
 
 /// <summary>
-/// دسترسی کاربر پنل از روی توکن. پیاده‌سازی در سرویسی است که دیتابیس و اعتبارسنجی توکن را دارد (Admin.Api).
+/// دسترسی کاربر پنل از روی توکن. پیاده‌سازی: FacilityManagement.Services.Services.IdentityAuthorizationService (Identity Resolve) در Facility، و PanelAccessProvider در Admin.Api ِ Identity.
 /// null یعنی توکن نامعتبر، نشست باطل یا کاربر غیرفعال.
 /// </summary>
 public interface IPanelAccessProvider

@@ -1,14 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<!--
-	مشترک دو میزبان (Admin.Api و FacilityManagement.Api) — مثل IdentityService.Common:
+	مشترک دو میزبان (Admin.Api و FacilityManagement.Api):
 	  Attributes/FacilityInternalApiKeyAttribute   endpointهای سرویس‌به‌سرویس (هدر X-Api-Key)
-	  Authorization/PanelAccess، PanelScopeType     دسترسی کاربر پنل (کلیدها + دامنه)؛ همان مدل IdentityService.Common
-	  Authorization/IPanelAccessProvider           توکن ← PanelAccess (پیاده‌سازی: Services/IdentityAuthorizationService)
-	  Authorization/RequirePermissionAttribute     [RequirePermission(کلید، …)]: 401 / 403 / 503 — مشترک Identity و Facility
-	  Authorization/PanelAccessHttpContext         HttpContext.GetPanelAccess()
-	این پوشه قرار است عیناً به OmidBank.Common (namespace ِ OmidBank.Common.Authorization) برود.
-	فقط ASP.NET Core و OmidBank.Common (قالب پاسخ)؛ به پروژه‌های دیگر وابسته نیست.
+	کد مجوز پنل (PanelAccess، RequirePermission، IPanelAccessProvider، …) در OmidBank.Common است: namespace OmidBank.Common.Authorization (مشترک Identity و Facility).
 	-->
 	<PropertyGroup>
 		<TargetFramework>net8.0</TargetFramework>
@@ -20,7 +15,7 @@
 
 	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
-		<PackageReference Include="OmidBank.Common" Version="14.7.4.8" />
+		<PackageReference Include="OmidBank.Common" Version="14.7.5.0" />
 	</ItemGroup>
 
 </Project>

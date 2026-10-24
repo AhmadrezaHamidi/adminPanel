@@ -1,7 +1,7 @@
 #nullable enable
 using System.Security.Cryptography;
 using System.Text;
-using IdentityService.Common.Authorization;
+using OmidBank.Common.Authorization;
 
 namespace Admin.Api.Controllers;
 

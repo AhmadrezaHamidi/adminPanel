@@ -8,7 +8,7 @@ namespace Admin.Api;
 /// <summary>
 /// پایهٔ کنترلرهای پنل Facility (مثل BaseIdentityApplicationApi در Identity):
 ///   _mediator، BaseResult (کد HTTP از EResponseStatusCode پاسخ: ۴۰۰، ۴۰۳، ۴۰۴، ۴۰۹، ۴۲۲ مثل قبل)، کاربر جاری.
-/// ورود و توکن از Identity است؛ هر Action با [RequirePermission] (FacilityManagement.Common.Authorization) محافظت می‌شود.
+/// ورود و توکن از Identity است؛ هر Action با [RequirePermission] (OmidBank.Common.Authorization) محافظت می‌شود.
 /// همهٔ پاسخ‌ها JSON است؛ دانلودها و خروجی‌ها FileLinkDto (لینک موقت Minio) برمی‌گردانند، نه محتوای فایل.
 /// </summary>
 [ApiController]

@@ -1,4 +1,4 @@
-namespace FacilityManagement.Common.Authorization;
+namespace OmidBank.Common.Authorization;
 
 /// <summary>
 /// دسترسی مؤثر یک کاربر پنل: کلیدهای نقش‌های فعالش (PanelUserRole ← RolePanelMenu ← PanelMenu.ActionName)

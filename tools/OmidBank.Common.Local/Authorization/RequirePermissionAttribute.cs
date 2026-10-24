@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using OmidBank.Common.Base.Shared;
 using static OmidBank.Common.Enums;
 
-namespace FacilityManagement.Common.Authorization;
+namespace OmidBank.Common.Authorization;
 
 /// <summary>
 /// چک دسترسی پنل، مشترک Identity و Facility:

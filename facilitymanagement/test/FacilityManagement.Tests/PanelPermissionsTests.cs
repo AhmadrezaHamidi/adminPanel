@@ -1,5 +1,5 @@
 using FacilityManagement.Application.Authorization;
-using FacilityManagement.Common.Authorization;
+using OmidBank.Common.Authorization;
 using K = FacilityManagement.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityManagement.Tests;

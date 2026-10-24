@@ -1,4 +1,4 @@
-using FacilityManagement.Common.Authorization;
+using OmidBank.Common.Authorization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Admin.Api.DevIdentity;

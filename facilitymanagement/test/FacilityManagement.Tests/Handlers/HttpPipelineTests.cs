@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using FacilityManagement.Common.Authorization;
+using OmidBank.Common.Authorization;
 
 namespace FacilityManagement.Tests.Handlers;
 

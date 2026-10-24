@@ -26,7 +26,7 @@
 		<Using Include="System.Text.Json" />
 		<Using Include="Microsoft.Extensions.Configuration" />
 		<Using Include="Microsoft.Extensions.Logging" />
-		<Using Include="FacilityManagement.Common.Authorization" />
+		<Using Include="OmidBank.Common.Authorization" />
 		<Using Include="FacilityManagement.Services.IServices" />
 		<Using Include="FacilityManagement.Services.ViewModels.InternalAuth" />
 	</ItemGroup>

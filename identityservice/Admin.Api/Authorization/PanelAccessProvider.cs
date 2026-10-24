@@ -1,5 +1,5 @@
 #nullable enable
-using IdentityService.Common.Authorization;
+using OmidBank.Common.Authorization;
 using IdentityService.Domain.Services.UserManagementPanel;
 using OmidBank.Common.Cache;
 using OmidBank.Common.Cookie;

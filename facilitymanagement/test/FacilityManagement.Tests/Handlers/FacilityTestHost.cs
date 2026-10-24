@@ -5,7 +5,7 @@ using FacilityManagement.Contracts.Services.Storage;
 using FacilityManagement.Infrastructure.Contexts;
 using FacilityManagement.Infrastructure.Seed;
 using FacilityManagement.IoC;
-using FacilityManagement.Common.Authorization;
+using OmidBank.Common.Authorization;
 using MediatR;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;

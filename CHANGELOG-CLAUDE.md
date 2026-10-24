@@ -95,3 +95,15 @@
 - **Scripts (English, ASCII):** `scripts/Run-FacilityDev.ps1` (SQL database + Facility + data + frontend + tests, `-Stop` to stop), `scripts/Seed-FacilityData.ps1` (runs `02_test_data.sql` and `03_more_test_data.sql`), `scripts/Test-FacilityMock.ps1` (every user logs in and calls Facility with Bearer).
 - **Why:** to run and test the whole panel without the real Identity, with the company numbers and branches of the panel's own data.
 - **Layering:** the Facility solution already has the same layers as IdentityService (Api, Application, Common, Contracts, Domain, Infrastructure, IoC, Services) and the same Command/Query + MediatR handler folders per feature; no restructuring was needed.
+
+### 10. Domain events removed from Facility (commit 149dfa0, revert of cce4cbb)
+- **What:** `LoanChangeLogEventHandlerBase` and its six handlers, the six loan events, `DomainEntity`, `DomainEvent`, `IDomainEventHandler`, `DomainEventDispatcher` and `LoanDomainEventTests` are gone. The change log is written explicitly in the command handlers again.
+- **Why (without events is better here):** the only consumer of the six events was the change log, inside the same transaction. The event handlers had to re-read the company, plan and person from the database although the command handler already had them; dispatch used reflection and a loop of rounds; the other modules (companies, personnel, basic info) still log explicitly, so there were two ways to do one thing. Events pay off when there is a second consumer (SMS/notification, integration with another service, outbox); then add them for that case.
+- **Result:** Facility 110 tests, 109 passed, 1 skipped (Minio), 0 failed (before the permission tests below).
+
+### 11. Authorization code moved to OmidBank.Common (namespace `OmidBank.Common.Authorization`)
+- **What:** `PanelAccess`, `PanelScopeType`, `IPanelAccessProvider`, `PanelAccessHttpContext`, `RequirePermissionAttribute` live in `tools/OmidBank.Common.Local/Authorization/` (same layout as the package). `FacilityManagement.Common/Authorization` and the whole project `IdentityService.Common` (project, sln entry, reference) are deleted. Every `using` and csproj `Using` now points to `OmidBank.Common.Authorization`. `OmidBank.Common` package version in Facility: `14.7.5.0`.
+- **One text for both services:** 401 "نشست نامعتبر است؛ دوباره وارد شوید." / 403 "به این بخش دسترسی ندارید." / 503 "سرویس احراز هویت در دسترس نیست؛ چند لحظه بعد دوباره تلاش کنید." (Identity used other words before; `Panel/Me` 401 now uses the shared constant).
+- **Tests:** `RequirePermissionTests` (6): the three texts and status codes, one-of-several keys, no key = session only, Identity down = 503 not 401.
+- **Handover for the OmidBank.Common team:** `docs/OmidBank.Common-Authorization.md`.
+- ⚠ The bank-side build fails until `OmidBank.Common` >= 14.7.5 with these files is published. `Admin.Api` of Identity was not compiled here.

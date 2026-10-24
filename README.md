@@ -13,7 +13,7 @@
 
 - **بدون جدول جدید**؛ ۵ ستون: `PanelUser.UserCode/BranchCode/BranchName/CompanyId` و `Role.AllowedScopeType`.
   کلید مجوز در `PanelMenu.ActionName`، ماتریس در `RolePanelMenu`، نقش کاربر در `PanelUserRole`.
-- چک دسترسی: `[RequirePermission("key")]` در پروژهٔ جدید `identityservice/src/IdentityService.Common`.
+- چک دسترسی: `[RequirePermission("key")]` از `OmidBank.Common.Authorization` (مشترک Identity و Facility؛ راهنما: `docs/OmidBank.Common-Authorization.md`).
 - تعریف و ویرایش کاربر پنل (`admin.users.write`، API نسخهٔ ۲ با هدر `x-api-version: 2`):
   `POST UserManagement/PanelUsers` (نام کاربری، رمز، نام کامل، کد کاربر، شعبه، `roleIds`، `companyId` برای نقش شرکت)،
   `PUT PanelUsers/{id}` (مشخصات)، `PUT PanelUsers/{id}/Roles`، `POST PanelUsers/{id}/ResetPassword`، `POST PanelUsers/{id}/RevokeSessions`.

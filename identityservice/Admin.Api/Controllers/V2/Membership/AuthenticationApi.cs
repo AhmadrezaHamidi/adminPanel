@@ -1,7 +1,7 @@
 using IdentityService.Application.Handler.Admin;
 using IdentityService.Application.Handler.Admin.Commands.AdminLoginWithPhoneNumber;
 using IdentityService.Application.Handler.Admin.Commands.AdminVerifyLoginOtp;
-using IdentityService.Common.Authorization;
+using OmidBank.Common.Authorization;
 using IdentityService.Contracts.Admin.CommandResponses;
 using Microsoft.AspNetCore.Mvc;
 using OmidBank.Common.Attribute;

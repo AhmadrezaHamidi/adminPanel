@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Admin.Api.DevIdentity;
-using FacilityManagement.Common.Authorization;
+using OmidBank.Common.Authorization;
 using FacilityManagement.Infrastructure.Contexts;
 using FacilityManagement.Infrastructure.Seed;
 using FacilityManagement.Contracts.Services.Storage;

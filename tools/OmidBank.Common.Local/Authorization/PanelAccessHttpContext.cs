@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace FacilityManagement.Common.Authorization;
+namespace OmidBank.Common.Authorization;
 
 /// <summary>
 /// دسترسی کاربر جاری در طول یک درخواست. یک بار از روی توکن بارگذاری می‌شود و در HttpContext.Items می‌ماند،

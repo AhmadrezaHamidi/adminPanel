@@ -2,3 +2,6 @@ local-run/
 bin/
 obj/
 scripts/out/
+
+# runtime files written by Facility Admin.Api (Excel exports)
+facilitymanagement/Admin.Api/App_Data/

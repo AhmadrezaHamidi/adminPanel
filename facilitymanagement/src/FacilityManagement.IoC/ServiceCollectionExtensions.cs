@@ -1,6 +1,6 @@
 using FacilityManagement.Application;
 using FacilityManagement.Application.Authorization;
-using FacilityManagement.Common.Authorization;
+using OmidBank.Common.Authorization;
 using FacilityManagement.Infrastructure;
 using FacilityManagement.Services.Services;
 using Microsoft.Extensions.Configuration;

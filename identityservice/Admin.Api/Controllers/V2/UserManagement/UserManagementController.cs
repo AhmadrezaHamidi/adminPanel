@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Admin.Api.Filters;
-using IdentityService.Common.Authorization;
+using OmidBank.Common.Authorization;
 using Admin.Api.Authorization;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
 using OmidBank.Common.Attribute;

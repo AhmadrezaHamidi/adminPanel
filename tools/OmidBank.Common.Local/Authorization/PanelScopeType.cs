@@ -1,4 +1,4 @@
-namespace FacilityManagement.Common.Authorization;
+namespace OmidBank.Common.Authorization;
 
 /// <summary>دامنهٔ دادهٔ کاربر پنل (از Role.AllowedScopeType).</summary>
 public enum PanelScopeType : byte

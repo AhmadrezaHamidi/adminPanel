@@ -1,5 +1,5 @@
 #nullable enable
-using IdentityService.Common.Authorization;
+using OmidBank.Common.Authorization;
 using IdentityService.Domain.Services.UserManagementPanel;
 
 namespace Admin.Api.Controllers;
@@ -15,7 +15,7 @@ public sealed class PanelAccessController : ControllerBase
     {
         var access = await PanelAccessHttpContext.LoadAsync(HttpContext);
         if (access is null)
-            return StatusCode(StatusCodes.Status401Unauthorized, new { isSuccess = false, statusCode = 401, message = "توکن نامعتبر است یا نشست منقضی شده.", data = (object?)null });
+            return StatusCode(StatusCodes.Status401Unauthorized, new { isSuccess = false, statusCode = 401, message = RequirePermissionAttribute.UnauthorizedMessage, data = (object?)null });
 
         return Ok(new
         {

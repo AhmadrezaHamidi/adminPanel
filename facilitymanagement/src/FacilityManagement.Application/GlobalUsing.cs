@@ -1,5 +1,5 @@
 global using System.ComponentModel.DataAnnotations;
-global using FacilityManagement.Common.Authorization;
+global using OmidBank.Common.Authorization;
 global using OmidBank.Common.Base;
 global using OmidBank.Common.Base.MediatR;
 global using OmidBank.Common.Base.Shared;

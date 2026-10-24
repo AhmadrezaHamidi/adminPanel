@@ -18,7 +18,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="OmidBank.Common" Version="14.7.4.8" />
+		<PackageReference Include="OmidBank.Common" Version="14.7.5.0" />
 	</ItemGroup>
 
 	<ItemGroup>

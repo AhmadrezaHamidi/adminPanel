@@ -1,4 +1,4 @@
-using FacilityManagement.Common.Authorization;
+using OmidBank.Common.Authorization;
 using FacilityManagement.Infrastructure.Contexts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
