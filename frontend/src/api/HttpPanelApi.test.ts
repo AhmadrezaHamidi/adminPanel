@@ -68,7 +68,7 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
       ['POST', '/api/admin/UserManagement/PanelUsers/5/ResetPassword', JSON.stringify({ newPassword: 'Aa123456' })],
       ['POST', '/api/admin/UserManagement/PanelUsers/5/RevokeSessions', undefined],
     ]);
-    // نسخهٔ API: UserManagement و Authentication ← x-api-version: 2؛ Panel/Profile و Facility بدون هدر
+    // نسخهٔ API: UserManagement، Authentication و Panel ← x-api-version: 2؛ Facility بدون هدر
     expect(fetch.mock.calls.every((c) => (c[1]?.headers as Record<string, string>)['x-api-version'] === '2')).toBe(true);
     await expect(api.users.updateOverrides(5, [], '')).rejects.toMatchObject({ status: 501 });
   });
@@ -95,14 +95,14 @@ describe('HttpPanelApi — نگاشت قرارداد Identity', () => {
     expect(created).toMatchObject({ fullName: 'منابع انسانی آلفا', userCode: 'U12', branchCode: '150002' });
   });
 
-  it('ورود و کپچا با x-api-version: 2؛ Panel/Profile بدون هدر', async () => {
+  it('ورود، کپچا و Panel/Profile با x-api-version: 2', async () => {
     const fetch = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { isSuccess: true, data: {} }));
     vi.stubGlobal('fetch', fetch);
     const api = createHttpPanelApi();
     await api.auth.captcha();
     await api.auth.me().catch(() => undefined);
     const headers = fetch.mock.calls.map((c) => [c[0], (c[1]?.headers as Record<string, string>)['x-api-version']]);
-    expect(headers).toEqual([['/api/admin/Authentication/Generate', '2'], ['/api/admin/Panel/Profile', undefined]]);
+    expect(headers).toEqual([['/api/admin/Authentication/Generate', '2'], ['/api/admin/Panel/Profile', '2']]);
   });
 
   it('صف و تصمیم شعبهٔ دیجیتال به Endpointهای DigitalApprovals می‌روند', async () => {
