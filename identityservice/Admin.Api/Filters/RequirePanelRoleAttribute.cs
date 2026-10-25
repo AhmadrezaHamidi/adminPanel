@@ -26,7 +26,8 @@ public sealed class RequirePanelRoleAttribute : ActionFilterAttribute
         var handlerUtility = context.HttpContext.RequestServices.GetService<IAdminHandlerUtility>();
         var jwtSettings = context.HttpContext.RequestServices.GetService<IOptions<JwtSettings>>()?.Value;
 
-        var token = handlerUtility?.ReadCookie("Authorization");
+        // فرانت توکن را فقط در هدر Authorization: Bearer می‌فرستد (کوکی ندارد)؛ کوکی قدیمی هم هنوز پذیرفته می‌شود
+        var token = ReadBearer(context.HttpContext) ?? handlerUtility?.ReadCookie("Authorization");
         if (string.IsNullOrWhiteSpace(token) || jwtSettings is null)
         {
             Deny(context);
@@ -60,6 +61,12 @@ public sealed class RequirePanelRoleAttribute : ActionFilterAttribute
         {
             Deny(context);
         }
+    }
+
+    private static string? ReadBearer(HttpContext http)
+    {
+        var header = http.Request.Headers.Authorization.ToString();
+        return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header.Substring(7).Trim() : null;
     }
 
     private static void Deny(ActionExecutingContext context)
