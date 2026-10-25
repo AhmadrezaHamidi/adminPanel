@@ -19,10 +19,14 @@ WHERE (name IN ('IX_RolePanelMenu_RoleId', 'IX_RolePanelMenu_PanelMenuId') AND o
    OR (name = 'IX_PanelUserRole_RoleId' AND object_id = OBJECT_ID('dbo.PanelUserRole'));
 
 INSERT @Post SELECT IIF(COUNT(*) = 9, 'OK', 'FAIL'), N'9 tabs with a view key', COUNT(*)
-FROM dbo.PanelMenu WHERE ParentId IS NULL AND IsActive = 1 AND (ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%');
+FROM dbo.PanelMenu m LEFT JOIN dbo.PanelMenu p ON p.Id = m.ParentId
+WHERE m.IsActive = 1 AND (m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%')
+  AND (p.Id IS NULL OR NOT (p.ActionName LIKE 'facility.%' OR p.ActionName LIKE 'admin.%'));  -- تب: ریشه یا زیرمنوی داخلی منوی فرانت
 
 INSERT @Post SELECT IIF(COUNT(*) = 28, 'OK', 'FAIL'), N'28 service rows under the tabs', COUNT(*)
-FROM dbo.PanelMenu WHERE ParentId IS NOT NULL AND IsActive = 1 AND (ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%');
+FROM dbo.PanelMenu m JOIN dbo.PanelMenu p ON p.Id = m.ParentId
+WHERE m.IsActive = 1 AND (m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%')
+  AND (p.ActionName LIKE 'facility.%' OR p.ActionName LIKE 'admin.%');
 
 INSERT @Post SELECT IIF(COUNT(*) = 0, 'OK', 'FAIL'), N'no duplicated permission key', COUNT(*)
 FROM (SELECT ActionName FROM dbo.PanelMenu WHERE ActionName LIKE 'facility.%' OR ActionName LIKE 'admin.%'

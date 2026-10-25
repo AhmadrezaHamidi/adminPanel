@@ -89,9 +89,9 @@ DELETE m FROM dbo.PanelMenu m JOIN @Services s ON s.Id = m.Id;
 DECLARE @CreatedTabs TABLE (Id INT PRIMARY KEY);
 INSERT @CreatedTabs
 SELECT m.Id FROM dbo.PanelMenu m
-JOIN @Tabs t ON t.Url = m.Url AND t.Title = m.Title AND t.[Key] = m.ActionName
-WHERE m.ParentId IS NULL AND m.IsRootMenu = 1
-  AND NOT EXISTS (SELECT 1 FROM dbo.PanelMenu c WHERE c.ParentId = m.Id);
+JOIN @Tabs t ON t.Title = m.Title AND t.[Key] = m.ActionName
+  AND (m.Url = t.Url OR (m.Url IS NULL AND m.IsInternalMenu = 1))  -- تب خودش یا زیرمنوی داخلی منوی فرانت (02 بخش ۱-ب)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.PanelMenu c WHERE c.ParentId = m.Id);
 DELETE rm FROM dbo.RolePanelMenu rm JOIN @CreatedTabs c ON c.Id = rm.PanelMenuId;
 DELETE m FROM dbo.PanelMenu m JOIN @CreatedTabs c ON c.Id = m.Id;
 UPDATE m SET m.ActionName = NULL
