@@ -260,9 +260,10 @@ export function createHttpPanelApi(): PanelApi {
       get: (id) => call('GET', `${FAC}/BasicInfo/${id}`),
       update: (id, input) => call('PUT', `${FAC}/BasicInfo/${id}`, input),
       plans: (id) => call('GET', `${FAC}/BasicInfo/${id}/Plans`),
-      reasons: (type) => call('GET', `${FAC}/BasicInfo/Reasons${qs({ type })}`),
-      createReason: (type, title) => call('POST', `${FAC}/BasicInfo/Reasons`, { type, title }),
-      deleteReason: (id) => call('DELETE', `${FAC}/BasicInfo/Reasons/${id}`),
+      // مسیرهای قدیمی POST/DELETE BasicInfo/Reasons حذف شده‌اند (404)؛ فهرست‌ها زیر طرح‌اند
+      reasons: (type, schemeId = 1) => call('GET', `${FAC}/BasicInfo/Schemes/${schemeId}/Reasons${qs({ type })}`),
+      createReason: (type, title, schemeId = 1) => call('POST', `${FAC}/BasicInfo/Schemes/${schemeId}/Reasons`, { type, title }),
+      deleteReason: (id, schemeId = 1) => call('DELETE', `${FAC}/BasicInfo/Schemes/${schemeId}/Reasons/${id}`),
     },
     companies: {
       search: (q) => call('GET', `${FAC}/Companies${qs(q)}`),
