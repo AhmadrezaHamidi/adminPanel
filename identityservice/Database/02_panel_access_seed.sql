@@ -26,12 +26,17 @@ INSERT @Tabs VALUES
  ('/change-log',       N'گزارش تغییرات',     'facility.audit.view',            9);
 
 INSERT dbo.PanelMenu (ParentId, Title, Url, ActionName, IsRootMenu, IsInternalMenu, CreationTime, IsActive)
-SELECT NULL, t.Title, t.Url, t.[Key], 1, 0, GETDATE(), 1
+SELECT NULL, t.Title, t.Url, t.[Key], 1, 1, GETDATE(), 1
 FROM @Tabs t WHERE NOT EXISTS (SELECT 1 FROM dbo.PanelMenu m WHERE m.Url = t.Url AND m.ParentId IS NULL);
 
 UPDATE m SET m.ActionName = t.[Key]
 FROM dbo.PanelMenu m JOIN @Tabs t ON t.Url = m.Url AND m.ParentId IS NULL
 WHERE ISNULL(m.ActionName, '') <> t.[Key];
+
+-- تب‌های پنل اعتباری منوی داخلی‌اند (مثل /uploadDocuments) تا فرانت پنل آن‌ها را بشناسد
+UPDATE m SET m.IsInternalMenu = 1
+FROM dbo.PanelMenu m JOIN @Tabs t ON t.Url = m.Url AND m.ParentId IS NULL
+WHERE m.IsInternalMenu = 0;
 
 /* ---------- ۲. سرویس‌های هر تب (دکمه‌ها) ---------- */
 DECLARE @Services TABLE (TabUrl VARCHAR(200), [Key] VARCHAR(50), Title NVARCHAR(200));

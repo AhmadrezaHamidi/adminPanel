@@ -90,7 +90,7 @@ DECLARE @CreatedTabs TABLE (Id INT PRIMARY KEY);
 INSERT @CreatedTabs
 SELECT m.Id FROM dbo.PanelMenu m
 JOIN @Tabs t ON t.Url = m.Url AND t.Title = m.Title AND t.[Key] = m.ActionName
-WHERE m.ParentId IS NULL AND m.IsRootMenu = 1 AND m.IsInternalMenu = 0
+WHERE m.ParentId IS NULL AND m.IsRootMenu = 1
   AND NOT EXISTS (SELECT 1 FROM dbo.PanelMenu c WHERE c.ParentId = m.Id);
 DELETE rm FROM dbo.RolePanelMenu rm JOIN @CreatedTabs c ON c.Id = rm.PanelMenuId;
 DELETE m FROM dbo.PanelMenu m JOIN @CreatedTabs c ON c.Id = m.Id;
