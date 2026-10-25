@@ -258,6 +258,27 @@ JOIN @Tabs t ON t.Url = s.TabUrl
 JOIN dbo.PanelMenu tab ON tab.ActionName = t.[Key]
 WHERE NOT EXISTS (SELECT 1 FROM dbo.PanelMenu m WHERE m.ActionName = s.[Key]);
 
+/* ---------- ۲-الف. ستون‌های منوی فرانت ----------
+   فرانت پنل ردیف‌ها را با ControllerName/ActionName، EnTitle و IconName می‌خواند؛ ردیف کلیددار هیچ‌کدام را خالی ندارد.
+   ActionName همان کلید مجوز می‌ماند (Identity کلید را از همین ستون می‌خواند). */
+UPDATE m SET
+  m.ControllerName = ISNULL(m.ControllerName, 'Facility'),
+  m.EnTitle        = ISNULL(m.EnTitle, LEFT(m.ActionName, 100)),
+  m.IconName       = ISNULL(m.IconName, CASE m.ActionName
+                       WHEN 'facility.basic-info.view'       THEN 'mdi-clipboard-list'
+                       WHEN 'facility.companies.view'        THEN 'mdi-domain'
+                       WHEN 'facility.personnel.view'        THEN 'mdi-account-group'
+                       WHEN 'facility.loans.view'            THEN 'mdi-cash-multiple'
+                       WHEN 'facility.manager-approval.view' THEN 'mdi-account-check'
+                       WHEN 'facility.credit-approval.view'  THEN 'mdi-check-decagram'
+                       WHEN 'facility.dashboard.view'        THEN 'mdi-chart-box'
+                       WHEN 'admin.users.read'               THEN 'mdi-account-cog'
+                       WHEN 'facility.audit.view'            THEN 'mdi-history'
+                       ELSE 'mdi-circle-small' END)
+FROM dbo.PanelMenu m
+WHERE (m.ActionName LIKE 'facility.%' OR m.ActionName LIKE 'admin.%')
+  AND (m.ControllerName IS NULL OR m.EnTitle IS NULL OR m.IconName IS NULL);
+
 /* ---------- ۲-ب. کلیدهای حذف‌شده (۲۰۲۶-۱۰-۲۱) ----------
    پرسنل چرخهٔ تأیید ندارد (facility.personnel.approve) و مرحلهٔ «تأیید شعبهٔ دیجیتال» حذف شد
    (facility.digital-approval.decide). ارتباط همهٔ نقش‌ها با این دو ردیف و خود ردیف‌های سرویس پاک می‌شوند. */
