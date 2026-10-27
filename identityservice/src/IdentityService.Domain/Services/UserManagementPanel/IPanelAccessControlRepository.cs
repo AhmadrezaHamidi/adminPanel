@@ -88,4 +88,7 @@ public interface IPanelAccessControlRepository
     Task<bool> ReplacePanelUserRolesAsync(int id, List<int> roleIds, string? companyId, CancellationToken cancellationToken);
 
     Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, CancellationToken cancellationToken);
+
+    /// <summary>حذف کاربر پنل و نقش‌هایش (Person می‌ماند)؛ کاربر نبود ← false.</summary>
+    Task<bool> DeletePanelUserAsync(int id, CancellationToken cancellationToken);
 }

@@ -21,13 +21,25 @@ public sealed class LogoutAffectedPanelUsersAttribute(PanelAccessTarget target) 
         var id = context.RouteData.Values.TryGetValue("id", out var raw) && int.TryParse(raw?.ToString(), out var v) ? v : (int?)null;
 
         var before = await AffectedAsync(repository, id, context.HttpContext.RequestAborted);
+        var actor = context.HttpContext.GetPanelAccess()?.PanelUserId;
+
+        // حذف: بعد از اجرا موبایل کاربر (کلید ActiveToken) دیگر پیدا نمی‌شود ← نشست‌ها همین حالا بسته می‌شوند
+        if (HttpMethods.IsDelete(context.HttpContext.Request.Method))
+        {
+            var doomed = before.Where(u => u != actor).ToList();
+            if (doomed.Count > 0)
+                await RevokeAsync(repository, context.HttpContext.RequestServices.GetRequiredService<IRedisCacheManager>(), doomed,
+                    context.HttpContext.RequestAborted);
+            await next();
+            return;
+        }
+
         var executed = await next();
         if (executed.Exception is not null || executed.Result is ObjectResult { StatusCode: >= 400 })
             return;
 
         // بعد از ساخت (POST) شناسه در route نیست؛ نقش/دسترسی تازه هنوز کاربری ندارد مگر در همان درخواست، که از بدنه خوانده نمی‌شود
         var after = await AffectedAsync(repository, id, context.HttpContext.RequestAborted);
-        var actor = context.HttpContext.GetPanelAccess()?.PanelUserId;
         var userIds = before.Union(after).Where(u => u != actor).ToList();
         if (userIds.Count > 0)
             await RevokeAsync(repository, context.HttpContext.RequestServices.GetRequiredService<IRedisCacheManager>(), userIds,

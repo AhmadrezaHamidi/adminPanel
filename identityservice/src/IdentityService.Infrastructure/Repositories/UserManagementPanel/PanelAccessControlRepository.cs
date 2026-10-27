@@ -299,6 +299,22 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
         return true;
     }
 
+    public async Task<bool> DeletePanelUserAsync(int id, CancellationToken cancellationToken)
+    {
+        var user = await _db.PanelUser.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null) return false;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        var roles = await _db.PanelUserRole.Where(x => x.PanelUserId == id).ToListAsync(cancellationToken);
+        _db.PanelUserRole.RemoveRange(roles);
+        _db.PanelUser.Remove(user);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> ReplacePanelUserRolesAsync(int id, List<int> roleIds, string? companyId, CancellationToken cancellationToken)
     {
         var user = await _db.PanelUser.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
