@@ -89,7 +89,7 @@ public sealed class DecideLoanRequestsCommandHandler : ApprovalHandlerBase, IBas
                 loan.SetPostStage(stage, postReason, description, Me, Now);
             processed++;
             Log(ChangeLogCategory.Loan, approve ? "تأیید درخواست" : "رد درخواست",
-                $"{stageTitle}: درخواست {PersianText.Number(loan.Id)}" + (reasonTitle != null ? $" — {reasonTitle}" : ""), company,
+                $"{stageTitle}: {company.Name}: درخواست {PersianText.Number(loan.Id)} — {await PersonnelNameAsync(loan.PersonnelId, ct)}" + (reasonTitle != null ? $" — {reasonTitle}" : ""), company,
                 new { status = before }, new { status = loan.Status });
         }
         if (processed == 0 && attachment != null) FileRepository.Remove(attachment);

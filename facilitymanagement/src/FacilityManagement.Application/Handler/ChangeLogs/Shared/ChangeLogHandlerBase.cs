@@ -28,7 +28,15 @@ public abstract class ChangeLogHandlerBase : FacilityPanelHandlerBase
         var personnel = In(K.PersonnelView).Select(l => l.Id)
             .Union(In(K.PersonnelCreate).Select(l => l.Id))
             .Union(In(K.PersonnelEdit).Select(l => l.Id));
-        return In(K.AuditView).Where(l => l.Category != ChangeLogCategory.Personnel || personnel.Contains(l.Id));
+        var scoped = In(K.AuditView).Where(l => l.Category != ChangeLogCategory.Personnel || personnel.Contains(l.Id));
+
+        // فیدبک میثاق: کاربر شعبه/شرکت فقط کارهای خودش را می‌بیند؛ ادمین و شعبهٔ دیجیتال (دامنهٔ سراسری) همه را
+        if (!Permissions.ScopeFor(K.AuditView).All)
+        {
+            var me = User.PanelUserId;
+            scoped = scoped.Where(l => l.UserId == me);
+        }
+        return scoped;
     }
 
     /// <summary>
@@ -60,5 +68,5 @@ public abstract class ChangeLogHandlerBase : FacilityPanelHandlerBase
     };
 
     protected ChangeLogItemDto ToDto(ChangeLogEntity l, bool canRestore) =>
-        new(l.Id, l.At, l.User.ToDto(), l.Category, l.Action, l.Details, l.Before, l.After, l.CompanyId, RestoreEnabled && canRestore && l.CanRestore, l.RestoredAt);
+        new(l.Id, l.At, l.User.ToDto(), l.Category, l.Action, $"{l.Action} — {l.Details}", l.Before, l.After, l.CompanyId, RestoreEnabled && canRestore && l.CanRestore, l.RestoredAt);
 }

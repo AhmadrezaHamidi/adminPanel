@@ -176,7 +176,8 @@ public class PersonnelStoryTests
 
         var log = (await host.As("admin", new SearchChangeLogsQuery { Term = "حذف پرسنل" })).Ok().Items.Single();
         Assert.True(log.CanRestore);                       // Q16: حذف پرسنل قابل بازگردانی است
-        Assert.False((await host.As("manager", new SearchChangeLogsQuery { Term = "حذف پرسنل" })).Ok().Items.Single().CanRestore);
+        // فیدبک میثاق: کاربر غیرسراسری فقط کارهای خودش را می‌بیند؛ حذفِ منابع انسانی برای مدیر شرکت دیده نمی‌شود
+        Assert.Empty((await host.As("manager", new SearchChangeLogsQuery { Term = "حذف پرسنل" })).Ok().Items);
 
         (await host.As("admin", new RestoreChangeCommand { Id = log.Id, Description = "حذف اشتباه بود" })).Ok();
         Assert.Equal(PersonnelStatus.Approved, (await host.As("hr.alfa", new GetPersonnelQuery(id))).Ok().Status);

@@ -17,7 +17,7 @@ public sealed class CancelLoanRequestCommandHandler : LoanHandlerBase, IBaseHand
         var reason = await ReasonAsync(request.ReasonId, ReasonType.LoanCancel, company.SchemeId, "انتخاب دلیل لغو الزامی است.", ct);
         var before = loan.Status;
         loan.Cancel(reason, request.Description, Me, Now);
-        Log(ChangeLogCategory.Loan, "لغو درخواست وام", $"درخواست {PersianText.Number(loan.Id)}: {reason.Title}", company,
+        Log(ChangeLogCategory.Loan, "لغو درخواست وام", $"{company.Name}: درخواست {PersianText.Number(loan.Id)} — {await PersonnelNameAsync(loan.PersonnelId, ct)}: {reason.Title}", company,
             new { status = before }, new { status = loan.Status });
         await UnitOfWork.SaveChangesAsync(ct);
         return Ok((await LoanItemsAsync(new[] { loan }, ct))[0]);

@@ -224,6 +224,10 @@ public abstract class FacilityPanelHandlerBase
 
     protected static string? ToJson(object? value) => value == null ? null : JsonSerializer.Serialize(value, Json);
 
+    /// <summary>نام فرد برای متن جزئیات گزارش تغییرات.</summary>
+    protected async Task<string> PersonnelNameAsync(long personnelId, CancellationToken ct) =>
+        await PersonnelRepository.Personnel.Where(p => p.Id == personnelId).Select(p => p.FullName).FirstOrDefaultAsync(ct) ?? "—";
+
     protected ChangeLogEntity Log(ChangeLogCategory category, string action, string details, CompanyEntity? company,
         object? before = null, object? after = null, string? restoreKind = null, object? restorePayload = null)
     {

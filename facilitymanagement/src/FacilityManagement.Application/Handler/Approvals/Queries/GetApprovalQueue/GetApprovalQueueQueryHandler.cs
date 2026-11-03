@@ -23,7 +23,12 @@ public sealed class GetApprovalQueueQueryHandler : ApprovalHandlerBase, IBaseHan
 
         var (page, size) = Paging(request.Page, request.PageSize);
         var total = await query.CountAsync(ct);
-        var items = await query.OrderBy(l => l.Status).ThenBy(l => l.CompanyId).ThenBy(l => l.PaymentOrder).ThenByDescending(l => l.Id)
+        var items = await query
+            // فیدبک میثاق: در انتظار ← تأییدشده (اول آن‌هایی که مرحلهٔ پس از تأیید ندارند) ← ردشده
+            .OrderBy(l => l.Status == LoanRequestStatus.PendingManager || l.Status == LoanRequestStatus.PendingCredit ? 0
+                : l.Status == LoanRequestStatus.Approved ? 1 : 2)
+            .ThenBy(l => l.PostStage != null)
+            .ThenBy(l => l.CompanyId).ThenBy(l => l.PaymentOrder).ThenByDescending(l => l.Id)
             .Skip((page - 1) * size).Take(size).ToListAsync(ct);
         return Ok(Page(await LoanItemsAsync(items, ct), total, page, size));
     }
