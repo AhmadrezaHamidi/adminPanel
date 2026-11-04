@@ -48,11 +48,11 @@ public sealed class ExportDashboardQueryHandler : DashboardHandlerBase, IBaseHan
             case DashboardExport.MonthlyAverages:
                 return await Sheet($"monthly-averages-{stamp}.xlsx", "میانگین‌های ماهانه",
                     new[] { "شرکت", "ماه", "میانگین موجودی (ریال)", "ثبت‌کننده", "زمان ثبت" },
-                    live.SelectMany(c => c.Balances.OrderBy(b => b.Month).Select(b => new object?[] { c.Name, PersianText.Digits(b.Month), b.Amount, b.EditedBy.UserName, b.EditedAt })));
+                    live.SelectMany(c => c.Balances.OrderBy(b => b.Month).Select(b => new object?[] { c.Name, b.Month, b.Amount, b.EditedBy.UserName, b.EditedAt })));
 
             default:
                 return await Sheet($"removed-companies-{stamp}.xlsx", "شرکت‌های حذف‌شده",
-                    new[] { "شرکت", "علت", "تاریخ حذف/لغو", "آخرین میانگین", "مجموع تخصیص", "تعداد درخواست", "درصد تأیید" },
+                    new[] { "شرکت", "علت", "تاریخ حذف/لغو", "آخرین میانگین (ریال)", "مجموع تخصیص (ریال)", "تعداد درخواست", "درصد تأیید" },
                     Removed(d, d.Loans.Where(l => !LoanRequestRules.ReleasedStatuses.Contains(l.Status)).GroupBy(l => l.CompanyId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount)))
                         .Select(r => new object?[] { r.CompanyName, RemovalTitle(r.RemovalKind), r.RemovedAt, r.AverageBalance, r.AllocatedTotal, r.RequestCount, r.ApprovalRate }));
         }

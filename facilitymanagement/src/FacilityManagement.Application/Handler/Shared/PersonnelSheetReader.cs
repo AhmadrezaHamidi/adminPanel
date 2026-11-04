@@ -32,7 +32,7 @@ public static class PersonnelSheetReader
 
     /// <summary>نمونهٔ فایل بارگذاری (xlsx): سرتیتر و یک ردیف نمونه.</summary>
     public static MemoryStream TemplateXlsx() =>
-        Xlsx.Build("پرسنل", Header, new[] { new object?[] { "علی محمدی", "1234567891", "09121234567", "101", "1403/02/15", "1" } });
+        Xlsx.Build("پرسنل", Header, new[] { new object?[] { "علی محمدی", "1234567891", "09121234567", "101", "1403/02/15", "1" } }, textInput: true);
 
     private static List<string[]> ReadCsv(Stream content)
     {
