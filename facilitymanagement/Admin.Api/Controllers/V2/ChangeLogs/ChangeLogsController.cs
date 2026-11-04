@@ -25,9 +25,9 @@ public class ChangeLogsController : BaseFacilityAdminApi
     [HttpGet("Export")]
     [RequirePermission(K.AuditExport)]
     [SwaggerOperation(OperationId = "ChangeLogs_Export", Summary = "خروجی اکسل گزارش (xlsx)",
-        Description = "فیلترها دقیقاً همان فیلترهای لیست‌اند (شامل جستجوی متنی و فیلتر کاربر). پاسخ لینک موقت فایل xlsx است.")]
-    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(BaseMessageResponse<FileLinkDto>))]
-    public async Task<IActionResult> Export([FromQuery] ExportChangeLogsQuery query, CancellationToken ct) => BaseResult(await _mediator.Send(query, ct));
+        Description = "فیلترها دقیقاً همان فیلترهای لیست‌اند (شامل جستجوی متنی و فیلتر کاربر). پاسخ خود فایل xlsx است.")]
+    [SwaggerResponse(200, "محتوای فایل (Content-Disposition با نام فایل)", typeof(FileStreamResult))]
+    public async Task<IActionResult> Export([FromQuery] ExportChangeLogsQuery query, CancellationToken ct) => FileOrError(await _mediator.Send(query, ct));
 
     [HttpPost("{id:long}/Restore")]
     [RequirePermission(K.AuditRestore)]

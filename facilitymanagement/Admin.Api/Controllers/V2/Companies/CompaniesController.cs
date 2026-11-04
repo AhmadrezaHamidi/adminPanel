@@ -62,9 +62,9 @@ public class CompaniesController : BaseFacilityAdminApi
 
     [HttpGet("{id:long}/AgreementFile")]
     [RequirePermission(K.CompaniesView)]
-    [SwaggerOperation(OperationId = "Companies_AgreementFile", Summary = "لینک دانلود فایل تفاهم‌نامه")]
-    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(BaseMessageResponse<FileLinkDto>))]
-    public async Task<IActionResult> AgreementFile(long id, CancellationToken ct) => BaseResult(await _mediator.Send(new DownloadAgreementFileQuery(id), ct));
+    [SwaggerOperation(OperationId = "Companies_AgreementFile", Summary = "دانلود فایل تفاهم‌نامه")]
+    [SwaggerResponse(200, "محتوای فایل (Content-Disposition با نام فایل)", typeof(FileStreamResult))]
+    public async Task<IActionResult> AgreementFile(long id, CancellationToken ct) => FileOrError(await _mediator.Send(new DownloadAgreementFileQuery(id), ct));
 
     // ── میانگین موجودی و مستندات ──
 
@@ -102,10 +102,10 @@ public class CompaniesController : BaseFacilityAdminApi
 
     [HttpGet("{id:long}/Balances/Documents/{documentId:long}")]
     [RequirePermission(K.CompaniesDocumentsView)]
-    [SwaggerOperation(OperationId = "Companies_BalanceDocumentDownload", Summary = "لینک دانلود مستند")]
-    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(BaseMessageResponse<FileLinkDto>))]
+    [SwaggerOperation(OperationId = "Companies_BalanceDocumentDownload", Summary = "دانلود مستند")]
+    [SwaggerResponse(200, "محتوای فایل (Content-Disposition با نام فایل)", typeof(FileStreamResult))]
     public async Task<IActionResult> DownloadDocument(long id, long documentId, CancellationToken ct)
-        => BaseResult(await _mediator.Send(new DownloadBalanceDocumentQuery(id, documentId), ct));
+        => FileOrError(await _mediator.Send(new DownloadBalanceDocumentQuery(id, documentId), ct));
 
     [HttpDelete("{id:long}/Balances/Documents/{documentId:long}")]
     [RequirePermission(K.CompaniesDocumentsDelete)]

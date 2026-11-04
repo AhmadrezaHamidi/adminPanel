@@ -174,12 +174,14 @@ public class HttpPipelineTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, over.StatusCode);
         Assert.Contains("بیشتر از اعتبار", await over.Content.ReadAsStringAsync());
 
-        // خروجی‌ها و دانلودها JSON با لینک موقت‌اند، نه محتوای فایل
-        var export = await Data(await As("branch").GetAsync("Dashboard/Exports/LoanRequests"));
-        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", export.GetProperty("contentType").GetString());
-        Assert.False(string.IsNullOrEmpty(export.GetProperty("url").GetString()));
-        var agreement = await Data(await As("branch").GetAsync($"Companies/{companyId}/AgreementFile"));
-        Assert.Equal("agreement.pdf", agreement.GetProperty("fileName").GetString());
+        // خروجی‌ها و دانلودها خود فایل‌اند (نه JSON لینک)، با Content-Type و نام فایل در Content-Disposition
+        var export = await As("branch").GetAsync("Dashboard/Exports/LoanRequests");
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", export.Content.Headers.ContentType?.MediaType);
+        Assert.True((await export.Content.ReadAsByteArrayAsync()).Length > 0);
+        var agreement = await As("branch").GetAsync($"Companies/{companyId}/AgreementFile");
+        Assert.Equal(HttpStatusCode.OK, agreement.StatusCode);
+        Assert.Equal("agreement.pdf", agreement.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
     }
 
     [Fact]

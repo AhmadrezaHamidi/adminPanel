@@ -155,11 +155,10 @@ public class CompanyStoryTests
         Assert.Equal("تصویر بنکو", doc.DocumentType);
         Assert.True((await host.As("branch", new GetCompanyBalancesQuery(host.Alfa))).Ok().Months[0].HasDocuments);
 
-        // دانلود لینک موقت می‌دهد، نه محتوا
+        // دانلود خود محتوا را از ذخیره‌ساز برمی‌گرداند
         var file = (await host.As("digital", new DownloadBalanceDocumentQuery(host.Alfa, doc.Id))).Ok();
         Assert.Equal("bank.pdf", file.FileName);
         Assert.Equal(2048, host.Files.Read(file).Length);
-        Assert.True(file.ExpiresAt > host.Time.Now.UtcDateTime);
 
         (await host.As("branch", new DeleteBalanceDocumentCommand(host.Alfa, doc.Id))).Fails(404);
         Assert.True((await host.As("admin", new DeleteBalanceDocumentCommand(host.Alfa, doc.Id))).Ok());

@@ -162,9 +162,6 @@ public abstract class FacilityPanelHandlerBase
 
     // ── فایل ──
 
-    /// <summary>عمر لینک‌های دانلود (presigned URL).</summary>
-    protected static readonly TimeSpan DownloadLinkLifetime = TimeSpan.FromMinutes(5);
-
     /// <summary>
     /// اعتبارسنجی (FileRules)، ذخیرهٔ محتوا از Stream همان IFormFile و افزودن متادیتا؛ متادیتا با SaveChanges همان Command ذخیره می‌شود.
     /// محتوا هیچ‌جا به byte[] تبدیل نمی‌شود.
@@ -192,27 +189,22 @@ public abstract class FacilityPanelHandlerBase
         return stored;
     }
 
-    /// <summary>لینک موقت دانلود یک فایل ذخیره‌شده (بعد از بررسی مجوز در Handler).</summary>
-    protected async Task<FileLinkDto> LinkAsync(IFacilityFileStorage storage, StoredFileEntity file, CancellationToken ct)
+    /// <summary>
+    /// محتوای یک فایل ذخیره‌شده، خوانده‌شده از Minio (بعد از بررسی مجوز در Handler).
+    /// مرورگر به Minio دسترسی ندارد، پس فایل از همین سرویس برگردانده می‌شود، نه با لینک presigned.
+    /// </summary>
+    protected async Task<FileContentDto> ReadFileAsync(IFacilityFileStorage storage, StoredFileEntity file, CancellationToken ct)
     {
-        var url = await storage.GetDownloadUrlAsync(file.StorageKey, file.FileName, file.ContentType, DownloadLinkLifetime, ct)
-                  ?? throw FacilityDomainException.NotFound("فایل یافت نشد.");
-        return new FileLinkDto(url, file.FileName, file.ContentType, Now.Add(DownloadLinkLifetime));
+        var content = await storage.OpenReadAsync(file.StorageKey, ct)
+                      ?? throw FacilityDomainException.NotFound("فایل یافت نشد.");
+        return new FileContentDto(content, file.FileName, file.ContentType);
     }
 
-    /// <summary>
-    /// خروجی ساخته‌شده (اکسل): در پوشهٔ exports ذخیره‌ساز گذاشته و لینک موقتش برگردانده می‌شود.
-    /// این فایل‌ها ردیف جدول Files ندارند و با Lifecycle باکت پاک می‌شوند.
-    /// </summary>
-    protected async Task<FileLinkDto> ExportAsync(IFacilityFileStorage storage, string fileName, MemoryStream content, CancellationToken ct)
+    /// <summary>خروجی ساخته‌شده (اکسل) مستقیم برگردانده می‌شود؛ دیگر در Minio ذخیره نمی‌شود.</summary>
+    protected static Task<FileContentDto> ExportAsync(string fileName, MemoryStream content)
     {
-        await using (content)
-        {
-            var key = await storage.PutAsync(fileName, Xlsx.ContentType, content, content.Length, ct, folder: "exports");
-            var url = await storage.GetDownloadUrlAsync(key, fileName, Xlsx.ContentType, DownloadLinkLifetime, ct)
-                      ?? throw new InvalidOperationException("لینک خروجی ساخته نشد.");
-            return new FileLinkDto(url, fileName, Xlsx.ContentType, Now.Add(DownloadLinkLifetime));
-        }
+        content.Position = 0;
+        return Task.FromResult(new FileContentDto(content, fileName, Xlsx.ContentType));
     }
 
     // ── گزارش تغییرات ──

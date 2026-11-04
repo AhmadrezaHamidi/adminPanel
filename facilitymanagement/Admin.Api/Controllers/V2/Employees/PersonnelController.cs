@@ -48,9 +48,9 @@ public class PersonnelController : BaseFacilityAdminApi
 
     [HttpGet("Personnel/Import/Template")]
     [RequirePermission(K.PersonnelUpload)]
-    [SwaggerOperation(OperationId = "Personnel_ImportTemplate", Summary = "لینک دانلود نمونه فایل اکسل (xlsx)")]
-    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(BaseMessageResponse<FileLinkDto>))]
-    public async Task<IActionResult> Template(CancellationToken ct) => BaseResult(await _mediator.Send(new GetPersonnelImportTemplateQuery(), ct));
+    [SwaggerOperation(OperationId = "Personnel_ImportTemplate", Summary = "دانلود نمونه فایل اکسل (xlsx)")]
+    [SwaggerResponse(200, "محتوای فایل (Content-Disposition با نام فایل)", typeof(FileStreamResult))]
+    public async Task<IActionResult> Template(CancellationToken ct) => FileOrError(await _mediator.Send(new GetPersonnelImportTemplateQuery(), ct));
 
     [HttpPost("Companies/{companyId:long}/Personnel/Import")]
     [Consumes("multipart/form-data")]

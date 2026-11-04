@@ -26,8 +26,13 @@ public static class TestData
         return reader.ReadToEnd();
     }
 
-    /// <summary>محتوای فایلی که سرویس دانلود/خروجی لینکش را داده (از ذخیره‌ساز حافظه‌ای تست).</summary>
-    public static byte[] Read(this InMemoryFileStorage storage, FileLinkDto link) => storage.ContentOf(link.Url);
+    /// <summary>محتوای فایلی که سرویس دانلود/خروجی برگردانده است.</summary>
+    public static byte[] Read(this InMemoryFileStorage storage, FileContentDto file)
+    {
+        using var buffer = new MemoryStream();
+        file.Content.CopyTo(buffer);
+        return buffer.ToArray();
+    }
 
     public static T Ok<T>(this BaseMessageResponse<T> r)
     {

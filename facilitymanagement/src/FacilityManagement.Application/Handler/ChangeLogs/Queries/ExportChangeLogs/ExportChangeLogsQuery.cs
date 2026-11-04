@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FacilityManagement.Application.Handler.ChangeLogs.Queries.ExportChangeLogs;
 
 /// <summary>فیلترها باید همان فیلترهای لیست باشند، وگرنه خروجی با جدولی که کاربر می‌بیند فرق می‌کند.</summary>
-public sealed record ExportChangeLogsQuery : BaseQuery<BaseMessageResponse<FileLinkDto>>
+public sealed record ExportChangeLogsQuery : BaseQuery<BaseMessageResponse<FileContentDto>>
 {
     public ChangeLogCategory? Category { get; init; }
     public long? CompanyId { get; init; }

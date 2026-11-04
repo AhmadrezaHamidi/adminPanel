@@ -1,22 +1,18 @@
-using FacilityManagement.Contracts.Services.Storage;
 using Microsoft.EntityFrameworkCore;
 using K = FacilityManagement.Application.Authorization.FacilityPermissionKeys;
 
 namespace FacilityManagement.Application.Handler.Dashboard.Queries.ExportDashboard;
 
-public sealed class ExportDashboardQueryHandler : DashboardHandlerBase, IBaseHandler<ExportDashboardQuery, BaseMessageResponse<FileLinkDto>>
+public sealed class ExportDashboardQueryHandler : DashboardHandlerBase, IBaseHandler<ExportDashboardQuery, BaseMessageResponse<FileContentDto>>
 {
-    private readonly IFacilityFileStorage _storage;
-
-    public ExportDashboardQueryHandler(FacilityHandlerServices services, IFacilityFileStorage storage) : base(services)
+    public ExportDashboardQueryHandler(FacilityHandlerServices services) : base(services)
     {
-        _storage = storage;
     }
 
-    public async Task<BaseMessageResponse<FileLinkDto>> Handle(ExportDashboardQuery request, CancellationToken ct)
+    public async Task<BaseMessageResponse<FileContentDto>> Handle(ExportDashboardQuery request, CancellationToken ct)
     {
-        async Task<BaseMessageResponse<FileLinkDto>> Sheet(string name, string sheet, IReadOnlyList<string> header, IEnumerable<IEnumerable<object?>> rows) =>
-            Ok(await ExportAsync(_storage, name, Xlsx.Build(sheet, header, rows), ct));
+        async Task<BaseMessageResponse<FileContentDto>> Sheet(string name, string sheet, IReadOnlyList<string> header, IEnumerable<IEnumerable<object?>> rows) =>
+            Ok(await ExportAsync(name, Xlsx.Build(sheet, header, rows)));
 
         var d = await LoadAsync(null, null, null, null, ct);
         var live = d.Companies.Where(c => !c.IsDeleted).ToList();

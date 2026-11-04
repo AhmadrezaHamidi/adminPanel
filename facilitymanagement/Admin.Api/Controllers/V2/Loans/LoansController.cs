@@ -66,11 +66,11 @@ public class LoansController : BaseFacilityAdminApi
 
     [HttpGet("LoanRequests/{id:long}/Documents/{fileId:long}")]
     [RequirePermission(K.LoansView)]
-    [SwaggerOperation(OperationId = "Loans_DocumentDownload", Summary = "لینک دانلود مستند درخواست",
+    [SwaggerOperation(OperationId = "Loans_DocumentDownload", Summary = "دانلود مستند درخواست",
         Description = "fileId همان id عضوهای documents در ردیف فهرست است.")]
-    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(BaseMessageResponse<FileLinkDto>))]
+    [SwaggerResponse(200, "محتوای فایل (Content-Disposition با نام فایل)", typeof(FileStreamResult))]
     public async Task<IActionResult> DownloadDocument(long id, long fileId, CancellationToken ct)
-        => BaseResult(await _mediator.Send(new DownloadLoanDocumentQuery(id, fileId), ct));
+        => FileOrError(await _mediator.Send(new DownloadLoanDocumentQuery(id, fileId), ct));
 
     [HttpPost("LoanRequests/{id:long}/Cancel")]
     [RequirePermission(K.LoansCancel)]

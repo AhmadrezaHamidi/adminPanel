@@ -33,7 +33,7 @@ public class DashboardController : BaseFacilityAdminApi
     [RequirePermission(K.DashboardExport)]
     [SwaggerOperation(OperationId = "Dashboard_Export", Summary = "خروجی اکسل xlsx (۵ دکمه)",
         Description = "report: 1 Companies (شرکت‌ها)، 2 Personnel (پرسنل)، 3 LoanRequests (درخواست‌ها)، 4 MonthlyAverages (میانگین‌ها)، 5 RemovedCompanies (شرکت‌های حذف‌شده) — "
-                    + "عنوان‌ها در Lookups/Enums هم هست. فقط دادهٔ دامنهٔ کاربر. پاسخ لینک موقت فایل xlsx است.")]
-    [SwaggerResponse(200, "لینک موقت دانلود (۵ دقیقه)", typeof(BaseMessageResponse<FileLinkDto>))]
-    public async Task<IActionResult> Export(DashboardExport report, CancellationToken ct) => BaseResult(await _mediator.Send(new ExportDashboardQuery(report), ct));
+                    + "عنوان‌ها در Lookups/Enums هم هست. فقط دادهٔ دامنهٔ کاربر. پاسخ خود فایل xlsx است.")]
+    [SwaggerResponse(200, "محتوای فایل (Content-Disposition با نام فایل)", typeof(FileStreamResult))]
+    public async Task<IActionResult> Export(DashboardExport report, CancellationToken ct) => FileOrError(await _mediator.Send(new ExportDashboardQuery(report), ct));
 }

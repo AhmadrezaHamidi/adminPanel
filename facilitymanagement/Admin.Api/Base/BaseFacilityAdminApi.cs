@@ -9,7 +9,7 @@ namespace Admin.Api;
 /// پایهٔ کنترلرهای پنل Facility (مثل BaseIdentityApplicationApi در Identity):
 ///   _mediator، BaseResult (کد HTTP از EResponseStatusCode پاسخ: ۴۰۰، ۴۰۳، ۴۰۴، ۴۰۹، ۴۲۲ مثل قبل)، کاربر جاری.
 /// ورود و توکن از Identity است؛ هر Action با [RequirePermission] (OmidBank.Common.Authorization) محافظت می‌شود.
-/// همهٔ پاسخ‌ها JSON است؛ دانلودها و خروجی‌ها FileLinkDto (لینک موقت Minio) برمی‌گردانند، نه محتوای فایل.
+/// همهٔ پاسخ‌ها JSON است، بجز دانلودها و خروجی‌ها که با FileOrError خود فایل را برمی‌گردانند (خطاها همچنان JSON).
 /// </summary>
 [ApiController]
 [Produces("application/json")]
@@ -24,6 +24,12 @@ public abstract class BaseFacilityAdminApi : ControllerBase
     /// <summary>پاسخ Handler با کد HTTP متناظر.</summary>
     protected IActionResult BaseResult<T>(BaseMessageResponse<T> response) =>
         StatusCode(FacilityStatus.ToHttp(response.StatusCode), response);
+
+    /// <summary>پاسخ دانلود: در موفقیت خود فایل (Content-Type و Content-Disposition با نام فارسی)، در خطا همان JSON معمول.</summary>
+    protected IActionResult FileOrError(BaseMessageResponse<FileContentDto> response) =>
+        response.IsSuccess && response.Data != null
+            ? File(response.Data.Content, response.Data.ContentType, response.Data.FileName)
+            : BaseResult(response);
 
     /// <summary>وقتی کلید لازم به ورودی بستگی دارد (Decision = Approve یا Reject).</summary>
     protected IActionResult? RequireAnywhere(string key)
