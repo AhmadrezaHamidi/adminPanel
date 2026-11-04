@@ -40,4 +40,9 @@
 		<EmbeddedResource Include="Swagger/guide.html" />
 	</ItemGroup>
 
+	<!-- فایل‌های ثابت نمونه (قالب اکسل پرسنل): کنار برنامه کپی می‌شوند ← AppContext.BaseDirectory/wwwroot/templates -->
+	<ItemGroup>
+		<Content Update="wwwroot\templates\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+
 </Project>
