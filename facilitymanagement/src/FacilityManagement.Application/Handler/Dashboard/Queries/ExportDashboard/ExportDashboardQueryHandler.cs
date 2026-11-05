@@ -29,7 +29,10 @@ public sealed class ExportDashboardQueryHandler : DashboardHandlerBase, IBaseHan
 
             case DashboardExport.Personnel:
             {
-                var ids = live.Select(c => c.Id).ToList();
+                // پرسنل فقط برای کسی که دسترسی دیدن پرسنل همان شرکت را دارد (کاربر شعبه ندارد)؛
+                // دسترسی خروجی داشبورد به‌تنهایی کد ملی و موبایل پرسنل را باز نمی‌کند.
+                if (!Permissions.HasAnywhere(K.PersonnelView)) throw FacilityDomainException.Forbidden(FacilityAccess.ForbiddenMessage);
+                var ids = live.Where(c => CanOn(K.PersonnelView, c)).Select(c => c.Id).ToList();
                 var people = await PersonnelRepository.Personnel.Where(p => ids.Contains(p.CompanyId) && p.Status != PersonnelStatus.Deleted).OrderBy(p => p.CompanyId).ThenBy(p => p.Priority).ToListAsync(ct);
                 return await Sheet($"personnel-{stamp}.xlsx", "پرسنل",
                     new[] { "شرکت", "اولویت", "نام و نام خانوادگی", "کد ملی", "موبایل", "کد پرسنلی", "تاریخ استخدام", "وضعیت" },

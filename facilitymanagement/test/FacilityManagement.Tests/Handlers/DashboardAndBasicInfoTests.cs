@@ -142,6 +142,8 @@ public class DashboardAndBasicInfoTests
         var people = TestData.SheetXml(host.Files.Read((await host.As("digital", new ExportDashboardQuery(DashboardExport.Personnel))).Ok()));
         Assert.Contains("حسین رضایی", people);   // پرسنل چرخهٔ تأیید ندارد؛ همه فعال‌اند
         Assert.Contains("علی محمدی", people);
+        // کاربر شعبه دسترسی پرسنل ندارد، پس خروجی پرسنل داشبورد هم برایش بسته است
+        (await host.As("branch", new ExportDashboardQuery(DashboardExport.Personnel))).Fails(403);
     }
 
     [Fact]
