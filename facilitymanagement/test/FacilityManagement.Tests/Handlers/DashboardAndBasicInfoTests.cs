@@ -77,7 +77,7 @@ public class DashboardAndBasicInfoTests
 
         var branch = (await host.As("branch", new GetDashboardQuery())).Ok();
         Assert.Equal(2, branch.Kpis.ActiveCompanies);
-        Assert.Equal(90_000_000, branch.Kpis.PendingAmount);
+        Assert.Equal(40_000_000, branch.Kpis.PendingAmount);   // علی (۵۰ م، در انتظار مدیر شرکت) شمرده نمی‌شود — Q12
         Assert.Equal(new[] { "شرکت آلفا", "شرکت بتا" }, branch.CreditVsAllocated.Select(g => g.GroupTitle).OrderBy(x => x));
 
         var manager = (await host.As("manager3", new GetDashboardQuery())).Ok();
@@ -85,6 +85,37 @@ public class DashboardAndBasicInfoTests
         Assert.Equal(30_000_000, manager.Kpis.PendingAmount);
         // فیلتر شرکت دیگر دامنه را باز نمی‌کند
         Assert.Equal(0, (await host.As("manager3", new GetDashboardQuery { CompanyId = host.Alfa })).Ok().Kpis.TotalRequests);
+    }
+
+    [Fact]
+    public async Task Q12_branch_dashboard_does_not_count_requests_still_in_the_company_manager_stage()
+    {
+        await using var host = await FacilityTestHost.CreateAsync();
+        var ali = (await host.As("manager", new GetApprovalQueueQuery { Stage = ApprovalStage.Manager })).Ok().Items.Single();
+        Assert.Equal("علی محمدی", ali.PersonnelName);
+
+        // کاربر شعبه: علی (در انتظار مدیر شرکت) نه در KPI، نه در نمودار وضعیت، نه در خروجی اکسل؛ فقط زهرا (در انتظار اعتبارات)
+        var branch = (await host.As("branch", new GetDashboardQuery())).Ok();
+        Assert.Equal(1, branch.Kpis.TotalRequests);
+        Assert.Equal(1, branch.RequestStatus.Pending);
+        var export = TestData.SheetXml(host.Files.Read((await host.As("branch", new ExportDashboardQuery(DashboardExport.LoanRequests))).Ok()));
+        Assert.Contains("زهرا احمدی", export);
+        Assert.DoesNotContain("علی محمدی", export);
+
+        // مدیر شرکت و ادمین هر دو را می‌بینند
+        Assert.Equal(2, (await host.As("manager", new GetDashboardQuery())).Ok().Kpis.TotalRequests);
+        Assert.Equal(3, (await host.As("admin", new GetDashboardQuery())).Ok().Kpis.TotalRequests);
+
+        // ردشده توسط مدیر شرکت هم مرحلهٔ مدیر است: برای مدیر «ردشده» شمرده می‌شود، برای شعبه اصلاً نه
+        (await host.As("manager", new DecideLoanRequestsCommand
+        {
+            Stage = ApprovalStage.Manager, RequestIds = new[] { ali.Id }, Decision = DecisionType.Reject,
+            ReasonId = await host.ReasonIdAsync(ReasonType.LoanReject), Description = "سابقهٔ کار کافی نیست",
+        })).Ok();
+        branch = (await host.As("branch", new GetDashboardQuery())).Ok();
+        Assert.Equal(1, branch.Kpis.TotalRequests);
+        Assert.Equal(0, branch.RequestStatus.Rejected);
+        Assert.Equal(1, (await host.As("manager", new GetDashboardQuery())).Ok().RequestStatus.Rejected);
     }
 
     [Fact]

@@ -21,7 +21,13 @@ public abstract class DashboardHandlerBase : FacilityPanelHandlerBase
         var list = await companies.Include(c => c.Plans).Include(c => c.Balances).Include(c => c.Cancellation).ToListAsync(ct);
 
         var ids = list.Select(c => c.Id).ToList();
-        var loans = LoanRepository.Requests.Where(l => ids.Contains(l.CompanyId) && l.Status != LoanRequestStatus.Cancelled);
+        // Q12: درخواست مرحلهٔ مدیر شرکت (در انتظار/ردشده) فقط برای کسی که صف مدیر را می‌بیند یا ثبت‌کنندهٔ مجاز است؛
+        // کاربر شعبه در داشبورد هم مثل صف اعتبارات و لیست درخواست‌ها آن را نمی‌بیند.
+        var managerStage = new[] { LoanRequestStatus.PendingManager, LoanRequestStatus.RejectedByManager };
+        var early = ScopedLoans(K.ManagerApprovalView).Select(l => l.Id)
+            .Union(ScopedLoans(K.LoansCreate).Select(l => l.Id));
+        var loans = LoanRepository.Requests.Where(l => ids.Contains(l.CompanyId) && l.Status != LoanRequestStatus.Cancelled
+            && (!managerStage.Contains(l.Status) || early.Contains(l.Id)));
         if (from is { } f) loans = loans.Where(l => l.CreatedAt >= f.ToDateTime(TimeOnly.MinValue));
         if (to is { } t) loans = loans.Where(l => l.CreatedAt < t.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
