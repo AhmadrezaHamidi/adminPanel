@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { faDigits } from '../lib/format';
 import { useTheme } from '../lib/theme';
 import { IconBrand, IconClose, IconLogOut, IconMenu, IconMoon, IconSun, MENU_ICONS } from './icons';
+import { Alert, Field, Modal, useSubmit } from './ui';
 
 const SCOPE = ['سراسری', 'شعبه', 'شرکت'];
 
@@ -17,6 +18,7 @@ export function Layout() {
   const { theme, toggle } = useTheme();
   const [counts, setCounts] = useState<PendingCounts>({});
   const [open, setOpen] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => { api.approvals.pendingCounts().then(setCounts).catch(() => setCounts({})); }, [api, menu]);
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -28,7 +30,10 @@ export function Layout() {
   }, [open]);
 
   const badge = (url?: string | null) => {
-    const n = url === '/manager-approval' ? counts.managerApproval : url === '/credit-approval' ? counts.creditApproval : null;
+    const sum = (...v: (number | null | undefined)[]) => v.reduce<number>((s, x) => s + (x ?? 0), 0) || null;
+    const n = url === '/manager-approval' ? counts.managerApproval
+      : url === '/credit-approval' ? sum(counts.creditApproval, counts.digitalApproval)
+        : url === '/personnel' ? counts.personnelApproval : null;
     return n ? <span className="badge" aria-label={`${n} در انتظار`}>{faDigits(n)}</span> : null;
   };
   const current = menu.find((m) => m.url === pathname);
@@ -77,10 +82,37 @@ export function Layout() {
               <span className="user-role">{me?.roles.map((r) => `${r.persianTitle} (${SCOPE[r.scopeType]}${r.scopeId ? ` ${faDigits(r.scopeId)}` : ''})`).join('، ')}</span>
             </span>
           </div>
+          <button type="button" className="btn ghost small" onClick={() => setChangingPassword(true)}>تغییر رمز</button>
           <button type="button" className="btn ghost small logout" onClick={() => void logout()}><IconLogOut size={16} />خروج از حساب</button>
         </header>
         <main id="main" className="content" tabIndex={-1}><Outlet /></main>
       </div>
+      {changingPassword && <ChangePassword onClose={() => setChangingPassword(false)} />}
     </div>
+  );
+}
+
+/** تغییر رمز توسط خود کاربر؛ بقیهٔ نشست‌هایش بسته می‌شود، این نشست می‌ماند. */
+function ChangePassword({ onClose }: { onClose: () => void }) {
+  const api = useApi();
+  const [f, setF] = useState({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
+  const s = useSubmit();
+  return (
+    <Modal title="تغییر رمز عبور" onClose={onClose}>
+      <Field label="رمز فعلی">{(id) => <input id={id} type="password" dir="ltr" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} />}</Field>
+      <Field label="رمز جدید">{(id) => <input id={id} type="password" dir="ltr" value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} />}</Field>
+      <Field label="تکرار رمز جدید">{(id) => <input id={id} type="password" dir="ltr" value={f.confirmNewPassword} onChange={(e) => setF({ ...f, confirmNewPassword: e.target.value })} />}</Field>
+      <Alert>{s.error}</Alert>
+      <Alert kind="success">{s.message}</Alert>
+      <div className="actions">
+        <button type="button" className="btn" disabled={s.busy} onClick={() => void s.submit(async () => {
+          if (f.newPassword.length < 8) throw new Error('رمز جدید حداقل ۸ کاراکتر.');
+          if (f.newPassword !== f.confirmNewPassword) throw new Error('تکرار رمز با رمز جدید یکی نیست.');
+          await api.auth.changePassword(f);
+          setF({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
+        }, 'رمز عبور تغییر کرد. نشست‌های دیگر شما بسته شد.')}>ثبت رمز جدید</button>
+        <button type="button" className="btn ghost" onClick={onClose}>بستن</button>
+      </div>
+    </Modal>
   );
 }

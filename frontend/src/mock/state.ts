@@ -101,8 +101,10 @@ export function grantsOf(state: MockState, user: MUser): Grant[] {
     if (!role) continue;
     for (const key of role.permissionKeys) grants.push({ key, effect: 1, scopeType: a.scopeType, scopeId: a.scopeId });
   }
-  for (const o of user.overrides) grants.push({ key: o.permissionKey, effect: o.effect, scopeType: o.scopeType, scopeId: o.scopeId });
-  return grants;
+  // مثل سرور: «اعطا» در دامنهٔ کاربر اضافه می‌شود؛ «سلب» کلید را کامل برمی‌دارد
+  const denied = new Set(user.overrides.filter((o) => o.effect === 2).map((o) => o.permissionKey.toLowerCase()));
+  for (const o of user.overrides.filter((x) => x.effect === 1)) grants.push({ key: o.permissionKey, effect: 1, scopeType: o.scopeType, scopeId: o.scopeId });
+  return grants.filter((g) => !denied.has(g.key.toLowerCase()));
 }
 
 // ─── Seed ───
@@ -137,7 +139,7 @@ export function createSeed(today: string): MockState {
   const basicInfo: T.BasicInfo = {
     schemeId: 1, contractTypes: [1, 2], qardHasanRate: 4, murabahaRates: [5, 10, 15, 20, 23], repaymentTermsMonths: [12, 24, 36, 48, 60],
     salaryFromSepahMultiplierYes: 1.1, salaryFromSepahMultiplierNo: 1, contractDurationMonths: 12, graceMonthsAfterExpiry: 4,
-    maxPlansPerCompany: 5, personnelIntroductionDelayMonths: 1, waitingPeriodDays: 0, digitalApprovalEnabled: false, rowVersion: '1',
+    maxPlansPerCompany: 5, personnelIntroductionDelayMonths: 1, waitingPeriodDays: 0, rowVersion: '1', digitalApprovalEnabled: false,
     usableTable: [
       ...[[12, 8], [24, 6], [36, 5], [48, 4], [60, 3]].map(([t, u]) => ({ termMonths: t, contractType: 1 as const, rate: 4, usablePercent: u })),
       ...[[12, [10, 15, 25, 35, 45]], [24, [8, 10, 15, 20, 25]], [36, [6, 8, 10, 15, 20]], [48, [4, 6, 8, 10, 15]], [60, [3, 5, 6, 8, 10]]]

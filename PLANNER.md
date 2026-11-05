@@ -1,93 +1,93 @@
-# PLANNER
+# PLANNER - panel (تسهیلات سازمانی / نگین میثاق)
+
+Plan source: `docs/TEAM-LEAD-PLAN.md`. Code map: `identityservice/docs/ARCHITECTURE.md`. Board owner: scrum-master; assigner: panel-hub.
 
 ## Current status
-- شاخهٔ کاری: `main` (`refactor/facility-structure` ادغام شد).
-- ریپوهای واقعی OmidBank روی این کامپیوتر نیستند (`D:` وجود ندارد)؛ مسیر محلی ریپوی مرجع را کاربر می‌دهد.
-- پشتهٔ محلی: فرانت `:5173`، Identity (`identityservice/Admin.Api`) `:5079` روی SQL Server Express محلی (`IdentityDev`)، Facility `:5089` با SQLite و دادهٔ نمونه.
-  اجرای Facility: `dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089` (Seed نمونه در Development خودکار روشن است؛ برای Seed تازه فایل `facility-panel.db` را پاک کن).
-- دو میکروسرویس مستقل در ریشه: `identityservice/` (Admin.Api، src، test، Database، Stubs، `IdentityService.sln`) و `facilityservice/` (src، test، tools، Database، docs، `FacilityService.sln`)؛ سولوشن مشترک در ریشه نیست و بین دو سرویس ProjectReference نیست.
-- تست‌ها: .NET سبز (Identity 37 + 75، Facility 55 + 1 Skip)، فرانت 65 تست.
-- ⚠ Visual Studio باز: سولوشن را ببند و `identityservice/IdentityService.sln` یا `facilityservice/FacilityService.sln` را باز کن.
+- 2026-10-24 branch `v3` (worktree `C:\Users\ASUS\Projects\adminPanel-v3`, from `feature/v2-combined`): `[AuthenticationUserAdminByCookie]` removed from Identity (`[RequirePermission]` only), Facility Resolve cache 30s via `Identity:AccessCacheSeconds`, local OmidBank.Common 14.7.4.8 stub so Facility builds/VS Code restore here. NOT committed. Details: `CHANGELOG-CLAUDE.md`.
+- v3 (2026-10-24): Facility runs on SQL Server only, JWT Bearer only, with a dev-only mock Identity inside Facility (`Identity:Mock`, users and company numbers built from the panel data). `scripts/Run-FacilityDev.ps1` brings up DB + data + Facility + frontend + tests. Facility tests: 115, 114 pass, 1 skip (Minio), 0 fail; frontend tsc clean, vitest 100/100; `Test-FacilityMock.ps1` 193/193. Real Identity login still not testable here (Admin.Api does not build).
+- `v2` at 7b912ee (frontend on `Panel/Me` + UserManagement, docs). Q5 changes (Facility) not committed yet.
+- Identity cannot build here: `OmidBank.Common` 14.4.4 missing, feed `nuget.abromid.ir` unreachable -> U1..U6, R1..R10 blocked.
+- Local up: Facility http://localhost:55454, frontend http://localhost:5173 (`dev:real`), SQLEXPRESS `FacilityPanel_Test`
+  (11 companies, 41 loans; Alfa=1, Gamma=3), `IdentityPanel_Local` (Base subset + 01/02, 31/31). Logs: `local-run/`.
+  Facility PID changes after Q5 restart (see Q5 report). Identity :5005 down.
+- Running: Q5 backend-dev, Q7 frontend-dev, T1/T2 db-dev, Q4 facility-runner.
 
 ## Done
-- اجرای کامل پشته روی SQLEXPRESS و تأیید هم‌خوانی UI با DB برای ۵ نقش
-- سند ارزیابی داستان‌های کاربری و امتیازدهی: `Docs/Panel-Assessment.md`
-- ورود سریع توسعه (۷ کاربر نمونه) + ریدایرکت بعد از ورود به اولین تب مجاز
-- بازچینی Facility مثل identityservice: Contracts و IoC، یک پوشه برای هر Command/Query + Handler، `Configuration/<Context>`، `Controllers/V2/<Context>` — `Docs/Architecture.md`
-- بازطراحی UI/UX فرانت (سایدبار راست، تم روشن/تیره، ورود دوپنله، داشبورد، اسکلت بارگذاری) — `frontend/DESIGN.md`
-- راهنمای `/guide` برای هر دو API (Flowها، ترتیب کار، فهرست Endpointها) و کوتاه‌کردن توضیح Swagger — `python3 tools/build-api-guide.py`
-- سند همهٔ جدول‌ها (۳۰ جدول، ۲۷۳ فیلد، دلیل ایجاد، آدرس سولوشن): `Docs/Database-Tables.md` — `python3 tools/build-db-doc.py`
-- PDF همهٔ md ها در `pdf/` (Flowها با Route کامل و ترتیب فراخوانی) — `python3 tools/build-pdfs.py`؛ Routeهای Flowها با کنترلرها تطبیق داده و اصلاح شد
-- رفع باگ خروج: `IPanelSessionStore.Remove` ← `Revoke` (علامت «revoked» در Redis به‌جای حذف)، تا توکن بعد از خروج رد شود؛ تست `Token_is_rejected_after_logout`؛ پچ `IdentityMerge/` هم به‌روز شد (2026-10-16). ⚠ اگر Redis پاک شود، توکن‌های خارج‌شده تا انقضا دوباره معتبرند.
-- جداکردن Facility در `facilityservice/` با نام‌های `FacilityService.Api|Application|Contracts|Domain|Infrastructure|IoC`
+- Domain events (Loans + Approvals) in `facilitymanagement` (2026-10-23, branch `feat/v2-domain-events`): `DomainEntity` base, `Domain/Events/Loans`, dispatch inside `EfUnitOfWork.SaveChangesAsync` (before save, same transaction), ChangeLog written from events instead of 6 manual `Log(...)` calls (text/category/JSON unchanged). 5 new tests in `LoanDomainEventTests`; suite 86 pass / 17 fail, the same 17 as before the change (SQLite "APPLY" query in loan list, ER/migration scripts, access matrix). Also fixed 3 compile errors and stale tests on v2 HEAD.
+- Access model on Base Identity: 5 columns, no new tables; SQL 01/02/03; `[RequirePermission]`, Resolve, `Panel/Me`, logout on access change.
+- UserManagement endpoints protected; digital branch has user-management write (document matrix).
+- `Run-Local.ps1` on SQL 01/02/03 + `Test-PanelAccess.ps1` (24/24 with fake JWT/Redis).
+- Q1 frontend wired to `Panel/Me` + UserManagement (7b912ee, vitest 85/85, tsc ok).
+- Q2 `IdentityPanel_Local` 31/31 PASS, re-runnable. Q3 contract Facility<->Resolve identical, 35/35 keys match.
 
-- تصمیم‌های بیزنس (2026-10-16): شعبهٔ دیجیتال فقط مشاهده (Q1/Q2/Q8)، حذف «تأیید شعبهٔ دیجیتال» از کاربر شعبه (Q9 — seed، mock، تست، و IdentityDev محلی)، داشبورد فقط شعبه (Q13)، بازگردانی فعلاً ساخته نمی‌شود؛ بعداً فقط ویرایش شرکت/پرسنل و تنظیمات طرح (Q16)
+## Tasks
+| # | Owner | Task | Depends | Acceptance test | Status |
+|---|---|---|---|---|---|
+| Q4 | facility-runner | Restart frontend, smoke new UI (mock + real-mode login page) | Q1 | `npm run dev` per role in mock: tabs/buttons match seed matrix; real mode: login page 200 | done (all 5 roles match matrix) |
+| Q5 | backend-dev | Test path -> `02_panel_access_seed.sql`; log Identity 401/403 in `IdentityAuthorizationClient.cs` | Q3 | `dotnet test facilitymanagement/FacilityManagement.sln` all green; Facility swagger 200 | done (67 pass; 9747e87) |
+| Q6 | db-dev | Standing: re-run 03 + negative tests after any SQL change | T1,T2 | 03 31/31; injected wrong grant -> FAIL lines | done 8/8 caught; fixed test 26 (71a1ddd); repeats on every SQL change |
+| Q7 | frontend-dev | Real mode: hide/disable user-management actions Identity has no endpoint for (create/edit user, role assignment, per-user grant/deny, reset password, force logout) instead of 501; fix audit tab key `admin.audit.read` (not granted by Identity) | Q1 | vitest + tsc green; real mode shows no action that returns 501; audit tab visibility uses a seeded key | done (vitest 86/86; 13d3841) |
+| T1 | db-dev | `identityservice/Database/99_panel_access_rollback.sql` (drop 5 columns/constraints/index, delete seed rows), re-runnable | - | on `IdentityPanel_Local`: 01->02->99 => `sys.columns` == `local-run/00_base_schema.local.sql` | done (e3101c9) |
+| T2 | db-dev | Split 02: production seed (keys, roles, matrix) vs test users (`*.test`) | T1 | fresh DB: 02 creates no `*.test`; with test-user script 03 still 31/31 | done (e3101c9) |
+| T3 | team-lead | README deployment note: 01 -> 02 -> Admin.Api -> keys -> Facility; rollback = 99 | T1,T2 | reviewed by panel-hub | open |
+| T4 | frontend-dev | Production build against real APIs, no mock in bundle | Q7 | `npm run build` 0 errors; grep bundle: no mock | done (.env.production, no mock in bundle) |
+| T5 | backend-dev | Facility fixes from Q3 (= Q5) | Q3 | all Facility tests green | done |
+| R3 | panel-hub | Ask bank: is `ActiveToken` shared with mobile app? (revoke by mobile logs out app too) | - | written answer; if shared -> R3 fix task | open (question) |
+| U1 | backend-dev | Local NuGet source for OmidBank (VPN or `C:\nuget-local`) | OmidBank package | `dotnet restore identityservice/IdentityService.sln` exit 0 | blocked: OmidBank package |
+| U2 | backend-dev | Full Identity build | U1 | `dotnet build ... -c Debug` 0 errors | blocked: U1 |
+| U3 | db-dev | Restore real Base backup as `Identity_BaseCopy_Local`, run 01->02->03 | U2, Base backup | 31 PASS 0 FAIL; re-run unchanged | blocked: Base backup |
+| U4 | backend-dev | Admin.Api :5005 on U3 DB, keys via env vars | U3, dev Redis | `/swagger` 200; no schema change by `InitialiseDatabaseAsync` | blocked: U3 |
+| U5 | facility-runner | `pwsh scripts/Test-PanelAccess.ps1 -Password .. -CaptchaBypass ..` | U4 | 24/24 PASS | blocked: U4 |
+| U6 | facility-runner | Manual: change role -> affected user 401 | U5 | criterion 6 on real Redis/ActiveToken | blocked: U5 |
+| R1,R2 | backend-dev | Move DB queries of `PanelAccessProvider` / logout filter into a repository | U2 | U5 24/24, U6 | blocked: U2 |
+| R4-R10 | backend-dev | BaseResult shape, permissionVersion, scope-lockout log, DevBypass startup warning, InternalApi:Key placeholder | U2 | per TEAM-LEAD-PLAN §2 | blocked: U2 |
+| T6 | facility-runner | Full UI E2E per role | U5, Q7 | checklist per role in `scripts/out/` | blocked: U5 |
 
-- تصمیم‌های بیزنس (2026-10-16، دوم): Q3 مدیر شرکت مشاهده + مدیریت پرسنل، Q4 کاربر شعبه تب پرسنل را نمی‌بیند، Q6 لغو فقط مدیر شرکت و ادمین، Q12 درخواست منابع انسانی برای مدیر شرکت هم دیده می‌شود، Q14 مرحلهٔ دیجیتال در اطلاعات پایه طرح، Q18 ۷ نقش نمونه اختیاری — همه با پیش‌فرض فعلی کد یکی است؛ در `Docs/AdminPanel-Matrix-Mapping.md` ثبت شد
+| U0 | backend-dev | Local dev OmidBank.Common (tools/OmidBank.Common.Local) in Identity style | - | Identity build 0 errors with local package | running (option 3); full build blocked: ~15 Identity files masked by a secret scanner -> need clean files from the bank repo |
+| R1,R2 | backend-dev-2 | (worktree be2) DB queries of PanelAccessProvider / logout filter -> repository | - | same behaviour; compiles after U0 | running |
+| B2 | backend-dev-3 | (worktree be3) Facility in-process E2E with fake Identity Resolve, 24 cases | - | dotnet test green | running |
+| D1 | db-dev | (worktree db1) 03: scope vs users for every role, duplicate keys, orphan rows | - | 03 all PASS + negative tests caught | running |
+| D4 | db-dev | (worktree db1) deploy_panel_access.sql + DEPLOY.md for the bank DBA | T1,T2 | deploy -> 02b -> 03 PASS; 99 clean; redeploy PASS | running |
+| D2 | db-dev-2 | (worktree db2) volume data, query plans, 04_panel_access_indexes.sql if worth it | - | before/after logical reads | running |
 
-- انتقال Identity به `identityservice/` با سولوشن خودش (`IdentityService.sln`)، مثل `facilityservice/`؛ کد و ProjectReferenceهای داخل Identity دست نخورد (فاصلهٔ نسبی `Admin.Api` ↔ `src` ↔ `Database` حفظ شد). اصلاح مسیر در `AdminPanel.sln`، `FacilityService.sln`، تست Facility (`PanelPermissionsTests` و csproj)، `tools/*.py`، `.claude/launch.json` و سندها؛ پوشه‌های خالی باقی‌مانده (`src/FacilityService.*`، `FacilityPanel.Api/`، `bin/`، `obj/`) پاک شد. تست: Identity 37 + 75، Facility 56 + 1 Skip، build ریشه 0 خطا (2026-10-16)
-- دو میکروسرویس کاملاً جدا: `AdminPanel.sln` ریشه حذف شد؛ ارجاع `IdentityService.Domain` از `FacilityService.sln` و تست Facility برداشته شد (تست مقایسهٔ نوع کلیدها حذف شد؛ هم‌خوانی کلیدها همچنان با `Every_key_is_seeded_in_sql_05` روی اسکریپت ۰۵ Identity چک می‌شود)؛ پیدا کردن ریشهٔ ریپو در تست‌ها و `FacilityErDoc` با `facilityservice/FacilityService.sln`. تست: Identity 112، Facility 55 + 1 Skip (2026-10-16)
-
-- Seed کامل برای اجرای محلی (2026-10-16): `FacilityPanel:SeedSampleData` در `appsettings.Development.json` روشن شد؛ `FacilityPanelSampleData.SeedShowcaseAsync` (فقط اجرای محلی، نه تست‌های قدیمی) پرسنل بتا، درخواست تأییدشده با مرحلهٔ پس از تأیید، ردشده توسط مدیر و اعتبارات، لغوشده و ۹ لاگ تغییرات را اضافه می‌کند ← ۱۴ پرسنل، ۸ درخواست؛ تست `SampleDataTests`. بررسی همهٔ GETهای دو سرویس با ۷ کاربر نمونه: 200/403/404 مطابق ماتریس و دامنهٔ شعبه/شرکت. Facility 56 + 1 Skip.
-- تستر E2E API (2026-10-16): `tools/e2e/api_tester.py` (`--direct` بدون Vite) — ۷ کاربر، ماتریس همهٔ GETها و خروجی‌ها، و ۲۳ جریان نوشتنی (اطلاعات پایه، شرکت، میانگین و مستند، پرسنل، وام تا تأیید دیجیتال و مرحلهٔ پس از تأیید، کاربر، لغو و حذف شرکت، خروج) با snapshot و diff ردیف‌به‌ردیف SQLite و `IdentityDev`؛ گزارش در `tools/e2e/out/E2E-Report.md` ← ۳۵۹/۳۵۹. باگ پیدا و رفع شد: کد ملی پرسنل رقم کنترل نداشت (F-0.4.2) ← `Domain/Helpers/NationalCode.cs` در `PersonnelData.Normalize` (فرم، ویرایش، اکسل)؛ Seed و تست‌ها و `Fixtures/personnel.xls` با کد معتبر. Facility 56 + 1 Skip.
-- سناریوهای E2E به تفکیک Actor (2026-10-16): پروژهٔ `e2e/AdminPanel.E2E` (xUnit، طراحی Screenplay: Actor/Ability/Task/Question + Value Object و Builderهای دامنه، `TracedTask` با snapshot/diff دیتابیس، گزارش Observer) — ۲۱ سناریو برای ادمین، شعبهٔ دیجیتال، کاربر شعبه، مدیر شرکت، منابع انسانی و سفر کامل وام ← ۲۱/۲۱، صفر 5xx؛ گزارش `e2e/out/E2E-Report.md`؛ راهنما `e2e/README.md`. اجرا: `dotnet test e2e/AdminPanel.E2E` (بدون سرویس‌ها Skip).
-- مرور Business Storyها با سه گروه بک‌اند/فرانت/تست (2026-10-16): `Docs/Story-Gap-Report.md` — ۲ مورد خلاف تصمیم (Q12: شعبه درخواست‌های «در انتظار مدیر» را می‌بیند؛ Q16: بازگردانی فعال است)، ۱۲ کمبود بک، ۱۲ کمبود فرانت، ۱۲ Story با تست ضعیف/بدون تست.
-
-- رفع دو مورد خلاف تصمیم (2026-10-17، نوشته شد، **تست .NET اجرا نشد** چون حافظه تمام شد): Q12 — `ViewableLoans`/`CanSeeStage` در `FacilityPanelHandlerBase`، استفاده در `SearchLoanRequests` و `GetLoanRequest` (درخواست مرحلهٔ مدیر فقط برای دارندهٔ `manager-approval.view` یا `loans.create`)؛ تست `Q12_branch_user_does_not_see_requests_still_waiting_for_the_company_manager`. Q16 — `RestoreEnabled = false` در `ChangeLogHandlerBase` (DTO و Handler)، دکمه از `ChangeLogPage.tsx` برداشته شد و mock رد می‌کند؛ تست‌های `DashboardAndBasicInfoTests`/`PersonnelStoryTests` و `admin.stories.test.tsx` عوض شد. فرانت: typecheck و ۶۵ تست سبز.
-
-- مستندسازی ریشهٔ پروژه (2026-10-17، Technical Writer): `README.md` ریشه با ساختار فعلی هم‌خوان شد — مسیرهای تو‌در‌توی اشتباه `facilityservice/facilityservice/...` اصلاح، `e2e/` و `.claude/launch.json` به درخت اضافه، بخش «اجرای محلی» (پورت‌ها، دستورها، Seed، ورود سریع، `/guide`) و جدول «سندها» اضافه، شمارش تست فرانت 59←65 و دستور `e2e` و `tools/e2e/api_tester.py` اضافه شد. PDFها هنوز بازسازی نشده‌اند.
-
-- تأیید Q12/Q16 (2026-10-17): تست Facility سبز (60 پاس + 1 Skip)، فرانت 65 تست سبز.
-- صف و سوییچ «تأیید شعبهٔ دیجیتال» در فرانت (Q14، 2026-10-17): `api.approvals.digitalQueue/digitalDecide` (Http + mock)، بخش «در انتظار تأیید شعبهٔ دیجیتال» داخل تب تأیید اعتبارات (فقط با مجوز `facility.digital-approval.decide`؛ تب جدا ردیف `PanelMenu` در Identity لازم دارد)، چک‌باکس مرحله و فیلد «دورهٔ انتظار» در اطلاعات پایه، هر صف فقط وضعیت مرحلهٔ خودش را قابل‌تصمیم می‌داند؛ ۳ تست جدید `digital-approval.stories.test.tsx` ← فرانت 68 تست سبز، typecheck بدون خطا.
+```mermaid
+gantt
+  title Panel - to bank test environment (relative days)
+  dateFormat X
+  axisFormat d%s
+  section Now
+  Q5 Facility fixes        :active, q5, 0, 1
+  Q7 UI real-mode actions  :active, q7, 0, 1
+  T1 rollback 99           :active, t1, 0, 1
+  T2 seed split            :active, t2, after t1, 1
+  Q4 UI smoke              :active, q4, 0, 1
+  Q6 SQL re-test           :q6, after t2, 1
+  T4 prod build            :t4, after q7, 1
+  T3 deploy note           :t3, after t2, 1
+  section Blocked (after OmidBank package)
+  OmidBank package         :crit, pkg, 2, 1
+  U1-U2 restore+build      :u12, after pkg, 1
+  U3 Base copy SQL         :u3, after u12, 1
+  U4 Admin.Api up          :u4, after u3, 1
+  U5-U6 real E2E           :u56, after u4, 1
+  R1-R10 review fixes      :r, after u12, 2
+  T6 UI E2E                :t6, after u56, 1
+```
 
 ## Next task
-Idempotency-Key برای ثبت درخواست وام (F-R5.10 / F-R8.10؛ `Docs/Story-Gap-Report.md` بخش ۲ و ۶) با تست دوبار ارسال، سپس توضیح+فایل اجباری برای تصمیم ادمین (US-A6).
+- Review v3 changes, then commit/push `v3` (not done). Then decide: restore a dev Identity host (`PanelBuildCheck`, deleted in 2576c77) for a real login test, or get the OmidBank package.
+- Run scripts/Test-BearerLogin.ps1 against the real Identity (needs the OmidBank package / a running Identity).
 
-## Backlog (کارهای مانده)
+## Backlog
+- [ ] **Domain events, remaining 18 manual `Log(...)` sites** in `facilitymanagement` Application: Companies (7), Employees (6), BasicInfo (6: CreateReason, DeleteReason, UpdateReason, UpdateBasicInfo, SaveScheme, DeleteScheme). These carry restore payloads (RestoreKinds, versions, snapshots), so events must carry that data; port one context at a time with parity tests. Then Outbox/Inbox and Gateway (see `Docs/Domain-Events-Design.md` on `feat/facility-domain-events`).
+- [ ] v2 test suite: 17 baseline failures (EF SQLite "APPLY" in loan list query, ER doc and migration script tests, PanelAccessE2E matrix, SampleData). Not caused by domain events.
+- OmidBank package (bank VPN, `.nupkg`, or `bin` of a working build) + dev Redis + real Base DB backup -> unblocks U1..U6, R1..R10.
 
-### بک‌اند — ساختار (همان دست‌خط identityservice)
-- [ ] **Repository واقعی:** `IRepositories` در Domain و `Repositories/<Context>` در Infrastructure برای Facility؛ الان Handlerها مستقیم از `IFacilityPanelDbContext` می‌خوانند (دلیل در `Docs/Architecture.md` بخش ۶)
-- [ ] بازچینی Identity: `Contracts/Admin/{CommandResponses,ReadModels}`، `IoC`، `Handler/<Context>/Commands|Queries/<Name>/` (الان `Handler/Admin` و قراردادها داخل Application)
-- [ ] بعد از جابه‌جایی: `python3 tools/build-pdfs.py` و `build-api-guide.py` اجرا شوند (مسیرها در اسکریپت‌ها اصلاح شد، ولی PDFها با مسیر قدیم ساخته شده‌اند؛ Python روی این کامپیوتر در PATH نیست)
-- [ ] پروژهٔ `Services` (اگر سرویس بیرونی مشترک لازم شد)؛ نام stub `FacilityPanel.Api.Attribute` را با کد واقعی هماهنگ کن
-- [ ] Worker صف Outbox (Identity)
-- [ ] اعمال پچ `IdentityMerge/` روی ریپوی واقعی identityservice و اجرای اسکریپت‌های `identityservice/Database/02..07` روی دیتابیس واقعی
+## Questions for the user
+1. OmidBank: VPN, `OmidBank.Common.14.4.4.nupkg`, or a build `bin` folder - which can you provide? Also dev Redis address and a Base Identity DB backup.
+2. R3: is the `ActiveToken` table shared with the mobile app? (Access change currently logs the person out everywhere.)
+3. Contract duration "3 ماه": is 3 months the default value?
+4. Digital-branch approval step: is removing `facility.digital-approval.decide` from the role enough, or a global on/off in Basic Info?
+5. "Facility name like Identity": one example please.
 
-### امنیت (یافته‌های بازبینی 2026-10-16)
-- [ ] Stub محلی `OmidBank.Common` (`identityservice/Stubs/Stubs.cs`) رمز را برگشت‌پذیر ذخیره می‌کند (`"H:" + password`)؛ در IdentityDev رمز کاربران خوانا است. فقط توسعه — پکیج واقعی Nexus هش می‌کند؛ اگر دیتابیس توسعه جایی به اشتراک گذاشته می‌شود، stub را PBKDF2 کن (یافتهٔ E2E 2026-10-16)
-- [ ] **CSRF:** کوکی روی HTTPS با `SameSite=None` و Endpointهای `[FromForm]` در Facility (تصمیم وام، حذف پرسنل، لغو قرارداد) بدون Antiforgery ← فرم بین‌سایتی بدون preflight اجرا می‌شود. Antiforgery یا هدر سفارشی اجباری اضافه کن.
-- [ ] قفل ورود فقط با نام کاربری ← هر کسی با ۵ تلاش (با کپچای درست) می‌تواند حساب دیگری را یک ساعت قفل کند.
-
-### بک‌اند — کارایی و داده
-- [ ] داشبورد با Query تجمیعی در دیتابیس (الان همهٔ شرکت‌ها و وام‌ها را در حافظه می‌خواند)
-- [ ] تست بار؛ اجرای تست‌های Handler روی SQL Server (الان SQLite)
-- [ ] ثبت ورود ناموفق به‌خاطر کپچای غلط/قفل موقت در `PanelSecurityAuditLog` (فقط رمز غلط ثبت می‌شود)
-- [ ] تأیید اینکه ساخت کاربر در «گزارش تغییرات» (فیلتر کاربران) دیده می‌شود (Q16)
-- [ ] ذخیرهٔ فایل در Minio (تست بدون سرور Skip می‌شود) و ایمپورت اکسل با فایل واقعی
-- [ ] Deny دامنه‌دار در `Me` (الان فقط سمت سرور اعمال می‌شود)
-- [ ] جایگزینی کلیدها و کش توسعه برای پروداکشن (`DevJwtService`، Redis درون‌حافظه، `InternalApi:Key`)
-
-### تصمیم‌های بیزنس
-- [ ] Q5، Q7، Q10، Q11، Q15، Q17 هنوز با پیش‌فرض فعلی و بدون تأیید صریح: `Docs/AdminPanel-Matrix-Mapping.md`
-- [ ] فرانت: سوییچ «مرحلهٔ تأیید شعبهٔ دیجیتال» در صفحهٔ اطلاعات پایه (بک‌اند `DigitalApprovalEnabled` را دارد، UI ندارد) — Q14
-- [ ] فرانت: صف و تصمیم «تأیید شعبهٔ دیجیتال» (`GET DigitalApprovals`، `POST DigitalApprovals/Decisions` multipart) در UI نیست ← اگر مرحله روشن شود درخواست‌ها در PendingDigital می‌مانند (یافتهٔ E2E 2026-10-16)
-- [ ] لغو درخواست وام `Description` اصلی درخواست را با «دلیل — توضیح» جایگزین می‌کند (متن اولیه فقط در History نمی‌ماند، از خود درخواست پاک می‌شود) — عمدی است یا فیلد جدا؟
-
-### فرانت
-- [ ] **صف و تصمیم «تأیید شعبهٔ دیجیتال» در UI نیست:** بک‌اند `GET DigitalApprovals` و `POST DigitalApprovals/Decisions` (multipart) دارد ولی `HttpPanelApi`/صفحه‌ها هیچ‌کدام را صدا نمی‌زنند؛ کاربر دیجیتال از پنل نمی‌تواند مرحلهٔ خودش را انجام دهد (یافتهٔ E2E 2026-10-16)
-- [ ] کنترل صفحه‌بندی در UI (الان سقف ۱۰۰ ردیف)
-- [ ] بازطراحی عمیق صفحه‌های فرم‌محور (ثبت شرکت، پرسنل، تخصیص وام، تأییدها) و حالت خالی/اسکلت برای همه
-- [ ] صفحهٔ ساخت/ویرایش نقش و گروه‌بندی ماتریس نقش
-- [ ] اجرای E2E پلی‌رایت روی UI جدید (اجرا نشده)؛ بررسی روی گوشی واقعی
-- [ ] تست نوشتن (ثبت شرکت، تأیید وام، معرفی پرسنل) با ۴ نقش غیرادمین از UI
-
-### عملیاتی
-- [ ] ۵ پیشنهاد Dependabot (PR های #3 #4 #5 #6 #8: vite، react-router، vitest…) را بررسی و با تست فرانت ادغام کن
-- [ ] بعد از هر تغییر در md ها: `python3 tools/build-pdfs.py` (PDFها دستی به‌روز نمی‌شوند)
-- [ ] پاک‌کردن کاربر آزمایشی `uitest` از `IdentityDev`
-- [ ] دادهٔ آزمایشی E2E (کاربران `e2e*` غیرفعال، شرکت‌های «شرکت تست …» حذف‌شده، پرسنل/وام «پرسنل تست …») در IdentityDev و `facility-panel.db`؛ نسخهٔ پشتیبان قبل از تست: `IdentityDev-before-e2e-20261016.bak` (پوشهٔ Backup خود SQL Server)
-- [ ] ⚠ حافظهٔ commit سیستم نزدیک سقف (۲٫۳ از ۲۵٫۸ گیگ آزاد، ۲۸ پروسهٔ node) ← Facility و Vite وسط کار crash کردند و UI «خطای سرور» (۵۰۰ پروکسی) نشان داد
-- [ ] (اختیاری) تغییر connection string در `Admin.Api/appsettings.Development.json` به `.\SQLEXPRESS`
-- [ ] ۲۶ آسیب‌پذیری وابستگی که GitHub روی شاخهٔ پیش‌فرض گزارش می‌دهد (Dependabot)
-
-Last updated: 2026-10-17 10:45
+Last updated: 2026-10-24 22:00

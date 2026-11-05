@@ -23,6 +23,10 @@ export interface PanelApi {
     changePassword(input: { currentPassword: string; newPassword: string; confirmNewPassword: string }): Promise<void>;
   };
   users: {
+    /** true فقط در Mock: دسترسی جدا به‌ازای هر کاربر (اعطا/سلب) و لاگ امنیتی.
+     * Identity (مدل بدون جدول جدید) این دو را ندارد، پس در حالت واقعی نمایش داده نمی‌شوند.
+     * تعریف/ویرایش کاربر، نقش، بازنشانی رمز و خروج اجباری در هر دو حالت هست. */
+    readonly fullAdmin: boolean;
     search(q: { term?: string; isActive?: boolean; page?: number; pageSize?: number }): Promise<T.Paged<T.PanelUserListItem>>;
     get(id: number): Promise<T.PanelUserDetails>;
     create(input: T.CreatePanelUserInput): Promise<T.PanelUserDetails>;
@@ -35,7 +39,8 @@ export interface PanelApi {
     roleLookup(): Promise<T.RoleLookup[]>;
     accessMatrix(): Promise<T.AccessMatrix>;
     saveAccessMatrix(roles: { roleId: number; permissionIds: number[]; rowVersion: string }[]): Promise<T.AccessMatrix>;
-    securityAudit(q: { term?: string; page?: number }): Promise<T.Paged<T.SecurityAuditItem>>;
+    securityAudit(q: { term?: string; page?: number; pageSize?: number }): Promise<T.Paged<T.SecurityAuditItem>>;
+    createRole(input: T.CreateRoleInput): Promise<T.RoleLookup>;
   };
   basicInfo: {
     schemes(): Promise<T.Scheme[]>;
@@ -51,6 +56,9 @@ export interface PanelApi {
     lookup(term?: string): Promise<T.LookupItem[]>;
     get(id: number): Promise<T.CompanyDetails>;
     create(input: T.CreateCompanyInput): Promise<T.CompanyDetails>;
+    update(id: number, input: T.UpdateCompanyInput): Promise<T.CompanyDetails>;
+    agreementFile(id: number): Promise<T.DownloadedFile>;
+    downloadDocument(id: number, documentId: number): Promise<T.DownloadedFile>;
     cancel(id: number, input: T.CancelContractInput): Promise<T.CompanyDetails>;
     remove(id: number, description: string): Promise<void>;
     balances(id: number): Promise<T.CompanyBalances>;
@@ -83,7 +91,7 @@ export interface PanelApi {
     managerDecide(input: Omit<T.DecisionInput, 'attachment'>): Promise<T.DecisionResult>;
     creditQueue(q: { companyId?: number; status?: T.LoanStatus }): Promise<T.Paged<T.LoanRequestListItem>>;
     creditDecide(input: T.DecisionInput): Promise<T.DecisionResult>;
-    /** مرحلهٔ اختیاری «تأیید شعبهٔ دیجیتال» (Q14) — فقط وقتی در اطلاعات پایه روشن باشد درخواست به آن می‌رسد. */
+    /** Q14: فقط وقتی «تأیید شعبهٔ دیجیتال» در اطلاعات پایه فعال است درخواستی اینجا می‌آید. */
     digitalQueue(q: { companyId?: number; status?: T.LoanStatus }): Promise<T.Paged<T.LoanRequestListItem>>;
     digitalDecide(input: T.DecisionInput): Promise<T.DecisionResult>;
     setPostStage(requestId: number, stage: T.PostStage, reasonId?: number | null, description?: string | null): Promise<T.LoanRequestListItem>;

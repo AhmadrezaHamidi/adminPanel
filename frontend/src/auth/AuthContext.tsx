@@ -13,6 +13,8 @@ interface AuthValue {
   logout(): Promise<void>;
   /** دکمه‌ها: آیا کاربر این کلید را روی این منبع (یا در هر دامنه‌ای اگر منبع نیامده) دارد؟ */
   can(key: string, resource?: Resource): boolean;
+  /** ادمین سامانه: ویرایش «اطلاعات پایهٔ طرح» با دامنهٔ سراسری (طبق ماتریس سند فقط ادمین). */
+  isSystemAdmin: boolean;
   expire(message?: string): void;
 }
 
@@ -59,6 +61,7 @@ export function AuthProvider({ api, children, onExpireRef }: { api: PanelApi; ch
     me, menu, loading, notice, refresh, expire,
     logout: async () => { try { await api.auth.logout(); } finally { setMe(null); setMenu([]); setNotice(null); } },
     can: (key, resource) => (resource ? canGrant(grants, key, resource) : hasAnywhere(grants, key)),
+    isSystemAdmin: canGrant(grants, 'facility.basic-info.edit'),
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

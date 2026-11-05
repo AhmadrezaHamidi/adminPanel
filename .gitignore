@@ -1,10 +1,7 @@
+local-run/
 bin/
 obj/
-TestResults/
-*.user
-.vs/
-.idea/
-*.db
-*.db-shm
-*.db-wal
-App_Data/
+scripts/out/
+
+# runtime files written by Facility Admin.Api (Excel exports)
+facilitymanagement/Admin.Api/App_Data/

@@ -1,5 +1,5 @@
 // انواع داده‌ها، هم‌نام قراردادهای C# (JSON با camelCase).
-// Admin: identityservice/src/IdentityService.Application/Contracts — Facility: facilityservice/src/FacilityService.Contracts
+// Admin: identityservice/src/IdentityService.Application/Contracts — Facility: facilitymanagement/src/FacilityManagement.Contracts
 
 // ── مشترک ──
 export type ScopeType = 0 | 1 | 2; // سراسری، شعبه، شرکت
@@ -47,17 +47,19 @@ export interface AccessMatrixRole { roleId: number; persianTitle: string; kind: 
 export interface AccessMatrix { roles: AccessMatrixRole[]; permissions: PermissionItem[] }
 export interface RoleLookup { id: number; persianTitle: string; kind: RoleKind; allowedScopeType: ScopeType }
 export interface SecurityAuditItem { id: number; at: string; action: string; actorName?: string | null; targetType: string; targetId?: string | null; before?: string | null; after?: string | null }
+export interface CreateRoleInput { title: string; persianTitle: string; description?: string | null; allowedScopeType: ScopeType; permissionIds: number[] }
+export interface UpdateCompanyInput extends Omit<CreateCompanyInput, 'schemeId' | 'nationalId' | 'branchCode'> { rowVersion: string }
 
 // ── اطلاعات پایه (Facility) ──
 export type ContractType = 1 | 2; // قرض‌الحسنه، مرابحه
 export interface Scheme { id: number; code: string; title: string; isActive: boolean }
 export interface UsablePercent { termMonths: number; contractType: ContractType; rate: number; usablePercent: number }
 export interface BasicInfo {
-  /** مرحلهٔ اختیاری تأیید شعبهٔ دیجیتال پس از تأیید اعتبارات (Q14) */
-  digitalApprovalEnabled: boolean;
   schemeId: number; contractTypes: ContractType[]; qardHasanRate: number; murabahaRates: number[]; repaymentTermsMonths: number[];
   salaryFromSepahMultiplierYes: number; salaryFromSepahMultiplierNo: number; contractDurationMonths: number; graceMonthsAfterExpiry: number;
   maxPlansPerCompany: number; personnelIntroductionDelayMonths: number; waitingPeriodDays: number; usableTable: UsablePercent[]; rowVersion: string;
+  /** Q14: مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات فعال است؟ */
+  digitalApprovalEnabled: boolean;
 }
 export interface Plan { id: number; contractType: ContractType; rate: number; termMonths: number; usablePercent: number; title: string }
 export type ReasonType = 1 | 2 | 3 | 4 | 5 | 6;
@@ -84,7 +86,7 @@ export interface CreateCompanyInput {
   agreementFile?: File | null;
 }
 export interface CancelContractInput { cancelDate: string; reasonId: number; description: string; letterFile?: File | null }
-export interface MonthlyBalance { month: string; averageBalance?: number | null; remainingCredit?: number | null; documentCount: number; hasDocuments: boolean; lastEditedBy?: Registrar | null; lastEditedAt?: string | null }
+export interface MonthlyBalance { month: string; averageBalance?: number | null; remainingCredit?: number | null; documentCount: number; hasDocuments: boolean; lastEditedBy?: Registrar | null; lastEditedAt?: string | null; usedCredit?: number }
 export interface CompanyBalances { companyId: number; months: MonthlyBalance[]; rowVersion: string }
 export interface BalanceDocument { id: number; month?: string | null; documentType: string; description?: string | null; file: StoredFile }
 

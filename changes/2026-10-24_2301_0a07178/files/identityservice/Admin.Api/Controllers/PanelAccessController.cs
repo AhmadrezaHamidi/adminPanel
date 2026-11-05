@@ -1,0 +1,58 @@
+#nullable enable
+using OmidBank.Common.Authorization;
+using IdentityService.Domain.Services.UserManagementPanel;
+
+namespace Admin.Api.Controllers;
+
+/// <summary>دسترسی کاربر جاری برای فرانت: کدام تب‌ها و دکمه‌ها نمایش داده شوند (معیار پذیرش ۱).</summary>
+[ApiController]
+[Route("Panel")]
+public sealed class PanelAccessController : ControllerBase
+{
+    [HttpGet("Profile")]
+    [HttpGet("Me")]
+    public async Task<IActionResult> Me()
+    {
+        var access = await PanelAccessHttpContext.LoadAsync(HttpContext);
+        if (access is null)
+            return StatusCode(StatusCodes.Status401Unauthorized, new { isSuccess = false, statusCode = 401, message = RequirePermissionAttribute.UnauthorizedMessage, data = (object?)null });
+
+        return Ok(new
+        {
+            isSuccess = true,
+            statusCode = 200,
+            data = new
+            {
+                access.PanelUserId, access.UserName, access.FullName, access.UserCode, access.BranchCode, access.BranchName,
+                scopeType = (byte)access.ScopeType, access.ScopeId,
+                keys = access.Keys.OrderBy(k => k),
+            },
+        });
+    }
+
+    /// <summary>
+    /// فقط محیط تست: فهرست نام کاربری همهٔ کاربران پنل با نقش، شعبه و شرکت (برای انتخاب کاربر هنگام تست).
+    /// در Production همیشه 404؛ رمز و اطلاعات حساس برنمی‌گردد.
+    /// </summary>
+    [HttpGet("TestUsers")]
+    public async Task<IActionResult> TestUsers(
+        [FromServices] IWebHostEnvironment environment,
+        [FromServices] IPanelAccessQueryRepository repository,
+        CancellationToken cancellationToken)
+    {
+        if (environment.IsProduction())
+            return NotFound();
+
+        var users = await repository.GetPanelUsersForTestAsync(cancellationToken);
+        return Ok(new
+        {
+            isSuccess = true,
+            statusCode = 200,
+            data = users.Select(u => new
+            {
+                u.PanelUserId, u.UserName, u.FullName, u.IsActive, u.UserCode,
+                u.BranchCode, u.BranchName, u.CompanyId, u.Roles,
+            }),
+        });
+    }
+}

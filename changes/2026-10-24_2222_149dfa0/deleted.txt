@@ -1,0 +1,7 @@
+﻿facilitymanagement/src/FacilityManagement.Application/Handler/ChangeLogs/EventHandlers/LoanChangeLogEventHandlers.cs
+facilitymanagement/src/FacilityManagement.Contracts/Transaction/IDomainEventHandler.cs
+facilitymanagement/src/FacilityManagement.Domain/Entity/Common/DomainEntity.cs
+facilitymanagement/src/FacilityManagement.Domain/Events/DomainEvent.cs
+facilitymanagement/src/FacilityManagement.Domain/Events/Loans/LoanEvents.cs
+facilitymanagement/src/FacilityManagement.Infrastructure/DBContext/DomainEventDispatcher.cs
+facilitymanagement/test/FacilityManagement.Tests/Handlers/LoanDomainEventTests.cs

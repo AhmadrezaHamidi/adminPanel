@@ -1,153 +1,102 @@
-# AdminPanel — پنل تسهیلات سازمانی (Admin + Facility)
+# پنل مدیریت — Identity + Facility
 
-پنل طرح «نگین میثاق» در دو سرویس:
-- **Admin.Api + IdentityService** (کامل): ورود، منو، کاربران پنل، نقش‌ها، مجوزهای دامنه‌دار (سراسری / شعبه / شرکت)،
-  استثنای مجوز به‌ازای کاربر، ابطال فوری نشست بعد از تغییر دسترسی، لاگ امنیتی، Endpoint داخلی احراز مجوز برای Facility.
-- **FacilityService.Api + FacilityService.*** (کامل، با Entity پیشنهادی): Command/Query/DTO و کنترلرهای ۸ تب دیگر با چک مجوز از Identity،
-  Entityها و قواعد طرح (`FacilityService.Domain`)، Handler همهٔ ۵۴ Endpoint (`Application/Handler/<Context>/Commands|Queries/<Name>`)،
-  DbContext و EF Migration با اسکریپت SQL Server (`FacilityService.Infrastructure`، `Database/Facility`).
-  ⚠ Entityها پیشنهاد من‌اند (Entity واقعی Facility را ندیده‌ام)؛ قواعد همان نمونهٔ پنل و بک‌اند شبیه‌سازی‌شدهٔ فرانت است.
+## مدل دسترسی پنل (اول این را بخوانید)
+سند کامل با نقشهٔ کسب‌وکار (هر تصمیم از کدام بخش سند)، ارتباط Identity و Facility و خروجی تست‌ها:
+**[`identityservice/docs/Panel-Access-Model.pdf`](identityservice/docs/Panel-Access-Model.pdf)** ([HTML](identityservice/docs/Panel-Access-Model.html))
 
-- **frontend/** (React + TypeScript): همهٔ ۹ تب نمونهٔ پنل، با بک‌اند شبیه‌سازی‌شده یا اتصال به سرویس‌ها — [`frontend/README.md`](frontend/README.md)
-
-**فهرست همهٔ Endpointها، Commandها و Queryها: [`Docs/API-Catalog.md`](Docs/API-Catalog.md)**
-**همهٔ جدول‌های دیتابیس (دلیل ایجاد، فیلدها، آدرس سولوشن): [`Docs/Database-Tables.md`](Docs/Database-Tables.md)**
-**داستان‌های کاربری ← تست‌ها: [`Docs/UserStory-Tests.md`](Docs/UserStory-Tests.md)**
-**Entityها، فیلدها و رابطه‌های Facility (نمودار ER): [`facilityservice/docs/Facility-ER.md`](facilityservice/docs/Facility-ER.md)** — نسخهٔ HTML: `facilityservice/docs/Facility-ER.html`
-
-```bash
-dotnet test identityservice/IdentityService.sln   # میکروسرویس Identity: 112 تست (Domain 37، Application 75)
-dotnet test facilityservice/FacilityService.sln   # میکروسرویس Facility: 55 تست (Handlerها روی SQLite، جریان HTTP، هم‌خوانی Migration؛ Minio بدون سرور Skip)
-cd frontend && npm install && npm run dev   # پنل React روی http://localhost:5173 (بک‌اند شبیه‌سازی‌شده)
-npm test                                    # 59 تست داستان کاربری + npm run e2e (6 تست مرورگر)
-python3 tools/generate-api-catalog.py --write   # به‌روزرسانی جدول‌های Docs/API-Catalog.md از روی کنترلرها
-python3 tools/build-db-doc.py                   # Docs/Database-Tables.md (Facility از مدل EF، Identity از دیتابیس زندهٔ IdentityDev؛ نیاز به sqlcmd)
-python3 tools/build-pdfs.py                     # همهٔ *.md ← pdf/ (راست‌به‌چپ؛ در Flowها آدرس کامل Routeها + ترتیب فراخوانی؛ نیاز: pip install markdown و Edge/Chrome)
-python3 tools/build-api-guide.py                # صفحهٔ /guide هر دو API (Flowها + ترتیب کار + فهرست Endpointها) از Docs/*-Flows.md و کنترلرها
-dotnet run --project facilityservice/tools/FacilityErDoc   # به‌روزرسانی facilityservice/docs/Facility-ER.md و .html از روی مدل EF
-```
-
-## ساختار
-
-دو میکروسرویس جدا در یک ریپو، هر کدام با پوشه و سولوشن خودش و بدون ProjectReference به دیگری (ارتباط فقط HTTP داخلی) — جزئیات: [`Docs/Architecture.md`](Docs/Architecture.md)
-
-```
-├── facilityservice/                   ← میکروسرویس Facility (شرکت، پرسنل، وام، تأییدها، داشبورد): FacilityService.sln
-│   ├── facilityservice/src/FacilityService.Domain/        ← Entity/<Context>، Enums، Rules (CreditRules)، Helpers (Jalali، PersianText)، Exceptions
-│   ├── facilityservice/src/FacilityService.Contracts/     ← <Context>/ReadModels و CommandResponses (DTO)، Common، Persistence (IFacilityPanelDbContext، IFacilityFileStorage)
-│   ├── facilityservice/src/FacilityService.Application/   ← Handler/<Context>/Commands|Queries/<Name>/ (Command + Handler)، Handler/<Context>/Shared، Authorization/
-│   ├── facilityservice/src/FacilityService.Infrastructure/← DBContext/، Configuration/<Context>/، Migrations/، Services/Storage، Seed/
-│   ├── facilityservice/src/FacilityService.IoC/           ← DependencyContainer.AddFacilityPanelServices
-│   ├── facilityservice/src/FacilityService.Api/           ← Attributes/، Authorization/ (کلاینت Identity)، Base/، Controllers/V2/<Context>/، Swagger/، Program.Facility.cs
-│   ├── test/FacilityService.Tests/        ← xUnit: Handlerها روی SQLite، جریان HTTP، هم‌خوانی Migration، سند ER
-│   ├── facilityservice/tools/FacilityErDoc/               ← سند Entityها از مدل EF
-│   ├── Database/facility_panel_migrations.sql ← اسکریپت idempotent همهٔ Migrationهای Facility
-│   └── docs/                              ← Facility-ER.md / .html، Facility-Flows.md
-├── identityservice/                   ← میکروسرویس Identity (کاربر، نقش، مجوز، ورود): IdentityService.sln
-│   ├── Admin.Api/                     ← Attributes/، Controllers/، Swagger/، Program.AdminPanel.cs
-│   ├── src/IdentityService.{Domain,Application,Infrastructure}/  ← Authorization/، Entity/، Handler/Admin/...، Configurations/، Repositories/
-│   ├── test/                          ← xUnit تست‌های Identity (IdentityService.Domain.Tests و Application.Tests)
-│   ├── Database/                      ← Identity به ترتیب: 02 → 03 → 04 → 05 → 06 (01 فقط در صورت نیاز، 07 اختیاری)
-│   └── Stubs/                         ← ⚠ فقط برای کامپایل این ریپو (با پوشه‌های _stubs/ به پروژهٔ اصلی کپی نشوند)
-├── Docs/                              ← API-Catalog.md (هر دو سرویس)، AdminPanel-*.md، Architecture.md، UserStory-Tests.md، Panel-Assessment.md
-├── frontend/                          ← پنل React (راهنما: frontend/README.md و DESIGN.md)
-├── pdf/                               ← PDF همهٔ سندها (ساختهٔ tools/build-pdfs.py؛ همان ساختار پوشهٔ md ها)
-├── tools/                             ← generate-api-catalog.py، build-api-guide.py، build-db-doc.py، build-pdfs.py، fix-structure.ps1
-└── IdentityMerge/                     ← پچ ادغام روی identityservice واقعی
-```
-
-### کپی به پروژهٔ اصلی (identityservice)
-
-پروژهٔ واقعی identityservice دریافت و بیزینس پنل روی ساختار آن ادغام شد: پچ آمادهٔ اعمال در
-[`IdentityMerge/`](IdentityMerge/README.md) (`patch -p1 < IdentityMerge/identityservice-business.patch`).
-پوشه‌های `identityservice/src/IdentityService.*` و `identityservice/Admin.Api/` این ریپو همچنان نسخهٔ مستقل (با stub برای OmidBank.Common) برای اجرا و تست محلی‌اند.
-
-### کپی به پروژهٔ Facility
-
-- ساختار لایه‌ها مثل identityservice است ([`Docs/Architecture.md`](Docs/Architecture.md)): پروژه‌های `FacilityService.Domain`، `.Contracts`، `.Application`، `.Infrastructure`، `.IoC` را کپی کن؛
-  `FacilityService.Infrastructure` (یا DbSetها را به DbContext فعلی اضافه کن و `FacilityPanelModel.Configure(modelBuilder)` را صدا بزن)
-- `FacilityService.Api/Attributes`، `Authorization`، `Controllers`، `Swagger`، `FacilityPanelServiceRegistration.cs` ← پروژهٔ API
-- به‌جز `_stubs/` و csprojها. Program (نمونه: `FacilityService.Api/Program.Facility.cs`):
-  `AddFacilityPanelAuthorization(configuration)`، `AddFacilityPanelServices(configuration)` (از FacilityService.IoC)، `AddFacilitySwagger()`.
-  پکیج‌ها: `Microsoft.EntityFrameworkCore.SqlServer` 8.x؛ اگر MediatR از قبل ثبت شده، فقط `FacilityExceptionBehavior<,>` را اضافه کن.
-- دیتابیس با **EF Core Migration** (`facilityservice/src/FacilityService.Infrastructure/Migrations`): `InitialFacilityPanel` (۱۸ جدول در اسکیمای `panel`)
-  و `SeedNeginMisaghScheme` (دادهٔ صفحهٔ اول نمونهٔ پنل: طرح نگین میثاق، ۳۰ طرح، دلایل). سه راه اعمال:
-  1. خودکار هنگام شروع: `FacilityPanel:ApplyMigrationsOnStartup = true` (در Development همیشه)
-  2. ابزار: `dotnet tool restore` و بعد
-     `FACILITY_PANEL_CONNECTION="..." dotnet ef database update -p facilityservice/src/FacilityService.Infrastructure -s facilityservice/src/FacilityService.Infrastructure`
-  3. اسکریپت DBA (idempotent، اجرای دوباره بی‌اثر): `facilityservice/Database/facility_panel_migrations.sql`
-  Migration جدید بعد از تغییر مدل: `dotnet ef migrations add <Name> -p facilityservice/src/FacilityService.Infrastructure -s facilityservice/src/FacilityService.Infrastructure -o Migrations`
-  و بعد `UPDATE_SQL=1 dotnet test --filter SqlScriptTests` (تست، مدلِ بدون Migration و اسکریپت کهنه را رد می‌کند).
-- تنظیمات: `ConnectionStrings:FacilityPanel`، `Identity:BaseUrl`، `InternalApi:Key` (همان کلید در Admin.Api).
-- فایل‌ها: با `FacilityPanel:Minio` (`Endpoint`، `AccessKey`، `SecretKey`، `Bucket`، `UseSsl`، `Region`) در Minio ذخیره می‌شوند
-  (`MinioFacilityFileStorage`، کلید `facility-panel/yyyy/MM/...`)؛ بدون آن روی دیسک (`LocalFacilityFileStorage`، فقط توسعه).
-- اجرای محلی بدون SQL Server: `ASPNETCORE_ENVIRONMENT=Development dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089`
-  (SQLite در `facility-panel.db`، جداول و دادهٔ اولیه خودکار؛ برای ورود، Admin.Api روی 5079 لازم است).
-- `BulkUserImport/UploadExel` را بردار (بدون چک مجوز بود)؛ جایگزین `POST Companies/{companyId}/Personnel/Import`.
-
-## ترتیب استقرار
-
-1. `src/` را کپی کن و build بگیر.
-2. `identityservice/Database/02` ← `03` ← `04` ← `05` ← `06` روی دیتابیس **توسعه** (`07` فقط اگر ۷ نقش نمونهٔ پنل لازم است).
-   - قبل از ۰۵، آدرس واقعی منوها (`PanelMenu.Url`) را در `@menuMap` بگذار.
-   - تناقض‌های سند در ۰۵ با `⚠ Qn` علامت خورده‌اند (توضیح: `Docs/AdminPanel-Matrix-Mapping.md` بخش ۵).
-3. `identityservice/Admin.Api/` را کپی کن (بعد از ۰۴، وگرنه همه 403 می‌گیرند).
-4. پکیج‌ها در `Admin.Api.csproj`:
-   ```xml
-   <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
-   <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="6.6.2" />
-   <PropertyGroup><GenerateDocumentationFile>true</GenerateDocumentationFile><NoWarn>$(NoWarn);1591</NoWarn></PropertyGroup>
-   <ItemGroup><EmbeddedResource Include="Swagger/guide.html" /></ItemGroup>   <!-- راهنمای /guide؛ ساخت: python3 tools/build-api-guide.py -->
-   ```
-5. `Program.cs` (نمونه: `identityservice/Admin.Api/Program.AdminPanel.cs`):
-   ```csharp
-   builder.Services.AddAdminPanelUserManagement(builder.Configuration);
-   builder.Services.AddAdminSwagger();
-   if (!app.Environment.IsProduction()) app.UseAdminSwagger();
-   ```
-   `appsettings`: `Facility:BaseUrl` (Lookup شرکت‌ها) و `InternalApi:Key` (Endpoint داخلی برای Facility).
-6. Handlerهای قدیمی هم‌نام (`MainMenuQuery`، `SearchAccessesQuery`، `CreateRoleCommand` قدیمی، …) را حذف کن.
-
-## تغییرات لازم در فرانت
-
-- `Logout` حالا POST است؛ `MainMenu` نشست معتبر می‌خواهد و خروجی‌اش درخت منو با `requiredPermission` است.
-- `PUT PanelUsers/{id}/Active`: `isActive` در بدنه.
-- `POST Accesses` حذف شد.
-- توکن فقط در کوکی HttpOnly (`credentials: 'include'`).
-- هر 401 ← صفحهٔ ورود (بعد از تغییر دسترسی، نشست قبلی باطل است).
-- دکمه‌ها با کلیدهای `GET Authentication/Me` نمایش/مخفی شوند.
-- فرم‌های ویرایش `rowVersion` دریافتی را برگردانند.
-
-## ⚠ تطبیق با کد اصلی
-
-| مورد | فایل |
+| | آدرس محلی |
 |---|---|
-| مقادیر `EResponseStatusCode` (DoneSuccessfully، InvalidPassword، BadRequest، ItemIsNotFound) | `Common/UserManagementResult.cs`، `LoginHandler.cs` |
-| `ECacheTime.OneHour/OneDay` | `Authorization/PermissionProvider.cs` |
-| نام متد هش `Cryptography.Hash` | `Common/PasswordHasher.cs` |
-| امضای `IJwtService.ValidateToken` و `CookieKey.Token` | `Attributes/PermissionAuthorizationFilter.cs` |
-| `RequestInfo` در `BaseQuery` باید `[JsonIgnore]` باشد | OmidBank.Common |
-| هدر کلید API برای Facility (`X-Api-Key`) | `AdminPanelServiceRegistration.cs` |
-| D3: Person حداقلی برای کاربر پنل | `Common/Directories.cs` |
-| D6: منبع فهرست شعب (فعلاً خالی) | `Infrastructure/Repositories/Directories.cs` |
+| Swagger Identity (Admin.Api) | http://localhost:5005/swagger |
+| Swagger Facility | http://localhost:55454/swagger |
+| دسترسی کاربر جاری (برای تب‌های فرانت) | `GET http://localhost:5005/Panel/Profile` |
+| Facility ← Identity | `POST http://localhost:5005/Internal/Authorization/Resolve` (هدر `X-Api-Key`) |
 
-## هنوز انجام نشده
+- **بدون جدول جدید**؛ ۵ ستون: `PanelUser.UserCode/BranchCode/BranchName/CompanyId` و `Role.AllowedScopeType`.
+  کلید مجوز در `PanelMenu.ActionName`، ماتریس در `RolePanelMenu`، نقش کاربر در `PanelUserRole`.
+- چک دسترسی: `[RequirePermission("key")]` از `OmidBank.Common.Authorization` (مشترک Identity و Facility؛ راهنما: `docs/OmidBank.Common-Authorization.md`).
+- تعریف و ویرایش کاربر پنل (`admin.users.write`، API نسخهٔ ۲ با هدر `x-api-version: 2`):
+  `POST UserManagement/PanelUsers` (نام کاربری، رمز، نام کامل، کد کاربر، شعبه، `roleIds`، `companyId` برای نقش شرکت)،
+  `PUT PanelUsers/{id}` (مشخصات)، `PUT PanelUsers/{id}/Roles`، `POST PanelUsers/{id}/ResetPassword`، `POST PanelUsers/{id}/RevokeSessions`.
+  سه مورد آخر و تغییر مشخصات، کاربر را خارج می‌کنند (معیار دسترسی ۶). بدون موبایل، Person با شناسهٔ یکتای `P` + ۱۰ رقم ساخته می‌شود
+  و بدون ایمیل `<نام‌کاربری>@panel.local` (ستون‌های یکتا؛ قبلاً کاربر دوم خطا می‌داد).
+- `InternalApi:Key` در `Admin.Api/appsettings.json` خالی است (Resolve بسته)؛ مقدار فقط از متغیر محیطی `InternalApi__Key` یا مخزن secret.
+- اجرا روی دیتابیس توسعهٔ Identity به ترتیب:
+  `Database/01_panel_access.sql` (ستون‌ها) ← `02_panel_access_seed.sql` (کاتالوگ، ۵ نقش، ماتریس) ← `02b_panel_access_test_users.sql` (کاربران `*.test`، فقط توسعه/تست؛ نه روی دیتابیس بانک) ← `03_panel_access_tests.sql` (۳۱ تست PASS/FAIL، به 02b نیاز دارد).
+  برگرداندن همه: `99_panel_access_rollback.sql` (02b، 02 و 01؛ دادهٔ قبلی Base می‌ماند).
+- تست سرتاسری (ورود ← توکن ← Facility): در `appsettings.Development.json` مقدار `"Captcha": { "DevBypass": "<یک مقدار>" }` و `"InternalApi": { "Key": "<کلید>" }` را بگذارید، بعد:
+  `pwsh ./scripts/Test-PanelAccess.ps1 -Password <رمز کاربر الگو> -CaptchaBypass <همان مقدار>`
 
-- **Entityهای واقعی Facility**: Entityهای این ریپو پیشنهادی‌اند. اگر Facility جدول شرکت/پرسنل/وام دارد، Handlerها فقط به
-  `IFacilityPanelDbContext` وابسته‌اند؛ نگاشت EF (`FacilityPanelModel`) را به جداول موجود تطبیق بده.
-- فرمول اعتبار (`CreditRules`) همان نمونهٔ پنل است و در سند صریح نیامده (⚠ Q)؛ همین‌طور فهرست عملیات قابل بازگردانی (Q16).
-- EF Core 8 فیلتر `Contains` روی فهرست را با `OPENJSON` می‌سازد (SQL Server 2016 به بعد)؛ روی نسخهٔ قدیمی‌تر در `UseSqlServer` مقدار `UseCompatibilityLevel(120)` بده.
-- Worker صف Outbox.
-- اسکریپت‌های Identity (`identityservice/Database/02..07`) روی دیتابیس واقعی اجرا نشده‌اند (به جداول فعلی Identity وابسته‌اند)؛ کد با Stub انواع OmidBank کامپایل شده، نه با کتابخانهٔ واقعی.
-  Migrationهای Facility روی SQL Server 2022 از هر سه راه (اسکریپت دو بار، `dotnet ef database update`، شروع برنامه) اعمال شده‌اند و
-  تست‌های Handler روی دیتابیسی که همین Migrationها ساخته‌اند پاس می‌شوند (پایین).
-
-## تست روی سرویس‌های واقعی (اختیاری)
-
-```bash
-# همهٔ تست‌های Handler روی SQL Server (هر تست یک دیتابیس موقت می‌سازد و پاک می‌کند)
-FACILITY_TEST_SQLSERVER="Server=localhost,1433;Database=master;User Id=sa;Password=...;TrustServerCertificate=True" \
-  dotnet test facilityservice/test/FacilityService.Tests --filter "FullyQualifiedName~Handlers&FullyQualifiedName!~HttpPipeline&FullyQualifiedName!~SqlScript"
-# ذخیرهٔ فایل در Minio (بدون این متغیر Skip می‌شود)
-FACILITY_TEST_S3=localhost:9000 FACILITY_TEST_S3_KEY=... FACILITY_TEST_S3_SECRET=... dotnet test facilityservice/test/FacilityService.Tests --filter MinioStorageTests
 ```
+identityservice/   IdentityService.sln  — نسخهٔ خام (شاخهٔ identityservice-base) + مدل دسترسی پنل بالا
+facilitymanagement/   FacilityManagement.sln  — پنل تسهیلات (شرکت، پرسنل، وام، تأییدها، داشبورد)
+frontend/          React — به هر دو سرویس وصل می‌شود
+```
+هر Solution جداگانه بیلد و اجرا می‌شود. راهنمای هر کدام در README همان پوشه است.
+
+## اجرای کامل روی سیستم خودتان
+> ⚠ `Run-Local.ps1` هنوز برای نسخهٔ قبلی Identity نوشته شده؛ برای مدل جدید از بخش «مدل دسترسی پنل» بالا استفاده کنید.
+
+`Run-Local.ps1` در ریشهٔ ریپو: clone/به‌روزرسانی شاخهٔ v2، ساخت دیتابیس تست Facility، درج دادهٔ تست (و کاربران `test.*` در Identity)،
+اجرای همهٔ تست‌ها، بالا آوردن Admin.Api و Facility و فرانت، و تست دود. خلاصه در `local-run\summary.txt`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -IdentityDb "<دیتابیس توسعهٔ Identity>"
+```
+
+### بدون OmidBank و بدون appsettings واقعی Identity (Docker)
+```powershell
+.\local-run\stop.ps1          # اگر اجرای قبلی باز است
+git pull
+powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -DevIdentity
+```
+- SQL Server 2022 در Docker (`sa` / `Dev@Pass2026`، پورت 1433) + دیتابیس Facility و دادهٔ تست.
+- Identity توسعه (`identityservice\tools\PanelBuildCheck\Admin.Api`) روی 5005 با دیتابیس جدای `IdentityPanel_Dev`؛
+  در اولین اجرا جدول‌های پنل Base را می‌سازد، اسکریپت‌های 01b..05 را اجرا می‌کند و ۷ کاربر را می‌سازد.
+- Facility روی 55454 و فرانت روی http://localhost:5173 (به هر دو وصل).
+- تست سرتاسری: ورود با `manager` ← Facility فقط شرکت آلفا را برمی‌گرداند.
+
+| کاربر (رمز = نام کاربری) | نقش |
+|---|---|
+| `admin` | ادمین |
+| `digital` | شعبهٔ دیجیتال |
+| `branch`، `branch2` | کاربر شعبه (150002، 150003) |
+| `manager` | مدیر شرکت آلفا |
+| `hr.alfa` | منابع انسانی آلفا |
+| `manager3` | مدیر شرکت گاما |
+
+و دادهٔ تست بیشتر (`08b` و `03`؛ رمز هم همان نام کاربری):
+
+| کاربر | نقش |
+|---|---|
+| `branch3` | کاربر شعبهٔ تجریش (150004) + گروه «تیم اعتبارات شعب» |
+| `branch.bazar2` | کاربر شعبهٔ بازار + همان گروه؛ «لغو قرارداد» از او گرفته شده |
+| `manager.delta`، `hr.delta` | مدیر و منابع انسانی شرکت دلتا؛ «ثبت وام» از `hr.delta` گرفته شده |
+| `manager.zeta`، `hr.zeta` | مدیر و منابع انسانی شرکت زتا؛ `manager.zeta` «مشاهدهٔ شرکت‌ها» را جدا دارد |
+| `secretary.alfa` | منشی شرکت آلفا (نقش تازه: منابع انسانی بدون حذف پرسنل و ثبت وام، با داشبورد) |
+| `hr.gamma` | منابع انسانی گاما |
+| `digital2` | شعبهٔ دیجیتال دوم + گروه «گزارش ستاد» |
+| `auditor` | ناظر ستاد (فقط مشاهده، سراسری) |
+| `branch.old` | غیرفعال (ورود ممکن نیست) |
+
+اگر Admin.Api بالا نیامد: `Get-Content local-run\admin-api.log -Tail 30`
+
+## Deployment
+
+SQL scripts are in `identityservice/Database/`. Run them in this order on the Base Identity DB:
+
+1. `01_panel_access.sql` (schema: new columns only, no new tables).
+2. `02_panel_access_seed.sql` (menus, keys in `PanelMenu.ActionName`, `RolePanelMenu` matrix).
+   `02b_panel_access_test_users.sql` runs **only on test**, never in production.
+3. `03_panel_access_tests.sql` must report **all PASS**; stop if any check fails.
+
+Note: once `feature/d1-d4-sql-scope-test-deploy` is merged, the D4 file `deploy_panel_access.sql`
+may replace steps 1 + 2.
+
+Then deploy the services:
+
+4. Identity Admin.Api: set `InternalApi:Key` (from the secret store, not in git) and leave
+   `Captcha:DevBypass` **empty** in production.
+5. FacilityManagement: same `InternalApi:Key` value as Admin.Api.
+6. Smoke: `Panel/Profile` returns the signed-in user's menus; `Resolve` with a wrong
+   `InternalApi:Key` returns **401**.
+
+Rollback: run `99_panel_access_rollback.sql`, then redeploy the previous service builds.

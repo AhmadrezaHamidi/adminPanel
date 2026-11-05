@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	مشترک دو میزبان (Admin.Api و FacilityManagement.Api):
+	  Attributes/FacilityInternalApiKeyAttribute   endpointهای سرویس‌به‌سرویس (هدر X-Api-Key)
+	کد مجوز پنل (PanelAccess، RequirePermission، IPanelAccessProvider، …) در OmidBank.Common است: namespace OmidBank.Common.Authorization (مشترک Identity و Facility).
+	-->
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<LangVersion>11</LangVersion>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<RootNamespace>FacilityManagement.Common</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		<PackageReference Include="OmidBank.Common" Version="14.7.5.0" />
+	</ItemGroup>
+
+</Project>

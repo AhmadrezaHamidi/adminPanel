@@ -5,7 +5,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173 — بک‌اند شبیه‌سازی‌شده داخل مرورگر (بدون نیاز به سرویس)
-npm run dev:real   # اتصال به Admin.Api و FacilityService.Api (آدرس‌ها در .env.real)
+npm run dev:real   # اتصال به Admin.Api و Facility Admin.Api (آدرس‌ها در .env.real)
 npm test           # تست‌های داستان کاربری
 npm run e2e        # Playwright (CHROMIUM_PATH اگر مرورگر Playwright نصب نیست)
 npm run build
@@ -41,7 +41,7 @@ e2e/            Playwright
 - قالب پاسخ پایه فرض شده `{ isSuccess, statusCode, message, data }` (`HttpPanelApi.unwrap`).
 - خروجی کپچا فرض شده `{ token, image }`.
 - `Me` واقعی فقط مجوزهای Allow را برمی‌گرداند؛ Deny دامنه‌دار فقط سمت سرور اعمال می‌شود (دکمه ممکن است دیده شود و سرور 403 بدهد).
-- Handlerهای Facility نوشته شده‌اند و Facility محلی با SQLite بالا می‌آید
-  (`ASPNETCORE_ENVIRONMENT=Development dotnet run --project facilityservice/src/FacilityService.Api --urls http://localhost:5089`)؛
-  برای ورود، Admin.Api روی 5079 (با دیتابیس Identity) لازم است.
+- Facility و دیتابیس SQL Server و دادهٔ نمونه و فرانت را یک‌جا بالا بیاورید (بدون Identity واقعی؛ ورود و JWT را خود Facility در حالت Development می‌دهد):
+  `powershell -ExecutionPolicy Bypass -File .\scripts\Run-FacilityDev.ps1`
+  کاربرها از دادهٔ پنل ساخته می‌شوند (رمز = نام کاربری)؛ فهرستشان: `GET /DevIdentity/Users`. توکن JWT فقط در هدر `Authorization: Bearer` می‌رود، نه کوکی.
 - صف‌ها و فهرست پرسنل با `pageSize=100` (سقف قرارداد) خوانده می‌شوند.

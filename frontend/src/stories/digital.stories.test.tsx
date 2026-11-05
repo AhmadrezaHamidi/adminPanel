@@ -51,14 +51,49 @@ describe('شعبهٔ دیجیتال', () => {
     expect(screen.getByRole('button', { name: 'خروجی اکسل گزارش' })).toBeInTheDocument();
   });
 
-  it('US-C4: ماتریس دسترسی و فهرست کاربران را فقط می‌بیند', async () => {
+  // ماتریس سند: «مدیریت کاربران — ویرایش/ افزودن/ غیرفعالسازی» برای شعبهٔ دیجیتال (بر US-C4 «فقط مشاهده» مقدم است)
+  it('ماتریس سند: کاربران و ماتریس دسترسی را ویرایش می‌کند', async () => {
     const { user } = await openPanelAs(USERS.digital);
+    await openTab(user, 'مدیریت کاربران');
+    expect(await screen.findByRole('table', { name: 'کاربران' })).toHaveTextContent('admin');
+    expect(screen.getByRole('button', { name: 'افزودن کاربر' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /ویرایش / }).length).toBeGreaterThan(0);
+    const matrix = await screen.findByRole('table', { name: 'ماتریس دسترسی نقش‌ها' });
+    await waitFor(() => within(matrix).getAllByRole('checkbox').forEach((c) => expect(c).toBeEnabled()));
+    expect(screen.getByRole('button', { name: 'ذخیره دسترسی نقش‌ها' })).toBeInTheDocument();
+  });
+
+  it('حالت واقعی (Identity): تعریف/ویرایش/رمز/خروج اجباری هست؛ دسترسی جدای کاربر و لاگ امنیتی نیست', async () => {
+    const { user } = await openPanelAs(USERS.admin, { fullAdmin: false });
+    await openTab(user, 'مدیریت کاربران');
+    expect(await screen.findByRole('table', { name: 'کاربران' })).toHaveTextContent('admin');
+    expect(screen.getAllByRole('button', { name: /^(غیرفعال‌سازی|فعال‌سازی) / }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'افزودن کاربر' })).toBeInTheDocument();
+    for (const name of [/^ویرایش /, /^بازنشانی رمز /, /^خروج اجباری /])
+      expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^دسترسی‌های / })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ذخیره دسترسی نقش‌ها' })).toBeInTheDocument();
+
+    await openTab(user, 'گزارش تغییرات');
+    const kind = await screen.findByRole('combobox', { name: 'نوع عملیات' });
+    expect(within(kind).queryByRole('option', { name: 'مربوط به کاربران' })).not.toBeInTheDocument();
+  });
+
+  it('بدون admin.roles.write دکمه‌های نوشتن مخفی و ماتریس فقط‌خواندنی است', async () => {
+    const state = createSeed(TODAY);
+    const admin = await apiAs(state, USERS.admin);
+    const matrix = await admin.users.accessMatrix();
+    const role = matrix.roles.find((r) => r.persianTitle.includes('دیجیتال'))!;
+    const writes = new Set(matrix.permissions.filter((p) => p.key === 'admin.users.write' || p.key === 'admin.roles.write').map((p) => p.id));
+    await admin.users.saveAccessMatrix([{ roleId: role.roleId, rowVersion: role.rowVersion, permissionIds: role.permissionIds.filter((id) => !writes.has(id)) }]);
+
+    const { user } = await openPanelAs(USERS.digital, { state });
     await openTab(user, 'مدیریت کاربران');
     expect(await screen.findByRole('table', { name: 'کاربران' })).toHaveTextContent('admin');
     expect(screen.queryByRole('button', { name: 'افزودن کاربر' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /ویرایش / })).not.toBeInTheDocument();
-    const matrix = await screen.findByRole('table', { name: 'ماتریس دسترسی نقش‌ها' });
-    await waitFor(() => within(matrix).getAllByRole('checkbox').forEach((c) => expect(c).toBeDisabled()));
+    const grid = await screen.findByRole('table', { name: 'ماتریس دسترسی نقش‌ها' });
+    await waitFor(() => within(grid).getAllByRole('checkbox').forEach((c) => expect(c).toBeDisabled()));
     expect(screen.queryByRole('button', { name: 'ذخیره دسترسی نقش‌ها' })).not.toBeInTheDocument();
   });
 });

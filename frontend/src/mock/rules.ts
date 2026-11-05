@@ -1,7 +1,7 @@
 import type * as T from '../api/types';
 import { fmt, rialText, tomanWords } from '../lib/format';
 import { contractMonths, jalaliDay, type MCompany, type MockState } from './state';
-import { toJalali } from '../lib/format';
+import { fromJalali, toJalali } from '../lib/format';
 
 // قواعد محاسبهٔ اعتبار — همان فرمول‌های نمونهٔ پنل (planCreatedCumulative، eligibilityInfo، updateReqSuggestion).
 
@@ -60,11 +60,19 @@ export function banner(state: MockState, c: MCompany, baseDate: string): T.Compa
   if (td < cd) months -= 1;
   if (months < state.basicInfo.personnelIntroductionDelayMonths)
     return { status: 1, message: 'شرکت هنوز به مهلت معرفی پرسنل نرسیده و مجاز به معرفی پرسنل برای وام نیست.' };
-  const day = jalaliDay(c.accountOpeningDate);
-  if (jalaliDay(baseDate) !== day)
-    return { status: 2, message: `امروز روز مجاز انتقال اعتبار نیست. انتقال فقط در روز «${fmt(day)}» هر ماه (مطابق روز افتتاح حساب سپرده) مجاز است.`, allowedDayOfMonth: day };
+  // روز ۳۰ و ۳۱ در ماه کوتاه‌تر ← آخرین روز همان ماه
+  const openDay = jalaliDay(c.accountOpeningDate);
+  const day = Math.min(openDay, tm <= 6 ? 31 : tm <= 11 ? 30 : isLeapJalali(ty) ? 30 : 29);
+  if (td !== day)
+    return { status: 2, message: `امروز روز مجاز انتقال اعتبار نیست. انتقال فقط در روز «${fmt(openDay)}» هر ماه (مطابق روز افتتاح حساب سپرده) مجاز است.`, allowedDayOfMonth: day };
   return { status: 3, message: 'شرکت مجاز به ثبت درخواست وام در این ماه است.', allowedDayOfMonth: day };
 }
+
+/** سال کبیسهٔ شمسی: «۳۰ اسفند» آن سال وجود دارد. */
+const isLeapJalali = (jy: number) => {
+  const [y, m, d] = toJalali(...fromJalali(jy, 12, 30));
+  return y === jy && m === 12 && d === 30;
+};
 
 const toJ = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return toJalali(y, m, d); };
 
@@ -86,6 +94,7 @@ export function preview(remaining: number, mode: T.AllocationMode, amount: numbe
     }
     if (total > remaining) {
       msgs.push({ level: 4, text: `مجموع مبالغ وارد‌شده (${rialText(total)}) بیشتر از اعتبار باقی‌مانده این طرح (${rialText(remaining)}) است.` });
+      msgs.push({ level: 3, text: `پیشنهاد: مجموع مبالغ را حداقل ${rialText(total - remaining)} کم کنید تا به سقف ${rialText(remaining)} برسد.` });
       return { ...base, total, isAllowed: false, messages: msgs };
     }
     msgs.push({ level: 2, text: `مجموع مبالغ ${fmt(count)} نفر: ${rialText(total)} (${tomanWords(total)}) — مجاز است.` });
@@ -104,6 +113,9 @@ export function preview(remaining: number, mode: T.AllocationMode, amount: numbe
   }
   if (total > remaining) {
     msgs.push({ level: 4, text: `مجموع مبلغ برای ${fmt(count)} نفر انتخاب‌شده (${rialText(total)}) بیشتر از اعتبار باقی‌مانده این طرح است. حداکثر تعداد نفراتی که با این مبلغ می‌توان پوشش داد: ${fmt(max)} نفر.` });
+    msgs.push({ level: 3, text: max > 0
+      ? `پیشنهاد: حداکثر مبلغ مجاز برای هر نفر ${rialText(Math.floor(remaining / count))} است، یا تعداد نفرات را به ${fmt(max)} نفر کاهش دهید.`
+      : `پیشنهاد: حداکثر مبلغ مجاز برای هر نفر ${rialText(Math.floor(remaining / count))} است.` });
     return { ...base, total, isAllowed: false, maxCoverablePeople: max, suggestedMaxAmount: Math.floor(remaining / count), messages: msgs };
   }
   msgs.push({ level: 2, text: `مجموع مبلغ برای ${fmt(count)} نفر: ${rialText(total)} (${tomanWords(total)}) — مجاز است. با اعتبار باقی‌مانده، حداکثر تا ${fmt(max)} نفر با این مبلغ قابل پوشش است.` });

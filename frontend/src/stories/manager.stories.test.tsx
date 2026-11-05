@@ -23,8 +23,8 @@ describe('مدیر شرکت', () => {
     await user.click(screen.getByRole('button', { name: 'رد گروهی' }));
     const d = screen.getByRole('dialog');
     await waitFor(() => expect(within(d).getAllByRole('option').length).toBeGreaterThan(1));
-    await user.selectOptions(within(d).getByLabelText('دلیل رد'), 'عدم احراز شرایط');
-    await user.type(within(d).getByLabelText('توضیحات (الزامی)'), 'سابقهٔ کار کافی نیست');
+    await user.selectOptions(within(d).getByLabelText(/^دلیل رد/), 'عدم احراز شرایط');
+    await user.type(within(d).getByLabelText('توضیحات (اختیاری)'), 'سابقهٔ کار کافی نیست');
     await user.click(within(d).getByRole('button', { name: 'ثبت رد' }));
     await waitFor(() => expect(row('پرسنل', 'حسین رضایی')).toHaveTextContent('علت رد: عدم احراز شرایط'));
     const hr = await apiAs(state, USERS.hr);
@@ -47,7 +47,8 @@ describe('مدیر شرکت', () => {
     expect(await screen.findByText(/درخواست ثبت شد/)).toBeInTheDocument();
     const created = backend.state.loans.filter((l) => [103, 104].includes(l.personnelId));
     expect(created.map((l) => l.amount).sort()).toEqual([30_000_000, 45_000_000]);
-    expect(created.every((l) => l.status === 1)).toBe(true);
+    // درخواستی که خود مدیر ثبت می‌کند به صف تأیید خودش نمی‌رود و مستقیم در «تأیید اعتبارات» است.
+    expect(created.every((l) => l.status === 3)).toBe(true);
   });
 
   it('US-D4: فرد را قبل از تصمیم از درخواست حذف می‌کند', async () => {

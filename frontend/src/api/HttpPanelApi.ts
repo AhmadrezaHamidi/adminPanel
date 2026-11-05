@@ -3,12 +3,80 @@ import type * as T from './types';
 
 /**
  * اتصال به سرویس‌های واقعی. Vite در حالت real مسیرها را پروکسی می‌کند:
- *   /api/admin/*    → Admin.Api         /api/facility/* → FacilityPanel.Api
- * احراز هویت با کوکی HttpOnly (credentials: include). پاسخ‌ها: { isSuccess, statusCode, message, data }.
+ *   /api/admin/*    → Admin.Api         /api/facility/* → Facility Admin.Api
+ * احراز هویت با JWT در هدر Authorization: Bearer (کوکی فرستاده نمی‌شود). پاسخ‌ها: { isSuccess, statusCode, message, data }.
  * ⚠ قالب پاسخ پایهٔ OmidBank را با این تطبیق بده (unwrap پایین).
  */
 const ADMIN = '/api/admin';
+/** کنترلر مدیریت کاربران Identity (Admin.Api/Controllers/V2/UserManagement) با [RequirePermission]. */
+const UM = `${ADMIN}/UserManagement`;
 const FAC = '/api/facility';
+/** Admin.Api: کنترلرهای Authentication و UserManagement فقط [ApiVersion("2")] هستند و نسخهٔ پیش‌فرض 1 است؛
+ * بدون هدر x-api-version: 2 درخواست رد می‌شود. Panel/Profile نسخه ندارد (پیش‌فرض) و هدر نمی‌گیرد. */
+const ADMIN_V2 = [`${ADMIN}/Authentication/`, `${UM}/`];
+export const apiVersionHeaders = (url: string): Record<string, string> =>
+  ADMIN_V2.some((p) => url.startsWith(p)) ? { 'x-api-version': '2' } : {};
+
+/** تب‌های پنل و کلید دیدن هر کدام: همان ردیف‌های PanelMenu در identityservice/Database/02_panel_access_seed.sql. */
+export const PANEL_TABS = [
+  { id: 1, title: 'اطلاعات پایه طرح', url: '/basic-info', key: 'facility.basic-info.view' },
+  { id: 2, title: 'مدیریت شرکت‌ها', url: '/companies', key: 'facility.companies.view' },
+  { id: 3, title: 'پرسنل شرکت', url: '/personnel', key: 'facility.personnel.view' },
+  { id: 4, title: 'تخصیص وام', url: '/loan-allocation', key: 'facility.loans.view' },
+  { id: 5, title: 'تأیید مدیر شرکت', url: '/manager-approval', key: 'facility.manager-approval.view' },
+  { id: 6, title: 'تأیید اعتبارات', url: '/credit-approval', key: 'facility.credit-approval.view' },
+  { id: 7, title: 'داشبورد مدیریتی', url: '/dashboard', key: 'facility.dashboard.view' },
+  { id: 8, title: 'مدیریت کاربران', url: '/user-management', key: 'admin.users.read' },
+  { id: 9, title: 'گزارش تغییرات', url: '/change-log', key: 'facility.audit.view' },
+] as const;
+
+/** پاسخ GET Panel/Profile (Admin.Api/Controllers/PanelAccessController.cs). */
+export interface PanelMe {
+  panelUserId: number; userName: string; fullName?: string | null; userCode?: string | null;
+  branchCode?: string | null; branchName?: string | null; scopeType: T.ScopeType; scopeId?: string | null; keys: string[];
+}
+
+/** Panel/Profile ← Me فرانت: هر کلید یک دامنه دارد (دامنهٔ کاربر)، چون نقش‌های یک کاربر هم‌دامنه‌اند. */
+export function toMe(p: PanelMe): T.Me {
+  const scope: T.MeScope = { scopeType: p.scopeType, scopeId: p.scopeId ?? null };
+  return {
+    id: p.panelUserId, userName: p.userName, fullName: p.fullName, userCode: p.userCode, branchCode: p.branchCode, branchName: p.branchName,
+    roles: [], permissions: p.keys.map((key) => ({ key, scopes: [scope] })), permissionVersion: 0,
+  };
+}
+
+/** منو از روی کلیدها؛ Identity منوی جدا برنمی‌گرداند. */
+export function menuFromKeys(keys: string[]): T.MenuItem[] {
+  return PANEL_TABS.filter((t) => keys.includes(t.key)).map((t) => ({ id: t.id, title: t.title, url: t.url, requiredPermission: t.key, children: [] }));
+}
+
+/** متدهایی که Identity (مدل حداقلی) endpoint ندارد. */
+const notSupported = (): Promise<never> => Promise.reject(new ApiError('این عملیات در Identity پیاده نشده است.', 501));
+
+interface UmPaged<I> { items: I[]; total: number; page: number; pageSize: number }
+interface UmUserRole { roleId: number; persianTitle: string; allowedScopeType: number }
+interface UmUser {
+  id: number; userName: string; email?: string | null; personId: number; isActive: boolean; creationTime: string;
+  fullName?: string | null; userCode?: string | null; branchCode?: string | null; branchName?: string | null; companyId?: string | null;
+  roles?: UmUserRole[];
+}
+interface UmRole { id: number; title: string; persianTitle: string; description?: string | null; isActive: boolean; allowedScopeType?: number; accessIds?: number[]; userNames?: string[] }
+interface UmMatrix { menus: { id: number; title: string }[]; roles: { roleId: number; title: string; persianTitle: string; kind: number; menuIds: number[] }[] }
+
+const toScope = (s: number): T.ScopeType => (s === 1 ? 1 : s === 2 ? 2 : 0);
+/** دامنهٔ هر نقش از روی کاربر: نقش شعبه ← BranchCode، نقش شرکت ← CompanyId (مدل Identity: دامنه روی PanelUser). */
+const toUser = (u: UmUser): T.PanelUserDetails => ({
+  id: u.id, userName: u.userName, email: u.email, isActive: u.isActive, creationTime: u.creationTime,
+  fullName: u.fullName ?? null, userCode: u.userCode ?? null, branchCode: u.branchCode ?? null, branchName: u.branchName ?? null,
+  roles: (u.roles ?? []).map((r) => {
+    const scopeType = toScope(r.allowedScopeType);
+    return { roleId: r.roleId, roleTitle: r.persianTitle, scopeType, scopeId: scopeType === 1 ? u.branchCode ?? null : scopeType === 2 ? u.companyId ?? null : null };
+  }),
+  overrides: [], rowVersion: '',
+});
+/** شرکت کاربر از انتساب نقش شرکت (فرم یک نقش دارد). */
+const companyOf = (assignments: T.RoleAssignmentInput[]): string | null =>
+  assignments.find((a) => a.scope.scopeType === 2)?.scope.scopeId ?? null;
 /** سقف PageSize در قرارداد Facility؛ صف‌ها و فهرست پرسنل یکجا نمایش داده می‌شوند. */
 const MAX_PAGE = 100;
 
@@ -56,18 +124,41 @@ export async function unwrap<R>(res: Response): Promise<R> {
   return (body?.data ?? body) as R;
 }
 
+const TOKEN_KEY = 'panel.token';
+
+function readStoredToken(): string | null {
+  try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+/** توکن JWT ورود: در sessionStorage می‌ماند (با بستن تب پاک می‌شود) و در هدر Authorization: Bearer فرستاده می‌شود. */
+let authToken: string | null = readStoredToken();
+
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch { /* حالت خصوصی مرورگر */ }
+}
+
+export const getAuthToken = (): string | null => authToken;
+
+const authHeaders = (): Record<string, string> => (authToken ? { Authorization: `Bearer ${authToken}` } : {});
+
 async function call<R>(method: string, url: string, body?: unknown): Promise<R> {
-  const init: RequestInit = { method, credentials: 'include', headers: {} };
+  const init: RequestInit = { method, credentials: 'omit', headers: { ...apiVersionHeaders(url), ...authHeaders() } };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
     init.body = JSON.stringify(body);
     (init.headers as Record<string, string>)['Content-Type'] = 'application/json';
   }
-  return unwrap<R>(await fetch(url, init));
+  const res = await fetch(url, init);
+  if (res.status === 401) setAuthToken(null);
+  return unwrap<R>(res);
 }
 
 async function download(url: string): Promise<T.DownloadedFile> {
-  const res = await fetch(url, { credentials: 'include' });
+  const res = await fetch(url, { credentials: 'omit', headers: { ...apiVersionHeaders(url), ...authHeaders() } });
   if (!res.ok) await unwrap(res);
   const cd = res.headers.get('content-disposition') ?? '';
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(cd)?.[1] ?? 'download';
@@ -88,26 +179,80 @@ export function createHttpPanelApi(): PanelApi {
   return {
     auth: {
       captcha: () => call('GET', `${ADMIN}/Authentication/Generate`),
-      login: (input) => call('POST', `${ADMIN}/Authentication/Login`, input),
-      me: () => call('GET', `${ADMIN}/Authentication/Me`),
-      menu: () => call('GET', `${ADMIN}/Authentication/MainMenu`),
-      logout: () => call('POST', `${ADMIN}/Authentication/Logout`),
+      login: async (input) => {
+        const result = await call<{ token?: string } | null>('POST', `${ADMIN}/Authentication/Login`, input);
+        if (result?.token) setAuthToken(result.token);
+      },
+      me: async () => toMe(await call<PanelMe>('GET', `${ADMIN}/Panel/Profile`)),
+      menu: async () => menuFromKeys((await call<PanelMe>('GET', `${ADMIN}/Panel/Profile`)).keys),
+      // Logout پروژه GET است (مثل Base).
+      logout: async () => {
+        try { await call('GET', `${ADMIN}/Authentication/Logout`); } finally { setAuthToken(null); }
+      },
       changePassword: (input) => call('POST', `${ADMIN}/Authentication/ChangePassword`, input),
     },
     users: {
-      search: (q) => call('GET', `${ADMIN}/UserManagement/PanelUsers${qs(q)}`),
-      get: (id) => call('GET', `${ADMIN}/UserManagement/PanelUsers/${id}`),
-      create: (input) => call('POST', `${ADMIN}/UserManagement/PanelUsers`, input),
-      update: (id, input) => call('PUT', `${ADMIN}/UserManagement/PanelUsers/${id}`, input),
-      setActive: (id, isActive) => call('PUT', `${ADMIN}/UserManagement/PanelUsers/${id}/Active`, { isActive }),
-      updateAssignments: (id, assignments, rowVersion) => call('PUT', `${ADMIN}/UserManagement/PanelUsers/${id}/Assignments`, { assignments, rowVersion }),
-      updateOverrides: (id, overrides, rowVersion) => call('PUT', `${ADMIN}/UserManagement/PanelUsers/${id}/Permissions`, { overrides, rowVersion }),
-      resetPassword: (id, newPassword) => call('POST', `${ADMIN}/UserManagement/PanelUsers/${id}/ResetPassword`, { newPassword }),
-      revokeSessions: (id) => call('POST', `${ADMIN}/UserManagement/PanelUsers/${id}/RevokeSessions`),
-      roleLookup: () => call('GET', `${ADMIN}/Lookups/Roles`),
-      accessMatrix: () => call('GET', `${ADMIN}/UserManagement/AccessMatrix?kind=0`),
-      saveAccessMatrix: (roles) => call('PUT', `${ADMIN}/UserManagement/AccessMatrix`, { roles }),
-      securityAudit: (q) => call('GET', `${ADMIN}/UserManagement/SecurityAudit${qs(q)}`),
+      fullAdmin: false,
+      // قرارداد Identity: PagedResult { items, total, page, pageSize } و PanelUserListItem بدون نقش/شعبه
+      search: async (q) => {
+        const r = await call<UmPaged<UmUser>>('GET', `${UM}/PanelUsers${qs({ term: q.term, page: q.page ?? 1, pageSize: q.pageSize ?? 20 })}`);
+        return { items: r.items.map(toUser), totalCount: r.total, page: r.page, pageSize: r.pageSize };
+      },
+      get: async (id) => toUser(await call<UmUser>('GET', `${UM}/PanelUsers/${id}`)),
+      // تعریف کاربر: خروجی شناسه ← جزئیات
+      create: async (input) => {
+        const id = await call<number>('POST', `${UM}/PanelUsers`, {
+          userName: input.userName, password: input.password, fullName: input.fullName, userCode: input.userCode || null,
+          branchCode: input.branchCode || null, branchName: input.branchName || null, email: input.email ?? null,
+          roleIds: input.assignments.map((a) => a.roleId), companyId: companyOf(input.assignments),
+        });
+        return toUser(await call<UmUser>('GET', `${UM}/PanelUsers/${id}`));
+      },
+      update: async (id, input) => toUser(await call<UmUser>('PUT', `${UM}/PanelUsers/${id}`, {
+        fullName: input.fullName, userCode: input.userCode || null, branchCode: input.branchCode || null,
+        branchName: input.branchName || null, email: input.email ?? null,
+      })),
+      setActive: (id, isActive) => call('PUT', `${UM}/PanelUsers/${id}/Active${qs({ isActive })}`),
+      // تغییر نقش ← Identity کاربر را خارج می‌کند (معیار دسترسی ۶)
+      updateAssignments: async (id, assignments) => toUser(await call<UmUser>('PUT', `${UM}/PanelUsers/${id}/Roles`, {
+        roleIds: assignments.map((a) => a.roleId), companyId: companyOf(assignments),
+      })),
+      updateOverrides: notSupported,
+      resetPassword: async (id, newPassword) => { await call('POST', `${UM}/PanelUsers/${id}/ResetPassword`, { newPassword }); },
+      revokeSessions: async (id) => { await call('POST', `${UM}/PanelUsers/${id}/RevokeSessions`); },
+      // نقش‌ها (Kind=0) با دامنهٔ مجاز هر نقش (Role.AllowedScopeType)
+      roleLookup: async () => {
+        const r = await call<UmPaged<UmRole>>('GET', `${UM}/Roles${qs({ page: 1, pageSize: MAX_PAGE })}`);
+        return r.items.filter((x) => x.isActive).map((x) => ({ id: x.id, persianTitle: x.persianTitle, kind: 0 as const, allowedScopeType: toScope(x.allowedScopeType ?? 0) }));
+      },
+      // ماتریس Identity: ستون‌ها ردیف‌های PanelMenu (تب و سرویس)، هر نقش menuIds
+      accessMatrix: async () => {
+        const m = await call<UmMatrix>('GET', `${UM}/AccessMatrix`);
+        return {
+          permissions: m.menus.map((p) => ({ id: p.id, key: p.title, serviceName: '', kind: 1 as const, title: p.title, isActive: true })),
+          roles: m.roles.map((r) => ({ roleId: r.roleId, persianTitle: r.persianTitle, kind: (r.kind === 1 ? 1 : 0) as T.RoleKind, isSystem: false, permissionIds: r.menuIds, rowVersion: '' })),
+        };
+      },
+      // ذخیرهٔ ماتریس = ویرایش هر نقش با AccessIds جدید (PUT Roles/{id})؛ نشست کاربران آن نقش باطل می‌شود
+      saveAccessMatrix: async (roles) => {
+        for (const r of roles) {
+          const role = await call<UmRole>('GET', `${UM}/Roles/${r.roleId}`);
+          await call('PUT', `${UM}/Roles/${r.roleId}`, {
+            id: r.roleId, kind: 0, persianTitle: role.persianTitle, title: role.title, description: role.description,
+            isActive: role.isActive, accessIds: r.permissionIds, userNames: role.userNames ?? [],
+          });
+        }
+        return createHttpPanelApi().users.accessMatrix();
+      },
+      // Identity لاگ امنیتی ندارد
+      securityAudit: async (q) => ({ items: [], totalCount: 0, page: q.page ?? 1, pageSize: q.pageSize ?? 20 }),
+      createRole: async (input) => {
+        const id = await call<number>('POST', `${UM}/Roles`, {
+          kind: 0, persianTitle: input.persianTitle, title: input.title, description: input.description ?? null, isActive: true, accessIds: input.permissionIds, userNames: [],
+          allowedScopeType: input.allowedScopeType,
+        });
+        return { id, persianTitle: input.persianTitle, kind: 0, allowedScopeType: input.allowedScopeType };
+      },
     },
     basicInfo: {
       schemes: () => call('GET', `${FAC}/BasicInfo/Schemes`),
@@ -123,6 +268,9 @@ export function createHttpPanelApi(): PanelApi {
       lookup: (term) => call('GET', `${FAC}/Companies/Lookup${qs({ term })}`),
       get: (id) => call('GET', `${FAC}/Companies/${id}`),
       create: ({ agreementFile, ...rest }) => call('POST', `${FAC}/Companies`, form({ ...rest, agreementFile })),
+      update: (id, { agreementFile, ...rest }) => call('PUT', `${FAC}/Companies/${id}`, form({ ...rest, agreementFile })),
+      agreementFile: (id) => download(`${FAC}/Companies/${id}/AgreementFile`),
+      downloadDocument: (id, docId) => download(`${FAC}/Companies/${id}/Balances/Documents/${docId}`),
       cancel: (id, { letterFile, ...rest }) => call('POST', `${FAC}/Companies/${id}/Cancel`, form({ ...rest, letterFile })),
       remove: (id, description) => call('DELETE', `${FAC}/Companies/${id}`, { description }),
       balances: (id) => call('GET', `${FAC}/Companies/${id}/Balances`),

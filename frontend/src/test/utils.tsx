@@ -19,11 +19,13 @@ export function visit(path: string) { return act(async () => { goTo!(path); }); 
 
 export interface Session { backend: MockBackend; user: ReturnType<typeof userEvent.setup> }
 
-/** پنل را با بک‌اند شبیه‌سازی‌شده بالا می‌آورد و از راه فرم ورود وارد می‌شود. */
-export async function openPanelAs(userName: string, opts: { state?: MockState; path?: string } = {}): Promise<Session> {
+/** پنل را با بک‌اند شبیه‌سازی‌شده بالا می‌آورد و از راه فرم ورود وارد می‌شود.
+ * fullAdmin: false = مثل HttpPanelApi (Identity بدون endpointهای کامل مدیریت کاربر). */
+export async function openPanelAs(userName: string, opts: { state?: MockState; path?: string; fullAdmin?: boolean } = {}): Promise<Session> {
   const backend = createMockBackend({ today: TODAY, state: opts.state });
   const user = userEvent.setup();
-  render(<MemoryRouter initialEntries={[opts.path ?? '/']}><NavGrab /><App api={backend.api} /></MemoryRouter>);
+  const api = opts.fullAdmin === false ? { ...backend.api, users: { ...backend.api.users, fullAdmin: false } } : backend.api;
+  render(<MemoryRouter initialEntries={[opts.path ?? '/']}><NavGrab /><App api={api} /></MemoryRouter>);
   await login(backend, user, userName);
   return { backend, user };
 }

@@ -45,12 +45,12 @@ export function BasicInfoPage() {
           </Field>
         ))}
       </div>
-      <label className="check">
+      <label className="check-row">
         <input type="checkbox" disabled={!editable} checked={form.digitalApprovalEnabled}
           onChange={(e) => set({ digitalApprovalEnabled: e.target.checked })} />
-        {' '}مرحلهٔ تأیید شعبهٔ دیجیتال پس از تأیید اعتبارات فعال باشد
+        {' '}مرحلهٔ «تأیید شعبهٔ دیجیتال» بعد از تأیید اعتبارات فعال است
       </label>
-      <p className="muted">با روشن بودن، درخواست‌های تأییدشدهٔ اعتبارات برای تصمیم نهایی به صف «شعبهٔ دیجیتال» (تب تأیید اعتبارات) می‌روند؛ این تنظیم روی درخواست‌های در جریان هم اثر دارد.</p>
+      <p className="hint">وقتی فعال است، درخواستِ تأییدشده در اعتبارات تا تصمیم شعبهٔ دیجیتال «در انتظار تأیید شعبهٔ دیجیتال» می‌ماند.</p>
       <h3>جدول درصد قابل استفاده از میانگین</h3>
       <div className="table-wrap">
         <table>
@@ -83,6 +83,7 @@ export function BasicInfoPage() {
       <ReasonList type={ReasonType.LoanReject} title="دلایل رد درخواست وام" />
       <ReasonList type={ReasonType.RemoteGrantDenied} title="دلایل عدم اعطای تسهیلات غیرحضوری" />
       <ReasonList type={ReasonType.LoanCancel} title="دلایل لغو درخواست وام" />
+      <ReasonList type={ReasonType.PersonnelReject} title="دلایل رد پرسنل معرفی‌شده" />
       <ReasonList type={ReasonType.DocumentType} title="انواع مستند میانگین موجودی" />
     </section>
   );

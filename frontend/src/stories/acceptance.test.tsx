@@ -35,8 +35,9 @@ describe('معیار ۴ — دستکاری URL دادهٔ دیگران را با
 
   it('ورود از آدرسی که در منوی کاربر نیست، او را به اولین تب خودش می‌برد (نه «دسترسی ندارید»)', async () => {
     await openPanelAs(USERS.hr, { path: '/basic-info' });
+    // the redirect is two steps (/basic-info -> / -> first tab); under load the nav renders before the second one
+    await waitFor(() => expect(screen.getByRole('link', { name: /^پرسنل شرکت/ })).toHaveClass('active'));
     expect(screen.queryByRole('heading', { name: 'دسترسی ندارید' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^پرسنل شرکت/ })).toHaveClass('active');
   });
 
   it('ورود از آدرسی که در منوی کاربر هست، همان‌جا می‌ماند', async () => {
