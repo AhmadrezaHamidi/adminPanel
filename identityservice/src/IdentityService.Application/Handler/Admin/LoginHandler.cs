@@ -2,6 +2,7 @@ using Amazon.Runtime.Internal.Transform;
 using IdentityService.Contracts.Transaction;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
+using IdentityService.Application.Handler.Admin.UserManagementPanel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -53,9 +54,13 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         // ۰. Rate limit بر اساس نام کاربری (پنتست WSTG-AUTH-01): پنجرهٔ ۲۰ دقیقه، تأخیر پلکانی
         var failKey = $"Admin:LoginFail:{query.Username.Trim().ToLowerInvariant()}";
         var fail = _redisCacheManager.Read<LoginFail>(failKey);
-        if (fail != null && DateTime.UtcNow - fail.FirstAt > TimeSpan.FromMinutes(20)) fail = null;
-        if (fail != null && DateTime.UtcNow - fail.LastAt < LoginDelay(fail.Count))
-            return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.TooManyRequests);
+        if (fail != null && DateTime.Now - fail.FirstAt > TimeSpan.FromMinutes(20)) fail = null;
+        if (fail != null && DateTime.Now - fail.LastAt < LoginDelay(fail.Count))
+        {
+            var wait = (int)Math.Ceiling((LoginDelay(fail.Count) - (DateTime.Now - fail.LastAt)).TotalSeconds);
+            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.TooManyRequests,
+                $"تلاش ناموفق زیاد بود؛ {wait} ثانیهٔ دیگر دوباره امتحان کنید.");
+        }
 
         // ۱. بررسی کپچا — یک‌بارمصرف، حتی اگر جواب غلط باشد (پنتست WSTG-AUTH-02)
         var captchaKey = string.Format(CacheKey.AdminCaptcha, query.CaptchaToken);
@@ -64,18 +69,20 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         if (!string.IsNullOrEmpty(_captchaDevBypass) && query.CaptchaValue == _captchaDevBypass)
             storedCaptcha = _captchaDevBypass;
 
-        if (string.IsNullOrEmpty(storedCaptcha) ||
-            !string.Equals(storedCaptcha, query.CaptchaValue, StringComparison.OrdinalIgnoreCase))
-        {
-            return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
-        }
+        if (string.IsNullOrEmpty(storedCaptcha))
+            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters,
+                "کد امنیتی منقضی شده است؛ کد جدید را وارد کنید.");
+
+        if (!string.Equals(storedCaptcha, query.CaptchaValue, StringComparison.OrdinalIgnoreCase))
+            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters,
+                "کد امنیتی اشتباه است.");
 
         // ۲. خواندن کاربر با EF (بدون SP)
         var user = await _userRepository.CheckPanelUserByUserNameAsync(query.Username, cancellationToken);
 
         if (user == null || !OmidBank.Common.Helper.Hashing.Cryptography.Verify(query.Password, user.Password))
         {
-            var now = DateTime.UtcNow;
+            var now = DateTime.Now;
             _redisCacheManager.Write(failKey, new LoginFail((fail?.Count ?? 0) + 1, fail?.FirstAt ?? now, now), ECacheTime.HalfAnHour);
             return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
         }
