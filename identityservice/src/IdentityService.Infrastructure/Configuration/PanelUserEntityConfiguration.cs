@@ -28,6 +28,7 @@ public class PanelUserEntityConfiguration : IEntityTypeConfiguration<PanelUserEn
         builder.Property(e => e.BranchCode).HasMaxLength(50);
         builder.Property(e => e.BranchName).HasMaxLength(100);
         builder.Property(e => e.CompanyId).HasMaxLength(50).IsUnicode(false);
+        builder.Property(e => e.MustChangePassword).HasDefaultValue(false);
 
         builder.HasOne(d => d.Person).WithOne(p => p.PanelUser)
             .HasForeignKey<PanelUserEntity>(d => d.PersonId)

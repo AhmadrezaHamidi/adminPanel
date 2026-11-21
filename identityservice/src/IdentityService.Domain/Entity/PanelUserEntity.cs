@@ -30,6 +30,9 @@ public partial class PanelUserEntity
     /// <summary>شناسهٔ شرکت در Facility؛ برای نقش شرکت (مدیر و منابع انسانی) همین دامنهٔ داده است</summary>
     public string? CompanyId { get; set; }
 
+    /// <summary>بعد از ریست رمز یا ساخت کاربر توسط ادمین: تا رمز را عوض نکند هیچ کلید دسترسی ندارد (پنتست WSTG-AUTH-03).</summary>
+    public bool MustChangePassword { get; set; }
+
     public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
 
     public virtual PersonEntity Person { get; set; } = null!;

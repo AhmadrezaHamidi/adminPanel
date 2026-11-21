@@ -280,6 +280,7 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
             BranchCode = branchCode,
             BranchName = branchName,
             CompanyId = await PanelUserRules.CompanyForRolesAsync(_repository, roleIds, companyId, cancellationToken),
+            MustChangePassword = true, // رمزی که ادمین می‌دهد باید عوض شود
         };
 
         var response = MessageResponse.GenerateMessageResponse<int>(EResponseStatusCode.DoneSuccessfully);
@@ -408,7 +409,7 @@ public sealed class ResetPanelUserPasswordCommandHandler : IBaseHandler<ResetPan
         if (!PanelUserRules.ValidPassword(command.NewPassword))
             return PanelUserRules.Fail<bool>(EResponseStatusCode.WrongParameters, "رمز عبور حداقل ۸ نویسه و شامل حرف و رقم باشد.");
 
-        var updated = await _repository.SetPanelUserPasswordAsync(command.Id, PanelUserRules.HashPassword(command.NewPassword), cancellationToken);
+        var updated = await _repository.SetPanelUserPasswordAsync(command.Id, PanelUserRules.HashPassword(command.NewPassword), true, cancellationToken);
         if (!updated)
             return MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.NotFound);
 
