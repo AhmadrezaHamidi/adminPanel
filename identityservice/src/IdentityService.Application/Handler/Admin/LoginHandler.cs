@@ -50,9 +50,17 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
     public async Task<BaseMessageResponse<LoginResponse>> Handle(LoginQuery query, CancellationToken cancellationToken)
     {
-        // ۱. بررسی کپچا — قبلاً اصلاً چک نمی‌شد
+        // ۰. Rate limit بر اساس نام کاربری (پنتست WSTG-AUTH-01): پنجرهٔ ۲۰ دقیقه، تأخیر پلکانی
+        var failKey = $"Admin:LoginFail:{query.Username.Trim().ToLowerInvariant()}";
+        var fail = _redisCacheManager.Read<LoginFail>(failKey);
+        if (fail != null && DateTime.UtcNow - fail.FirstAt > TimeSpan.FromMinutes(20)) fail = null;
+        if (fail != null && DateTime.UtcNow - fail.LastAt < LoginDelay(fail.Count))
+            return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.TooManyRequests);
+
+        // ۱. بررسی کپچا — یک‌بارمصرف، حتی اگر جواب غلط باشد (پنتست WSTG-AUTH-02)
         var captchaKey = string.Format(CacheKey.AdminCaptcha, query.CaptchaToken);
-        var storedCaptcha = _redisCacheManager.Read(captchaKey); // یک‌بارمصرف: بعد پاک می‌شه
+        var storedCaptcha = _redisCacheManager.Read(captchaKey);
+        _redisCacheManager.Remove(captchaKey);
         if (!string.IsNullOrEmpty(_captchaDevBypass) && query.CaptchaValue == _captchaDevBypass)
             storedCaptcha = _captchaDevBypass;
 
@@ -60,18 +68,18 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
             !string.Equals(storedCaptcha, query.CaptchaValue, StringComparison.OrdinalIgnoreCase))
         {
             return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
-            // اگر مقدار جدا برای کپچای غلط تو enum مشترک دارید (مثلاً InvalidCaptcha) به‌جاش استفاده کنید
         }
-
-        _redisCacheManager.Remove(captchaKey); // جلوگیری از استفادهٔ دوبارهٔ همون کپچا
 
         // ۲. خواندن کاربر با EF (بدون SP)
         var user = await _userRepository.CheckPanelUserByUserNameAsync(query.Username, cancellationToken);
 
-
         if (user == null || !OmidBank.Common.Helper.Hashing.Cryptography.Verify(query.Password, user.Password))
+        {
+            var now = DateTime.UtcNow;
+            _redisCacheManager.Write(failKey, new LoginFail((fail?.Count ?? 0) + 1, fail?.FirstAt ?? now, now), ECacheTime.HalfAnHour);
             return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
-
+        }
+        _redisCacheManager.Remove(failKey);
 
         var roleMenuClaimPayload = user.RoleMenuModels
             .Where(o => !string.IsNullOrEmpty(o.MenuUrl))
@@ -95,11 +103,8 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
                 timeStamp: DateTimeOffset.Now.AddDays(1).ToUnixTimeMilliseconds()
             );
 
-
         await activeTokenRepository.InsertTokenAsync(activeToken, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-
-
 
         SetTokenCookie(generateToken);
 
@@ -111,32 +116,34 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         return response;
     }
 
-    public async Task SetTokenCookie(string token)
+    public void SetTokenCookie(string token)
     {
-        var isHttps = _httpContextAccessor.HttpContext.Request.IsHttps;
-
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
             Expires = DateTime.Now.AddDays(1),
             Path = "/",
-            // روی HTTPS واقعی: Secure + SameSite=None (برای cross-site).
-            // روی HTTP توسعه (localhost): Secure باید false باشه وگرنه مرورگر
-            // کوکی رو اصلاً ذخیره نمی‌کنه؛ SameSite=None بدون Secure هم رد می‌شه،
-            // پس با هم به Lax سوییچ می‌کنیم (کافیه چون Vite همیشه same-origin پروکسی می‌کنه).
-            Secure = isHttps,
-            SameSite = isHttps ? SameSiteMode.None : SameSiteMode.Lax
+            // پنتست WSTG-SESS-04. فرانت توکن را با هدر Bearer می‌فرستد (credentials: 'omit')، پس Strict چیزی را خراب نمی‌کند.
+            Secure = true,
+            SameSite = SameSiteMode.Strict
         };
 
         _httpContextAccessor.HttpContext.Response.Cookies.Append(CookieKey.Token, token, cookieOptions);
-        _redisCacheManager.Write(string.Format(CacheKey.TosanUserSessionId, token), token, Enums.ECacheTime.OneDay); 
+        _redisCacheManager.Write(string.Format(CacheKey.TosanUserSessionId, token), token, Enums.ECacheTime.OneDay);
     }
+
+    /// <summary>تأخیر بعد از تلاش ناموفق (پنتست WSTG-AUTH-01): ۰–۵ بدون تأخیر، ۵–۱۰: ۱۰ث، ۱۰–۱۵: ۶۰ث، ۱۵–۲۰: ۱۲۰ث، بیشتر: ۳۰۰ث.</summary>
+    private static TimeSpan LoginDelay(int failed) => failed switch
+    {
+        < 5 => TimeSpan.Zero,
+        < 10 => TimeSpan.FromSeconds(10),
+        < 15 => TimeSpan.FromSeconds(60),
+        < 20 => TimeSpan.FromSeconds(120),
+        _ => TimeSpan.FromSeconds(300)
+    };
 }
 
-
-
-
-
+public sealed record LoginFail(int Count, DateTime FirstAt, DateTime LastAt);
 
 public sealed record LoginQuery([Required] string Username, [Required] string Password, [Required] Guid CaptchaToken, [Required] string CaptchaValue) : BaseQuery<BaseMessageResponse<LoginResponse>>;
 
@@ -146,4 +153,3 @@ public sealed class LoginResponse
     public string OtpTracker { get; set; }
     public DateTime? OtpExpireTime { get; set; }
 }
-

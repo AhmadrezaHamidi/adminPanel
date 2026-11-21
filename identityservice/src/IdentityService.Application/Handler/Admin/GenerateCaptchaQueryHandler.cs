@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OmidBank.Common.Cache;
@@ -36,10 +37,9 @@ public class GenerateCaptchaQueryHandler : IBaseHandler<GenerateCaptchaQuery, Ba
 
     private string GenerateRandomText(int length = 5)
     {
-        var rnd = new Random();
         int min = (int)Math.Pow(10, length - 1);  // 10000
         int max = (int)Math.Pow(10, length);      // 100000
-        return rnd.Next(min, max).ToString();
+        return RandomNumberGenerator.GetInt32(min, max).ToString(); // امن، قابل پیش‌بینی نیست (پنتست WSTG-AUTH-02)
     }
     private byte[] GenerateCaptchaImage(string text, int width = 200, int height = 80)
     {
