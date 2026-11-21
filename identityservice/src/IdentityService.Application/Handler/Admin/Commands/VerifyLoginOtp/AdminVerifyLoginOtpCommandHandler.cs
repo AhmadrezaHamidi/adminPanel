@@ -74,7 +74,7 @@ public class AdminVerifyLoginOtpCommandHandler : IBaseHandler<AdminVerifyLoginOt
             // --- تنظیمات حیاتی برای محیط توسعه (Localhost) ---
             // اگر پروژه شما https است (که معمولا هست):
             Secure = true,             // حتما true باشد
-            SameSite = SameSiteMode.None // حتما None باشد تا مرورگر گیر ندهد
+            SameSite = SameSiteMode.Strict // پنتست WSTG-SESS-04؛ فرانت توکن را با هدر Bearer می‌فرستد
         };
 
         _httpContextAccessor.HttpContext.Response.Cookies.Append(CookieKey.Token, token, cookieOptions);
