@@ -36,16 +36,19 @@ public sealed class LogoutHandler : IBaseHandler<LogoutQuery, BaseMessageRespons
     {
         var response = MessageResponse.GenerateMessageResponse<LogoutResponse>(EResponseStatusCode.DoneSuccessfully, new());
         
-        var cookieToken = _handlerUtility.ReadCookie(CookieKey.Token);
+        // فرانت توکن را با هدر Bearer می‌فرستد و کوکی ندارد؛ پس اول توکن درخواست، بعد کوکی
+        var token = !string.IsNullOrWhiteSpace(query.Token) ? query.Token : _handlerUtility.ReadCookie(CookieKey.Token);
+        if (string.IsNullOrWhiteSpace(token))
+            return response;
 
-        await _activeTokenRepository.DeActiveTokenAsync(cookieToken, cancellationToken);
-        _redisCacheManager.Remove(string.Format(CacheKey.TosanUserSessionId, cookieToken));
+        await _activeTokenRepository.DeActiveTokenAsync(token, cancellationToken);
+        _redisCacheManager.Remove(string.Format(CacheKey.TosanUserSessionId, token));
 
         return response;
     }
 }
 
-public sealed record LogoutQuery() : BaseQuery<BaseMessageResponse<LogoutResponse>>;
+public sealed record LogoutQuery(string Token) : BaseQuery<BaseMessageResponse<LogoutResponse>>;
 
 public sealed class LogoutResponse
 {

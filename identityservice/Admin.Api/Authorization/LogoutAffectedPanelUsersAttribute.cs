@@ -45,12 +45,19 @@ public sealed class LogoutAffectedPanelUsersAttribute(PanelAccessTarget target) 
         };
     }
 
-    /// <summary>نشست‌های فعال کاربر: کلید Redis هر توکن پاک، سپس ActiveTokenها غیرفعال.</summary>
-    private static async Task RevokeAsync(IPanelAccessQueryRepository repository, IRedisCacheManager cache, List<int> userIds,
+    /// <summary>نشست‌های فعال کاربر: کلید Redis هر توکن پاک (از ActiveToken و از لیست Admin:PanelSessions)، سپس ActiveTokenها غیرفعال.</summary>
+    public static async Task RevokeAsync(IPanelAccessQueryRepository repository, IRedisCacheManager cache, List<int> userIds,
         CancellationToken ct)
     {
         foreach (var token in await repository.GetActiveTokensAsync(userIds, ct))
             cache.Remove(string.Format(CacheKey.TosanUserSessionId, token));
+        foreach (var userId in userIds)
+        {
+            var sessionsKey = $"Admin:PanelSessions:{userId}";
+            foreach (var token in cache.Read<List<string>>(sessionsKey) ?? [])
+                cache.Remove(string.Format(CacheKey.TosanUserSessionId, token));
+            cache.Remove(sessionsKey);
+        }
         await repository.DeactivateActiveTokensAsync(userIds, ct);
     }
 }

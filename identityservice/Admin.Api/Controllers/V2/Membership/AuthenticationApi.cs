@@ -38,7 +38,7 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
 
 
     [HttpPost("MainMenu")]
-    [Anonymous]
+    [RequirePermission]
     public async Task<IActionResult> MainMenu()
     {
         var response = await _mediator.Send(new MainMenuQuery(_baseRequest.RequestInfo.Token));
@@ -46,7 +46,7 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
     }
     [HttpGet("Logout")]
     [RequirePermission]
-    public async Task<IActionResult> LogOut([FromQuery] LogoutQuery query)
-        => BaseResult(await _mediator.Send(query));
+    public async Task<IActionResult> LogOut()
+        => BaseResult(await _mediator.Send(new LogoutQuery(_baseRequest.RequestInfo.Token)));
 
 }

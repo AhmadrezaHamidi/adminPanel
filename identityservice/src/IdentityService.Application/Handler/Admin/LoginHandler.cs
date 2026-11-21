@@ -113,7 +113,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         await activeTokenRepository.InsertTokenAsync(activeToken, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        SetTokenCookie(generateToken);
+        SetTokenCookie(generateToken, user.Id);
 
         var response = MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.DoneSuccessfully, new LoginResponse
         {
@@ -123,7 +123,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         return response;
     }
 
-    public void SetTokenCookie(string token)
+    public void SetTokenCookie(string token, int panelUserId)
     {
         var cookieOptions = new CookieOptions
         {
@@ -137,6 +137,12 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
         _httpContextAccessor.HttpContext.Response.Cookies.Append(CookieKey.Token, token, cookieOptions);
         _redisCacheManager.Write(string.Format(CacheKey.TosanUserSessionId, token), token, Enums.ECacheTime.OneDay);
+
+        // لیست توکن‌های هر کاربر پنل، تا بعد از تغییر/ریست رمز همه باطل شوند (پیدا کردن با موبایل برای کاربر بی‌موبایل کار نمی‌کند)
+        var sessionsKey = $"Admin:PanelSessions:{panelUserId}";
+        var tokens = _redisCacheManager.Read<List<string>>(sessionsKey) ?? [];
+        tokens.Add(token);
+        _redisCacheManager.Write(sessionsKey, tokens, Enums.ECacheTime.OneDay);
     }
 
     /// <summary>تأخیر بعد از تلاش ناموفق (پنتست WSTG-AUTH-01): ۰–۵ بدون تأخیر، ۵–۱۰: ۱۰ث، ۱۰–۱۵: ۶۰ث، ۱۵–۲۰: ۱۲۰ث، بیشتر: ۳۰۰ث.</summary>
