@@ -11,7 +11,7 @@ public sealed class PanelAccessController : ControllerBase
 {
     [HttpGet("Profile")]
     [HttpGet("Me")]
-    public async Task<IActionResult> Me()
+    public async Task<IActionResult> Me([FromServices] IPanelAccessQueryRepository repository)
     {
         var access = await PanelAccessHttpContext.LoadAsync(HttpContext);
         if (access is null)
@@ -26,6 +26,7 @@ public sealed class PanelAccessController : ControllerBase
                 access.PanelUserId, access.UserName, access.FullName, access.UserCode, access.BranchCode, access.BranchName,
                 scopeType = (byte)access.ScopeType, access.ScopeId,
                 keys = access.Keys.OrderBy(k => k),
+                mustChangePassword = (await repository.GetActivePanelUserAsync(access.PanelUserId, HttpContext.RequestAborted))?.MustChangePassword ?? false,
             },
         });
     }

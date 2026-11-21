@@ -87,5 +87,5 @@ public interface IPanelAccessControlRepository
     /// <summary>جایگزینی کامل نقش‌های کاربر و شرکت او (دامنهٔ نقش شرکت)؛ کاربر نبود ← false.</summary>
     Task<bool> ReplacePanelUserRolesAsync(int id, List<int> roleIds, string? companyId, CancellationToken cancellationToken);
 
-    Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, CancellationToken cancellationToken);
+    Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, bool? mustChangePassword, CancellationToken cancellationToken);
 }

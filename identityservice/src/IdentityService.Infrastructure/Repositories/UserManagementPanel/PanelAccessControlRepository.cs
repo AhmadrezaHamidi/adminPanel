@@ -320,12 +320,13 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
         return true;
     }
 
-    public async Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, CancellationToken cancellationToken)
+    public async Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, bool? mustChangePassword, CancellationToken cancellationToken)
     {
         var user = await _db.PanelUser.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null) return false;
 
         user.PasswordHash = passwordHash;
+        if (mustChangePassword is not null) user.MustChangePassword = mustChangePassword.Value; // null = دست نخورد
         await _db.SaveChangesAsync(cancellationToken);
         return true;
     }

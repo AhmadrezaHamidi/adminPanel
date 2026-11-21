@@ -84,6 +84,9 @@ public sealed class PanelAccessProvider(
             return null;
         }
 
+        // پنتست WSTG-AUTH-03: تا رمز را عوض نکند هیچ کلیدی ندارد؛ فقط endpointهای بی‌کلید (MyPassword، Logout، Panel/Profile) کار می‌کنند
+        if (user.MustChangePassword) keys.Clear();
+
         var fullName = user.Person is null ? null : $"{user.Person.FirstName} {user.Person.LastName}".Trim();
         return new PanelAccess(user.Id, user.UserName, fullName, user.UserCode, user.BranchCode, user.BranchName,
             scopeType, scopeId?.Trim(), keys);
