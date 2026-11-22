@@ -30,13 +30,16 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
     private readonly IMemoryCache _cache;
     private readonly IConfiguration _configuration;
     private readonly ILogger<IdentityAuthorizationService> _logger;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
 
-    public IdentityAuthorizationService(HttpClient http, IMemoryCache cache, IConfiguration configuration, ILogger<IdentityAuthorizationService> logger)
+    public IdentityAuthorizationService(HttpClient http, IMemoryCache cache, IConfiguration configuration, ILogger<IdentityAuthorizationService> logger,
+        IHttpContextAccessor? httpContextAccessor = null)
     {
         _http = http;
         _cache = cache;
         _configuration = configuration;
         _logger = logger;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     /// <summary>توکن JWT فقط از هدر Authorization: Bearer خوانده می‌شود (کوکی خوانده نمی‌شود).</summary>
@@ -48,7 +51,9 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
 
     public async Task<PanelAccess?> GetByTokenAsync(string token, CancellationToken cancellationToken)
     {
-        var key = "facility:panel-session:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        // پنتست WSTG-SESS-07: User-Agent ِ مرورگر به Identity می‌رود و در کلید کش هم هست (توکن از دستگاه دیگر، از کش رد نشود)
+        var userAgent = _httpContextAccessor?.HttpContext?.Request.Headers.UserAgent.ToString() ?? "";
+        var key = "facility:panel-session:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token + "\n" + userAgent)));
         if (_cache.TryGetValue(key, out PanelAccess? cached))
             return cached;
         var cacheDuration = TimeSpan.FromSeconds(_configuration.GetValue<int?>("Identity:AccessCacheSeconds") ?? DefaultCacheSeconds);
@@ -56,7 +61,13 @@ public sealed class IdentityAuthorizationService : IIdentityAuthorizationService
         HttpResponseMessage response;
         try
         {
-            response = await _http.PostAsJsonAsync("Internal/Authorization/Resolve", new { token }, Json, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, "Internal/Authorization/Resolve")
+            {
+                Content = JsonContent.Create(new { token }, options: Json)
+            };
+            if (!string.IsNullOrEmpty(userAgent))
+                request.Headers.TryAddWithoutValidation("X-Client-User-Agent", userAgent);
+            response = await _http.SendAsync(request, cancellationToken);
         }
         catch (HttpRequestException ex)
         {

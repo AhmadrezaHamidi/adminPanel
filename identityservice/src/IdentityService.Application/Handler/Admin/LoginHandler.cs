@@ -137,6 +137,8 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
         _httpContextAccessor.HttpContext.Response.Cookies.Append(CookieKey.Token, token, cookieOptions);
         _redisCacheManager.Write(string.Format(CacheKey.TosanUserSessionId, token), token, Enums.ECacheTime.OneDay);
+        // پنتست WSTG-SESS-07: هش User-Agent همین دستگاه؛ PanelAccessProvider توکن را از دستگاه دیگر رد می‌کند
+        _redisCacheManager.Write(PanelSessionDevice.Key(token), PanelSessionDevice.Fingerprint(_httpContextAccessor.HttpContext), Enums.ECacheTime.OneDay);
 
         // لیست توکن‌های هر کاربر پنل، تا بعد از تغییر/ریست رمز همه باطل شوند (پیدا کردن با موبایل برای کاربر بی‌موبایل کار نمی‌کند)
         var sessionsKey = $"Admin:PanelSessions:{panelUserId}";
