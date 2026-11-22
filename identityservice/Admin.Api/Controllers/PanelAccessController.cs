@@ -29,8 +29,7 @@ public sealed class PanelAccessController : ControllerBase
                 scopeType = (byte)access.ScopeType, access.ScopeId,
                 keys = access.Keys.OrderBy(k => k),
                 mustChangePassword = user?.MustChangePassword ?? false,
-                totpEnabled = user?.TotpEnabled ?? false, // پنتست WSTG-AUTH-06
-                totpPending = IdentityService.Application.Handler.Admin.TotpLoginHandler.IsPending(cache, provider.ReadToken(HttpContext)), // true ← صفحهٔ کد ۶ رقمی
+                totpPending = IdentityService.Application.Handler.Admin.TotpLoginHandler.IsPending(cache, provider.ReadToken(HttpContext)), // پنتست WSTG-AUTH-06: true ← صفحهٔ کد پیامکی (LoginTotp/Send و LoginTotp)
             },
         });
     }

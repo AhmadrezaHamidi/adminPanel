@@ -29,7 +29,17 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
         return BaseResult(response);
     }
 
-    /// <summary>بعد از Login، اگر Panel/Me مقدار totpPending = true داد: کد ۶ رقمی با همان توکن (پنتست WSTG-AUTH-06).</summary>
+    /// <summary>بعد از Login، اگر Panel/Me مقدار totpPending = true داد: ارسال کد پیامکی به موبایل خود کاربر (پنتست WSTG-AUTH-06).</summary>
+    [HttpPost("LoginTotp/Send")]
+    [RequirePermission]
+    public async Task<IActionResult> SendLoginTotp([FromServices] IPanelAccessProvider provider)
+        => BaseResult(await _mediator.Send(new SendLoginTotpCommand
+        {
+            Token = provider.ReadToken(HttpContext) ?? "",
+            PanelUserId = HttpContext.GetPanelAccess()!.PanelUserId
+        }));
+
+    /// <summary>کد پیامکی با همان توکن ← نشست آزاد می‌شود (پنتست WSTG-AUTH-06).</summary>
     [HttpPost("LoginTotp")]
     [RequirePermission]
     public async Task<IActionResult> LoginTotp([FromBody] LoginTotpQuery query, [FromServices] IPanelAccessProvider provider)
@@ -38,22 +48,6 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
             Token = provider.ReadToken(HttpContext) ?? "",
             PanelUserId = HttpContext.GetPanelAccess()!.PanelUserId
         }));
-
-    // ── فعال‌سازی TOTP توسط خود کاربر (فقط نشست معتبر، کلید لازم نیست) ──
-    [HttpPost("Totp/Setup")]
-    [RequirePermission]
-    public async Task<IActionResult> TotpSetup()
-        => BaseResult(await _mediator.Send(new TotpSetupCommand(HttpContext.GetPanelAccess()!.PanelUserId)));
-
-    [HttpPost("Totp/Enable")]
-    [RequirePermission]
-    public async Task<IActionResult> TotpEnable([FromBody] TotpEnableCommand command)
-        => BaseResult(await _mediator.Send(command with { PanelUserId = HttpContext.GetPanelAccess()!.PanelUserId }));
-
-    [HttpPost("Totp/Disable")]
-    [RequirePermission]
-    public async Task<IActionResult> TotpDisable([FromBody] TotpDisableCommand command)
-        => BaseResult(await _mediator.Send(command with { PanelUserId = HttpContext.GetPanelAccess()!.PanelUserId }));
 
     [AnonymousAttribute]
     [HttpGet("Generate")]
@@ -67,9 +61,9 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
     [RequirePermission]
     public async Task<IActionResult> MainMenu([FromServices] IPanelAccessProvider provider, [FromServices] OmidBank.Common.Cache.IRedisCacheManager cache)
     {
-        // پنتست WSTG-AUTH-06: تا کد TOTP زده نشده منو هم نمی‌دهیم
+        // پنتست WSTG-AUTH-06: تا کد پیامکی زده نشده منو هم نمی‌دهیم
         if (TotpLoginHandler.IsPending(cache, provider.ReadToken(HttpContext)))
-            return StatusCode(StatusCodes.Status403Forbidden, new { isSuccess = false, statusCode = 403, message = "اول کد ورود دومرحله‌ای را وارد کنید.", data = (object)null });
+            return StatusCode(StatusCodes.Status403Forbidden, new { isSuccess = false, statusCode = 403, message = "اول کد تأیید پیامکی را وارد کنید.", data = (object)null });
 
         var response = await _mediator.Send(new MainMenuQuery(_baseRequest.RequestInfo.Token));
         return BaseResult(response);

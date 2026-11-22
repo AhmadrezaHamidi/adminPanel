@@ -2,7 +2,6 @@ using Amazon.Runtime.Internal.Transform;
 using IdentityService.Contracts.Transaction;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
-using IdentityService.Domain.Services.UserManagementPanel;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
 using IdentityService.Domain.Services.UserManagementPanel;
 using Microsoft.AspNetCore.Hosting;
@@ -39,7 +38,6 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository, IUnitOfWork unitOfWork,
         IPanelAccessControlRepository panelRepository)
     {
-        _panelRepository = panelRepository;
         _userRepository = userRepository;
         _jwtService = jwtService;
         _handlerUtility = handlerUtility;
@@ -50,6 +48,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         this.unitOfWork = unitOfWork;
         _panelRepository = panelRepository;
         _captchaDevBypass = env.IsDevelopment() ? configuration["Captcha:DevBypass"] : null;
+        _loginOtpEnabled = configuration["LoginOtp:Enabled"] != "false"; // پنتست WSTG-AUTH-06
         _maxSessions = Math.Max(1, configuration.GetValue("Login:MaxSessions", 1));
     }
 
@@ -58,6 +57,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
     /// <summary>فقط در Development: مقدار «Captcha:DevBypass» به‌جای کپچا قبول می‌شود (تست خودکار scripts/Test-PanelAccess.ps1).</summary>
     private readonly string? _captchaDevBypass;
+    private readonly bool _loginOtpEnabled;
 
     public async Task<BaseMessageResponse<LoginResponse>> Handle(LoginQuery query, CancellationToken cancellationToken)
     {
@@ -130,8 +130,9 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
         await SetTokenCookieAsync(generateToken, user.Id, cancellationToken);
 
-        // پنتست WSTG-AUTH-06: اگر TOTP فعال است، این نشست تا Authentication/LoginTotp هیچ کلید دسترسی و منویی ندارد
-        await TotpLoginHandler.MarkPendingAsync(_panelRepository, _redisCacheManager, user.Id, generateToken, cancellationToken);
+        // پنتست WSTG-AUTH-06: تا کد پیامکی (Authentication/LoginTotp) زده نشود این نشست هیچ کلید و منویی ندارد
+        if (_loginOtpEnabled)
+            TotpLoginHandler.MarkPending(_redisCacheManager, user.Id, generateToken);
 
         var response = MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.DoneSuccessfully, new LoginResponse
         {

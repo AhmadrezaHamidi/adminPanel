@@ -140,13 +140,6 @@ namespace Admin.Api.Controllers.V2.UserManagement
         public async Task<IActionResult> ResetPanelUserPassword(int id, [FromBody] ResetPanelUserPasswordCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(command with { Id = id }, cancellationToken));
 
-        /// <summary>حذف TOTP کاربر (گوشی گم‌شده)؛ ورود بعدی فقط با رمز، و کاربر دوباره TOTP را ثبت می‌کند (پنتست WSTG-AUTH-06).</summary>
-        [HttpPost("PanelUsers/{id:int}/ResetTotp")]
-        [RequirePermission("admin.users.write")]
-        [LogoutAffectedPanelUsers(PanelAccessTarget.User)]
-        public async Task<IActionResult> ResetPanelUserTotp(int id, CancellationToken cancellationToken)
-            => BaseResult(await _mediator.Send(new IdentityService.Application.Handler.Admin.ResetPanelUserTotpCommand(id), cancellationToken));
-
         /// <summary>خروج اجباری از همهٔ نشست‌ها (ابطال در LogoutAffectedPanelUsers).</summary>
         [HttpPost("PanelUsers/{id:int}/RevokeSessions")]
         [RequirePermission("admin.users.write")]

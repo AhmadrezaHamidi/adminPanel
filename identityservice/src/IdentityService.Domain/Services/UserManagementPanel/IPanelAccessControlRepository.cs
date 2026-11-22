@@ -88,7 +88,4 @@ public interface IPanelAccessControlRepository
     Task<bool> ReplacePanelUserRolesAsync(int id, List<int> roleIds, string? companyId, CancellationToken cancellationToken);
 
     Task<bool> SetPanelUserPasswordAsync(int id, string passwordHash, bool? mustChangePassword, CancellationToken cancellationToken);
-
-    /// <summary>راز (رمزشده) و وضعیت TOTP کاربر؛ secret = null یعنی حذف (پنتست WSTG-AUTH-06).</summary>
-    Task<bool> SetPanelUserTotpAsync(int id, string? encryptedSecret, bool enabled, CancellationToken cancellationToken);
 }

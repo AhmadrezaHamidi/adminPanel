@@ -33,12 +33,6 @@ public partial class PanelUserEntity
     /// <summary>بعد از ریست رمز یا ساخت کاربر توسط ادمین: تا رمز را عوض نکند هیچ کلید دسترسی ندارد (پنتست WSTG-AUTH-03).</summary>
     public bool MustChangePassword { get; set; }
 
-    /// <summary>راز TOTP، رمزشده با AES-GCM (کلید در تنظیمات، نه دیتابیس). null یعنی ثبت نشده (پنتست WSTG-AUTH-06).</summary>
-    public string? TotpSecret { get; set; }
-
-    /// <summary>بعد از تأیید اولین کد true می‌شود؛ از آن به بعد ورود بدون کد TOTP ممکن نیست.</summary>
-    public bool TotpEnabled { get; set; }
-
     public virtual ICollection<PanelUserRoleEntity> PanelUserRoles { get; set; } = new List<PanelUserRoleEntity>();
 
     public virtual PersonEntity Person { get; set; } = null!;
