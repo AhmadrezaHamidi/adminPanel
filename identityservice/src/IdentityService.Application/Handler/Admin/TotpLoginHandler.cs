@@ -36,7 +36,8 @@ public sealed class TotpLoginHandler : IBaseHandler<LoginTotpQuery, BaseMessageR
 
     /// <summary>
     /// بعد از رمز درست در LoginHandler صدا زده می‌شود.
-    /// TOTP خاموش ← null (LoginHandler مثل قبل توکن می‌دهد)؛ روشن ← پاسخ totpRequired با بلیت یک‌بارمصرف.
+    /// TOTP خاموش ← null (LoginHandler مثل قبل توکن می‌دهد)؛ روشن ← پاسخ بدون Token و با OtpTracker (بلیت یک‌بارمصرف).
+    /// LoginResponse دست نمی‌خورد: فرانت از «Token خالی + OtpTracker پر» می‌فهمد که کد TOTP لازم است.
     /// </summary>
     public static async Task<BaseMessageResponse<LoginResponse>?> StartAsync(IPanelAccessControlRepository panelRepository,
         IRedisCacheManager cache, int panelUserId, string userName, CancellationToken cancellationToken)
@@ -51,7 +52,6 @@ public sealed class TotpLoginHandler : IBaseHandler<LoginTotpQuery, BaseMessageR
 
         return MessageResponse.GenerateMessageResponse(EResponseStatusCode.DoneSuccessfully, new LoginResponse
         {
-            TotpRequired = true,
             OtpTracker = ticket,
             OtpExpireTime = expiresAt
         });

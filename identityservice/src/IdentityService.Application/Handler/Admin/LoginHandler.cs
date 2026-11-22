@@ -178,9 +178,6 @@ public sealed record LoginQuery([Required] string Username, [Required] string Pa
 public sealed class LoginResponse
 {
     public string? Token { get; set; }
-
-    /// <summary>true یعنی رمز درست بود ولی کد TOTP لازم است: OtpTracker و کد را به Authentication/LoginTotp بفرستید.</summary>
-    public bool TotpRequired { get; set; }
     public string OtpTracker { get; set; }
     public DateTime? OtpExpireTime { get; set; }
 }

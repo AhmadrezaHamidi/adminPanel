@@ -29,7 +29,7 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
         return BaseResult(response);
     }
 
-    /// <summary>مرحلهٔ دوم ورود وقتی Login مقدار totpRequired = true برگرداند (پنتست WSTG-AUTH-06).</summary>
+    /// <summary>مرحلهٔ دوم ورود وقتی Login توکن نداد و otpTracker برگرداند (پنتست WSTG-AUTH-06).</summary>
     [HttpPost("LoginTotp")]
     [Anonymous]
     public async Task<IActionResult> LoginTotp([FromBody] LoginTotpQuery query)
