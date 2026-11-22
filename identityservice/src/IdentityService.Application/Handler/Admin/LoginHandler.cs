@@ -4,6 +4,7 @@ using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
 using IdentityService.Domain.Services.UserManagementPanel;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
+using IdentityService.Domain.Services.UserManagementPanel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -47,8 +48,13 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         _redisCacheManager = redisCacheManager;
         this.activeTokenRepository = activeTokenRepository;
         this.unitOfWork = unitOfWork;
+        _panelRepository = panelRepository;
         _captchaDevBypass = env.IsDevelopment() ? configuration["Captcha:DevBypass"] : null;
+        _maxSessions = Math.Max(1, configuration.GetValue("Login:MaxSessions", 1));
     }
+
+    /// <summary>پنتست WSTG-SESS-09: حداکثر نشست همزمان هر کاربر پنل (پیش‌فرض ۱). ورود جدید قدیمی‌ترین نشست‌ها را باطل می‌کند.</summary>
+    private readonly int _maxSessions;
 
     /// <summary>فقط در Development: مقدار «Captcha:DevBypass» به‌جای کپچا قبول می‌شود (تست خودکار scripts/Test-PanelAccess.ps1).</summary>
     private readonly string? _captchaDevBypass;
@@ -84,13 +90,18 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         // ۲. خواندن کاربر با EF (بدون SP)
         var user = await _userRepository.CheckPanelUserByUserNameAsync(query.Username, cancellationToken);
 
-        if (user == null || !OmidBank.Common.Helper.Hashing.Cryptography.Verify(query.Password, user.Password))
+        // اول Verify (حتی برای کاربر ناموجود، با هش ساختگی) تا از زمان پاسخ نشود فهمید نام کاربری وجود دارد یا نه
+        if (!PanelUserRules.VerifyPassword(query.Password, user?.Password) || user == null)
         {
             var now = DateTime.Now;
             _redisCacheManager.Write(failKey, new LoginFail((fail?.Count ?? 0) + 1, fail?.FirstAt ?? now, now), ECacheTime.HalfAnHour);
             return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
         }
         _redisCacheManager.Remove(failKey);
+
+        // پنتست CRYP-03: هش قدیمی همین حالا bcrypt می‌شود (MustChangePassword دست نمی‌خورد)
+        if (!PanelUserRules.IsBcrypt(user.Password))
+            await _panelRepository.SetPanelUserPasswordAsync(user.Id, PanelUserRules.HashPassword(query.Password), null, cancellationToken);
 
         var roleMenuClaimPayload = user.RoleMenuModels
             .Where(o => !string.IsNullOrEmpty(o.MenuUrl))
@@ -117,7 +128,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         await activeTokenRepository.InsertTokenAsync(activeToken, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        SetTokenCookie(generateToken, user.Id);
+        await SetTokenCookieAsync(generateToken, user.Id, cancellationToken);
 
         // پنتست WSTG-AUTH-06: اگر TOTP فعال است، این نشست تا Authentication/LoginTotp هیچ کلید دسترسی و منویی ندارد
         await TotpLoginHandler.MarkPendingAsync(_panelRepository, _redisCacheManager, user.Id, generateToken, cancellationToken);
@@ -130,7 +141,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         return response;
     }
 
-    public void SetTokenCookie(string token, int panelUserId)
+    public async Task SetTokenCookieAsync(string token, int panelUserId, CancellationToken cancellationToken)
     {
         var cookieOptions = new CookieOptions
         {
@@ -144,11 +155,23 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
         _httpContextAccessor.HttpContext.Response.Cookies.Append(CookieKey.Token, token, cookieOptions);
         _redisCacheManager.Write(string.Format(CacheKey.TosanUserSessionId, token), token, Enums.ECacheTime.OneDay);
+        // پنتست WSTG-SESS-07: هش User-Agent همین دستگاه؛ PanelAccessProvider توکن را از دستگاه دیگر رد می‌کند
+        _redisCacheManager.Write(PanelSessionDevice.Key(token), PanelSessionDevice.Fingerprint(_httpContextAccessor.HttpContext), Enums.ECacheTime.OneDay);
 
         // لیست توکن‌های هر کاربر پنل، تا بعد از تغییر/ریست رمز همه باطل شوند (پیدا کردن با موبایل برای کاربر بی‌موبایل کار نمی‌کند)
         var sessionsKey = $"Admin:PanelSessions:{panelUserId}";
         var tokens = _redisCacheManager.Read<List<string>>(sessionsKey) ?? [];
         tokens.Add(token);
+
+        // پنتست WSTG-SESS-09: ورود همزمان از چند دستگاه. فقط _maxSessions نشست آخر می‌ماند و بقیه باطل می‌شوند.
+        while (tokens.Count > _maxSessions)
+        {
+            var old = tokens[0];
+            tokens.RemoveAt(0);
+            _redisCacheManager.Remove(string.Format(CacheKey.TosanUserSessionId, old));
+            await activeTokenRepository.DeActiveTokenAsync(old, cancellationToken);
+        }
+
         _redisCacheManager.Write(sessionsKey, tokens, Enums.ECacheTime.OneDay);
     }
 

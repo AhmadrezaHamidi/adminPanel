@@ -17,6 +17,7 @@ public sealed class PanelAccessProvider(
     IPanelAccessQueryRepository repository,
     OmidBank.Common.JwtHelper.IJwtService jwtService,
     IRedisCacheManager cache,
+    IHttpContextAccessor httpContextAccessor,
     ILogger<PanelAccessProvider> logger) : IPanelAccessProvider
 {
     public string? ReadToken(HttpContext httpContext)
@@ -32,6 +33,18 @@ public sealed class PanelAccessProvider(
         // خروج یا خروج اجباری کلید Redis را پاک می‌کند ← نشست باطل
         if (cache.Read(string.Format(CacheKey.TosanUserSessionId, token)) == null)
             return null;
+
+        // پنتست WSTG-SESS-07: توکن فقط از همان دستگاهی که با آن وارد شده (هش User-Agent)؛ نشست قدیمی بدون کلید ← مثل قبل
+        var device = cache.Read(IdentityService.Application.Handler.Admin.PanelSessionDevice.Key(token));
+        if (!string.IsNullOrEmpty(device))
+        {
+            var httpContext = httpContextAccessor.HttpContext;
+            if (httpContext is null || device != IdentityService.Application.Handler.Admin.PanelSessionDevice.Fingerprint(httpContext))
+            {
+                logger.LogWarning("Panel session rejected: token used from a different device (User-Agent changed)");
+                return null;
+            }
+        }
 
         var valid = jwtService.ValidateToken(token);
         if (!valid.Item1)

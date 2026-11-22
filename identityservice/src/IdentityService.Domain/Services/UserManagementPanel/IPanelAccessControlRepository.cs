@@ -80,9 +80,9 @@ public interface IPanelAccessControlRepository
     Task<int> AddPanelUserAsync(PersonEntity? newPerson, int? existingPersonId, PanelUserEntity user, List<int> roleIds,
         CancellationToken cancellationToken);
 
-    /// <summary>ویرایش مشخصات (نام روی Person، بقیه روی PanelUser)؛ کاربر نبود ← false.</summary>
+    /// <summary>ویرایش مشخصات (نام روی Person، بقیه روی PanelUser)؛ newUserName خالی ← نام کاربری عوض نمی‌شود؛ کاربر نبود ← false.</summary>
     Task<bool> UpdatePanelUserProfileAsync(int id, string? firstName, string? lastName, string? userCode, string? branchCode,
-        string? branchName, string email, CancellationToken cancellationToken);
+        string? branchName, string email, string? newUserName, CancellationToken cancellationToken);
 
     /// <summary>جایگزینی کامل نقش‌های کاربر و شرکت او (دامنهٔ نقش شرکت)؛ کاربر نبود ← false.</summary>
     Task<bool> ReplacePanelUserRolesAsync(int id, List<int> roleIds, string? companyId, CancellationToken cancellationToken);

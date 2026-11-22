@@ -11,8 +11,8 @@ namespace IdentityService.Application.Handler.Admin.UserManagementPanel;
 // تب ۴ — «مدیریت کاربران» پنل ادمین (فرم «تعریف کاربر» سند، جدول ۶.۹):
 // نام کاربری، رمز، نام و نام خانوادگی، کد کاربر، نام و کد شعبه، نقش.
 //
-// رمز با همان UserModel.SetPassword پروژه هش می‌شود (همان مسیری که SP قدیمی
-// AddPanelUser برای PasswordHash استفاده می‌کرد) تا ورود (Cryptography.Verify) آن را بشناسد.
+// رمز با bcrypt هش می‌شود (PanelUserRules.HashPassword، پنتست CRYP-03). هش‌های قدیمی هنوز با
+// Cryptography.Verify قبول می‌شوند و بعد از اولین ورود موفق به bcrypt تبدیل می‌شوند (LoginHandler).
 //
 // Person: PanelUser.PersonId الزامی و Person.MobileNumber یکتا و NOT NULL است و فرم سند موبایل ندارد.
 // قبلاً اگر Person با موبایل خالی ساخته می‌شد، کاربر دوم روی UX_Person_MobileNumber خطا می‌داد.
@@ -135,6 +135,20 @@ internal static class PanelUserRules
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public static bool ValidUserName(string? v) => v is not null && UserNamePattern.IsMatch(v);
+
+    /// <summary>پنتست WSTG-AUTH-08: نام‌های پیش‌فرض/قابل حدس (admin، root، ...) برای هیچ کاربری مجاز نیست.
+    /// مقایسه بدون حروف بزرگ/کوچک و بدون . - _ (پس Admin، ADMIN و super_admin هم رد می‌شوند).</summary>
+    private static readonly HashSet<string> ReservedUserNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "admin", "administrator", "superadmin", "superuser", "root", "sa", "sysadmin", "system",
+        "adminpanel", "paneladmin", "webadmin", "test", "user", "guest", "manager", "operator", "support",
+    };
+
+    public static bool IsReservedUserName(string? v)
+        => v is not null && ReservedUserNames.Contains(v.Replace(".", "").Replace("-", "").Replace("_", ""));
+
+    public const string ReservedUserNameMessage = "این نام کاربری پیش‌فرض و قابل حدس است؛ نام دیگری انتخاب کنید.";
+
     public static bool ValidUserCode(string? v) => v is null || UserCodePattern.IsMatch(v);
     public static bool ValidMobile(string? v) => v is null || MobilePattern.IsMatch(v);
     public static bool ValidEmail(string? v) => v is null || (v.Length <= 100 && EmailPattern.IsMatch(v));
@@ -153,13 +167,25 @@ internal static class PanelUserRules
 
     private static string Truncate(string v, int max) => v.Length <= max ? v : v[..max];
 
-    /// <summary>همان هش ورود پنل (UserModel.SetPassword پروژه).</summary>
-    public static string HashPassword(string password)
+    /// <summary>هش رمز پنل با bcrypt (cost 12)؛ پنتست WSTG-CRYP-03. خروجی ۶۰ نویسه است و در ستون PasswordHash (۱۰۰) جا می‌شود.</summary>
+    public static string HashPassword(string password) => BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
+
+    /// <summary>هش bcrypt ($2...) یا هش قدیمی (Cryptography.Verify)، تا کاربر یک بار وارد شود و هشش bcrypt شود.</summary>
+    public static bool VerifyPassword(string password, string? hash)
     {
-        var model = new UserModel();
-        model.SetPassword(password);
-        return model.Password;
+        if (string.IsNullOrEmpty(password)) return false;
+        if (string.IsNullOrEmpty(hash))
+        {
+            BCrypt.Net.BCrypt.Verify(password, DummyHash); // زمان پاسخ برای کاربر ناموجود هم مثل کاربر واقعی باشد
+            return false;
+        }
+        return IsBcrypt(hash) ? BCrypt.Net.BCrypt.Verify(password, hash)
+                              : OmidBank.Common.Helper.Hashing.Cryptography.Verify(password, hash);
     }
+
+    public static bool IsBcrypt(string? hash) => hash?.StartsWith("$2") == true;
+
+    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("dummy-password", workFactor: 12);
 
     /// <summary>
     /// نقش‌ها: حداقل یکی، همه موجود، فعال و از نوع «نقش». دامنه مثل PanelAccessProvider:
@@ -215,6 +241,8 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
 
         if (!PanelUserRules.ValidUserName(userName))
             return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "نام کاربری ۳ تا ۵۰ نویسهٔ لاتین، رقم، نقطه، خط تیره یا زیرخط باشد.");
+        if (PanelUserRules.IsReservedUserName(userName))
+            return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, PanelUserRules.ReservedUserNameMessage);
         if (!PanelUserRules.ValidPassword(command.Password))
             return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "رمز عبور حداقل ۸ نویسه و شامل حرف و رقم باشد.");
         if (PanelUserRules.Clean(command.FullName) is null)
@@ -329,6 +357,20 @@ public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUser
         var userCode = PanelUserRules.Clean(command.UserCode);
         var branchCode = PanelUserRules.Clean(command.BranchCode);
         var email = PanelUserRules.Clean(command.Email);
+
+        // تغییر نام کاربری (اختیاری؛ پنتست WSTG-AUTH-08: عوض کردن نام پیش‌فرض «admin» بدون SQL دستی)
+        var newUserName = PanelUserRules.Clean(command.UserName);
+        if (newUserName is not null && newUserName != current.UserName)
+        {
+            if (!PanelUserRules.ValidUserName(newUserName))
+                return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.WrongParameters, "نام کاربری ۳ تا ۵۰ نویسهٔ لاتین، رقم، نقطه، خط تیره یا زیرخط باشد.");
+            if (PanelUserRules.IsReservedUserName(newUserName))
+                return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.WrongParameters, PanelUserRules.ReservedUserNameMessage);
+            if (await _repository.PanelUserNameExistsAsync(newUserName, cancellationToken))
+                return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.DuplicateKey, "این نام کاربری قبلاً ثبت شده است.");
+        }
+        else newUserName = null;
+
         if (PanelUserRules.Clean(command.FullName) is null)
             return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.WrongParameters, "نام و نام خانوادگی کاربر را وارد کنید.");
         if (!PanelUserRules.ValidUserCode(userCode))
@@ -349,7 +391,7 @@ public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUser
 
         var (firstName, lastName) = PanelUserRules.SplitName(command.FullName);
         await _repository.UpdatePanelUserProfileAsync(command.Id, firstName, lastName, userCode, branchCode,
-            PanelUserRules.Clean(command.BranchName), email, cancellationToken);
+            PanelUserRules.Clean(command.BranchName), email, newUserName, cancellationToken);
 
         var response = MessageResponse.GenerateMessageResponse<PanelUserListItem>(EResponseStatusCode.DoneSuccessfully);
         response.Data = PanelUserMapping.ToItem((await _repository.GetPanelUserWithRolesAsync(command.Id, cancellationToken))!);
@@ -363,7 +405,8 @@ public sealed record UpdatePanelUserCommand(
     string? UserCode,
     string? BranchCode,
     string? BranchName,
-    string? Email) : BaseCommand<BaseMessageResponse<PanelUserListItem>>;
+    string? Email,
+    string? UserName = null) : BaseCommand<BaseMessageResponse<PanelUserListItem>>;
 
 // ── نقش‌های کاربر ───────────────────────────────────────────────────────────
 public sealed class UpdatePanelUserRolesCommandHandler : IBaseHandler<UpdatePanelUserRolesCommand, BaseMessageResponse<PanelUserListItem>>
