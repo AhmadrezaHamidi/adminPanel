@@ -280,11 +280,12 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
     }
 
     public async Task<bool> UpdatePanelUserProfileAsync(int id, string? firstName, string? lastName, string? userCode, string? branchCode,
-        string? branchName, string email, CancellationToken cancellationToken)
+        string? branchName, string email, string? newUserName, CancellationToken cancellationToken)
     {
         var user = await _db.PanelUser.Include(u => u.Person).FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null) return false;
 
+        if (newUserName is not null) user.UserName = newUserName;
         user.UserCode = userCode;
         user.BranchCode = branchCode;
         user.BranchName = branchName;
