@@ -24,14 +24,14 @@ public sealed class UploadBalanceDocumentsCommandHandler : CompanyBalanceHandler
         foreach (var f in request.Files)
         {
             var error = FileRules.Validate(f, FileRules.BalanceDocumentExtensions, FileRules.FiveMb, required: true);
-            if (error != null) throw Invalid($"«{f.FileName}»: {error}");
+            if (error != null) throw Invalid($"«{SafeFileName.Of(f.FileName)}»: {error}");
         }
         foreach (var f in request.Files)
         {
             var stored = await StoreAsync(_storage, f, FileRules.BalanceDocumentExtensions, FileRules.FiveMb, required: true, ct);
             CompanyRepository.Add(BalanceDocumentRules.Create(company.Id, request.Month, request.DocumentTypeId, request.Description?.Trim(), stored!));
         }
-        Log(ChangeLogCategory.Company, "الصاق مستند", $"{company.Name}: {string.Join("، ", request.Files.Select(f => f.FileName))}", company);
+        Log(ChangeLogCategory.Company, "الصاق مستند", $"{company.Name}: {string.Join("، ", request.Files.Select(f => SafeFileName.Of(f.FileName)))}", company);
         await UnitOfWork.SaveChangesAsync(ct);
         return Ok(await DocumentsAsync(company.Id, request.Month, ct));
     }

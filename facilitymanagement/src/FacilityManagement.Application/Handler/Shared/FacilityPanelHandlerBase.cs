@@ -171,7 +171,7 @@ public abstract class FacilityPanelHandlerBase
         var error = FileRules.Validate(file, extensions, maxSize, required);
         if (error != null) throw Invalid(error);
         if (file == null || file.Length == 0) return null;
-        var name = Path.GetFileName(file.FileName);
+        var name = SafeFileName.Of(file.FileName);
         var contentType = string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType;
         string key;
         await using (var content = file.OpenReadStream())
