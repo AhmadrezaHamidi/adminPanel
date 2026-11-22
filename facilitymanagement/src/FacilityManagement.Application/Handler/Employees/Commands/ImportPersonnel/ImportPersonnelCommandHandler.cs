@@ -22,7 +22,7 @@ public sealed class ImportPersonnelCommandHandler : PersonnelHandlerBase, IBaseH
 
         var existing = (await PersonnelRepository.Personnel.Where(p => p.CompanyId == company.Id && p.Status != PersonnelStatus.Deleted)
             .Select(p => p.NationalCode).ToListAsync(ct)).ToHashSet();
-        var batch = PersonnelImportRules.Create(company.Id, request.File!.FileName, Me, Now);
+        var batch = PersonnelImportRules.Create(company.Id, SafeFileName.Of(request.File!.FileName), Me, Now);
         PersonnelRepository.Add(batch);
         var errors = new List<PersonnelImportErrorDto>();
         var accepted = new List<PersonnelEntity>();
@@ -47,7 +47,7 @@ public sealed class ImportPersonnelCommandHandler : PersonnelHandlerBase, IBaseH
         }
         // همه یا هیچ: با حتی یک ردیف خطادار کل فایل رد می‌شود و هیچ فردی ثبت نمی‌شود.
         // نتیجه (با خطای همهٔ ردیف‌ها) ذخیره می‌شود تا GET Personnel/Import/{batchId} آن را نشان دهد.
-        var fileName = request.File!.FileName;
+        var fileName = batch.FileName;
         if (errors.Count > 0)
         {
             batch.Complete(rows.Count, 0, JsonSerializer.Serialize(errors, Json));

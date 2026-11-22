@@ -49,7 +49,7 @@ public sealed class UpdateCompanyBalancesCommandHandler : CompanyBalanceHandlerB
         foreach (var f in request.Files)
         {
             var error = FileRules.Validate(f, FileRules.BalanceDocumentExtensions, FileRules.FiveMb, required: true);
-            if (error != null) throw Invalid($"«{f.FileName}»: {error}");
+            if (error != null) throw Invalid($"«{SafeFileName.Of(f.FileName)}»: {error}");
         }
 
         var description = request.DocumentDescription?.Trim();
