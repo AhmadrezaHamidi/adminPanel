@@ -44,7 +44,11 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         this.activeTokenRepository = activeTokenRepository;
         this.unitOfWork = unitOfWork;
         _captchaDevBypass = env.IsDevelopment() ? configuration["Captcha:DevBypass"] : null;
+        _maxSessions = Math.Max(1, configuration.GetValue("Login:MaxSessions", 1));
     }
+
+    /// <summary>پنتست WSTG-SESS-09: حداکثر نشست همزمان هر کاربر پنل (پیش‌فرض ۱). ورود جدید قدیمی‌ترین نشست‌ها را باطل می‌کند.</summary>
+    private readonly int _maxSessions;
 
     /// <summary>فقط در Development: مقدار «Captcha:DevBypass» به‌جای کپچا قبول می‌شود (تست خودکار scripts/Test-PanelAccess.ps1).</summary>
     private readonly string? _captchaDevBypass;
@@ -113,7 +117,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         await activeTokenRepository.InsertTokenAsync(activeToken, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        SetTokenCookie(generateToken, user.Id);
+        await SetTokenCookieAsync(generateToken, user.Id, cancellationToken);
 
         var response = MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.DoneSuccessfully, new LoginResponse
         {
@@ -123,7 +127,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         return response;
     }
 
-    public void SetTokenCookie(string token, int panelUserId)
+    public async Task SetTokenCookieAsync(string token, int panelUserId, CancellationToken cancellationToken)
     {
         var cookieOptions = new CookieOptions
         {
@@ -144,6 +148,16 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         var sessionsKey = $"Admin:PanelSessions:{panelUserId}";
         var tokens = _redisCacheManager.Read<List<string>>(sessionsKey) ?? [];
         tokens.Add(token);
+
+        // پنتست WSTG-SESS-09: ورود همزمان از چند دستگاه. فقط _maxSessions نشست آخر می‌ماند و بقیه باطل می‌شوند.
+        while (tokens.Count > _maxSessions)
+        {
+            var old = tokens[0];
+            tokens.RemoveAt(0);
+            _redisCacheManager.Remove(string.Format(CacheKey.TosanUserSessionId, old));
+            await activeTokenRepository.DeActiveTokenAsync(old, cancellationToken);
+        }
+
         _redisCacheManager.Write(sessionsKey, tokens, Enums.ECacheTime.OneDay);
     }
 
