@@ -11,7 +11,10 @@ namespace FacilityManagement.Tests;
 public class FileRulesTests
 {
     private static Microsoft.AspNetCore.Http.IFormFile File(string name, int size) =>
-        FacilityManagement.Tests.Handlers.TestData.File(new byte[size], name, "application/octet-stream");
+        FacilityManagement.Tests.Handlers.TestData.Pdf(name, size);
+
+    private static string? Letter(byte[] content, string name, string contentType) =>
+        FileRules.Validate(FacilityManagement.Tests.Handlers.TestData.File(content, name, contentType), FileRules.LetterExtensions, FileRules.FiveMb, true);
 
     [Fact]
     public void Validates_extension_size_and_required()
@@ -22,6 +25,40 @@ public class FileRulesTests
         Assert.NotNull(FileRules.Validate(File("a.pdf", (int)FileRules.FiveMb + 1), FileRules.LetterExtensions, FileRules.FiveMb, true));
         Assert.NotNull(FileRules.Validate(null, FileRules.LetterExtensions, FileRules.FiveMb, true));
         Assert.Null(FileRules.Validate(null, FileRules.LetterExtensions, FileRules.FiveMb, false));
+    }
+
+    [Fact]
+    public void Content_type_must_match_extension()   // پنتست FILE-01
+    {
+        var pdf = FacilityManagement.Tests.Handlers.TestData.PdfBytes();
+        Assert.Null(Letter(pdf, "a.pdf", "application/pdf"));
+        Assert.Null(Letter(pdf, "a.pdf", "Application/PDF; charset=binary"));
+        Assert.Contains("همخوانی ندارد", Letter(pdf, "a.pdf", "text/html"));
+        Assert.Contains("همخوانی ندارد", Letter(pdf, "a.pdf", "application/octet-stream"));
+        Assert.Contains("همخوانی ندارد", Letter(pdf, "a.pdf", ""));
+    }
+
+    [Fact]
+    public void Content_must_match_file_type()   // پنتست FILE-04
+    {
+        var jpg = new byte[2048];
+        new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.CopyTo(jpg, 0);
+        Assert.Null(Letter(jpg, "a.jpg", "image/jpeg"));
+        Assert.Contains("همخوانی ندارد", Letter(jpg, "a.pdf", "application/pdf"));
+
+        var html = System.Text.Encoding.ASCII.GetBytes("<html><script>alert(1)</script></html>" + new string(' ', 2048));
+        Assert.Contains("همخوانی ندارد", Letter(html, "a.pdf", "application/pdf"));
+
+        var noEof = FacilityManagement.Tests.Handlers.TestData.PdfBytes()[..^8];
+        Assert.Contains("ساختار", Letter(noEof, "a.pdf", "application/pdf"));
+
+        var script = FacilityManagement.Tests.Handlers.TestData.PdfBytes(body: "1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj");
+        Assert.Contains("محتوای فعال", Letter(script, "a.pdf", "application/pdf"));
+
+        // کلمهٔ فعال روی مرز تکه‌های ۶۴ کیلوبایتی هم پیدا شود
+        var big = FacilityManagement.Tests.Handlers.TestData.PdfBytes(200_000);
+        System.Text.Encoding.ASCII.GetBytes("/Launch").CopyTo(big, 64 * 1024 - 3);
+        Assert.Contains("محتوای فعال", Letter(big, "a.pdf", "application/pdf"));
     }
 }
 

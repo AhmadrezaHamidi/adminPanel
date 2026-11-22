@@ -13,7 +13,19 @@ public static class TestData
 
     public static IFormFile File(byte[] content, string name, string contentType) => File(new MemoryStream(content), name, contentType);
 
-    public static IFormFile Pdf(string name = "letter.pdf", int size = 2048) => File(new byte[size], name, "application/pdf");
+    public static IFormFile Pdf(string name = "letter.pdf", int size = 2048) => File(PdfBytes(size), name, "application/pdf");
+
+    /// <summary>بایت‌های PDF ساده با امضای %PDF- و %%EOF در انتها (FileRules ِ FILE-04)؛ وسط با فاصله پر می‌شود.</summary>
+    public static byte[] PdfBytes(int size = 2048, string body = "")
+    {
+        var head = System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\n" + body);
+        var eof = System.Text.Encoding.ASCII.GetBytes("\n%%EOF\n");
+        var bytes = Enumerable.Repeat((byte)' ', size).ToArray();
+        if (size < head.Length + eof.Length) return bytes;   // برای تست «فایل خیلی کوچک» کافی است
+        head.CopyTo(bytes, 0);
+        eof.CopyTo(bytes, size - eof.Length);
+        return bytes;
+    }
 
     public static IFormFile Csv(string content, string name = "personnel.csv") =>
         File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(content)).ToArray(), name, "text/csv");
