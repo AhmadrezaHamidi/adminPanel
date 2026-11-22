@@ -2,6 +2,8 @@ using Amazon.Runtime.Internal.Transform;
 using IdentityService.Contracts.Transaction;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
+using IdentityService.Domain.Models.User;
+using IdentityService.Domain.Services.UserManagementPanel;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -20,7 +22,8 @@ using static OmidBank.Common.Enums;
 
 namespace IdentityService.Application.Handler.Admin;
 
-public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<LoginResponse>>
+public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<LoginResponse>>,
+    IBaseHandler<LoginTotpQuery, BaseMessageResponse<LoginResponse>>
 {
     private readonly IUserRepository _userRepository;
     private readonly IJwtService _jwtService;
@@ -30,11 +33,16 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
     private readonly IRedisCacheManager _redisCacheManager;
     private readonly IActiveTokenRepository activeTokenRepository;
     private readonly IUnitOfWork unitOfWork;
+    private readonly IPanelAccessControlRepository _panelRepository;
+    private readonly IConfiguration _configuration;
 
     public LoginHandler(IConfiguration configuration, IUserRepository userRepository, IJwtService jwtService,
         IAdminHandlerUtility handlerUtility, IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor,
-        IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository, IUnitOfWork unitOfWork)
+        IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository, IUnitOfWork unitOfWork,
+        IPanelAccessControlRepository panelRepository)
     {
+        _panelRepository = panelRepository;
+        _configuration = configuration;
         _userRepository = userRepository;
         _jwtService = jwtService;
         _handlerUtility = handlerUtility;
@@ -88,6 +96,60 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         }
         _redisCacheManager.Remove(failKey);
 
+        // ۳. ورود دومرحله‌ای (پنتست WSTG-AUTH-06): اگر TOTP فعال است توکن نمی‌دهیم؛ فقط بلیت ۳ دقیقه‌ای برای Authentication/LoginTotp
+        var panelUser = await _panelRepository.GetPanelUserAsync(user.Id, cancellationToken);
+        if (panelUser?.TotpEnabled == true)
+        {
+            var ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            var expiresAt = DateTime.Now.AddMinutes(3);
+            _redisCacheManager.Write(string.Format(PanelTotp.PendingKey, ticket),
+                new TotpPending(user.Id, user.UserName, expiresAt), ECacheTime.ThreeMinutes);
+
+            return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.DoneSuccessfully, new LoginResponse
+            {
+                TotpRequired = true,
+                OtpTracker = ticket,
+                OtpExpireTime = expiresAt
+            });
+        }
+
+        return await IssueTokenAsync(user, query.RequestInfo, cancellationToken);
+    }
+
+    /// <summary>مرحلهٔ دوم ورود: بلیت مرحلهٔ اول + کد ۶ رقمی اپ Authenticator ← توکن (پنتست WSTG-AUTH-06).</summary>
+    public async Task<BaseMessageResponse<LoginResponse>> Handle(LoginTotpQuery query, CancellationToken cancellationToken)
+    {
+        const string expired = "مهلت ورود تمام شده است؛ دوباره نام کاربری و رمز را وارد کنید.";
+        var pendingKey = string.Format(PanelTotp.PendingKey, query.OtpTracker?.Trim());
+        var pending = _redisCacheManager.Read<TotpPending>(pendingKey);
+        if (pending == null || pending.ExpiresAt < DateTime.Now)
+            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters, expired);
+
+        var panelUser = await _panelRepository.GetPanelUserAsync(pending.PanelUserId, cancellationToken);
+        var key = PanelTotp.Key(_configuration);
+        if (panelUser is not { IsActive: true, TotpEnabled: true } || string.IsNullOrEmpty(panelUser.TotpSecret) || key == null)
+        {
+            _redisCacheManager.Remove(pendingKey);
+            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters, expired);
+        }
+
+        var error = PanelTotp.Check(_redisCacheManager, panelUser.Id, PanelTotp.Decrypt(key, panelUser.TotpSecret), query.Code);
+        if (error != null)
+        {
+            if (error.Value.Code == EResponseStatusCode.TooManyRequests) _redisCacheManager.Remove(pendingKey);
+            return PanelUserRules.Fail<LoginResponse>(error.Value.Code, error.Value.Message);
+        }
+        _redisCacheManager.Remove(pendingKey); // بلیت یک‌بارمصرف
+
+        var user = await _userRepository.CheckPanelUserByUserNameAsync(pending.UserName, cancellationToken);
+        if (user == null)
+            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters, expired);
+
+        return await IssueTokenAsync(user, query.RequestInfo, cancellationToken);
+    }
+
+    private async Task<BaseMessageResponse<LoginResponse>> IssueTokenAsync(UserModel user, RequestInfo requestInfo, CancellationToken cancellationToken)
+    {
         var roleMenuClaimPayload = user.RoleMenuModels
             .Where(o => !string.IsNullOrEmpty(o.MenuUrl))
             .Select(o => new { MenuUrl = o.MenuUrl })
@@ -104,8 +166,8 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         var activeToken = ActiveTokenModel.CreateToken(
            token: generateToken,
            mobileNumber: user.MobileNumber,
-           deviceInfo: query.RequestInfo.DeviceInfo,
-           version: query.RequestInfo.Version,
+           deviceInfo: requestInfo.DeviceInfo,
+           version: requestInfo.Version,
            ip: _httpContextAccessor.HttpContext.Connection.RemoteIpAddress?.ToString(),
                 timeStamp: DateTimeOffset.Now.AddDays(1).ToUnixTimeMilliseconds()
             );
@@ -160,9 +222,14 @@ public sealed record LoginFail(int Count, DateTime FirstAt, DateTime LastAt);
 
 public sealed record LoginQuery([Required] string Username, [Required] string Password, [Required] Guid CaptchaToken, [Required] string CaptchaValue) : BaseQuery<BaseMessageResponse<LoginResponse>>;
 
+public sealed record LoginTotpQuery([Required] string OtpTracker, [Required] string Code) : BaseQuery<BaseMessageResponse<LoginResponse>>;
+
 public sealed class LoginResponse
 {
     public string? Token { get; set; }
+
+    /// <summary>true یعنی رمز درست بود ولی کد TOTP لازم است: OtpTracker و کد را به Authentication/LoginTotp بفرستید.</summary>
+    public bool TotpRequired { get; set; }
     public string OtpTracker { get; set; }
     public DateTime? OtpExpireTime { get; set; }
 }

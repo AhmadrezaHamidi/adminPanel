@@ -17,6 +17,7 @@ public sealed class PanelAccessController : ControllerBase
         if (access is null)
             return StatusCode(StatusCodes.Status401Unauthorized, new { isSuccess = false, statusCode = 401, message = RequirePermissionAttribute.UnauthorizedMessage, data = (object?)null });
 
+        var user = await repository.GetActivePanelUserAsync(access.PanelUserId, HttpContext.RequestAborted);
         return Ok(new
         {
             isSuccess = true,
@@ -26,7 +27,8 @@ public sealed class PanelAccessController : ControllerBase
                 access.PanelUserId, access.UserName, access.FullName, access.UserCode, access.BranchCode, access.BranchName,
                 scopeType = (byte)access.ScopeType, access.ScopeId,
                 keys = access.Keys.OrderBy(k => k),
-                mustChangePassword = (await repository.GetActivePanelUserAsync(access.PanelUserId, HttpContext.RequestAborted))?.MustChangePassword ?? false,
+                mustChangePassword = user?.MustChangePassword ?? false,
+                totpEnabled = user?.TotpEnabled ?? false, // پنتست WSTG-AUTH-06
             },
         });
     }

@@ -330,4 +330,15 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
         await _db.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<bool> SetPanelUserTotpAsync(int id, string? encryptedSecret, bool enabled, CancellationToken cancellationToken)
+    {
+        var user = await _db.PanelUser.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+        if (user is null) return false;
+
+        user.TotpSecret = encryptedSecret;
+        user.TotpEnabled = enabled;
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 }

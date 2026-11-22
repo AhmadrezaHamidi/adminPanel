@@ -29,6 +29,28 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
         return BaseResult(response);
     }
 
+    /// <summary>مرحلهٔ دوم ورود وقتی Login مقدار totpRequired = true برگرداند (پنتست WSTG-AUTH-06).</summary>
+    [HttpPost("LoginTotp")]
+    [Anonymous]
+    public async Task<IActionResult> LoginTotp([FromBody] LoginTotpQuery query)
+        => BaseResult(await _mediator.Send(query));
+
+    // ── فعال‌سازی TOTP توسط خود کاربر (فقط نشست معتبر، کلید لازم نیست) ──
+    [HttpPost("Totp/Setup")]
+    [RequirePermission]
+    public async Task<IActionResult> TotpSetup()
+        => BaseResult(await _mediator.Send(new TotpSetupCommand(HttpContext.GetPanelAccess()!.PanelUserId)));
+
+    [HttpPost("Totp/Enable")]
+    [RequirePermission]
+    public async Task<IActionResult> TotpEnable([FromBody] TotpEnableCommand command)
+        => BaseResult(await _mediator.Send(command with { PanelUserId = HttpContext.GetPanelAccess()!.PanelUserId }));
+
+    [HttpPost("Totp/Disable")]
+    [RequirePermission]
+    public async Task<IActionResult> TotpDisable([FromBody] TotpDisableCommand command)
+        => BaseResult(await _mediator.Send(command with { PanelUserId = HttpContext.GetPanelAccess()!.PanelUserId }));
+
     [AnonymousAttribute]
     [HttpGet("Generate")]
     public async Task<IActionResult> Generate([FromQuery] GenerateCaptchaQuery request, CancellationToken cancellationToken)
