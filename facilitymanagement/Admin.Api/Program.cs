@@ -1,4 +1,5 @@
 using Admin.Api.DevIdentity;
+using Admin.Api.Extensions;
 using Admin.Api.Middlewares;
 using Admin.Api.Swagger;
 using FacilityManagement.Application.Authorization;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Mvc.Versioning;
 // ─────────────────────────────────────────────────────────────────────────────
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // پنتست: نسخهٔ سرور (Server: Kestrel) لو نرود
 const string CORSPolicy = "_FACILITY_ADMIN_CORS_POLICY";
 
 // همهٔ لایه‌ها + مجوز پنل (FacilityManagement.IoC.ServiceCollectionExtensions)
@@ -57,6 +59,7 @@ if (bypassPermissions)
     app.Logger.LogWarning("FacilityPanel:BypassPermissions is ON: every request runs as a global user with all Facility keys. Never enable this outside development/test.");
 
 app.UseFacilityErrorHandling();                                           // باید اولین middleware باشد
+app.UseSecurityHeaders();                                                 // پنتست WSTG-CONF-01 و FILE-11 (Extensions/SecurityHeadersExtensions.cs)
 
 if (!app.Environment.IsProduction())
     app.UseFacilitySwagger();

@@ -26,6 +26,7 @@ using OmidBank.Common.InternalThirdParty.OmidTechAuthentication.Helper;
 using IdentityService.Infrastructure;
 using IdentityService.IoC;
 using IdentityService.Infrastructure.Contexts;
+using Admin.Api.Extensions;
 using Admin.Api.Middlewares;
 using OmidBank.Common.Cache.MemoryCache;
 using OmidBank.Common.Cookie;
@@ -48,6 +49,7 @@ using IdentityService.Application.Handler.Admin.Services.RegisterLogin;
 
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // پنتست: نسخهٔ سرور (Server: Kestrel) لو نرود
 const string CORSPolicy = "_ADMIN_CORS_POLICY";
 
 builder.AddBaseConfiguration();
@@ -289,39 +291,8 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment() && !string.IsNullOrEmpty(app.Configuration["Captcha:DevBypass"]))
     app.Logger.LogWarning("Captcha:DevBypass فعال است: ورود بدون کپچای واقعی ممکن است. فقط برای توسعه/تست خودکار.");
 
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHsts(); // اجبار مرورگر به HTTPS برای دفعات بعد
-}
-
 app.UseHttpsRedirection();
-
-// اضافه کردن هدرهای امنیتی
-app.Use(async (context, next) =>
-{
-    // برای جلوگیری از هدر تکراری در پاسخ‌های خطا یا ریدایرکت
-    context.Response.OnStarting(() =>
-    {
-        if (context.Request.Path.StartsWithSegments("/swagger"))
-        {
-            context.Response.Headers["Content-Security-Policy"] =
-                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'";
-        }
-        else
-        {
-            context.Response.Headers["Content-Security-Policy"] =
-                "default-src 'self'; script-src 'self'; object-src 'none'";
-            context.Response.Headers["X-Frame-Options"] = "DENY";
-        }
-
-        context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload";
-        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-
-        return Task.CompletedTask;
-    });
-
-    await next();
-});
+app.UseSecurityHeaders(); // پنتست WSTG-CONF-01 و FILE-11 (Extensions/SecurityHeadersExtensions.cs)
 app.UseMiddleware<RequestResponseLoggingMiddleware>();
 
 

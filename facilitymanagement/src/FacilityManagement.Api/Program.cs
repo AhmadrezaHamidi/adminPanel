@@ -1,3 +1,4 @@
+using FacilityManagement.Api.Extensions;
 using FacilityManagement.IoC;
 using Microsoft.AspNetCore.Mvc.Versioning;
 using Microsoft.OpenApi.Models;
@@ -8,6 +9,7 @@ using Microsoft.OpenApi.Models;
 // ─────────────────────────────────────────────────────────────────────────────
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // پنتست: نسخهٔ سرور (Server: Kestrel) لو نرود
 
 builder.Services.AddFacilityCore(builder.Configuration);   // FacilityManagement.IoC
 
@@ -45,6 +47,7 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+app.UseSecurityHeaders(); // پنتست WSTG-CONF-01 و FILE-11 (Extensions/SecurityHeadersExtensions.cs)
 
 if (!app.Environment.IsProduction())
 {

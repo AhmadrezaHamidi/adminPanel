@@ -118,7 +118,7 @@ public class PersonnelStoryTests
         Assert.Equal(4, Assert.Single(result.Data.Errors).Row);
         Assert.Empty((await host.As("hr.alfa", new SearchPersonnelQuery { CompanyId = host.Alfa, Term = "بهرام" })).Ok().Items);
 
-        (await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = TestData.File(new byte[2048], "broken.xls", "application/vnd.ms-excel") })).Fails(400, "معتبر نیست");
+        (await host.As("hr.alfa", new ImportPersonnelCommand { CompanyId = host.Alfa, File = TestData.File(new byte[2048], "broken.xls", "application/vnd.ms-excel") })).Fails(400, "همخوانی ندارد"); // FILE-04: امضای xls ندارد
     }
 
     [Fact]
