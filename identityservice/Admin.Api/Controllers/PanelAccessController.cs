@@ -11,7 +11,8 @@ public sealed class PanelAccessController : ControllerBase
 {
     [HttpGet("Profile")]
     [HttpGet("Me")]
-    public async Task<IActionResult> Me([FromServices] IPanelAccessQueryRepository repository)
+    public async Task<IActionResult> Me([FromServices] IPanelAccessQueryRepository repository,
+        [FromServices] IPanelAccessProvider provider, [FromServices] OmidBank.Common.Cache.IRedisCacheManager cache)
     {
         var access = await PanelAccessHttpContext.LoadAsync(HttpContext);
         if (access is null)
@@ -29,6 +30,7 @@ public sealed class PanelAccessController : ControllerBase
                 keys = access.Keys.OrderBy(k => k),
                 mustChangePassword = user?.MustChangePassword ?? false,
                 totpEnabled = user?.TotpEnabled ?? false, // پنتست WSTG-AUTH-06
+                totpPending = IdentityService.Application.Handler.Admin.TotpLoginHandler.IsPending(cache, provider.ReadToken(HttpContext)), // true ← صفحهٔ کد ۶ رقمی
             },
         });
     }

@@ -2,7 +2,6 @@ using Amazon.Runtime.Internal.Transform;
 using IdentityService.Contracts.Transaction;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
-using IdentityService.Domain.Models.User;
 using IdentityService.Domain.Services.UserManagementPanel;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
 using Microsoft.AspNetCore.Hosting;
@@ -93,17 +92,6 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         }
         _redisCacheManager.Remove(failKey);
 
-        // ۳. ورود دومرحله‌ای (پنتست WSTG-AUTH-06): اگر TOTP فعال است توکن نمی‌دهیم؛ مرحلهٔ دوم در TotpLoginHandler
-        var totp = await TotpLoginHandler.StartAsync(_panelRepository, _redisCacheManager, user.Id, user.UserName, cancellationToken);
-        if (totp != null) return totp;
-
-        return await IssueTokenAsync<LoginResponse>(user, query.RequestInfo, cancellationToken);
-    }
-
-    /// <summary>ساخت توکن و نشست؛ TotpLoginHandler هم بعد از کد درست همین را صدا می‌زند.</summary>
-    public async Task<BaseMessageResponse<T>> IssueTokenAsync<T>(UserModel user, RequestInfo requestInfo, CancellationToken cancellationToken)
-        where T : LoginResponse, new()
-    {
         var roleMenuClaimPayload = user.RoleMenuModels
             .Where(o => !string.IsNullOrEmpty(o.MenuUrl))
             .Select(o => new { MenuUrl = o.MenuUrl })
@@ -120,8 +108,8 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         var activeToken = ActiveTokenModel.CreateToken(
            token: generateToken,
            mobileNumber: user.MobileNumber,
-           deviceInfo: requestInfo.DeviceInfo,
-           version: requestInfo.Version,
+           deviceInfo: query.RequestInfo.DeviceInfo,
+           version: query.RequestInfo.Version,
            ip: _httpContextAccessor.HttpContext.Connection.RemoteIpAddress?.ToString(),
                 timeStamp: DateTimeOffset.Now.AddDays(1).ToUnixTimeMilliseconds()
             );
@@ -131,7 +119,10 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
         SetTokenCookie(generateToken, user.Id);
 
-        var response = MessageResponse.GenerateMessageResponse<T>(EResponseStatusCode.DoneSuccessfully, new T
+        // پنتست WSTG-AUTH-06: اگر TOTP فعال است، این نشست تا Authentication/LoginTotp هیچ کلید دسترسی و منویی ندارد
+        await TotpLoginHandler.MarkPendingAsync(_panelRepository, _redisCacheManager, user.Id, generateToken, cancellationToken);
+
+        var response = MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.DoneSuccessfully, new LoginResponse
         {
             Token = generateToken
         });

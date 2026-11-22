@@ -29,11 +29,15 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
         return BaseResult(response);
     }
 
-    /// <summary>مرحلهٔ دوم ورود وقتی Login توکن نداد و otpTracker برگرداند (پنتست WSTG-AUTH-06).</summary>
+    /// <summary>بعد از Login، اگر Panel/Me مقدار totpPending = true داد: کد ۶ رقمی با همان توکن (پنتست WSTG-AUTH-06).</summary>
     [HttpPost("LoginTotp")]
-    [Anonymous]
-    public async Task<IActionResult> LoginTotp([FromBody] LoginTotpQuery query)
-        => BaseResult(await _mediator.Send(query));
+    [RequirePermission]
+    public async Task<IActionResult> LoginTotp([FromBody] LoginTotpQuery query, [FromServices] IPanelAccessProvider provider)
+        => BaseResult(await _mediator.Send(query with
+        {
+            Token = provider.ReadToken(HttpContext) ?? "",
+            PanelUserId = HttpContext.GetPanelAccess()!.PanelUserId
+        }));
 
     // ── فعال‌سازی TOTP توسط خود کاربر (فقط نشست معتبر، کلید لازم نیست) ──
     [HttpPost("Totp/Setup")]
@@ -61,8 +65,12 @@ public class AuthenticationApi : BaseIdentityApplicationApi//BaseAdminApi
 
     [HttpPost("MainMenu")]
     [RequirePermission]
-    public async Task<IActionResult> MainMenu()
+    public async Task<IActionResult> MainMenu([FromServices] IPanelAccessProvider provider, [FromServices] OmidBank.Common.Cache.IRedisCacheManager cache)
     {
+        // پنتست WSTG-AUTH-06: تا کد TOTP زده نشده منو هم نمی‌دهیم
+        if (TotpLoginHandler.IsPending(cache, provider.ReadToken(HttpContext)))
+            return StatusCode(StatusCodes.Status403Forbidden, new { isSuccess = false, statusCode = 403, message = "اول کد ورود دومرحله‌ای را وارد کنید.", data = (object)null });
+
         var response = await _mediator.Send(new MainMenuQuery(_baseRequest.RequestInfo.Token));
         return BaseResult(response);
     }

@@ -36,7 +36,6 @@ public static class DependencyInjection
     public static IServiceCollection AddApplicationService(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
-        services.AddScoped<Handler.Admin.LoginHandler>(); // TotpLoginHandler از IssueTokenAsync آن توکن می‌گیرد (پنتست AUTH-06)
         services.AddScoped<LoginService>();
         services.AddScoped<VerifyOtpService>();
         services.AddScoped<RegisterService>();

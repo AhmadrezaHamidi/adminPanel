@@ -17,7 +17,7 @@ public static class PanelTotp
     private const int Digits = 6;
 
     /// <summary>کلیدهای Redis</summary>
-    public const string PendingKey = "Admin:TotpPending:{0}";   // بلیت مرحلهٔ دوم ورود
+    public const string PendingKey = "Admin:TotpPending:{0}";   // نشست (توکن) که هنوز کد TOTP را نزده
     public const string LastStepKey = "Admin:TotpLastStep:{0}"; // آخرین گام مصرف‌شده (جلوگیری از استفادهٔ دوباره)
     public const string FailKey = "Admin:TotpFail:{0}";         // شمارش کد اشتباه هر کاربر
     public const int MaxFails = 5;                              // بعد از ۵ کد اشتباه، ۱۵ دقیقه قفل
@@ -165,8 +165,8 @@ public static class PanelTotp
     }
 }
 
-/// <summary>بلیت مرحلهٔ دوم ورود در Redis (فقط نام کاربری؛ رمز یا راز نگه داشته نمی‌شود).</summary>
-public sealed record TotpPending(int PanelUserId, string UserName, DateTime ExpiresAt);
+/// <summary>نشست در انتظار کد TOTP (کلید Redis با توکن).</summary>
+public sealed record TotpPending(int PanelUserId, DateTime CreatedAt);
 
 public sealed record TotpFail(int Count, DateTime FirstAt);
 

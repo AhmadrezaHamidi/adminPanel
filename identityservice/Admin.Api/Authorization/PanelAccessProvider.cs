@@ -37,7 +37,12 @@ public sealed class PanelAccessProvider(
         if (!valid.Item1)
             return null;
 
-        return await GetByUserIdAsync((int)valid.Item3.UserId, cancellationToken);
+        var access = await GetByUserIdAsync((int)valid.Item3.UserId, cancellationToken);
+
+        // پنتست WSTG-AUTH-06: بعد از Login و قبل از Authentication/LoginTotp هیچ کلیدی ندارد (مثل MustChangePassword)
+        if (access != null && IdentityService.Application.Handler.Admin.TotpLoginHandler.IsPending(cache, token))
+            access = access with { Keys = new HashSet<string>() };
+        return access;
     }
 
     public async Task<PanelAccess?> GetByUserIdAsync(int panelUserId, CancellationToken cancellationToken)
