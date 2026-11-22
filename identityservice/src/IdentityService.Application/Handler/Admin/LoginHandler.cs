@@ -3,6 +3,7 @@ using IdentityService.Contracts.Transaction;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
+using IdentityService.Domain.Services.UserManagementPanel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -30,10 +31,12 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
     private readonly IRedisCacheManager _redisCacheManager;
     private readonly IActiveTokenRepository activeTokenRepository;
     private readonly IUnitOfWork unitOfWork;
+    private readonly IPanelAccessControlRepository _panelRepository;
 
     public LoginHandler(IConfiguration configuration, IUserRepository userRepository, IJwtService jwtService,
         IAdminHandlerUtility handlerUtility, IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor,
-        IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository, IUnitOfWork unitOfWork)
+        IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository, IUnitOfWork unitOfWork,
+        IPanelAccessControlRepository panelRepository)
     {
         _userRepository = userRepository;
         _jwtService = jwtService;
@@ -43,6 +46,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         _redisCacheManager = redisCacheManager;
         this.activeTokenRepository = activeTokenRepository;
         this.unitOfWork = unitOfWork;
+        _panelRepository = panelRepository;
         _captchaDevBypass = env.IsDevelopment() ? configuration["Captcha:DevBypass"] : null;
     }
 
@@ -80,13 +84,18 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         // ۲. خواندن کاربر با EF (بدون SP)
         var user = await _userRepository.CheckPanelUserByUserNameAsync(query.Username, cancellationToken);
 
-        if (user == null || !OmidBank.Common.Helper.Hashing.Cryptography.Verify(query.Password, user.Password))
+        // اول Verify (حتی برای کاربر ناموجود، با هش ساختگی) تا از زمان پاسخ نشود فهمید نام کاربری وجود دارد یا نه
+        if (!PanelUserRules.VerifyPassword(query.Password, user?.Password) || user == null)
         {
             var now = DateTime.Now;
             _redisCacheManager.Write(failKey, new LoginFail((fail?.Count ?? 0) + 1, fail?.FirstAt ?? now, now), ECacheTime.HalfAnHour);
             return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
         }
         _redisCacheManager.Remove(failKey);
+
+        // پنتست CRYP-03: هش قدیمی همین حالا bcrypt می‌شود (MustChangePassword دست نمی‌خورد)
+        if (!PanelUserRules.IsBcrypt(user.Password))
+            await _panelRepository.SetPanelUserPasswordAsync(user.Id, PanelUserRules.HashPassword(query.Password), null, cancellationToken);
 
         var roleMenuClaimPayload = user.RoleMenuModels
             .Where(o => !string.IsNullOrEmpty(o.MenuUrl))

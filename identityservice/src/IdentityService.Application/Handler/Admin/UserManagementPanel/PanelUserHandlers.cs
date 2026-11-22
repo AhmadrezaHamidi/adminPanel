@@ -11,8 +11,8 @@ namespace IdentityService.Application.Handler.Admin.UserManagementPanel;
 // تب ۴ — «مدیریت کاربران» پنل ادمین (فرم «تعریف کاربر» سند، جدول ۶.۹):
 // نام کاربری، رمز، نام و نام خانوادگی، کد کاربر، نام و کد شعبه، نقش.
 //
-// رمز با همان UserModel.SetPassword پروژه هش می‌شود (همان مسیری که SP قدیمی
-// AddPanelUser برای PasswordHash استفاده می‌کرد) تا ورود (Cryptography.Verify) آن را بشناسد.
+// رمز با bcrypt هش می‌شود (PanelUserRules.HashPassword، پنتست CRYP-03). هش‌های قدیمی هنوز با
+// Cryptography.Verify قبول می‌شوند و بعد از اولین ورود موفق به bcrypt تبدیل می‌شوند (LoginHandler).
 //
 // Person: PanelUser.PersonId الزامی و Person.MobileNumber یکتا و NOT NULL است و فرم سند موبایل ندارد.
 // قبلاً اگر Person با موبایل خالی ساخته می‌شد، کاربر دوم روی UX_Person_MobileNumber خطا می‌داد.
@@ -153,13 +153,25 @@ internal static class PanelUserRules
 
     private static string Truncate(string v, int max) => v.Length <= max ? v : v[..max];
 
-    /// <summary>همان هش ورود پنل (UserModel.SetPassword پروژه).</summary>
-    public static string HashPassword(string password)
+    /// <summary>هش رمز پنل با bcrypt (cost 12)؛ پنتست WSTG-CRYP-03. خروجی ۶۰ نویسه است و در ستون PasswordHash (۱۰۰) جا می‌شود.</summary>
+    public static string HashPassword(string password) => BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
+
+    /// <summary>هش bcrypt ($2...) یا هش قدیمی (Cryptography.Verify)، تا کاربر یک بار وارد شود و هشش bcrypt شود.</summary>
+    public static bool VerifyPassword(string password, string? hash)
     {
-        var model = new UserModel();
-        model.SetPassword(password);
-        return model.Password;
+        if (string.IsNullOrEmpty(password)) return false;
+        if (string.IsNullOrEmpty(hash))
+        {
+            BCrypt.Net.BCrypt.Verify(password, DummyHash); // زمان پاسخ برای کاربر ناموجود هم مثل کاربر واقعی باشد
+            return false;
+        }
+        return IsBcrypt(hash) ? BCrypt.Net.BCrypt.Verify(password, hash)
+                              : OmidBank.Common.Helper.Hashing.Cryptography.Verify(password, hash);
     }
+
+    public static bool IsBcrypt(string? hash) => hash?.StartsWith("$2") == true;
+
+    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("dummy-password", workFactor: 12);
 
     /// <summary>
     /// نقش‌ها: حداقل یکی، همه موجود، فعال و از نوع «نقش». دامنه مثل PanelAccessProvider:
