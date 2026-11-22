@@ -97,11 +97,12 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         var totp = await TotpLoginHandler.StartAsync(_panelRepository, _redisCacheManager, user.Id, user.UserName, cancellationToken);
         if (totp != null) return totp;
 
-        return await IssueTokenAsync(user, query.RequestInfo, cancellationToken);
+        return await IssueTokenAsync<LoginResponse>(user, query.RequestInfo, cancellationToken);
     }
 
     /// <summary>ساخت توکن و نشست؛ TotpLoginHandler هم بعد از کد درست همین را صدا می‌زند.</summary>
-    public async Task<BaseMessageResponse<LoginResponse>> IssueTokenAsync(UserModel user, RequestInfo requestInfo, CancellationToken cancellationToken)
+    public async Task<BaseMessageResponse<T>> IssueTokenAsync<T>(UserModel user, RequestInfo requestInfo, CancellationToken cancellationToken)
+        where T : LoginResponse, new()
     {
         var roleMenuClaimPayload = user.RoleMenuModels
             .Where(o => !string.IsNullOrEmpty(o.MenuUrl))
@@ -130,7 +131,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
 
         SetTokenCookie(generateToken, user.Id);
 
-        var response = MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.DoneSuccessfully, new LoginResponse
+        var response = MessageResponse.GenerateMessageResponse<T>(EResponseStatusCode.DoneSuccessfully, new T
         {
             Token = generateToken
         });
@@ -175,7 +176,7 @@ public sealed record LoginFail(int Count, DateTime FirstAt, DateTime LastAt);
 
 public sealed record LoginQuery([Required] string Username, [Required] string Password, [Required] Guid CaptchaToken, [Required] string CaptchaValue) : BaseQuery<BaseMessageResponse<LoginResponse>>;
 
-public sealed class LoginResponse
+public class LoginResponse
 {
     public string? Token { get; set; }
     public string OtpTracker { get; set; }

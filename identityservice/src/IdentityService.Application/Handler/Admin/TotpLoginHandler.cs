@@ -14,7 +14,7 @@ namespace IdentityService.Application.Handler.Admin;
 ///   مرحلهٔ ۱ (داخل LoginHandler): رمز درست + TOTP فعال ← StartAsync بلیت ۳ دقیقه‌ای می‌دهد، بدون توکن
 ///   مرحلهٔ ۲ (Authentication/LoginTotp): بلیت + کد ۶ رقمی ← LoginHandler.IssueTokenAsync توکن می‌دهد
 /// </summary>
-public sealed class TotpLoginHandler : IBaseHandler<LoginTotpQuery, BaseMessageResponse<LoginResponse>>
+public sealed class TotpLoginHandler : IBaseHandler<LoginTotpQuery, BaseMessageResponse<TotpLoginResponse>>
 {
     private const string Expired = "مهلت ورود تمام شده است؛ دوباره نام کاربری و رمز را وارد کنید.";
 
@@ -58,35 +58,40 @@ public sealed class TotpLoginHandler : IBaseHandler<LoginTotpQuery, BaseMessageR
     }
 
     /// <summary>مرحلهٔ دوم: بلیت مرحلهٔ اول + کد اپ Authenticator ← توکن.</summary>
-    public async Task<BaseMessageResponse<LoginResponse>> Handle(LoginTotpQuery query, CancellationToken cancellationToken)
+    public async Task<BaseMessageResponse<TotpLoginResponse>> Handle(LoginTotpQuery query, CancellationToken cancellationToken)
     {
         var pendingKey = string.Format(PanelTotp.PendingKey, query.OtpTracker?.Trim());
         var pending = _cache.Read<TotpPending>(pendingKey);
         if (pending == null || pending.ExpiresAt < DateTime.Now)
-            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters, Expired);
+            return PanelUserRules.Fail<TotpLoginResponse>(EResponseStatusCode.WrongParameters, Expired);
 
         var panelUser = await _panelRepository.GetPanelUserAsync(pending.PanelUserId, cancellationToken);
         var key = PanelTotp.Key(_configuration);
         if (panelUser is not { IsActive: true, TotpEnabled: true } || string.IsNullOrEmpty(panelUser.TotpSecret) || key == null)
         {
             _cache.Remove(pendingKey);
-            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters, Expired);
+            return PanelUserRules.Fail<TotpLoginResponse>(EResponseStatusCode.WrongParameters, Expired);
         }
 
         var error = PanelTotp.Check(_cache, panelUser.Id, PanelTotp.Decrypt(key, panelUser.TotpSecret), query.Code);
         if (error != null)
         {
             if (error.Value.Code == EResponseStatusCode.TooManyRequests) _cache.Remove(pendingKey); // قفل شد ← از اول
-            return PanelUserRules.Fail<LoginResponse>(error.Value.Code, error.Value.Message);
+            return PanelUserRules.Fail<TotpLoginResponse>(error.Value.Code, error.Value.Message);
         }
         _cache.Remove(pendingKey); // بلیت یک‌بارمصرف
 
         var user = await _userRepository.CheckPanelUserByUserNameAsync(pending.UserName, cancellationToken);
         if (user == null)
-            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters, Expired);
+            return PanelUserRules.Fail<TotpLoginResponse>(EResponseStatusCode.WrongParameters, Expired);
 
-        return await _loginHandler.IssueTokenAsync(user, query.RequestInfo, cancellationToken);
+        return await _loginHandler.IssueTokenAsync<TotpLoginResponse>(user, query.RequestInfo, cancellationToken);
     }
 }
 
-public sealed record LoginTotpQuery([Required] string OtpTracker, [Required] string Code) : BaseQuery<BaseMessageResponse<LoginResponse>>;
+public sealed record LoginTotpQuery([Required] string OtpTracker, [Required] string Code) : BaseQuery<BaseMessageResponse<TotpLoginResponse>>;
+
+/// <summary>خروجی Authentication/LoginTotp؛ همان فیلدهای LoginResponse (Token و ...).</summary>
+public class TotpLoginResponse : LoginResponse
+{
+}
