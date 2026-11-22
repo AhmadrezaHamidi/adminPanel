@@ -7,7 +7,7 @@ namespace Admin.Api.Controllers;
 
 /// <summary>
 /// Facility ← Identity: توکن کاربر پنل را به کاربر و مجوزها تبدیل می‌کند (Facility خودش مجوز را نمی‌داند).
-/// فقط با هدر X-Api-Key برابر تنظیم «InternalApi:Key»؛ بدون تنظیم بسته است.
+/// فقط با هدر X-Api-Key برابر تنظیم «InternalApi:Key»؛ بدون تنظیم بسته است (جز Development که چک کلید رد می‌شود).
 /// قالب پاسخ همان است که FacilityManagement.Api/Authorization/IdentityAuthorizationClient.cs می‌خواند:
 ///   کلید داخلی غلط/تنظیم‌نشده ← HTTP 401؛ توکن نامعتبر ← HTTP 200 با isSuccess=false و statusCode=401 در بدنه
 ///   (Facility بدنه را می‌خواند؛ بدون تغییر هم‌زمان Facility عوض نشود).
@@ -19,6 +19,7 @@ namespace Admin.Api.Controllers;
 public sealed class InternalAuthorizationController(
     IPanelAccessProvider provider,
     IConfiguration configuration,
+    IWebHostEnvironment env,
     ILogger<InternalAuthorizationController> logger) : ControllerBase
 {
     public sealed record ResolveRequest(string? Token);
@@ -26,13 +27,17 @@ public sealed class InternalAuthorizationController(
     [HttpPost("Resolve")]
     public async Task<IActionResult> Resolve([FromBody] ResolveRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(configuration["InternalApi:Key"]))
+        // فقط Development: اگر کلید تنظیم نشده باشد، چک کلید رد می‌شود تا Facility لوکال بدون secret کار کند
+        var skipKeyCheck = env.IsDevelopment() && string.IsNullOrEmpty(configuration["InternalApi:Key"]);
+        if (skipKeyCheck)
+            logger.LogWarning("InternalApi:Key is not configured; Development only: Internal/Authorization/Resolve skips the key check");
+        else if (string.IsNullOrEmpty(configuration["InternalApi:Key"]))
         {
             // مقدار فقط از متغیر محیطی/مخزن secret (InternalApi__Key)؛ در appsettings قرار نمی‌گیرد
             logger.LogError("InternalApi:Key is not configured; Internal/Authorization/Resolve is closed (Facility gets 401)");
             return StatusCode(StatusCodes.Status401Unauthorized, new { isSuccess = false, statusCode = 401, message = "کلید داخلی تنظیم نشده است.", data = (object?)null });
         }
-        if (!HasValidKey())
+        else if (!HasValidKey())
             return StatusCode(StatusCodes.Status401Unauthorized, new { isSuccess = false, statusCode = 401, message = "کلید داخلی نامعتبر است.", data = (object?)null });
 
         var access = string.IsNullOrWhiteSpace(request.Token) ? null : await provider.GetByTokenAsync(request.Token, cancellationToken);

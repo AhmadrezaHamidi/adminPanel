@@ -99,7 +99,7 @@ public class HttpPipelineTests : IAsyncLifetime
             { new StringContent(contract.ToString("yyyy-MM-dd")), "AccountOpeningDate" },
             { new StringContent("true"), "SalaryFromSepah" },
             { new StringContent(qard12.ToString()), "PlanIds" },
-            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "agreementFile", "agreement.pdf" },
+            { new ByteArrayContent(TestData.PdfBytes()) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "agreementFile", "agreement.pdf" },
         };
         var company = await Data(await As("branch").PostAsync("Companies", form));
         var companyId = company.GetProperty("id").GetInt64();
@@ -121,7 +121,7 @@ public class HttpPipelineTests : IAsyncLifetime
             { new StringContent(month!), "Months[0].Month" },
             { new StringContent("5000000000"), "Months[0].AverageBalance" },
             { new StringContent(documentType.ToString()), "DocumentTypeId" },
-            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "files", "bank.pdf" },
+            { new ByteArrayContent(TestData.PdfBytes()) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "files", "bank.pdf" },
         }));
 
         // نقش‌های شرکت حالا که Id شرکت معلوم است
@@ -157,7 +157,7 @@ public class HttpPipelineTests : IAsyncLifetime
         {
             { new StringContent(requestId.ToString()), "RequestIds" },
             { new StringContent("1"), "Decision" },
-            { new ByteArrayContent(new byte[2048]) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "attachment", "approval.pdf" },
+            { new ByteArrayContent(TestData.PdfBytes()) { Headers = { ContentType = new MediaTypeHeaderValue("application/pdf") } }, "attachment", "approval.pdf" },
         };
         var creditDecision = await Data(await As("branch").PostAsync("CreditApprovals/Decisions", creditForm));
         Assert.Equal(1, creditDecision.GetProperty("processed").GetInt32());
