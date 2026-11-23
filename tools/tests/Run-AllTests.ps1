@@ -37,7 +37,9 @@ param(
     [switch]$IncludeCaptchaTest,
     [switch]$RunQaChanges,
     [switch]$SkipRateLimitTests,
-    [switch]$SkipCertificateCheck
+    [switch]$SkipCertificateCheck,
+    [int]$PauseSeconds = 3,
+    [int]$Wait429Seconds = 0   # >0: on HTTP 429 wait this long and run the test once more
 )
 
 $ErrorActionPreference = "Continue"   # one broken test must never stop the run
@@ -81,7 +83,16 @@ function Invoke-PreflightLogin([string]$captchaToken, [string]$captchaValue) {
     $ok = $json -and $json.data -and $json.data.PSObject.Properties["token"] -and $json.data.token
     $code = if ($json) { "$($json.statusCode)" } else { "" }
     $msg = if ($json -and $json.message) { "$($json.message)" } else { $txt }
-    return [pscustomobject]@{ Ok = [bool]$ok; Text = "HTTP $([int]$res.StatusCode) statusCode=$code $msg"; Code = $code }
+    $tok = if ($ok) { "$($json.data.token)" } else { "" }
+    return [pscustomobject]@{ Ok = [bool]$ok; Text = "HTTP $([int]$res.StatusCode) statusCode=$code $msg"; Code = $code; Http = [int]$res.StatusCode; Token = $tok }
+}
+function Show-429Help {
+    Write-Host ""
+    Write-Host "HTTP 429 = Identity's IP rate limit (IpRateLimiting) blocked this PC after too many logins." -ForegroundColor Yellow
+    Write-Host "Do one of these, then run again:" -ForegroundColor Yellow
+    Write-Host "  1) restart Identity (the counters are in memory), or wait up to 10 minutes (rule post:/Authentication/Login = 20 per 10m)"
+    Write-Host '  2) Development only: in Identity appsettings.Development.json, IpRateLimiting -> "IpWhitelist": ["127.0.0.1", "::1"]'
+    Write-Host "     (or set Limit of post:/Authentication/Login to 200), restart Identity, and undo it after the tests"
 }
 Write-Host "Preflight: login as '$AdminUser' ..." -ForegroundColor Cyan
 if ($CaptchaBypass) {
@@ -100,6 +111,7 @@ else {
 }
 if (-not $pf.Ok) {
     Write-Host "STOP: preflight login failed: $($pf.Text)" -ForegroundColor Red
+    if ($pf.Http -eq 429) { Show-429Help; exit 2 }
     if ($CaptchaBypass) {
         Write-Host "The captcha bypass was not accepted. Identity must run as Development, Captcha:DevBypass must be '$CaptchaBypass',"
         Write-Host "and your LoginHandler must have the DevBypass check. Otherwise run without -CaptchaBypass and type the captchas."
@@ -107,7 +119,8 @@ if (-not $pf.Ok) {
     Write-Host "Wrong password? Pass the current one: -Password <current admin password>"
     exit 2
 }
-Write-Host "Preflight OK." -ForegroundColor Green
+$adminToken = $pf.Token
+Write-Host "Preflight OK (this admin token is reused by the tests that accept -Token)." -ForegroundColor Green
 
 # Name, folder, item, extra parameters
 $tests = New-Object System.Collections.Generic.List[object]
@@ -115,26 +128,28 @@ function Add-Test([string]$name, [string]$folder, [string]$item, [hashtable]$ext
     $tests.Add([pscustomobject]@{ Name = $name; Folder = $folder; Item = $item; Extra = $extra; Note = $note })
 }
 
+# First the tests that reuse the preflight token (no new admin login; MaxSessions=1 would revoke it)
 Add-Test "Test-SecurityHeaders"      $pentest "CONF-01, FILE-11"
-Add-Test "Test-CookieFlags"          $pentest "SESS-04"
-Add-Test "Test-PasswordHash"         $pentest "CRYP-03"
-Add-Test "Test-DefaultAdminUsername" $pentest "AUTH-08"
-Add-Test "Test-ConcurrentLogin"      $pentest "SESS-09"
-Add-Test "Test-DeviceBinding"        $pentest "SESS-07"
 Add-Test "Test-FileUpload"           $pentest "FILE-01, FILE-04"
 Add-Test "Test-UuidFileName"         $pentest "Low: UUID file name"
 Add-Test "Test-ChangeLogRestore"     $pentest "LOG-03"
+Add-Test "Test-QA2-DeletedPlans"     $qa "QA 2"
+if ($CompanyId -gt 0) { Add-Test "Test-QA4-CancelContract" $qa "QA 4" @{ CompanyId = $CompanyId } }
+Add-Test "Test-QA6-ManagerRejectNoReason"       $qa "QA 6"
+Add-Test "Test-QA8-CreditApproveNoDescription"  $qa "QA 8"
+Add-Test "Test-DefaultAdminUsername" $pentest "AUTH-08"
+# Then the tests that log in themselves
+Add-Test "Test-CookieFlags"          $pentest "SESS-04"
+Add-Test "Test-PasswordHash"         $pentest "CRYP-03"
+Add-Test "Test-ConcurrentLogin"      $pentest "SESS-09"
+Add-Test "Test-DeviceBinding"        $pentest "SESS-07"
 Add-Test "Test-SecurityLogging"      $pentest "CONF-12, LOG-02..05"
 Add-Test "Test-AdminResetPassword"   $pentest "AUTH-03 admin reset"
 Add-Test "Test-MustChangePassword"   $pentest "AUTH-03 MustChangePassword" @{ FinalPassword = $TestUserPassword }
 Add-Test "Test-StrongPassword"       $pentest "AUTH-04"
 Add-Test "Test-PasswordChange"       $pentest "AUTH-03 MyPassword, AUTH-05"
 if ($IncludeCaptchaTest) { Add-Test "Test-Captcha" $pentest "AUTH-02" }
-Add-Test "Test-QA2-DeletedPlans"     $qa "QA 2"
 Add-Test "Test-QA3-LoginMessage"     $qa "QA 3"
-if ($CompanyId -gt 0) { Add-Test "Test-QA4-CancelContract" $qa "QA 4" @{ CompanyId = $CompanyId } }
-Add-Test "Test-QA6-ManagerRejectNoReason"       $qa "QA 6"
-Add-Test "Test-QA8-CreditApproveNoDescription"  $qa "QA 8"
 if (-not $SkipRateLimitTests) {
     Add-Test "Test-UserRateLimit"  $pentest "BUSL-03"
     Add-Test "Test-LoginRateLimit" $pentest "AUTH-01"   # last: locks the test user for up to 5 minutes
@@ -149,6 +164,7 @@ $common = @{
     AdminUser = $AdminUser; AdminPassword = $AdminPassword
     TargetUser = $TestUser; TargetPassword = $TestUserPassword
     CaptchaBypass = $CaptchaBypass
+    Token = $adminToken
 }
 
 # SHA256 of the text of every script as shipped in AllTests.zip (filled when the zip is built).
@@ -205,6 +221,7 @@ function Show-TestOutput($rec) {
             $hostArgs = @{ Object = $m.Message; NoNewline = [bool]$m.NoNewLine }
             if ($null -ne $m.ForegroundColor) { $hostArgs["ForegroundColor"] = $m.ForegroundColor }
             Write-Host @hostArgs
+            if ("$($m.Message)" -match 'HTTP 429|TooManyRequests') { $script:saw429 = $true }
             if ("$($m.ForegroundColor)" -eq "Red" -and -not $script:firstRed -and "$($m.Message)".Trim()) { $script:firstRed = "$($m.Message)".Trim() }
         }
         else { Write-Host "$m" }
@@ -219,6 +236,7 @@ function Format-Short([string]$text, [int]$max = 160) {
 }
 
 $summary = New-Object System.Collections.Generic.List[object]
+$stopped = $false
 $started = Get-Date
 foreach ($t in $tests) {
     $path = Join-Path $t.Folder ($t.Name + ".ps1")
@@ -253,17 +271,26 @@ foreach ($t in $tests) {
     $dryRun = ($paramNames -contains "Yes")
     if ($dryRun -and $RunQaChanges) { $splat["Yes"] = $true; $dryRun = $false }
 
+    if ($summary.Count -gt 0 -and $PauseSeconds -gt 0) { Start-Sleep -Seconds $PauseSeconds }
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    $global:LASTEXITCODE = 0
-    $errorText = ""
-    $code = 1
-    $global:PtFirstFail = $null
-    $script:firstRed = $null
-    $script:otherOut = New-Object System.Collections.Generic.List[object]
-    # 6>&1 brings Write-Host output through Show-TestOutput, which prints it and keeps the first red line
-    try { & $path @splat 6>&1 | ForEach-Object { Show-TestOutput $_ }; $code = $LASTEXITCODE }
-    catch { $errorText = "$($_.Exception.Message)"; Write-Host "Error: $errorText" -ForegroundColor Red; $code = 1 }
-    if ($script:otherOut.Count -gt 0) { try { Write-Host (($script:otherOut | Out-String -Width 220).TrimEnd()) } catch { } }
+    for ($try = 1; $try -le 2; $try++) {
+        $global:LASTEXITCODE = 0
+        $errorText = ""
+        $code = 1
+        $global:PtFirstFail = $null
+        $script:firstRed = $null
+        $script:saw429 = $false
+        $script:otherOut = New-Object System.Collections.Generic.List[object]
+        # 6>&1 brings Write-Host output through Show-TestOutput, which prints it and keeps the first red line
+        try { & $path @splat 6>&1 | ForEach-Object { Show-TestOutput $_ }; $code = $LASTEXITCODE }
+        catch { $errorText = "$($_.Exception.Message)"; Write-Host "Error: $errorText" -ForegroundColor Red; $code = 1 }
+        if ($script:otherOut.Count -gt 0) { try { Write-Host (($script:otherOut | Out-String -Width 220).TrimEnd()) } catch { } }
+        if ($errorText -match '429|TooManyRequests') { $script:saw429 = $true }
+        if ($t.Name -like "*RateLimit") { $script:saw429 = $false }   # these tests expect 429 themselves
+        if ($code -eq 0 -or -not $script:saw429 -or $try -eq 2 -or $Wait429Seconds -le 0) { break }
+        Write-Host "HTTP 429 (rate limit). Waiting $Wait429Seconds s, then running $($t.Name) once more ..." -ForegroundColor Yellow
+        for ($w = $Wait429Seconds; $w -gt 0; $w -= 5) { Write-Host "  $w s" -ForegroundColor DarkGray; Start-Sleep -Seconds ([Math]::Min(5, $w)) }
+    }
     $watch.Stop()
     if ($null -eq $code) { $code = 0 }
 
@@ -277,7 +304,18 @@ foreach ($t in $tests) {
     }
     $copy = Get-CopyNote $path
     if ($copy) { $note = "$copy; $note" }
+    if ($code -ne 0 -and $script:saw429) { $note = "HTTP 429 rate limit; $note" }
     $summary.Add([pscustomobject]@{ Item = $t.Item; Script = $t.Name; Result = $result; Seconds = [int]$watch.Elapsed.TotalSeconds; Note = $note })
+    if ($code -ne 0 -and $script:saw429) {
+        Write-Host "STOP: HTTP 429. The other tests would fail the same way, so they are skipped." -ForegroundColor Red
+        Show-429Help
+        $stopped = $true
+        break
+    }
+}
+if ($stopped) {
+    $done = @($summary | ForEach-Object { $_.Script })
+    foreach ($r in $tests) { if ($done -notcontains $r.Name) { $summary.Add([pscustomobject]@{ Item = $r.Item; Script = $r.Name; Result = "SKIPPED"; Seconds = 0; Note = "not run: HTTP 429 rate limit" }) } }
 }
 
 Write-Host ""
@@ -291,7 +329,7 @@ $pass = @($summary | Where-Object { $_.Result -eq "PASS" }).Count
 $fail = @($summary | Where-Object { $_.Result -eq "FAIL" -or $_.Result -eq "ERROR" }).Count
 $other = $summary.Count - $pass - $fail
 Write-Host ""
-Write-Host ("PASS: {0}   FAIL/ERROR: {1}   OTHER (dry run / missing): {2}" -f $pass, $fail, $other) -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Red" })
+Write-Host ("PASS: {0}   FAIL/ERROR: {1}   OTHER (dry run / missing / skipped): {2}" -f $pass, $fail, $other) -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Red" })
 
 $report = Join-Path $root ("Report-AllTests-{0}.csv" -f (Get-Date -Format "yyyyMMdd-HHmmss"))
 $summary | Export-Csv -Path $report -NoTypeInformation -Encoding UTF8
