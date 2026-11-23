@@ -19,6 +19,8 @@
 #   -RunQaChanges         QA4/QA6/QA8 really send the cancel/reject/approve (-Yes); otherwise they only do a dry run
 #   -Password <pwd>       current Admin password (same as -AdminPassword), default Admin@123
 #   -SkipRateLimitTests   skip Test-UserRateLimit and Test-LoginRateLimit (they block the user for 1-5 minutes)
+#   -PauseSeconds <n>     pause between scripts, default 3
+#   -Wait429Seconds <n>   on HTTP 429 wait n seconds and run that test once more; default 0 = stop at the first 429
 # Notes:
 #   - Test-ConcurrentLogin and the logins log Admin out of other places (Login:MaxSessions = 1), e.g. your browser.
 #   - Each test also saves its own CSV; this runner saves Report-AllTests-<date>.csv next to itself.
