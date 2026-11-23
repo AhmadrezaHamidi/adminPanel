@@ -36,7 +36,7 @@ function Get-Captcha([string]$identity, [string]$bypass) {
     if ($bypass) { return @{ token = [guid]::NewGuid().ToString(); value = $bypass } }
     $captcha = Send-Request "GET" "$identity/Authentication/Generate" $null -NoAuth
     if ($captcha.Status -ne 200 -or -not $captcha.Json.data) { throw "Captcha request failed: HTTP $($captcha.Status) from $identity" }
-    $png = Join-Path ([System.IO.Path]::GetTempPath()) "facility-captcha.png"
+    $png = Join-Path ([System.IO.Path]::GetTempPath()) ("qa-captcha-{0}.png" -f [guid]::NewGuid().ToString("N").Substring(0, 8))
     [System.IO.File]::WriteAllBytes($png, [Convert]::FromBase64String($captcha.Json.data.base64Image))
     Write-Host "Captcha image opened: $png"
     try { Start-Process $png } catch { Write-Host "Open the file above yourself." }
@@ -45,9 +45,15 @@ function Get-Captcha([string]$identity, [string]$bypass) {
 }
 
 function Invoke-Login([string]$identity, [string]$user, [string]$pass, [string]$bypass) {
-    $c = Get-Captcha $identity $bypass
-    $body = @{ username = $user; password = $pass; captchaToken = $c.token; captchaValue = $c.value } | ConvertTo-Json
-    return Send-Request "POST" "$identity/Authentication/Login" $body -NoAuth
+    # A typed captcha that was wrong or too late (statusCode 20 or a "security code" message) gets 2 more tries.
+    for ($try = 1; $try -le 3; $try++) {
+        $c = Get-Captcha $identity $bypass
+        $body = @{ username = $user; password = $pass; captchaToken = $c.token; captchaValue = $c.value } | ConvertTo-Json
+        $r = Send-Request "POST" "$identity/Authentication/Login" $body -NoAuth
+        $capErr = $r.Json -and ("$($r.Json.statusCode)" -eq "20" -or "$($r.Json.message)" -match '\u06A9\u062F \u0627\u0645\u0646\u06CC\u062A\u06CC')
+        if ($bypass -or $try -eq 3 -or -not $capErr) { return $r }
+        Write-Host "   Captcha was wrong or expired. New captcha, try $($try + 1) of 3." -ForegroundColor Yellow
+    }
 }
 
 # Logs in unless -Token was given; sets $script:Token.
@@ -80,7 +86,7 @@ function Add-FormPdf($form, [string]$name, [string]$fileName) {
 }
 
 function Write-Result([bool]$ok, [string]$text) {
-    if ($ok) { Write-Host "PASS  $text" -ForegroundColor Green } else { Write-Host "FAIL  $text" -ForegroundColor Red }
+    if ($ok) { Write-Host "PASS  $text" -ForegroundColor Green } else { Write-Host "FAIL  $text" -ForegroundColor Red; if (-not $global:PtFirstFail) { $global:PtFirstFail = $text } }
 }
 
 # "{"isSuccess":..,"statusCode":..,"message":".."}" as one line
