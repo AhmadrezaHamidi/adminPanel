@@ -17,7 +17,7 @@ describe('HttpPanelApi.unwrap', () => {
   });
 
   it('turns Identity status codes into Persian messages', () => {
-    expect(errorMessage({ isSuccess: false, statusCode: 1, message: 'InvalidPassword' })).toBe('نام کاربری یا رمز عبور نادرست است.');
+    expect(errorMessage({ isSuccess: false, statusCode: 1, message: 'InvalidPassword' })).toBe('نام کاربری یا رمز عبور اشتباه است');
     expect(errorMessage({ message: 'کد امنیتی اشتباه یا منقضی است.' })).toBe('کد امنیتی اشتباه یا منقضی است.');
     expect(errorMessage(null)).toBe('خطای سرور');
   });

@@ -93,7 +93,8 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         {
             var now = DateTime.Now;
             _redisCacheManager.Write(failKey, new LoginFail((fail?.Count ?? 0) + 1, fail?.FirstAt ?? now, now), ECacheTime.HalfAnHour);
-            return MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.InvalidPassword);
+            // QA: متن یکسان برای نام کاربری ناموجود و رمز اشتباه (بدون افشای وجود کاربر)
+            return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.InvalidPassword, "نام کاربری یا رمز عبور اشتباه است");
         }
         _redisCacheManager.Remove(failKey);
 

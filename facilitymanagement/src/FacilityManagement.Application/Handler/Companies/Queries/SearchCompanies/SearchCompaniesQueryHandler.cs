@@ -26,6 +26,7 @@ public sealed class SearchCompaniesQueryHandler : CompanyHandlerBase, IBaseHandl
         var (page, size) = Paging(request.Page, request.PageSize);
         var total = await query.CountAsync(ct);
         var items = await query.Include(c => c.Plans).Include(c => c.Cancellation).OrderByDescending(c => c.Id).Skip((page - 1) * size).Take(size).ToListAsync(ct);
-        return Ok(new CompanySearchResultDto(Page(items.Select(c => c.ToListItem()).ToList(), total, page, size), activeCount, registeredCount));
+        var activePlanIds = (await SchemeRepository.Plans.Where(p => p.IsActive).Select(p => p.Id).ToListAsync(ct)).ToHashSet();
+        return Ok(new CompanySearchResultDto(Page(items.Select(c => c.ToListItem(activePlanIds)).ToList(), total, page, size), activeCount, registeredCount));
     }
 }

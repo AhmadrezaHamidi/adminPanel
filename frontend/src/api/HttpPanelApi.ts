@@ -92,7 +92,7 @@ function qs(q?: Query): string {
 
 /** پیام کدهای وضعیت پاسخ پایهٔ Identity (EResponseStatusCode) وقتی پیام فارسی همراهش نیست. */
 const STATUS_MESSAGES: Record<string, string> = {
-  InvalidPassword: 'نام کاربری یا رمز عبور نادرست است.',
+  InvalidPassword: 'نام کاربری یا رمز عبور اشتباه است',
   BadRequest: 'درخواست نامعتبر است.',
   Unauthorized: 'نشست نامعتبر است؛ دوباره وارد شوید.',
   ItemIsNotFound: 'مورد یافت نشد.',

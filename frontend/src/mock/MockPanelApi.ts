@@ -188,11 +188,11 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         : 'facility.digital-approval.decide';
     need(cx, key);
     if (!input.requestIds.length) fail(400, 'حداقل یک درخواست انتخاب کنید.');
-    if (!isApprove && !input.reasonId) fail(400, 'برای رد، انتخاب دلیل الزامی است.');
-    if (!isApprove && !(input.description ?? '').trim()) fail(400, 'برای رد، درج توضیحات الزامی است.');
-    // مثل سرور (US-A6): تصمیم ادمین در تأیید اعتبارات و شعبهٔ دیجیتال توضیحات و فایل لازم دارد.
+    // مثل سرور: در صف مدیر شرکت دلیل و توضیح رد اختیاری است.
+    if (!isApprove && stage !== 'manager' && !input.reasonId) fail(400, 'برای رد، انتخاب دلیل الزامی است.');
+    if (!isApprove && stage !== 'manager' && !(input.description ?? '').trim()) fail(400, 'برای رد، درج توضیحات الزامی است.');
+    // مثل سرور (US-A6): تصمیم ادمین در تأیید اعتبارات و شعبهٔ دیجیتال فایل لازم دارد (توضیحات اختیاری).
     if (stage !== 'manager' && can(cx.grants, 'facility.basic-info.edit')) {
-      if (!(input.description ?? '').trim()) fail(400, 'برای تصمیم ادمین، درج توضیحات الزامی است.');
       if (!input.attachment) fail(400, 'برای تصمیم ادمین، الصاق فایل الزامی است.');
     }
     const from: T.LoanStatus = stage === 'manager' ? 1 : stage === 'credit' ? 3 : 5;
@@ -234,7 +234,7 @@ export function createMockBackend(options: { today?: string; persist?: boolean; 
         const u = state.users.find((x) => x.userName === input.username.trim().toLowerCase());
         if (!u || u.password !== input.password || !u.isActive) {
           audit(null, 'Login.Failed', 'PanelUser', input.username);
-          fail(400, 'نام کاربری یا رمز عبور نادرست است.');
+          fail(400, 'نام کاربری یا رمز عبور اشتباه است');
         }
         token = `t${next()}`;
         state.sessions[token] = { userId: u!.id, version: u!.permissionVersion };
