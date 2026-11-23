@@ -210,7 +210,7 @@ function Show-TestOutput($rec) {
         else { Write-Host "$m" }
         return
     }
-    Write-Host (($rec | Out-String).TrimEnd())
+    $script:otherOut.Add($rec)   # pipeline output (e.g. Format-Table): printed in one piece after the test
 }
 function Format-Short([string]$text, [int]$max = 160) {
     $t = ($text -replace '\s+', ' ').Trim()
@@ -259,9 +259,11 @@ foreach ($t in $tests) {
     $code = 1
     $global:PtFirstFail = $null
     $script:firstRed = $null
+    $script:otherOut = New-Object System.Collections.Generic.List[object]
     # 6>&1 brings Write-Host output through Show-TestOutput, which prints it and keeps the first red line
     try { & $path @splat 6>&1 | ForEach-Object { Show-TestOutput $_ }; $code = $LASTEXITCODE }
     catch { $errorText = "$($_.Exception.Message)"; Write-Host "Error: $errorText" -ForegroundColor Red; $code = 1 }
+    if ($script:otherOut.Count -gt 0) { try { Write-Host (($script:otherOut | Out-String -Width 220).TrimEnd()) } catch { } }
     $watch.Stop()
     if ($null -eq $code) { $code = 0 }
 
