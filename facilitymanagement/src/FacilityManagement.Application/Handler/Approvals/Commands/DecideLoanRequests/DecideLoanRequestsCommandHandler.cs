@@ -30,7 +30,7 @@ public sealed class DecideLoanRequestsCommandHandler : ApprovalHandlerBase, IBas
         if (!approve && !(optionalReject && request.ReasonId is null or <= 0))
             rejectReason = await ReasonAnySchemeAsync(request.ReasonId, ReasonType.LoanReject, "برای رد، انتخاب دلیل الزامی است.", ct);
         if (!approve && !optionalReject && description == null) throw Invalid("برای رد، درج توضیحات الزامی است.");
-        // US-A6: تصمیم ادمین در «تأیید اعتبارات» با درج توضیحات و الصاق فایل اجباری است؛
+        // US-A6: تصمیم ادمین در «تأیید اعتبارات» با الصاق فایل اجباری است (توضیحات طبق QA اختیاری)؛
         // برای سایر نقش‌ها و در صف مدیر شرکت اختیاری (قاعدهٔ فرایندی ۵). هر دو صف multipart هستند و پیوست می‌پذیرند.
         if (IsSystemAdmin && request.Stage == ApprovalStage.Credit)
         {
