@@ -3,7 +3,13 @@ using System.Text.RegularExpressions;
 using IdentityService.Domain.Entity;
 using IdentityService.Domain.Models.User;
 using IdentityService.Domain.Services.UserManagementPanel;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using OmidBank.Common.Cache;
+using OmidBank.Common.InternalThirdParty.ShahkarService;
+using OmidBank.Common.InternalThirdParty.ShahkarService.Request;
 using static OmidBank.Common.Enums;
+using static OmidBank.Common.InternalThirdParty.ShahkarService.ShahkarServiceProvider;
 
 namespace IdentityService.Application.Handler.Admin.UserManagementPanel;
 
@@ -170,6 +176,24 @@ internal static class PanelUserRules
 
     public const string NationalCodeMessage = "کد ملی باید ۱۰ رقم و معتبر باشد.";
     public const string RequiredMobileMessage = "شمارهٔ موبایل لازم است و باید ۱۱ رقم و با ۰۹ شروع شود.";
+
+    /// <summary>تطبیق موبایل و کد ملی با شاهکار، مثل ثبت‌نام: null ← InternalServerError، response != 200 ← ShahkarError؛ تطبیق داشت ← null.</summary>
+    public static async Task<BaseMessageResponse<T>?> CheckShahkarAsync<T>(ShahkarServiceProvider shahkarServiceProvider,
+        string mobileNumber, string nationalCode, CancellationToken cancellationToken)
+    {
+        var checkIsMached = await shahkarServiceProvider.ValidateIdentityByShahkar(new ShahkarRequestViewModel()
+        {
+            MobileNumber = mobileNumber,
+            NationalId = nationalCode,
+        }, cancellationToken);
+        if (checkIsMached != null)
+        {
+            if (checkIsMached.Data.response == 200)
+                return null;
+            return MessageResponse.GenerateMessageResponse<T>(EResponseStatusCode.ShahkarError);
+        }
+        return MessageResponse.GenerateMessageResponse<T>(EResponseStatusCode.InternalServerError);
+    }
     public static bool ValidEmail(string? v) => v is null || (v.Length <= 100 && EmailPattern.IsMatch(v));
 
     /// <summary>حداقل ۸ نویسه، حرف و رقم.</summary>
@@ -245,12 +269,19 @@ internal static class PanelUserRules
 public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUserCommand, BaseMessageResponse<int>>
 {
     private readonly IPanelAccessControlRepository _repository;
-    private readonly PanelUserShahkarCheck _shahkar;
+    private readonly IConfiguration _configuration;
+    private readonly IRedisCacheManager _redisCacheManager;
+    private readonly IOptions<ShahkarProviderOptions> _shahkarOptions;
+    private readonly HttpClient _httpClient;
 
-    public CreatePanelUserCommandHandler(IPanelAccessControlRepository repository, PanelUserShahkarCheck shahkar)
+    public CreatePanelUserCommandHandler(IPanelAccessControlRepository repository, IConfiguration configuration,
+        IRedisCacheManager redisCacheManager, IOptions<ShahkarProviderOptions> shahkarOptions, HttpClient httpClient)
     {
         _repository = repository;
-        _shahkar = shahkar;
+        _configuration = configuration;
+        _redisCacheManager = redisCacheManager;
+        _shahkarOptions = shahkarOptions;
+        _httpClient = httpClient;
     }
 
     public async Task<BaseMessageResponse<int>> Handle(CreatePanelUserCommand command, CancellationToken cancellationToken)
@@ -316,7 +347,8 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
                 return PanelUserRules.Fail<int>(EResponseStatusCode.InternalServerError, "ساخت شناسهٔ کاربر انجام نشد؛ دوباره تلاش کنید.");
         }
 
-        var shahkarError = await _shahkar.CheckAsync<int>(mobile!, nationalCode!, cancellationToken);
+        var shahkarError = await PanelUserRules.CheckShahkarAsync<int>(new ShahkarServiceProvider(_configuration, _redisCacheManager, _shahkarOptions, _httpClient),
+            mobile!, nationalCode!, cancellationToken);
         if (shahkarError is not null)
             return shahkarError;
 
@@ -380,12 +412,19 @@ public sealed record CreatePanelUserCommand(
 public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUserCommand, BaseMessageResponse<PanelUserListItem>>
 {
     private readonly IPanelAccessControlRepository _repository;
-    private readonly PanelUserShahkarCheck _shahkar;
+    private readonly IConfiguration _configuration;
+    private readonly IRedisCacheManager _redisCacheManager;
+    private readonly IOptions<ShahkarProviderOptions> _shahkarOptions;
+    private readonly HttpClient _httpClient;
 
-    public UpdatePanelUserCommandHandler(IPanelAccessControlRepository repository, PanelUserShahkarCheck shahkar)
+    public UpdatePanelUserCommandHandler(IPanelAccessControlRepository repository, IConfiguration configuration,
+        IRedisCacheManager redisCacheManager, IOptions<ShahkarProviderOptions> shahkarOptions, HttpClient httpClient)
     {
         _repository = repository;
-        _shahkar = shahkar;
+        _configuration = configuration;
+        _redisCacheManager = redisCacheManager;
+        _shahkarOptions = shahkarOptions;
+        _httpClient = httpClient;
     }
 
     public async Task<BaseMessageResponse<PanelUserListItem>> Handle(UpdatePanelUserCommand command, CancellationToken cancellationToken)
@@ -441,7 +480,8 @@ public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUser
             return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.DuplicateKey, "این شمارهٔ موبایل برای شخص دیگری ثبت شده است.");
         if (mobileChanged || nationalCode != current.Person?.NationalCode)
         {
-            var shahkarError = await _shahkar.CheckAsync<PanelUserListItem>(mobile!, nationalCode!, cancellationToken);
+            var shahkarError = await PanelUserRules.CheckShahkarAsync<PanelUserListItem>(new ShahkarServiceProvider(_configuration, _redisCacheManager, _shahkarOptions, _httpClient),
+                mobile!, nationalCode!, cancellationToken);
             if (shahkarError is not null)
                 return shahkarError;
         }
