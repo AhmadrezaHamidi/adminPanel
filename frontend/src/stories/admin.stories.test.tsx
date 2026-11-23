@@ -109,15 +109,13 @@ describe('ادمین', () => {
     await waitFor(() => expect(row('شرکت‌ها', 'شرکت بتا')).toHaveTextContent('لغوشده'));
   });
 
-  it('US-A6: درخواست‌ها را گروهی تأیید می‌کند؛ توضیحات و فایل برای ادمین الزامی است', async () => {
+  it('US-A6: درخواست‌ها را گروهی تأیید می‌کند؛ فایل برای ادمین الزامی و توضیحات اختیاری است', async () => {
     const { user, backend } = await openPanelAs(USERS.admin);
     await openTab(user, 'تأیید اعتبارات');
     await user.click(await screen.findByRole('checkbox', { name: 'انتخاب همه' }));
     await user.click(screen.getByRole('button', { name: 'تأیید گروهی' }));
     const dialog = screen.getByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'ثبت تأیید' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('توضیحات');
-    await user.type(within(dialog).getByLabelText('توضیحات (الزامی)'), 'بررسی و تأیید ادمین');
+    expect(within(dialog).getByLabelText('توضیحات (اختیاری)')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'ثبت تأیید' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('فایل');
     await user.upload(within(dialog).getByLabelText('پیوست مستند (الزامی)'), file('decision.pdf'));

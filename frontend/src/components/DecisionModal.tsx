@@ -22,8 +22,7 @@ export function DecisionModal({ decision, count, onCancel, onConfirm, withAttach
   const title = `${reject ? 'رد' : 'تأیید'} ${count > 1 ? `گروهی (${count} مورد)` : 'درخواست'}`;
   const errors = {
     reason: rejectRequired ? requiredMsg(reasonId, 'انتخاب دلیل رد الزامی است.') : null,
-    description: rejectRequired ? requiredMsg(description, 'درج توضیحات برای رد الزامی است.')
-      : isRequired ? requiredMsg(description, 'برای تصمیم ادمین، درج توضیحات الزامی است.') : null,
+    description: rejectRequired ? requiredMsg(description, 'درج توضیحات برای رد الزامی است.') : null,
     attachment: isRequired && withAttachment ? requiredMsg(attachment, 'برای تصمیم ادمین، الصاق فایل الزامی است.') : null,
   };
   return (
@@ -38,7 +37,7 @@ export function DecisionModal({ decision, count, onCancel, onConfirm, withAttach
           )}
         </Field>
       )}
-      <Field label={rejectRequired || isRequired ? 'توضیحات (الزامی)' : 'توضیحات (اختیاری)'} required={rejectRequired || isRequired} error={s.fieldError(errors.description)}>
+      <Field label={rejectRequired ? 'توضیحات (الزامی)' : 'توضیحات (اختیاری)'} required={rejectRequired} error={s.fieldError(errors.description)}>
         {(id, a11y) => <textarea id={id} {...a11y} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} />}
       </Field>
       {withAttachment && (

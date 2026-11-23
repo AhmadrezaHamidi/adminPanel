@@ -114,7 +114,7 @@ function Queue({ load, decide, approveKey, rejectKey, withAttachment, withStage,
         </table>
       </div>
       {decision && (
-        <DecisionModal decision={decision.decision} count={decision.ids.length} withAttachment={withAttachment} required={isSystemAdmin && !!withAttachment} onCancel={() => setDecision(null)}
+        <DecisionModal decision={decision.decision} count={decision.ids.length} withAttachment={withAttachment} required={isSystemAdmin && !!withAttachment} optionalReject={pending === LoanStatus.PendingManager} onCancel={() => setDecision(null)}
           onConfirm={async ({ reasonId, description, attachment }) => {
             const r = await decide({ requestIds: decision.ids, decision: decision.decision, reasonId, description, attachment });
             setResult(`${faDigits(r.processed)} درخواست ثبت شد.${r.skipped.length ? ` ${faDigits(r.skipped.length)} مورد رد شد: ${r.skipped.map((x) => x.reason).join('، ')}` : ''}`);

@@ -26,7 +26,7 @@ public class ApprovalsController : BaseFacilityAdminApi
     [RequirePermission(K.ManagerApprovalApprove, K.ManagerApprovalReject)]
     [SwaggerOperation(OperationId = "Approvals_ManagerDecide", Summary = "تأیید/رد گروهی یا تکی مدیر شرکت",
         Description = "multipart/form-data، مثل تأیید اعتبارات. تأیید به manager-approval.approve و رد به manager-approval.reject نیاز دارد. "
-                    + "رد: دلیل و توضیح الزامی (از «دلایل رد درخواست وام»، همان فهرست اعتبارات). پیوست (attachment) اختیاری: pdf/jpg/jpeg/png تا ۵ مگابایت. "
+                    + "رد: دلیل و توضیح اختیاری (دلیل از «دلایل رد درخواست وام»، همان فهرست اعتبارات). پیوست (attachment) اختیاری: pdf/jpg/jpeg/png تا ۵ مگابایت. "
                     + "اجرای ناقص مجاز است: ردیف‌های انجام‌نشده در skipped با دلیل برمی‌گردند.")]
     [SwaggerResponse(200, null, typeof(BaseMessageResponse<DecisionResultDto>))]
     public async Task<IActionResult> ManagerDecide([FromForm] DecideLoanRequestsCommand command, IFormFile? attachment, CancellationToken ct)

@@ -43,12 +43,12 @@ describe('Q14/Q9 — مرحلهٔ تأیید شعبهٔ دیجیتال', () => {
     expect((await digital.approvals.digitalQueue({})).items).toHaveLength(0);
   });
 
-  it('تصمیم ادمین در صف دیجیتال هم توضیح و فایل لازم دارد (US-A6)', async () => {
+  it('تصمیم ادمین در صف دیجیتال هم فایل لازم دارد (US-A6؛ توضیحات اختیاری)', async () => {
     const state = createSeed(TODAY);
     state.basicInfo.digitalApprovalEnabled = true;
     await (await apiAs(state, USERS.branch)).approvals.creditDecide({ requestIds: [1002], decision: 1 });
     const admin = await apiAs(state, USERS.admin);
-    await expect(admin.approvals.digitalDecide({ requestIds: [1002], decision: 1 })).rejects.toMatchObject({ status: 400, message: expect.stringContaining('توضیحات') });
+    await expect(admin.approvals.digitalDecide({ requestIds: [1002], decision: 1 })).rejects.toMatchObject({ status: 400, message: expect.stringContaining('فایل') });
   });
 });
 

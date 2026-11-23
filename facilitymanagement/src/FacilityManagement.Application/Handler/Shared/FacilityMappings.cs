@@ -20,8 +20,9 @@ public static class FacilityMappings
 
     public static ReasonDto ToDto(this ReasonEntity r) => new(r.Id, r.Type, r.Title, r.IsActive, r.SortOrder);
 
-    public static CompanyListItemDto ToListItem(this CompanyEntity c) => new(
-        c.Id, c.Name, c.NationalId, c.AgreementNumber, c.ContractDate, c.Plans.Count, c.Registrar.ToDto(), c.Status, c.BranchCode,
+    /// <param name="activePlanIds">طرح‌های فعال اطلاعات پایه؛ طرح حذف‌شده (غیرفعال) شمرده نمی‌شود.</param>
+    public static CompanyListItemDto ToListItem(this CompanyEntity c, ISet<int>? activePlanIds = null) => new(
+        c.Id, c.Name, c.NationalId, c.AgreementNumber, c.ContractDate, c.Plans.Count(p => activePlanIds == null || activePlanIds.Contains(p.PlanId)), c.Registrar.ToDto(), c.Status, c.BranchCode,
         // فرانت در ستون وضعیت «لغوشده در تاریخ … (دلیل)» را نشان می‌دهد و تا امروز ناچار بود
         // برای هر ردیف جزئیات شرکت را جدا بگیرد.
         c.Cancellation?.CancelDate, c.Cancellation?.ReasonTitle);
@@ -29,7 +30,9 @@ public static class FacilityMappings
     public static CompanyDetailsDto ToDetails(this CompanyEntity c, IReadOnlyList<SchemePlanEntity> allPlans) => new(
         c.Id, c.SchemeId, c.Name, c.NationalId, c.AgreementNumber, c.AccountNumber, c.ContractDate, c.AccountOpeningDate,
         Jalali.DayOf(c.AccountOpeningDate), c.SalaryFromSepah,
-        c.Plans.Select(cp => new PlanRefDto(cp.PlanId, allPlans.FirstOrDefault(p => p.Id == cp.PlanId)?.Title ?? cp.PlanId.ToString())).ToList(),
+        // QA: طرحی که در اطلاعات پایه حذف (غیرفعال) شده در جزئیات/فرم ویرایش شرکت نمی‌آید
+        c.Plans.Where(cp => allPlans.Any(p => p.Id == cp.PlanId && p.IsActive))
+            .Select(cp => new PlanRefDto(cp.PlanId, allPlans.First(p => p.Id == cp.PlanId).Title)).ToList(),
         c.AgreementFile?.ToDto(), c.Registrar.ToDto(), c.CreatedAt, c.Status,
         c.Cancellation is { } x
             ? new CancellationInfoDto(x.CancelDate, x.ReasonTitle, x.Description, x.LetterFile?.ToDto(), x.CancelledBy.ToDto(), x.CancelledAt)

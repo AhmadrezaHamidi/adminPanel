@@ -25,16 +25,15 @@ public sealed class DecideLoanRequestsCommandHandler : ApprovalHandlerBase, IBas
         // دلیل بدون قید طرح خوانده و تطابقش برای هر ردیف بررسی می‌شود.
         ReasonEntity? rejectReason = null;
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-        if (!approve)
-        {
+        // QA: در صف «تأیید مدیر شرکت» دلیل و توضیح رد اختیاری است؛ در «تأیید اعتبارات» مثل قبل الزامی
+        var optionalReject = request.Stage == ApprovalStage.Manager;
+        if (!approve && !(optionalReject && request.ReasonId is null or <= 0))
             rejectReason = await ReasonAnySchemeAsync(request.ReasonId, ReasonType.LoanReject, "برای رد، انتخاب دلیل الزامی است.", ct);
-            if (description == null) throw Invalid("برای رد، درج توضیحات الزامی است.");
-        }
-        // US-A6: تصمیم ادمین در «تأیید اعتبارات» با درج توضیحات و الصاق فایل اجباری است؛
+        if (!approve && !optionalReject && description == null) throw Invalid("برای رد، درج توضیحات الزامی است.");
+        // US-A6: تصمیم ادمین در «تأیید اعتبارات» با الصاق فایل اجباری است (توضیحات طبق QA اختیاری)؛
         // برای سایر نقش‌ها و در صف مدیر شرکت اختیاری (قاعدهٔ فرایندی ۵). هر دو صف multipart هستند و پیوست می‌پذیرند.
         if (IsSystemAdmin && request.Stage == ApprovalStage.Credit)
         {
-            if (description == null) throw Invalid("برای تصمیم ادمین، درج توضیحات الزامی است.");
             if (request.Attachment == null) throw Invalid("برای تصمیم ادمین، الصاق فایل الزامی است.");
         }
 
