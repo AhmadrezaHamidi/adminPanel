@@ -39,7 +39,7 @@ param(
     [switch]$SkipCertificateCheck
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"   # one broken test must never stop the run
 $root = $PSScriptRoot
 $pentest = Join-Path $root "pentest-fixes"
 $qa = Join-Path $root "qa-tests"
@@ -97,29 +97,42 @@ foreach ($t in $tests) {
     Write-Host ""
     Write-Host ("#################### {0} ({1}) ####################" -f $t.Name, $t.Item) -ForegroundColor Magenta
     if (-not (Test-Path $path)) {
+        Write-Host "Missing: $path" -ForegroundColor Yellow
         $summary.Add([pscustomobject]@{ Item = $t.Item; Script = $t.Name; Result = "MISSING"; Seconds = 0; Note = "file not found: $path" }); continue
     }
 
+    # Read the script's parameters with the PowerShell parser (works on 5.1 and 7, and shows parse errors)
+    $tokens = $null; $parseErrors = $null
+    $ast = $null
+    try { $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$parseErrors) } catch { }
+    if ($null -eq $ast -or ($parseErrors -and $parseErrors.Count -gt 0)) {
+        $why = if ($parseErrors -and $parseErrors.Count -gt 0) { "line $($parseErrors[0].Extent.StartLineNumber): $($parseErrors[0].Message)" } else { "could not read the file" }
+        Write-Host "Parse error: $why" -ForegroundColor Red
+        $summary.Add([pscustomobject]@{ Item = $t.Item; Script = $t.Name; Result = "ERROR"; Seconds = 0; Note = "parse error, $why" }); continue
+    }
+    $paramNames = @()
+    if ($ast.ParamBlock) { $paramNames = @($ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath }) }
+
     $values = @{} + $common
     foreach ($k in $t.Extra.Keys) { $values[$k] = $t.Extra[$k] }
-    $cmd = Get-Command $path
     $splat = @{}
-    foreach ($p in $cmd.Parameters.Values) {
-        if ($values.ContainsKey($p.Name) -and "$($values[$p.Name])" -ne "") { $splat[$p.Name] = $values[$p.Name] }
+    foreach ($name in $paramNames) {
+        if ($values.ContainsKey($name) -and "$($values[$name])" -ne "") { $splat[$name] = $values[$name] }
     }
-    if ($SkipCertificateCheck -and $cmd.Parameters.ContainsKey("SkipCertificateCheck")) { $splat["SkipCertificateCheck"] = $true }
-    $dryRun = $cmd.Parameters.ContainsKey("Yes")
+    if ($SkipCertificateCheck -and ($paramNames -contains "SkipCertificateCheck")) { $splat["SkipCertificateCheck"] = $true }
+    $dryRun = ($paramNames -contains "Yes")
     if ($dryRun -and $RunQaChanges) { $splat["Yes"] = $true; $dryRun = $false }
 
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     $global:LASTEXITCODE = 0
     $errorText = ""
+    $code = 1
     try { & $path @splat; $code = $LASTEXITCODE }
-    catch { $errorText = "$_"; Write-Host $errorText -ForegroundColor Red; $code = 1 }
+    catch { $errorText = "$($_.Exception.Message)"; Write-Host "Error: $errorText" -ForegroundColor Red; $code = 1 }
     $watch.Stop()
     if ($null -eq $code) { $code = 0 }
 
-    $result = if ($code -eq 0) { "PASS" } else { "FAIL" }
+    $result = if ($code -eq 0) { "PASS" } elseif ($errorText) { "ERROR" } else { "FAIL" }
     $note = "exit code $code"
     if ($dryRun) { $note += ", dry run only (use -RunQaChanges to send it)"; if ($code -eq 0) { $result = "DRY-RUN" } }
     if ($errorText) { $note += ", error: " + $(if ($errorText.Length -gt 120) { $errorText.Substring(0, 120) + "..." } else { $errorText }) }
@@ -130,14 +143,14 @@ Write-Host ""
 Write-Host ("==================== SUMMARY ({0:N0} min) ====================" -f ((Get-Date) - $started).TotalMinutes) -ForegroundColor Cyan
 Write-Host ("{0,-8} {1,-36} {2,-28} {3}" -f "RESULT", "SCRIPT", "ITEM", "NOTE")
 foreach ($s in $summary) {
-    $color = switch ($s.Result) { "PASS" { "Green" } "FAIL" { "Red" } default { "Yellow" } }
+    $color = switch ($s.Result) { "PASS" { "Green" } "FAIL" { "Red" } "ERROR" { "Red" } default { "Yellow" } }
     Write-Host ("{0,-8} {1,-36} {2,-28} {3}" -f $s.Result, $s.Script, $s.Item, $s.Note) -ForegroundColor $color
 }
 $pass = @($summary | Where-Object { $_.Result -eq "PASS" }).Count
-$fail = @($summary | Where-Object { $_.Result -eq "FAIL" }).Count
+$fail = @($summary | Where-Object { $_.Result -eq "FAIL" -or $_.Result -eq "ERROR" }).Count
 $other = $summary.Count - $pass - $fail
 Write-Host ""
-Write-Host ("PASS: {0}   FAIL: {1}   OTHER (dry run / missing): {2}" -f $pass, $fail, $other) -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Red" })
+Write-Host ("PASS: {0}   FAIL/ERROR: {1}   OTHER (dry run / missing): {2}" -f $pass, $fail, $other) -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Red" })
 
 $report = Join-Path $root ("Report-AllTests-{0}.csv" -f (Get-Date -Format "yyyyMMdd-HHmmss"))
 $summary | Export-Csv -Path $report -NoTypeInformation -Encoding UTF8
