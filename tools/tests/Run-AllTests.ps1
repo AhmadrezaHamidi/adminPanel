@@ -1,0 +1,146 @@
+# Runs every pentest and QA test script one after another, checks PASS/FAIL and prints one summary table.
+# Works on Windows PowerShell 5.1 and PowerShell 7. Output is English only.
+#
+# Folder layout (as in the zip):
+#   Run-AllTests.ps1
+#   pentest-fixes\PentestCommon.ps1, Test-*.ps1, Set-Password.ps1
+#   qa-tests\QaCommon.ps1, Test-QA*.ps1
+#
+# Defaults: admin Admin / Admin@123, test user pentestqa1 / PtUser#2026a (created automatically if missing,
+# its password is reset at the start of every password test). Admin's password is never changed.
+#
+# Usage (Identity must run as Development for -CaptchaBypass; without it you type a captcha for EVERY login, about 40):
+#   powershell -ExecutionPolicy Bypass -File .\Run-AllTests.ps1 -CaptchaBypass <Captcha:DevBypass value>
+#   .\Run-AllTests.ps1 -CaptchaBypass <value> -IdentityUrl https://<identity> -FacilityUrl https://<facility> -SkipCertificateCheck
+#   .\Run-AllTests.ps1 -CaptchaBypass <value> -Only Test-CookieFlags,Test-QA3-LoginMessage
+# Options:
+#   -IncludeCaptchaTest   also Test-Captcha (needs the REAL captcha, you type it 3 times)
+#   -CompanyId <id>       also Test-QA4-CancelContract (dry run unless -RunQaChanges)
+#   -RunQaChanges         QA4/QA6/QA8 really send the cancel/reject/approve (-Yes); otherwise they only do a dry run
+#   -SkipRateLimitTests   skip Test-UserRateLimit and Test-LoginRateLimit (they block the user for 1-5 minutes)
+# Notes:
+#   - Test-ConcurrentLogin and the logins log Admin out of other places (Login:MaxSessions = 1), e.g. your browser.
+#   - Each test also saves its own CSV; this runner saves Report-AllTests-<date>.csv next to itself.
+
+param(
+    [string]$IdentityUrl = "http://localhost:5005",
+    [string]$FacilityUrl = "http://localhost:55454",
+    [string]$FrontendUrl = "",
+    [string]$AdminUser = "Admin",
+    [string]$AdminPassword = "Admin@123",
+    [string]$TestUser = "pentestqa1",
+    [string]$TestUserPassword = "PtUser#2026a",
+    [string]$CaptchaBypass = "",
+    [long]$CompanyId = 0,
+    [string[]]$Only = @(),
+    [switch]$IncludeCaptchaTest,
+    [switch]$RunQaChanges,
+    [switch]$SkipRateLimitTests,
+    [switch]$SkipCertificateCheck
+)
+
+$ErrorActionPreference = "Stop"
+$root = $PSScriptRoot
+$pentest = Join-Path $root "pentest-fixes"
+$qa = Join-Path $root "qa-tests"
+
+if (-not $CaptchaBypass) {
+    Write-Host "No -CaptchaBypass: you will type a captcha for every login (about 40). Press Ctrl+C to stop and pass -CaptchaBypass." -ForegroundColor Yellow
+}
+
+# Name, folder, item, extra parameters
+$tests = New-Object System.Collections.Generic.List[object]
+function Add-Test([string]$name, [string]$folder, [string]$item, [hashtable]$extra = @{}, [string]$note = "") {
+    $tests.Add([pscustomobject]@{ Name = $name; Folder = $folder; Item = $item; Extra = $extra; Note = $note })
+}
+
+Add-Test "Test-SecurityHeaders"      $pentest "CONF-01, FILE-11"
+Add-Test "Test-CookieFlags"          $pentest "SESS-04"
+Add-Test "Test-PasswordHash"         $pentest "CRYP-03"
+Add-Test "Test-DefaultAdminUsername" $pentest "AUTH-08"
+Add-Test "Test-ConcurrentLogin"      $pentest "SESS-09"
+Add-Test "Test-DeviceBinding"        $pentest "SESS-07"
+Add-Test "Test-FileUpload"           $pentest "FILE-01, FILE-04"
+Add-Test "Test-UuidFileName"         $pentest "Low: UUID file name"
+Add-Test "Test-ChangeLogRestore"     $pentest "LOG-03"
+Add-Test "Test-SecurityLogging"      $pentest "CONF-12, LOG-02..05"
+Add-Test "Test-AdminResetPassword"   $pentest "AUTH-03 admin reset"
+Add-Test "Test-MustChangePassword"   $pentest "AUTH-03 MustChangePassword" @{ FinalPassword = $TestUserPassword }
+Add-Test "Test-StrongPassword"       $pentest "AUTH-04"
+Add-Test "Test-PasswordChange"       $pentest "AUTH-03 MyPassword, AUTH-05"
+if ($IncludeCaptchaTest) { Add-Test "Test-Captcha" $pentest "AUTH-02" }
+Add-Test "Test-QA2-DeletedPlans"     $qa "QA 2"
+Add-Test "Test-QA3-LoginMessage"     $qa "QA 3"
+if ($CompanyId -gt 0) { Add-Test "Test-QA4-CancelContract" $qa "QA 4" @{ CompanyId = $CompanyId } }
+Add-Test "Test-QA6-ManagerRejectNoReason"       $qa "QA 6"
+Add-Test "Test-QA8-CreditApproveNoDescription"  $qa "QA 8"
+if (-not $SkipRateLimitTests) {
+    Add-Test "Test-UserRateLimit"  $pentest "BUSL-03"
+    Add-Test "Test-LoginRateLimit" $pentest "AUTH-01"   # last: locks the test user for up to 5 minutes
+}
+
+if ($Only.Count -gt 0) { $tests = @($tests | Where-Object { $Only -contains $_.Name }) }
+
+# values a script gets when it has a parameter with that name
+$common = @{
+    IdentityUrl = $IdentityUrl; FacilityUrl = $FacilityUrl; FrontendUrl = $FrontendUrl
+    UserName = $AdminUser; Password = $AdminPassword
+    AdminUser = $AdminUser; AdminPassword = $AdminPassword
+    TargetUser = $TestUser; TargetPassword = $TestUserPassword
+    CaptchaBypass = $CaptchaBypass
+}
+
+$summary = New-Object System.Collections.Generic.List[object]
+$started = Get-Date
+foreach ($t in $tests) {
+    $path = Join-Path $t.Folder ($t.Name + ".ps1")
+    Write-Host ""
+    Write-Host ("#################### {0} ({1}) ####################" -f $t.Name, $t.Item) -ForegroundColor Magenta
+    if (-not (Test-Path $path)) {
+        $summary.Add([pscustomobject]@{ Item = $t.Item; Script = $t.Name; Result = "MISSING"; Seconds = 0; Note = "file not found: $path" }); continue
+    }
+
+    $values = @{} + $common
+    foreach ($k in $t.Extra.Keys) { $values[$k] = $t.Extra[$k] }
+    $cmd = Get-Command $path
+    $splat = @{}
+    foreach ($p in $cmd.Parameters.Values) {
+        if ($values.ContainsKey($p.Name) -and "$($values[$p.Name])" -ne "") { $splat[$p.Name] = $values[$p.Name] }
+    }
+    if ($SkipCertificateCheck -and $cmd.Parameters.ContainsKey("SkipCertificateCheck")) { $splat["SkipCertificateCheck"] = $true }
+    $dryRun = $cmd.Parameters.ContainsKey("Yes")
+    if ($dryRun -and $RunQaChanges) { $splat["Yes"] = $true; $dryRun = $false }
+
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $global:LASTEXITCODE = 0
+    $errorText = ""
+    try { & $path @splat; $code = $LASTEXITCODE }
+    catch { $errorText = "$_"; Write-Host $errorText -ForegroundColor Red; $code = 1 }
+    $watch.Stop()
+    if ($null -eq $code) { $code = 0 }
+
+    $result = if ($code -eq 0) { "PASS" } else { "FAIL" }
+    $note = "exit code $code"
+    if ($dryRun) { $note += ", dry run only (use -RunQaChanges to send it)"; if ($code -eq 0) { $result = "DRY-RUN" } }
+    if ($errorText) { $note += ", error: " + $(if ($errorText.Length -gt 120) { $errorText.Substring(0, 120) + "..." } else { $errorText }) }
+    $summary.Add([pscustomobject]@{ Item = $t.Item; Script = $t.Name; Result = $result; Seconds = [int]$watch.Elapsed.TotalSeconds; Note = $note })
+}
+
+Write-Host ""
+Write-Host ("==================== SUMMARY ({0:N0} min) ====================" -f ((Get-Date) - $started).TotalMinutes) -ForegroundColor Cyan
+Write-Host ("{0,-8} {1,-36} {2,-28} {3}" -f "RESULT", "SCRIPT", "ITEM", "NOTE")
+foreach ($s in $summary) {
+    $color = switch ($s.Result) { "PASS" { "Green" } "FAIL" { "Red" } default { "Yellow" } }
+    Write-Host ("{0,-8} {1,-36} {2,-28} {3}" -f $s.Result, $s.Script, $s.Item, $s.Note) -ForegroundColor $color
+}
+$pass = @($summary | Where-Object { $_.Result -eq "PASS" }).Count
+$fail = @($summary | Where-Object { $_.Result -eq "FAIL" }).Count
+$other = $summary.Count - $pass - $fail
+Write-Host ""
+Write-Host ("PASS: {0}   FAIL: {1}   OTHER (dry run / missing): {2}" -f $pass, $fail, $other) -ForegroundColor $(if ($fail -eq 0) { "Green" } else { "Red" })
+
+$report = Join-Path $root ("Report-AllTests-{0}.csv" -f (Get-Date -Format "yyyyMMdd-HHmmss"))
+$summary | Export-Csv -Path $report -NoTypeInformation -Encoding UTF8
+Write-Host "Report saved: $report"
+if ($fail -gt 0) { exit 1 }
+exit 0
