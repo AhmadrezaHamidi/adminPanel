@@ -1,4 +1,4 @@
-# QA bug 8 (credit approval): approve with an EMPTY description must work (description is optional).
+﻿# QA bug 8 (credit approval): approve with an EMPTY description must work (description is optional).
 # WARNING: with -Yes this REALLY approves one request in the credit-approval queue.
 # Admin still has to attach a file (US-A6), so a small PDF is sent as "attachment"; use -NoAttachment
 # to also see that rule (expected: a clear "file required" message for Admin, success for other roles).

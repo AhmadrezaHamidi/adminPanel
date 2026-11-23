@@ -1,4 +1,4 @@
-# Shared helpers for the QA test scripts in this folder (dot-sourced, do not run it alone).
+﻿# Shared helpers for the QA test scripts in this folder (dot-sourced, do not run it alone).
 # Keep this file next to Test-QA*.ps1. Output is English; server messages are printed as they come (UTF-8).
 # Windows PowerShell 5.1 and PowerShell 7.
 

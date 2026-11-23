@@ -1,4 +1,4 @@
-# QA bug 3 (login): a wrong password AND an unknown user name must both return exactly
+﻿# QA bug 3 (login): a wrong password AND an unknown user name must both return exactly
 #   "<the Persian text: username or password is wrong>"  (no trailing dot), the same for both (no user enumeration).
 # Identity only; two failed logins are made (one for -UserName, one for a random name).
 # Each failed login counts for the rate limit of that user name (delay starts after 5 failures).

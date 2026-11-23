@@ -1,4 +1,4 @@
-# QA bug 2 (company management): a plan deleted in basic info must not show for companies.
+﻿# QA bug 2 (company management): a plan deleted in basic info must not show for companies.
 # Read only: nothing is changed.
 # Checks for every company on the first pages of GET /Companies:
 #   - GET /Companies/{id} "plans" holds only plans that are active in GET /BasicInfo/{schemeId}/Plans

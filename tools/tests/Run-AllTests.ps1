@@ -1,4 +1,4 @@
-# Runs every pentest and QA test script one after another, checks PASS/FAIL and prints one summary table.
+﻿# Runs every pentest and QA test script one after another, checks PASS/FAIL and prints one summary table.
 # Works on Windows PowerShell 5.1 and PowerShell 7. Output is English only.
 #
 # Folder layout (as in the zip):
@@ -17,6 +17,7 @@
 #   -IncludeCaptchaTest   also Test-Captcha (needs the REAL captcha, you type it 3 times)
 #   -CompanyId <id>       also Test-QA4-CancelContract (dry run unless -RunQaChanges)
 #   -RunQaChanges         QA4/QA6/QA8 really send the cancel/reject/approve (-Yes); otherwise they only do a dry run
+#   -Password <pwd>       current Admin password (same as -AdminPassword), default Admin@123
 #   -SkipRateLimitTests   skip Test-UserRateLimit and Test-LoginRateLimit (they block the user for 1-5 minutes)
 # Notes:
 #   - Test-ConcurrentLogin and the logins log Admin out of other places (Login:MaxSessions = 1), e.g. your browser.
@@ -27,7 +28,7 @@ param(
     [string]$FacilityUrl = "http://localhost:55454",
     [string]$FrontendUrl = "",
     [string]$AdminUser = "Admin",
-    [string]$AdminPassword = "Admin@123",
+    [Alias("Password")][string]$AdminPassword = "Admin@123",
     [string]$TestUser = "pentestqa1",
     [string]$TestUserPassword = "PtUser#2026a",
     [string]$CaptchaBypass = "",
@@ -47,6 +48,66 @@ $qa = Join-Path $root "qa-tests"
 if (-not $CaptchaBypass) {
     Write-Host "No -CaptchaBypass: you will type a captcha for every login (about 40). Press Ctrl+C to stop and pass -CaptchaBypass." -ForegroundColor Yellow
 }
+
+# ---- Preflight: right files in the right folders, and the admin login works (else stop before locking the user) ----
+$preflight = @(
+    @{ File = (Join-Path $pentest "PentestCommon.ps1"); Must = "function New-PtClient" },
+    @{ File = (Join-Path $qa "QaCommon.ps1");          Must = "function Connect-Qa" }
+)
+foreach ($c in $preflight) {
+    if (-not (Test-Path $c.File)) { Write-Host "STOP: missing $($c.File)" -ForegroundColor Red; exit 2 }
+    $text = [System.IO.File]::ReadAllText($c.File)
+    if ($text -notmatch [regex]::Escape($c.Must)) {
+        Write-Host "STOP: $($c.File) has the wrong content (no '$($c.Must)'). Replace it with the file from the zip/PR, do not copy-paste." -ForegroundColor Red
+        exit 2
+    }
+}
+
+Add-Type -AssemblyName System.Net.Http
+$pfHandler = New-Object System.Net.Http.HttpClientHandler
+if ($SkipCertificateCheck) { $pfHandler.ServerCertificateCustomValidationCallback = { $true } }
+$pfClient = New-Object System.Net.Http.HttpClient($pfHandler)
+$pfClient.Timeout = [TimeSpan]::FromSeconds(30)
+function Invoke-PreflightLogin([string]$captchaToken, [string]$captchaValue) {
+    $body = @{ username = $AdminUser; password = $AdminPassword; captchaToken = $captchaToken; captchaValue = $captchaValue } | ConvertTo-Json
+    $req = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Post, ($IdentityUrl.TrimEnd('/') + "/Authentication/Login"))
+    $req.Headers.Add("x-api-version", "2")
+    $req.Content = New-Object System.Net.Http.StringContent($body, [System.Text.Encoding]::UTF8, "application/json")
+    try {
+        $res = $pfClient.SendAsync($req).GetAwaiter().GetResult()
+        $txt = $res.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+    } catch { return [pscustomobject]@{ Ok = $false; Text = "no connection to ${IdentityUrl}: $($_.Exception.GetBaseException().Message)"; Code = "" } }
+    $json = $null; try { $json = $txt | ConvertFrom-Json } catch { }
+    $ok = $json -and $json.data -and $json.data.PSObject.Properties["token"] -and $json.data.token
+    $code = if ($json) { "$($json.statusCode)" } else { "" }
+    $msg = if ($json -and $json.message) { "$($json.message)" } else { $txt }
+    return [pscustomobject]@{ Ok = [bool]$ok; Text = "HTTP $([int]$res.StatusCode) statusCode=$code $msg"; Code = $code }
+}
+Write-Host "Preflight: login as '$AdminUser' ..." -ForegroundColor Cyan
+if ($CaptchaBypass) {
+    $pf = Invoke-PreflightLogin ([guid]::NewGuid().ToString()) $CaptchaBypass
+}
+else {
+    $gen = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, ($IdentityUrl.TrimEnd('/') + "/Authentication/Generate"))
+    $gen.Headers.Add("x-api-version", "2")
+    $g = $null
+    try { $g = $pfClient.SendAsync($gen).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json } catch { }
+    if (-not $g -or -not $g.data) { Write-Host "STOP: captcha request to $IdentityUrl failed." -ForegroundColor Red; exit 2 }
+    $png = Join-Path ([System.IO.Path]::GetTempPath()) "preflight-captcha.png"
+    [System.IO.File]::WriteAllBytes($png, [Convert]::FromBase64String($g.data.base64Image))
+    try { Start-Process $png } catch { }
+    $pf = Invoke-PreflightLogin "$($g.data.token)" (Read-Host "Captcha digits from $png")
+}
+if (-not $pf.Ok) {
+    Write-Host "STOP: preflight login failed: $($pf.Text)" -ForegroundColor Red
+    if ($CaptchaBypass) {
+        Write-Host "The captcha bypass was not accepted. Identity must run as Development, Captcha:DevBypass must be '$CaptchaBypass',"
+        Write-Host "and your LoginHandler must have the DevBypass check. Otherwise run without -CaptchaBypass and type the captchas."
+    }
+    Write-Host "Wrong password? Pass the current one: -Password <current admin password>"
+    exit 2
+}
+Write-Host "Preflight OK." -ForegroundColor Green
 
 # Name, folder, item, extra parameters
 $tests = New-Object System.Collections.Generic.List[object]

@@ -1,4 +1,4 @@
-# QA bug 6 (company manager approval): reject must work WITHOUT a reason and without a description.
+﻿# QA bug 6 (company manager approval): reject must work WITHOUT a reason and without a description.
 # WARNING: with -Yes this REALLY rejects one request in the company-manager queue.
 # Picks -RequestId, or the first request of GET /ManagerApprovals (pending manager).
 # The user needs facility.manager-approval.reject (Admin has it).

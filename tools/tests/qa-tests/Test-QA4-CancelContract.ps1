@@ -1,4 +1,4 @@
-# QA bug 4 (cancel contract of company "Tara" shows only a generic error).
+﻿# QA bug 4 (cancel contract of company "Tara" shows only a generic error).
 # WARNING: on success this REALLY cancels the contract of -CompanyId. Use a test company or the QA one.
 # Without -Yes it only checks the company and prints what it would send.
 #
