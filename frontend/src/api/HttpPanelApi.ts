@@ -157,11 +157,12 @@ async function call<R>(method: string, url: string, body?: unknown): Promise<R> 
   return unwrap<R>(res);
 }
 
-async function download(url: string): Promise<T.DownloadedFile> {
+async function download(url: string, fallbackName = 'download'): Promise<T.DownloadedFile> {
   const res = await fetch(url, { credentials: 'omit', headers: { ...apiVersionHeaders(url), ...authHeaders() } });
   if (!res.ok) await unwrap(res);
   const cd = res.headers.get('content-disposition') ?? '';
-  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(cd)?.[1] ?? 'download';
+  // اگر CORS هدر Content-Disposition را expose نکند، cd خالی است؛ نام پیش‌فرض با پسوند درست
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(cd)?.[1] ?? fallbackName;
   return { fileName: decodeURIComponent(name), contentType: res.headers.get('content-type') ?? '', content: await res.blob() };
 }
 
@@ -285,7 +286,7 @@ export function createHttpPanelApi(): PanelApi {
       create: (companyId, input) => call('POST', `${FAC}/Companies/${companyId}/Personnel`, input),
       update: (id, input) => call('PUT', `${FAC}/Personnel/${id}`, input),
       remove: (id, description, file) => call('POST', `${FAC}/Personnel/${id}/Delete`, form({ description, file })),
-      importTemplate: () => download(`${FAC}/Personnel/Import/Template`),
+      importTemplate: () => download(`${FAC}/Personnel/Import/Template`, 'personnel-sample.xlsx'),
       import: (companyId, file) => call('POST', `${FAC}/Companies/${companyId}/Personnel/Import`, form({ file })),
       decide: (input) => call('POST', `${FAC}/Personnel/Decisions`, input),
     },

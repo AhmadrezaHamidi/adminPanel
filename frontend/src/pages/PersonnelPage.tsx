@@ -53,7 +53,8 @@ function PersonnelOfCompany({ companyId }: { companyId: number }) {
         {can('facility.personnel.create', res) && <button type="button" className="btn" onClick={() => setEditing({ id: null, input: EMPTY })}>افزودن پرسنل</button>}
         {can('facility.personnel.upload', res) && (
           <>
-            <button type="button" className="btn ghost" onClick={async () => saveDownload(await api.personnel.importTemplate())}>دانلود نمونه فایل</button>
+            <button type="button" className="btn ghost" disabled={s.busy}
+              onClick={() => void s.submit(async () => saveDownload(await api.personnel.importTemplate()))}>دانلود نمونه فایل</button>
             <label className="btn ghost file-btn">آپلود فایل اکسل پرسنل
               <input aria-label="آپلود فایل اکسل پرسنل" type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => {
                 const f = e.target.files?.[0];

@@ -29,7 +29,8 @@ builder.Services.AddCors(options =>
         var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>();
         if (origins is { Length: > 0 }) policy.WithOrigins(origins).AllowCredentials();
         else policy.AllowAnyOrigin();
-        policy.AllowAnyHeader().AllowAnyMethod();
+        // دانلودها (نمونهٔ اکسل پرسنل، فایل‌ها): فرانت روی origin دیگر باید نام فایل را بخواند
+        policy.AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("Content-Disposition");
     });
 });
 
