@@ -35,7 +35,9 @@ public sealed record PanelUserListItem(
     string? BranchCode,
     string? BranchName,
     string? CompanyId,
-    List<PanelUserRoleItem> Roles);
+    List<PanelUserRoleItem> Roles,
+    string? NationalCode = null,
+    string? MobileNumber = null);
 
 internal static class PanelUserMapping
 {
@@ -46,7 +48,9 @@ internal static class PanelUserMapping
         u.PanelUserRoles
             .Where(r => r.Role is not null)
             .Select(r => new PanelUserRoleItem(r.RoleId, r.Role.PersianTitle, r.Role.AllowedScopeType))
-            .ToList());
+            .ToList(),
+        u.Person?.NationalCode,
+        u.Person?.MobileNumber is { } m && m.StartsWith("09") ? m : null); // «P…» شناسهٔ جایگزین است، موبایل نیست
 }
 
 // ── گرید ────────────────────────────────────────────────────────────────────
@@ -151,6 +155,21 @@ internal static class PanelUserRules
 
     public static bool ValidUserCode(string? v) => v is null || UserCodePattern.IsMatch(v);
     public static bool ValidMobile(string? v) => v is null || MobilePattern.IsMatch(v);
+    public static bool ValidRequiredMobile(string? v) => v is not null && MobilePattern.IsMatch(v);
+
+    /// <summary>کد ملی ۱۰ رقمی با رقم کنترل (همهٔ ارقام یکسان رد می‌شود).</summary>
+    public static bool ValidNationalCode(string? v)
+    {
+        if (v is null || v.Length != 10 || !v.All(char.IsAsciiDigit) || v.Distinct().Count() == 1) return false;
+        var sum = 0;
+        for (var i = 0; i < 9; i++) sum += (v[i] - '0') * (10 - i);
+        var remainder = sum % 11;
+        var check = v[9] - '0';
+        return remainder < 2 ? check == remainder : check == 11 - remainder;
+    }
+
+    public const string NationalCodeMessage = "کد ملی باید ۱۰ رقم و معتبر باشد.";
+    public const string RequiredMobileMessage = "شمارهٔ موبایل لازم است و باید ۱۱ رقم و با ۰۹ شروع شود.";
     public static bool ValidEmail(string? v) => v is null || (v.Length <= 100 && EmailPattern.IsMatch(v));
 
     /// <summary>حداقل ۸ نویسه، حرف و رقم.</summary>
@@ -226,8 +245,13 @@ internal static class PanelUserRules
 public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUserCommand, BaseMessageResponse<int>>
 {
     private readonly IPanelAccessControlRepository _repository;
+    private readonly PanelUserShahkarCheck _shahkar;
 
-    public CreatePanelUserCommandHandler(IPanelAccessControlRepository repository) => _repository = repository;
+    public CreatePanelUserCommandHandler(IPanelAccessControlRepository repository, PanelUserShahkarCheck shahkar)
+    {
+        _repository = repository;
+        _shahkar = shahkar;
+    }
 
     public async Task<BaseMessageResponse<int>> Handle(CreatePanelUserCommand command, CancellationToken cancellationToken)
     {
@@ -237,6 +261,7 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
         var branchName = PanelUserRules.Clean(command.BranchName);
         var companyId = PanelUserRules.Clean(command.CompanyId);
         var mobile = PanelUserRules.Clean(command.MobileNumber);
+        var nationalCode = PanelUserRules.Clean(command.NationalCode);
         var email = PanelUserRules.Clean(command.Email);
 
         if (!PanelUserRules.ValidUserName(userName))
@@ -249,8 +274,10 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
             return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "نام و نام خانوادگی کاربر را وارد کنید.");
         if (!PanelUserRules.ValidUserCode(userCode))
             return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "کد کاربر ۳ تا ۲۰ حرف لاتین یا رقم باشد.");
-        if (!PanelUserRules.ValidMobile(mobile))
-            return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "شمارهٔ موبایل باید ۱۱ رقم و با ۰۹ شروع شود.");
+        if (!PanelUserRules.ValidNationalCode(nationalCode))
+            return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, PanelUserRules.NationalCodeMessage);
+        if (!PanelUserRules.ValidRequiredMobile(mobile))
+            return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, PanelUserRules.RequiredMobileMessage);
         if (!PanelUserRules.ValidEmail(email))
             return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "ایمیل معتبر نیست.");
 
@@ -278,6 +305,8 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
             var person = await _repository.GetPersonByMobileAsync(mobile, cancellationToken);
             if (person?.PanelUser is not null)
                 return PanelUserRules.Fail<int>(EResponseStatusCode.DuplicateKey, "برای این شمارهٔ موبایل قبلاً کاربر پنل تعریف شده است.");
+            if (person?.NationalCode is { Length: > 0 } personNationalCode && personNationalCode != nationalCode)
+                return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "این شمارهٔ موبایل با کد ملی دیگری ثبت شده است.");
             existingPersonId = person?.Id;
         }
         else
@@ -287,11 +316,16 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
                 return PanelUserRules.Fail<int>(EResponseStatusCode.InternalServerError, "ساخت شناسهٔ کاربر انجام نشد؛ دوباره تلاش کنید.");
         }
 
+        var shahkarError = await _shahkar.CheckAsync<int>(mobile!, nationalCode!, cancellationToken);
+        if (shahkarError is not null)
+            return shahkarError;
+
         if (existingPersonId is null)
             newPerson = new PersonEntity
             {
                 FirstName = firstName,
                 LastName = lastName,
+                NationalCode = nationalCode,
                 MobileNumber = mobile,
                 CreationTime = now,
             };
@@ -312,7 +346,7 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
         };
 
         var response = MessageResponse.GenerateMessageResponse<int>(EResponseStatusCode.DoneSuccessfully);
-        response.Data = await _repository.AddPanelUserAsync(newPerson, existingPersonId, user, roleIds, cancellationToken);
+        response.Data = await _repository.AddPanelUserAsync(newPerson, existingPersonId, user, roleIds, cancellationToken, nationalCode);
         return response;
     }
 
@@ -339,14 +373,20 @@ public sealed record CreatePanelUserCommand(
     string? CompanyId,
     string? MobileNumber,
     string? Email,
-    List<int>? RoleIds) : BaseCommand<BaseMessageResponse<int>>;
+    List<int>? RoleIds,
+    string? NationalCode = null) : BaseCommand<BaseMessageResponse<int>>;
 
 // ── ویرایش مشخصات ──────────────────────────────────────────────────────────
 public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUserCommand, BaseMessageResponse<PanelUserListItem>>
 {
     private readonly IPanelAccessControlRepository _repository;
+    private readonly PanelUserShahkarCheck _shahkar;
 
-    public UpdatePanelUserCommandHandler(IPanelAccessControlRepository repository) => _repository = repository;
+    public UpdatePanelUserCommandHandler(IPanelAccessControlRepository repository, PanelUserShahkarCheck shahkar)
+    {
+        _repository = repository;
+        _shahkar = shahkar;
+    }
 
     public async Task<BaseMessageResponse<PanelUserListItem>> Handle(UpdatePanelUserCommand command, CancellationToken cancellationToken)
     {
@@ -389,9 +429,26 @@ public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUser
         if (await _repository.PanelUserEmailExistsAsync(email, command.Id, cancellationToken))
             return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.DuplicateKey, "این ایمیل برای کاربر فعال دیگری ثبت شده است.");
 
+        // کد ملی و موبایل: الزامی؛ شاهکار فقط وقتی یکی از این دو عوض شده باشد
+        var nationalCode = PanelUserRules.Clean(command.NationalCode);
+        var mobile = PanelUserRules.Clean(command.MobileNumber);
+        if (!PanelUserRules.ValidNationalCode(nationalCode))
+            return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.WrongParameters, PanelUserRules.NationalCodeMessage);
+        if (!PanelUserRules.ValidRequiredMobile(mobile))
+            return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.WrongParameters, PanelUserRules.RequiredMobileMessage);
+        var mobileChanged = mobile != current.Person?.MobileNumber;
+        if (mobileChanged && await _repository.MobileNumberExistsAsync(mobile!, cancellationToken))
+            return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.DuplicateKey, "این شمارهٔ موبایل برای شخص دیگری ثبت شده است.");
+        if (mobileChanged || nationalCode != current.Person?.NationalCode)
+        {
+            var shahkarError = await _shahkar.CheckAsync<PanelUserListItem>(mobile!, nationalCode!, cancellationToken);
+            if (shahkarError is not null)
+                return shahkarError;
+        }
+
         var (firstName, lastName) = PanelUserRules.SplitName(command.FullName);
         await _repository.UpdatePanelUserProfileAsync(command.Id, firstName, lastName, userCode, branchCode,
-            PanelUserRules.Clean(command.BranchName), email, newUserName, cancellationToken);
+            PanelUserRules.Clean(command.BranchName), email, newUserName, cancellationToken, nationalCode, mobile);
 
         var response = MessageResponse.GenerateMessageResponse<PanelUserListItem>(EResponseStatusCode.DoneSuccessfully);
         response.Data = PanelUserMapping.ToItem((await _repository.GetPanelUserWithRolesAsync(command.Id, cancellationToken))!);
@@ -406,7 +463,9 @@ public sealed record UpdatePanelUserCommand(
     string? BranchCode,
     string? BranchName,
     string? Email,
-    string? UserName = null) : BaseCommand<BaseMessageResponse<PanelUserListItem>>;
+    string? UserName = null,
+    string? NationalCode = null,
+    string? MobileNumber = null) : BaseCommand<BaseMessageResponse<PanelUserListItem>>;
 
 // ── نقش‌های کاربر ───────────────────────────────────────────────────────────
 public sealed class UpdatePanelUserRolesCommandHandler : IBaseHandler<UpdatePanelUserRolesCommand, BaseMessageResponse<PanelUserListItem>>

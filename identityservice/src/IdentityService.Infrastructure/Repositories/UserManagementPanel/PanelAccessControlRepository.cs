@@ -252,7 +252,7 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
         => _db.People.AnyAsync(p => p.MobileNumber == mobileNumber, cancellationToken);
 
     public async Task<int> AddPanelUserAsync(PersonEntity? newPerson, int? existingPersonId, PanelUserEntity user, List<int> roleIds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? nationalCode = null)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -265,6 +265,12 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
         else
         {
             user.PersonId = existingPersonId ?? throw new ArgumentNullException(nameof(existingPersonId));
+            // Person موجود بدون کد ملی ← کد ملیِ تأییدشده با شاهکار را ثبت کن
+            if (nationalCode is not null)
+            {
+                var person = await _db.People.FirstAsync(p => p.Id == user.PersonId, cancellationToken);
+                if (string.IsNullOrEmpty(person.NationalCode)) person.NationalCode = nationalCode;
+            }
         }
 
         await _db.PanelUser.AddAsync(user, cancellationToken);
@@ -280,7 +286,8 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
     }
 
     public async Task<bool> UpdatePanelUserProfileAsync(int id, string? firstName, string? lastName, string? userCode, string? branchCode,
-        string? branchName, string email, string? newUserName, CancellationToken cancellationToken)
+        string? branchName, string email, string? newUserName, CancellationToken cancellationToken,
+        string? nationalCode = null, string? mobileNumber = null)
     {
         var user = await _db.PanelUser.Include(u => u.Person).FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null) return false;
@@ -295,6 +302,8 @@ public sealed class PanelAccessControlRepository : IPanelAccessControlRepository
             user.Person.FirstName = firstName;
             user.Person.LastName = lastName;
         }
+        if (user.Person is not null && nationalCode is not null) user.Person.NationalCode = nationalCode;
+        if (user.Person is not null && mobileNumber is not null) user.Person.MobileNumber = mobileNumber;
 
         await _db.SaveChangesAsync(cancellationToken);
         return true;

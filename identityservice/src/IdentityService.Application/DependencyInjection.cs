@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<LoginService>();
         services.AddScoped<VerifyOtpService>();
         services.AddScoped<RegisterService>();
+        services.AddScoped<Handler.Admin.UserManagementPanel.PanelUserShahkarCheck>();
         services.AddScoped<RegisterLoginService>();
         services.AddScoped<IIdentityService, IdentityClassService>();
         services.AddScoped<IWalletService, WalletService>();
