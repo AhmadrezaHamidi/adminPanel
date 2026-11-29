@@ -3,6 +3,8 @@ using IdentityService.Contracts.Transaction;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
+using IdentityService.Application.Services.SecurityEvents;
+using IdentityService.Domain.Entity.UserManagement.SecurityEvents;
 using IdentityService.Domain.Services.UserManagementPanel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -32,11 +34,12 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
     private readonly IActiveTokenRepository activeTokenRepository;
     private readonly IUnitOfWork unitOfWork;
     private readonly IPanelAccessControlRepository _panelRepository;
+    private readonly ISecurityEventLogger _securityEvents;
 
     public LoginHandler(IConfiguration configuration, IUserRepository userRepository, IJwtService jwtService,
         IAdminHandlerUtility handlerUtility, IWebHostEnvironment env, IHttpContextAccessor httpContextAccessor,
         IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository, IUnitOfWork unitOfWork,
-        IPanelAccessControlRepository panelRepository)
+        IPanelAccessControlRepository panelRepository, ISecurityEventLogger securityEvents)
     {
         _userRepository = userRepository;
         _jwtService = jwtService;
@@ -47,6 +50,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         this.activeTokenRepository = activeTokenRepository;
         this.unitOfWork = unitOfWork;
         _panelRepository = panelRepository;
+        _securityEvents = securityEvents;
         _captchaDevBypass = env.IsDevelopment() ? configuration["Captcha:DevBypass"] : null;
         _maxSessions = Math.Max(1, configuration.GetValue("Login:MaxSessions", 1));
     }
@@ -66,6 +70,8 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         if (fail != null && DateTime.Now - fail.LastAt < LoginDelay(fail.Count))
         {
             var wait = (int)Math.Ceiling((LoginDelay(fail.Count) - (DateTime.Now - fail.LastAt)).TotalSeconds);
+            await _securityEvents.LogAsync(PanelSecurityEventType.UserLocked, false, userName: query.Username,
+                reason: $"ورود در حالت قفل؛ {fail.Count} تلاش ناموفق");
             return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.TooManyRequests,
                 $"تلاش ناموفق زیاد بود؛ {wait} ثانیهٔ دیگر دوباره امتحان کنید.");
         }
@@ -78,12 +84,18 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
             storedCaptcha = _captchaDevBypass;
 
         if (string.IsNullOrEmpty(storedCaptcha))
+        {
+            await _securityEvents.LogAsync(PanelSecurityEventType.LoginFailed, false, userName: query.Username, reason: "کد امنیتی منقضی");
             return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters,
                 "کد امنیتی منقضی شده است؛ کد جدید را وارد کنید.");
+        }
 
         if (!string.Equals(storedCaptcha, query.CaptchaValue, StringComparison.OrdinalIgnoreCase))
+        {
+            await _securityEvents.LogAsync(PanelSecurityEventType.LoginFailed, false, userName: query.Username, reason: "کد امنیتی اشتباه");
             return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.WrongParameters,
                 "کد امنیتی اشتباه است.");
+        }
 
         // ۲. خواندن کاربر با EF (بدون SP)
         var user = await _userRepository.CheckPanelUserByUserNameAsync(query.Username, cancellationToken);
@@ -92,7 +104,14 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         if (!PanelUserRules.VerifyPassword(query.Password, user?.Password) || user == null)
         {
             var now = DateTime.Now;
-            _redisCacheManager.Write(failKey, new LoginFail((fail?.Count ?? 0) + 1, fail?.FirstAt ?? now, now), ECacheTime.HalfAnHour);
+            var failCount = (fail?.Count ?? 0) + 1;
+            _redisCacheManager.Write(failKey, new LoginFail(failCount, fail?.FirstAt ?? now, now), ECacheTime.HalfAnHour);
+            // پنتست CONF-12 / LOG-01: رمز واردشده هرگز لاگ نمی‌شود (LOG-04)
+            await _securityEvents.LogAsync(PanelSecurityEventType.LoginFailed, false, user?.Id, query.Username,
+                user == null ? "نام کاربری ناموجود" : "رمز اشتباه");
+            if (LoginDelay(failCount) > LoginDelay(failCount - 1))
+                await _securityEvents.LogAsync(PanelSecurityEventType.UserLocked, false, user?.Id, query.Username,
+                    $"{failCount} تلاش ناموفق؛ قفل {LoginDelay(failCount).TotalSeconds:0} ثانیه");
             // QA: متن یکسان برای نام کاربری ناموجود و رمز اشتباه (بدون افشای وجود کاربر)
             return PanelUserRules.Fail<LoginResponse>(EResponseStatusCode.InvalidPassword, "نام کاربری یا رمز عبور اشتباه است");
         }
@@ -128,6 +147,7 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await SetTokenCookieAsync(generateToken, user.Id, cancellationToken);
+        await _securityEvents.LogAsync(PanelSecurityEventType.LoginSuccess, true, user.Id, user.UserName);
 
         var response = MessageResponse.GenerateMessageResponse<LoginResponse>(EResponseStatusCode.DoneSuccessfully, new LoginResponse
         {
@@ -166,6 +186,8 @@ public sealed class LoginHandler : IBaseHandler<LoginQuery, BaseMessageResponse<
             tokens.RemoveAt(0);
             _redisCacheManager.Remove(string.Format(CacheKey.TosanUserSessionId, old));
             await activeTokenRepository.DeActiveTokenAsync(old, cancellationToken);
+            await _securityEvents.LogAsync(PanelSecurityEventType.SessionRevoked, true, panelUserId,
+                reason: "ورود از دستگاه دیگر؛ نشست قدیمی بسته شد (SESS-09)");
         }
 
         _redisCacheManager.Write(sessionsKey, tokens, Enums.ECacheTime.OneDay);

@@ -4,6 +4,7 @@ using OmidBank.Common.Authorization;
 using Admin.Api.Authorization;
 using IdentityService.Application.Handler.Admin.UserManagementPanel;
 using OmidBank.Common.Attribute;
+using IdentityService.Domain.Entity.UserManagement.SecurityEvents;
 
 namespace Admin.Api.Controllers.V2.UserManagement
 {
@@ -146,6 +147,20 @@ namespace Admin.Api.Controllers.V2.UserManagement
         [LogoutAffectedPanelUsers(PanelAccessTarget.User)]
         public async Task<IActionResult> RevokePanelUserSessions(int id, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(new RevokePanelUserSessionsCommand(id), cancellationToken));
+
+        // ── پنتست CONF-12 / LOG-01..05: گزارش فقط-خواندنی رویدادهای امنیتی (ورود، خروج، تغییر رمز، قفل، عدم دسترسی) ──
+        /// <summary>
+        /// فیلترها همه اختیاری: panelUserId، userName، eventType (۱ تا ۱۲)، success، from، to (تاریخ میلادی؛ to فقط-تاریخ یعنی کل آن روز)،
+        /// page، pageSize (حداکثر ۱۰۰). جدیدترین اول. متدی برای ویرایش یا حذف وجود ندارد (LOG-03).
+        /// </summary>
+        [HttpGet("SecurityEvents")]
+        [RequirePermission("admin.users.read")]
+        public async Task<IActionResult> SearchSecurityEvents(
+            [FromQuery] int? panelUserId, [FromQuery] string? userName, [FromQuery] PanelSecurityEventType? eventType,
+            [FromQuery] bool? success, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
+            [FromQuery] int page, [FromQuery] int pageSize, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(
+                new SearchSecurityEventsQuery(panelUserId, userName, eventType, success, from, to, page, pageSize), cancellationToken));
 
         // ── ماتریس دسترسی: هر Role/Group به چه دسترسی‌هایی دسترسی دارد ──────────────
         [HttpGet("AccessMatrix")]

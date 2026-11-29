@@ -6,6 +6,7 @@ using IdentityService.Domain.Entity.ContentManagement;
 using IdentityService.Domain.Entity.Profile.UserAddress;
 using IdentityService.Domain.Entity.Profile.UserPorfile;
 using IdentityService.Domain.Entity.UserManagement.LoginLogOutHistory;
+using IdentityService.Domain.Entity.UserManagement.SecurityEvents;
 using IdentityService.Domain.Entity.UserManagement.UserManagementKycTransaction;
 using IdentityService.Domain.Entity.UserManagement.UserManagementTokenLog;
 using IdentityService.Domain.Entity.UserManagement.UserManagmentBiometric;
@@ -92,6 +93,28 @@ public class ApplicationDBContext : DbContext
     public virtual DbSet<UserServiceAccessEntity> UserServiceAccess { get; set; }
 
     public virtual DbSet<ContentItemEntity> ContentItem { get; set; }
+
+    /// <summary>پنتست CONF-12 / LOG-01..05: لاگ رویدادهای امنیتی پنل (فقط-اضافه).</summary>
+    public virtual DbSet<PanelSecurityEventEntity> PanelSecurityEvent { get; set; }
+
+    // LOG-03: ویرایش یا حذف PanelSecurityEvent در کد هم رد می‌شود (trigger دیتابیس هم جلویش را می‌گیرد)
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        GuardAppendOnly();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        GuardAppendOnly();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void GuardAppendOnly()
+    {
+        if (ChangeTracker.Entries<PanelSecurityEventEntity>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("PanelSecurityEvent is append-only (pentest LOG-03).");
+    }
     
     protected override void OnModelCreating(ModelBuilder builder)
     {

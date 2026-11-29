@@ -17,6 +17,7 @@ using IdentityService.Application.Services.Kyc.Vinara;
 using IdentityService.Application.Services.Kyc.Vinara.ExternalRequirement;
 using IdentityService.Application.Services.LocalJwt;
 using IdentityService.Application.Services.RedisBruteForceDetections;
+using IdentityService.Application.Services.SecurityEvents;
 using IdentityService.Contracts.Services.BruteForceDetection;
 using IdentityService.Contracts.Services.BruteForceDetection.Options;
 using IdentityService.Contracts.Services.JwtService;
@@ -46,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<RequestHelperV2>();
 
         services.AddScoped<IActivationCodeService, ActivationCodeService>();
+        services.AddScoped<ISecurityEventLogger, SecurityEventLogger>(); // پنتست CONF-12 / LOG-01..05
 
         services.AddScoped<IChangeUserActiveStateService, ChangeUserActiveStateService>();
 

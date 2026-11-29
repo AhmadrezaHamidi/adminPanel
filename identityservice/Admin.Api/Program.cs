@@ -325,6 +325,9 @@ app.UseForwardedHeaders();
 //تمام مسیرهای که در مپ کنترل تعیین شده را اسکن میکند و با رکوئست دریافتی مقایسه میکند
 app.UseRouting();
 
+// پنتست CONF-12 / LOG-01..05: ثبت 401/403/429 در PanelSecurityEvent (قبل از IpRateLimiting تا 429 را هم ببیند)
+app.UseMiddleware<SecurityEventMiddleware>();
+
 app.UseIpRateLimiting();
 
 //فعال سازی کورس
