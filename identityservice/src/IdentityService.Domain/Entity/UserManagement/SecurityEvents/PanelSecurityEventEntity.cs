@@ -39,7 +39,7 @@ public class PanelSecurityEventEntity
 
     public string? UserAgent { get; private set; }
 
-    /// <summary>مسیر API (مثلاً /UserManagement/PanelUsers).</summary>
+    /// <summary>متد و مسیر API (مثلاً POST /UserManagement/PanelUsers/5/ResetPassword).</summary>
     public string? Path { get; private set; }
 
     public string? Reason { get; private set; }

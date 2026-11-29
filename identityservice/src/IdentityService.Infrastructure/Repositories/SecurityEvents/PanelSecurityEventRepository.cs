@@ -24,7 +24,10 @@ public sealed class PanelSecurityEventRepository : IPanelSecurityEventRepository
         if (filter.PanelUserId is { } userId)
             query = query.Where(e => e.PanelUserId == userId);
         if (!string.IsNullOrWhiteSpace(filter.UserName))
-            query = query.Where(e => e.UserName == filter.UserName.Trim());
+        {
+            var userName = filter.UserName.Trim();
+            query = query.Where(e => e.UserName == userName);
+        }
         if (filter.EventType is { } type)
             query = query.Where(e => e.EventType == type);
         if (filter.Success is { } success)
