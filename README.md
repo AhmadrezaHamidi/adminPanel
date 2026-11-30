@@ -29,7 +29,6 @@
 ```
 identityservice/   IdentityService.sln  — نسخهٔ خام (شاخهٔ identityservice-base) + مدل دسترسی پنل بالا
 facilitymanagement/   FacilityManagement.sln  — پنل تسهیلات (شرکت، پرسنل، وام، تأییدها، داشبورد)
-frontend/          React — به هر دو سرویس وصل می‌شود
 ```
 هر Solution جداگانه بیلد و اجرا می‌شود. راهنمای هر کدام در README همان پوشه است.
 
@@ -51,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -DockerSql -SkipTests -
 - SQL Server 2022 در Docker (`sa` / `Dev@Pass2026`، پورت 1433) + دیتابیس Facility و دادهٔ تست.
 - Identity توسعه (`identityservice\tools\PanelBuildCheck\Admin.Api`) روی 5005 با دیتابیس جدای `IdentityPanel_Dev`؛
   در اولین اجرا جدول‌های پنل Base را می‌سازد، اسکریپت‌های 01b..05 را اجرا می‌کند و ۷ کاربر را می‌سازد.
-- Facility روی 55454 و فرانت روی http://localhost:5173 (به هر دو وصل).
+- Facility روی 55454. فرانت دیگر در این ریپو نیست.
 - تست سرتاسری: ورود با `manager` ← Facility فقط شرکت آلفا را برمی‌گرداند.
 
 | کاربر (رمز = نام کاربری) | نقش |

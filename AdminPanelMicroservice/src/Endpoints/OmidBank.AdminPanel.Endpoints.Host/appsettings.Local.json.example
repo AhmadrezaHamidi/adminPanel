@@ -1,0 +1,5 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=.;Database=OmidBank.AdminPanel;Trusted_Connection=True;TrustServerCertificate=True"
+  }
+}
