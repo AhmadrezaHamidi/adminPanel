@@ -126,15 +126,12 @@ public class PanelUserService(
     public Task<Result<PanelUserResponse>> SetActive(Guid id, bool isActive, CancellationToken ct) =>
         Change(id, async (user, now) =>
         {
-            if (isActive)
-            {
-                user.Activate(now);
-            }
-            else
-            {
-                user.Deactivate(now);
+            // Domain fix 9: the same status again changes nothing, so no event and no session is ended.
+            if (!(isActive ? user.Activate(now) : user.Deactivate(now)))
+                return null;
+
+            if (!isActive)
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.UserDeactivated, now, ct);
-            }
 
             await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId, user.UserName.Value,
                 isActive ? "activated" : "deactivated", ct);

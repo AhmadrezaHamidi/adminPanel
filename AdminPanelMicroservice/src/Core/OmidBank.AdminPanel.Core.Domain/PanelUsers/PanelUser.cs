@@ -175,16 +175,28 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
-    public void Activate(DateTime now)
+    /// <summary>
+    /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
+    /// skips the security event, ending sessions and ModifiedAt.
+    /// </summary>
+    public bool Activate(DateTime now)
     {
+        if (Status == EPanelUserStatus.Active)
+            return false;
+
         Status = EPanelUserStatus.Active;
         ModifiedAt = now;
+        return true;
     }
 
-    public void Deactivate(DateTime now)
+    public bool Deactivate(DateTime now)
     {
+        if (Status == EPanelUserStatus.Inactive)
+            return false;
+
         Status = EPanelUserStatus.Inactive;
         ModifiedAt = now;
+        return true;
     }
 
     // ── credentials ──────────────────────────────────────────────────────────

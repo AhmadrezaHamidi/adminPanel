@@ -76,10 +76,10 @@ public class PermissionService(
         if (permission is null)
             return NotFound();
 
-        if (isActive)
-            permission.Activate(Now());
-        else
-            permission.Deactivate(Now());
+        // Domain fix 9: the same status again is not saved.
+        var now = Now();
+        if (!(isActive ? permission.Activate(now) : permission.Deactivate(now)))
+            return ServiceResults.Success(PermissionProfile.ToResponse(permission));
 
         await permissions.UpdateAsync(permission, ct);
         return await SaveAsync(permission, ct);

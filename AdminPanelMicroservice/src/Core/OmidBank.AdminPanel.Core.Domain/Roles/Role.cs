@@ -126,16 +126,28 @@ public class Role : AggregateRoot<long>
 
     public bool Grants(Guid permissionId) => _permissions.Any(granted => granted.PermissionId == permissionId);
 
-    public void Activate(DateTime now)
+    /// <summary>
+    /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
+    /// skips the security event, ending sessions and ModifiedAt.
+    /// </summary>
+    public bool Activate(DateTime now)
     {
+        if (Status == ERoleStatus.Active)
+            return false;
+
         Status = ERoleStatus.Active;
         ModifiedAt = now;
+        return true;
     }
 
-    public void Deactivate(DateTime now)
+    public bool Deactivate(DateTime now)
     {
+        if (Status == ERoleStatus.Inactive)
+            return false;
+
         Status = ERoleStatus.Inactive;
         ModifiedAt = now;
+        return true;
     }
 
     private static string NormalizeTitle(string? title)
