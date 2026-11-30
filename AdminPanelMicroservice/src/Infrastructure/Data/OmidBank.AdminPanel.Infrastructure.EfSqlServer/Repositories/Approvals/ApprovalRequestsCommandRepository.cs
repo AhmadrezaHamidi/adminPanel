@@ -35,13 +35,14 @@ public class ApprovalRequestsCommandRepository(AppDbContext dbContext) : IApprov
         return entities.Select(ApprovalRequestEntityProfile.ToDomain).ToList();
     }
 
-    public async Task<IReadOnlyList<ApprovalRequest>> ListAsync(EApprovalStatus? status, int skip, int take, CancellationToken ct = default)
+    public async Task<(IReadOnlyList<ApprovalRequest> Items, int Total)> ListAsync(EApprovalStatus? status, int skip, int take, CancellationToken ct = default)
     {
         var query = dbContext.ApprovalRequest.AsNoTracking();
         if (status is not null)
             query = query.Where(m => m.Status == (int)status.Value);
 
+        var total = await query.CountAsync(ct);
         var entities = await query.OrderByDescending(m => m.Id).Skip(skip).Take(take).ToListAsync(ct);
-        return entities.Select(ApprovalRequestEntityProfile.ToDomain).ToList();
+        return (entities.Select(ApprovalRequestEntityProfile.ToDomain).ToList(), total);
     }
 }

@@ -79,4 +79,10 @@
   <data name="SessionInvalid" xml:space="preserve">
     <value>نشست معتبر نیست؛ دوباره وارد شوید.</value>
   </data>
+  <data name="ApprovalNotFound" xml:space="preserve">
+    <value>درخواست تأیید پیدا نشد</value>
+  </data>
+  <data name="ApprovalHandlerMissing" xml:space="preserve">
+    <value>این عملیات قابل ارسال برای تأیید نیست</value>
+  </data>
 </root>

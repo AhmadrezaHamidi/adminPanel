@@ -14,5 +14,5 @@ public interface IApprovalRequestsCommandRepository
     Task<IReadOnlyList<ApprovalRequest>> RetrievePendingDueAsync(DateTime now, int take, CancellationToken ct = default);
 
     /// <summary>فهرست درخواست‌ها، جدیدترین اول؛ فیلتر وضعیت اختیاری است.</summary>
-    Task<IReadOnlyList<ApprovalRequest>> ListAsync(EApprovalStatus? status, int skip, int take, CancellationToken ct = default);
+    Task<(IReadOnlyList<ApprovalRequest> Items, int Total)> ListAsync(EApprovalStatus? status, int skip, int take, CancellationToken ct = default);
 }

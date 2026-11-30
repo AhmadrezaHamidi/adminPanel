@@ -195,5 +195,19 @@ namespace OmidBank.AdminPanel.Resource.Globals.Errors {
                 return ResourceManager.GetString("SessionInvalid", resourceCulture)!;
             }
         }
+
+        /// <summary>درخواست تأیید پیدا نشد</summary>
+        public static string ApprovalNotFound {
+            get {
+                return ResourceManager.GetString("ApprovalNotFound", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این عملیات قابل ارسال برای تأیید نیست</summary>
+        public static string ApprovalHandlerMissing {
+            get {
+                return ResourceManager.GetString("ApprovalHandlerMissing", resourceCulture)!;
+            }
+        }
     }
 }

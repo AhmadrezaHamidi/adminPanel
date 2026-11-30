@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using OmidBank.AdminPanel.Core.ApplicationService.Behaviors;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
+using OmidBank.AdminPanel.Core.Contracts.Services.Approvals.Abstractions;
+using OmidBank.AdminPanel.Core.Contracts.Services.Approvals.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
@@ -24,6 +26,7 @@ public static class DependencyInjectionExtension
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.Configure<LoginOptions>(config.GetSection(LoginOptions.SectionName));
         services.Configure<PanelUserOptions>(config.GetSection(PanelUserOptions.SectionName));
+        services.Configure<ApprovalOptions>(config.GetSection(ApprovalOptions.SectionName));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPanelSessionPolicy, PanelSessionPolicy>();
         services.AddSingleton<IPermissionHierarchyPolicy, PermissionHierarchyPolicy>();
@@ -34,6 +37,9 @@ public static class DependencyInjectionExtension
             .FromAssemblies(currentAssembly)
             .AddClasses(classes => classes.Where(t => t.Name.EndsWith("Service")))
             .AsMatchingInterface()
+            .WithScopedLifetime()
+            .AddClasses(classes => classes.AssignableTo<IApprovalHandler>())
+            .As<IApprovalHandler>()
             .WithScopedLifetime());
 
         return services;

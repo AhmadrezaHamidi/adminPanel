@@ -96,6 +96,7 @@ var domain = new Catalog(
         Error("ApprovalExpiredException", "Approvals", Kind.Rejected, "مهلت این درخواست تأیید تمام شده است."),
         Error("ApprovalReasonRequiredException", "Approvals", Kind.Invalid, "علت رد درخواست را وارد کنید."),
         Error("ApprovalRequesterOnlyException", "Approvals", Kind.Rejected, "فقط درخواست‌دهنده می‌تواند درخواست را لغو کند."),
+        Error("ApprovalTargetNotFoundException", "Approvals", Kind.Rejected, "مورد هدف این درخواست پیدا نشد."),
     ]);
 
 var application = new Catalog(
@@ -127,6 +128,8 @@ var application = new Catalog(
         Label("OtpLocked", "کد اشتباه زیاد وارد شد؛ دوباره وارد شوید."),
         Label("OtpSendFailed", "ارسال پیامک ناموفق بود؛ دوباره تلاش کنید."),
         Label("SessionInvalid", "نشست معتبر نیست؛ دوباره وارد شوید."),
+        Label("ApprovalNotFound", "درخواست تأیید پیدا نشد"),
+        Label("ApprovalHandlerMissing", "این عملیات قابل ارسال برای تأیید نیست"),
     ]);
 
 const string DomainProject = "src/Core/OmidBank.AdminPanel.Core.Domain";

@@ -440,5 +440,12 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
                 return ResourceManager.GetString("ApprovalRequesterOnlyException", resourceCulture)!;
             }
         }
+
+        /// <summary>مورد هدف این درخواست پیدا نشد.</summary>
+        internal static string ApprovalTargetNotFoundException {
+            get {
+                return ResourceManager.GetString("ApprovalTargetNotFoundException", resourceCulture)!;
+            }
+        }
     }
 }

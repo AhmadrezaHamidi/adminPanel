@@ -184,4 +184,7 @@
   <data name="ApprovalRequesterOnlyException" xml:space="preserve">
     <value>فقط درخواست‌دهنده می‌تواند درخواست را لغو کند.</value>
   </data>
+  <data name="ApprovalTargetNotFoundException" xml:space="preserve">
+    <value>مورد هدف این درخواست پیدا نشد.</value>
+  </data>
 </root>
