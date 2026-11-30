@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
+using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
@@ -87,7 +88,8 @@ public class AuthenticationService(
                 await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.BusinessId, request.UserName,
                     $"{LoginThrottle.LockThreshold} wrong passwords", ct);
 
-            await unitOfWork.SaveChangesAsync(ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
             return LoginFailed();
         }
 
@@ -106,7 +108,8 @@ public class AuthenticationService(
             return OtpSendFailed();
 
         await challenges.InsertAsync(challenge, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
         return ServiceResults.Success(StepResponse(challenge));
     }
 
@@ -140,7 +143,8 @@ public class AuthenticationService(
         await EndSessionsAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value,
             "temporary password replaced at login", ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
         return ServiceResults.Success(StepResponse(challenge));
     }
 
@@ -168,7 +172,8 @@ public class AuthenticationService(
             var locked = verification == ELoginChallengeVerification.Locked;
             await securityLog.AddAsync(ESecurityEventType.OtpFailed, false, challenge.PanelUserId, null,
                 locked ? $"{LoginChallenge.MaxFails} wrong codes, challenge locked" : $"wrong code {challenge.Fails}", ct);
-            await unitOfWork.SaveChangesAsync(ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
             return locked
                 ? ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, AdminPanelErrorCodes.OtpLocked, AdminPanelErrorMessages.OtpLocked)
                 : ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.OtpWrong, AdminPanelErrorMessages.OtpWrong);
@@ -180,7 +185,8 @@ public class AuthenticationService(
         {
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, challenge.PanelUserId, user?.UserName.Value,
                 "user changed during login", ct);
-            await unitOfWork.SaveChangesAsync(ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
             return LoginFailed();
         }
 
@@ -199,7 +205,8 @@ public class AuthenticationService(
 
         await users.UpdateAsync(user, ct);
         await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.BusinessId, user.UserName.Value, null, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
 
         return ServiceResults.Success(new LoginResponse
         {
@@ -227,7 +234,8 @@ public class AuthenticationService(
         }
 
         await challenges.UpdateAsync(challenge, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
         return ServiceResults.Success(StepResponse(challenge));
     }
 
@@ -243,7 +251,8 @@ public class AuthenticationService(
 
         await sessions.UpdateAsync([session], ct);
         await securityLog.AddAsync(ESecurityEventType.Logout, true, session.PanelUserId, null, null, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<bool>();
         return ServiceResults.Success(true);
     }
 
@@ -271,8 +280,28 @@ public class AuthenticationService(
         await users.UpdateAsync(user, ct);
         await EndSessionsAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value, null, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<bool>();
         return ServiceResults.Success(true);
+    }
+
+    /// <summary>
+    /// Domain fix 1 (concurrency): every row this service changes has a RowVersion, so two parallel requests that read
+    /// the same challenge or throttle cannot both save. The loser gets a conflict, not a 500, and its guess is not
+    /// counted as tried: a wrong code and a right one fail the same way, so the answer tells nothing.
+    /// Two first failures for a new user name race on the throttle's unique key the same way.
+    /// </summary>
+    private async Task<bool> TrySaveAsync(CancellationToken ct)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (Exception exception) when (exception is ConcurrencyConflictException or DuplicateRecordException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Records the code on the challenge, then sends the SMS. <c>false</c>: the SMS did not go out; nothing is saved.</summary>
