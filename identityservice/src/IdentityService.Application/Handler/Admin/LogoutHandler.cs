@@ -1,4 +1,6 @@
 using System.Text.Json;
+using IdentityService.Application.Services.SecurityEvents;
+using IdentityService.Domain.Entity.UserManagement.SecurityEvents;
 using IdentityService.Domain.IRepositories;
 using IdentityService.Domain.Models.User;
 using Microsoft.AspNetCore.Http;
@@ -21,9 +23,12 @@ public sealed class LogoutHandler : IBaseHandler<LogoutQuery, BaseMessageRespons
     private readonly IRedisCacheManager _redisCacheManager;
     private readonly IJwtService _jwtService;
     private readonly string _jwtTokenEncryptorKey;
+    private readonly ISecurityEventLogger _securityEvents;
 
-    public LogoutHandler(IConfiguration configuration, IUserRepository userRepository, IJwtService jwtService, IAdminHandlerUtility handlerUtility, IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository)
+    public LogoutHandler(IConfiguration configuration, IUserRepository userRepository, IJwtService jwtService, IAdminHandlerUtility handlerUtility, IRedisCacheManager redisCacheManager, IActiveTokenRepository activeTokenRepository,
+        ISecurityEventLogger securityEvents)
     {
+        _securityEvents = securityEvents;
         _activeTokenRepository = activeTokenRepository;
         _userRepository = userRepository;
         _jwtService = jwtService;
@@ -41,8 +46,20 @@ public sealed class LogoutHandler : IBaseHandler<LogoutQuery, BaseMessageRespons
         if (string.IsNullOrWhiteSpace(token))
             return response;
 
+        // پنتست CONF-12 / LOG-01: فقط خروج از نشست واقعی ثبت شود (نه هر درخواست Logout با توکن ساختگی)
+        var sessionKey = string.Format(CacheKey.TosanUserSessionId, token);
+        var wasActive = _redisCacheManager.Read(sessionKey) != null;
+
         await _activeTokenRepository.DeActiveTokenAsync(token, cancellationToken);
-        _redisCacheManager.Remove(string.Format(CacheKey.TosanUserSessionId, token));
+        _redisCacheManager.Remove(sessionKey);
+
+        if (wasActive)
+        {
+            var valid = _jwtService.ValidateToken(token);
+            await _securityEvents.LogAsync(PanelSecurityEventType.Logout, true,
+                valid.Item1 ? (int)valid.Item3.UserId : null,
+                valid.Item1 ? valid.Item3.UserName : null);
+        }
 
         return response;
     }

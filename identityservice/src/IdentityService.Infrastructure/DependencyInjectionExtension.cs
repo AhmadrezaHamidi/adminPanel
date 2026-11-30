@@ -10,6 +10,8 @@ using IdentityService.Infrastructure.Repositories.Identities.ActiveTokens;
 using IdentityService.Infrastructure.Repositories.Identities.PasswordChangeActiveTokens;
 using IdentityService.Infrastructure.Repositories.Identities.UsernameChangeActiveTokens;
 using IdentityService.Infrastructure.Repositories.RegexValidation;
+using IdentityService.Infrastructure.Repositories.SecurityEvents;
+using IdentityService.Domain.Entity.UserManagement.SecurityEvents;
 using IdentityService.Infrastructure.Repositories.UserManagement;
 using IdentityService.Infrastructure.Repositories.UserManagementPanel;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,6 +50,7 @@ public static class DependencyInjectionExtension
 
 
         services.AddScoped<IContentManagementRepository, ContentManagementRepository>();
+        services.AddScoped<IPanelSecurityEventRepository, PanelSecurityEventRepository>(); // پنتست CONF-12 / LOG-01..05
 
         services.AddHttpClient("ShahkarClient", client =>
         {

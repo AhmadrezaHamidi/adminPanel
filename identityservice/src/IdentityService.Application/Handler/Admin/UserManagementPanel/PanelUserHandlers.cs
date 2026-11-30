@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using IdentityService.Application.Services.SecurityEvents;
 using IdentityService.Domain.Entity;
+using IdentityService.Domain.Entity.UserManagement.SecurityEvents;
 using IdentityService.Domain.Models.User;
 using IdentityService.Domain.Services.UserManagementPanel;
 using Microsoft.Extensions.Configuration;
@@ -109,13 +111,22 @@ public sealed class SetPanelUserActiveCommandHandler : IBaseHandler<SetPanelUser
 {
     private readonly IPanelAccessControlRepository _repository;
 
-    public SetPanelUserActiveCommandHandler(IPanelAccessControlRepository repository) => _repository = repository;
+    private readonly ISecurityEventLogger _securityEvents;
+
+    public SetPanelUserActiveCommandHandler(IPanelAccessControlRepository repository, ISecurityEventLogger securityEvents)
+    {
+        _repository = repository;
+        _securityEvents = securityEvents;
+    }
 
     public async Task<BaseMessageResponse<bool>> Handle(SetPanelUserActiveCommand command, CancellationToken cancellationToken)
     {
         var updated = await _repository.SetPanelUserActiveAsync(command.Id, command.IsActive, cancellationToken);
         if (!updated)
             return MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.NotFound);
+
+        await _securityEvents.LogAsync(PanelSecurityEventType.UserStatusChanged, true, command.Id,
+            reason: command.IsActive ? "فعال شد" : "غیرفعال شد");
 
         var response = MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.DoneSuccessfully);
         response.Data = true;
@@ -544,16 +555,28 @@ public sealed class ResetPanelUserPasswordCommandHandler : IBaseHandler<ResetPan
 {
     private readonly IPanelAccessControlRepository _repository;
 
-    public ResetPanelUserPasswordCommandHandler(IPanelAccessControlRepository repository) => _repository = repository;
+    private readonly ISecurityEventLogger _securityEvents;
+
+    public ResetPanelUserPasswordCommandHandler(IPanelAccessControlRepository repository, ISecurityEventLogger securityEvents)
+    {
+        _repository = repository;
+        _securityEvents = securityEvents;
+    }
 
     public async Task<BaseMessageResponse<bool>> Handle(ResetPanelUserPasswordCommand command, CancellationToken cancellationToken)
     {
         if (!PanelUserRules.ValidPassword(command.NewPassword))
+        {
+            await _securityEvents.LogAsync(PanelSecurityEventType.PasswordReset, false, command.Id, reason: "رمز جدید ضعیف");
             return PanelUserRules.Fail<bool>(EResponseStatusCode.WrongParameters, "رمز عبور حداقل ۸ نویسه و شامل حرف و رقم باشد.");
+        }
 
         var updated = await _repository.SetPanelUserPasswordAsync(command.Id, PanelUserRules.HashPassword(command.NewPassword), true, cancellationToken);
         if (!updated)
             return MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.NotFound);
+
+        // LOG-04: رمز جدید لاگ نمی‌شود
+        await _securityEvents.LogAsync(PanelSecurityEventType.PasswordReset, true, command.Id, reason: "بازنشانی رمز توسط ادمین");
 
         var response = MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.DoneSuccessfully);
         response.Data = true;
@@ -568,12 +591,20 @@ public sealed class RevokePanelUserSessionsCommandHandler : IBaseHandler<RevokeP
 {
     private readonly IPanelAccessControlRepository _repository;
 
-    public RevokePanelUserSessionsCommandHandler(IPanelAccessControlRepository repository) => _repository = repository;
+    private readonly ISecurityEventLogger _securityEvents;
+
+    public RevokePanelUserSessionsCommandHandler(IPanelAccessControlRepository repository, ISecurityEventLogger securityEvents)
+    {
+        _repository = repository;
+        _securityEvents = securityEvents;
+    }
 
     public async Task<BaseMessageResponse<bool>> Handle(RevokePanelUserSessionsCommand command, CancellationToken cancellationToken)
     {
         if (await _repository.GetPanelUserAsync(command.Id, cancellationToken) is null)
             return MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.NotFound);
+
+        await _securityEvents.LogAsync(PanelSecurityEventType.SessionRevoked, true, command.Id, reason: "خروج اجباری توسط ادمین");
 
         var response = MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.DoneSuccessfully);
         response.Data = true;
