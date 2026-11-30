@@ -1,0 +1,49 @@
+# Planner دامنه AdminPanel
+
+این فایل را Claude در هر اجرای زمان‌بندی‌شده می‌خواند، اولین کار باز (`[ ]`) را انجام می‌دهد و تیک می‌زند (`[x]`). هر کار یک commit جدا است.
+
+## قواعد کار (از مهسا)
+- تغییرات تا حد ممکن کم باشند و مصرف token کم بماند (بدون subagent، فقط فایل‌های لازم خوانده شوند).
+- هر کار = کد + تست کنار آن. کد عمومی (template) باشد تا در پروژه‌های دیگر هم قابل استفاده باشد.
+- تغییر schema فقط با EF Core migration، نه SQL. از `DateTime.Now` (از `TimeProvider.GetLocalNow`) استفاده شود.
+- پیام‌های خطای جدید در کاتالوگ `scripts/GenerateMessages.cs` و در فایل‌های تولیدشده (resx، Designer و Exception) با همان فرمت اضافه شوند.
+- شاخه: `feature/adminpanel-domain-template` (PR #50، base: `fix/adminpanel-domain-weaknesses`). هر کار روی همین شاخه commit و push می‌شود.
+- dotnet در cloud نیست؛ کد با خواندن دقیق بررسی می‌شود و در پیام نهایی گفته می‌شود که کامپایل نشده است.
+- بعد از هر اجرا یک پیام کوتاه فارسی به مهسا در ترد «QA review AdminPanel domain fixes» داده می‌شود.
+- هیچ‌چیز merge نمی‌شود، مگر مهسا بگوید.
+- **گام بررسی پیش از هر بخش (کم‌هزینه):** فقط فایل‌های نام‌برده در همان بخش و یک نمونه مشابه موجود (مثلاً `LoginThrottle` برای Entity، Configuration، Profile و Repository، و `20261130100000_InitialCreate` برای migration) با grep یا sed خوانده شوند؛ بعد کد نوشته شود. هر بخش حداکثر یک بار مرور پس از نوشتن داشته باشد.
+- این فایل در repo هم هست: `AdminPanelMicroservice/docs/PLANNER.fa.md` (هر دو نسخه با هم به‌روز می‌شوند).
+
+## وضعیت
+
+### ۱. جدول، migration و API برای ApprovalRequest
+- [ ] **1.1 EF:** `ApprovalRequestEntity` + `ApprovalRequestEntityConfiguration` (schema `admin`، index یکتا روی `BusinessId`، index روی `(Status, ExpiresAt)`، `RowVersion`، طول‌ها از ثابت‌های Domain) + `ApprovalRequestEntityProfile` (ToDomain/ToEntity/Apply) + `DbSet` در `AppDbContext`.
+- [ ] **1.2 Migration:** `2026113013000000_AddApprovalRequest` + به‌روزرسانی `AppDbContextModelSnapshot`.
+- [ ] **1.3 Repository:** `IApprovalRequestsCommandRepository` (Retrieve، Insert، Update، RetrievePendingDueAsync) و پیاده‌سازی EF.
+- [ ] **1.4 Application:** `ApprovalService` عمومی با `Submit`، `Approve`، `Reject`، `Cancel`، `Get` و `List`. اجرای عملیات بعد از تأیید با `IApprovalHandler` (کلید Operation → handler)، که handlerها با Scrutor ثبت می‌شوند. اولین handler `panel-user.reset-password` است. هر تصمیم یک SecurityEvent ثبت می‌کند (در صورت نیاز نوع جدید در انتهای enum).
+- [ ] **1.5 API:** `api/v1/approvals`: POST، GET، GET `{id}`، POST `{id}/approve`، POST `{id}/reject`، POST `{id}/cancel`، با کلیدهای دسترسی `admin.approvals.read` و `admin.approvals.decide` (+ seed دسترسی در migration).
+- [ ] **1.6 تست:** ApprovalService با NSubstitute (self-approval، اجرای handler فقط بعد از تأیید، Applied بعد از اجرای موفق، handler ناموجود) + نگاشت Entity ↔ Domain (round-trip).
+
+### ۲. اعمال ValidityPeriod روی عضویت نقش‌ها
+- [ ] **2.1 Domain:** `PanelUserRole` فیلد اختیاری `ValidUntil` بگیرد. `Join(role, currentRoles, now, until?)` و `AssignRoles(..., until?)` اضافه شود؛ `ActiveRoleIdsAt(now)` فقط عضویت‌های منقضی‌نشده را بدهد. `ResolveScope` و بررسی دسترسی‌ها از عضویت‌های معتبر استفاده کنند.
+- [ ] **2.2 EF + migration:** ستون nullable `ValidUntil` روی جدول `PanelUserRole` (`AddRoleMembershipValidity`) + snapshot + mapping.
+- [ ] **2.3 Application/API:** فیلد اختیاری `ValidUntil` در درخواست‌های تغییر نقش کاربر و فرم نقش؛ query دسترسی (`PanelAccess/me` و Resolve) عضویت منقضی را حساب نکند.
+- [ ] **2.4 تست:** عضویت قبل و بعد از پایان، `ResolveScope` با عضویت منقضی، نگاشت.
+
+### ۳. Domain Event و بازبینی دوره‌ای دسترسی
+- [ ] **3.1 Domain Event عمومی (template):** `IDomainEvent`، `IHasDomainEvents` و کلاس `DomainEvents` (لیست + `Raise` + `Clear`) در Domain/Common، بدون تغییر `AggregateRoot` کامن. PanelUser این رویدادها را raise کند: `PanelUserDeactivated`، `PanelUserSuspended`، `PanelUserLocked`، `PasswordChanged` و `RolesChanged`.
+- [ ] **3.2 Dispatch:** بعد از `SaveChanges` موفق، `EfCoreUnitOfWork` رویدادهای aggregateهای tracked را با MediatR (`INotification`) publish کند. یک handler بستن نشست‌ها را از `PanelSessionRevoker` صدا بزند. فراخوانی‌های مستقیم فعلی فعلاً بمانند (تغییر کم) و در PR توضیح داده شود.
+- [ ] **3.3 بازبینی دوره‌ای دسترسی:** Aggregate `AccessReview` (یک دوره: Open → Closed) با `AccessReviewItem` برای هر (کاربر، نقش): `Confirm` و `Revoke` توسط بازبین. آیتمی که تا مهلت تصمیم نگرفته، در `Close` خودکار Revoke شود. از `StateMachine` و `ValidityPeriod` استفاده شود.
+- [ ] **3.4 EF + migration + API** برای AccessReview (`api/v1/access-reviews`).
+- [ ] **3.5 Job‌ها:** یک `BackgroundService` ساده (یا Hangfire اگر در پروژه باشد) برای: منقضی کردن ApprovalRequestها (`ExpireIfDue`)، تعلیق کاربران بی‌فعالیت (`SuspendIfDormant`)، بستن بازبینی‌های سررسیده. فاصله‌ها از تنظیمات خوانده شوند.
+- [ ] **3.6 تست:** raise و clear رویدادها، dispatch بعد از save (و عدم dispatch در صورت خطا)، Confirm/Revoke/Close خودکار.
+
+### ۴. تست‌ها و غنی‌سازی بیشتر
+- [ ] **4.1** تست نگاشت EF برای PanelUser با وضعیت‌های Suspended و Locked (عدد ۳ و ۴).
+- [ ] **4.2** وصل کردن `SegregationOfDutiesPolicy` به `AssignRoles`/`Join` در PanelUserService و RoleService (جفت‌ها از تنظیمات `Sod:Conflicts`) + تست.
+- [ ] **4.3** وصل کردن `PasswordPolicy` به Login (`RequirePasswordChangeIfExpired` در مرحله رمز، تنظیم `Password:MaxAgeDays`) + تست.
+- [ ] **4.4** تاریخچه رمز (۵ رمز آخر تکراری نباشد): جدول `PanelUserPasswordHistory` + migration + تست.
+- [ ] **4.5** به‌روزرسانی PDF قواعد کسب‌وکار (`domain-business.fa.pdf`) با بخش‌های جدید.
+
+## گزارش اجراها
+- 2026-11-30: PR #50 (template: StateMachine، ValidityPeriod، ApprovalRequest، چرخه عمر کاربر، PasswordPolicy، SoD) ساخته شد. اجرای بعدی حدود 2026-11-30 ساعت 08:42 به وقت لس‌آنجلس است.
