@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
@@ -39,6 +40,7 @@ public class AuthenticationService(
     ILoginChallengesCommandRepository challenges,
     IPanelSessionsCommandRepository sessions,
     IPanelSessionPolicy sessionPolicy,
+    IPanelSessionRevoker sessionRevoker,
     ICaptchaValidator captcha,
     ISmsSender sms,
     IOtpCodeGenerator otpCodes,
@@ -140,7 +142,7 @@ public class AuthenticationService(
 
         await users.UpdateAsync(user, ct);
         await challenges.UpdateAsync(challenge, ct);
-        await EndSessionsAsync(user, ESessionEndReason.PasswordChanged, now, ct);
+        await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value,
             "temporary password replaced at login", ct);
         if (!await TrySaveAsync(ct))
@@ -278,7 +280,7 @@ public class AuthenticationService(
         }
 
         await users.UpdateAsync(user, ct);
-        await EndSessionsAsync(user, ESessionEndReason.PasswordChanged, now, ct);
+        await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value, null, ct);
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<bool>();
@@ -310,17 +312,6 @@ public class AuthenticationService(
         var code = otpCodes.Next();
         challenge.SendCode(code, device, now);
         return await sms.SendLoginCodeAsync(challenge.Mobile.Value, code.Value, ct);
-    }
-
-    private async Task EndSessionsAsync(PanelUser user, ESessionEndReason reason, DateTime now, CancellationToken ct)
-    {
-        var ended = sessionPolicy.EndAll(await sessions.RetrieveActiveAsync(user.BusinessId, now, ct), reason, now);
-        if (ended.Count == 0)
-            return;
-
-        await sessions.UpdateAsync(ended, ct);
-        await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.BusinessId, user.UserName.Value,
-            $"{reason}: {ended.Count} session(s)", ct);
     }
 
     private static LoginResponse StepResponse(LoginChallenge challenge) => new()

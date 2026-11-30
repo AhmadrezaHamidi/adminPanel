@@ -2,6 +2,7 @@ using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Roles;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
@@ -34,8 +35,7 @@ public class RoleService(
     IRolesQueryRepository rolesQuery,
     IPermissionsCommandRepository permissions,
     IPanelUsersCommandRepository users,
-    IPanelSessionsCommandRepository sessions,
-    IPanelSessionPolicy sessionPolicy,
+    IPanelSessionRevoker sessionRevoker,
     ISecurityEventLog securityLog,
     IRequestContext requestContext,
     IUnitOfWork unitOfWork,
@@ -66,7 +66,7 @@ public class RoleService(
             {
                 user.Join(role, await CurrentRolesAsync(user, ct), now);
                 await users.UpdateAsync(user, ct);
-                await EndSessionsAsync(user, now, ct);
+                await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
 
             return await SaveAsync(role, request.Kind, ct);
@@ -115,7 +115,7 @@ public class RoleService(
             {
                 user.Leave(role.BusinessId, now);
                 await users.UpdateAsync(user, ct);
-                await EndSessionsAsync(user, now, ct);
+                await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
 
             var currentIds = current.Select(user => user.BusinessId).ToHashSet();
@@ -124,14 +124,14 @@ public class RoleService(
                 if (currentIds.Contains(user.BusinessId))
                 {
                     if (accessChanged)
-                        await EndSessionsAsync(user, now, ct);
+                        await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
 
                     continue;
                 }
 
                 user.Join(role, await CurrentRolesAsync(user, ct), now);
                 await users.UpdateAsync(user, ct);
-                await EndSessionsAsync(user, now, ct);
+                await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
 
             return await SaveAsync(role, role.Kind, ct);
@@ -158,7 +158,7 @@ public class RoleService(
 
         await roles.UpdateAsync(role, ct);
         foreach (var user in await users.RetrieveMembersAsync(role.BusinessId, ct))
-            await EndSessionsAsync(user, now, ct);
+            await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
 
         return await SaveAsync(role, role.Kind, ct);
     }
@@ -196,18 +196,6 @@ public class RoleService(
 
     private async Task<IReadOnlyCollection<Role>> CurrentRolesAsync(PanelUser user, CancellationToken ct) =>
         await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);
-
-    private async Task EndSessionsAsync(PanelUser user, DateTime now, CancellationToken ct)
-    {
-        var ended = sessionPolicy.EndAll(await sessions.RetrieveActiveAsync(user.BusinessId, now, ct),
-            ESessionEndReason.AccessChanged, now);
-        if (ended.Count == 0)
-            return;
-
-        await sessions.UpdateAsync(ended, ct);
-        await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.BusinessId, user.UserName.Value,
-            $"{ESessionEndReason.AccessChanged}: {ended.Count} session(s)", ct);
-    }
 
     private async Task<Result<RoleDetailResponse>> SaveAsync(Role role, ERoleKind kind, CancellationToken ct)
     {

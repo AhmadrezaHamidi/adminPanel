@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OmidBank.AdminPanel.Core.ApplicationService.Behaviors;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
@@ -25,6 +26,7 @@ public static class DependencyInjectionExtension
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPanelSessionPolicy, PanelSessionPolicy>();
         services.AddScoped<ISecurityEventLog, SecurityEventLog>();
+        services.AddScoped<IPanelSessionRevoker, PanelSessionRevoker>();
 
         services.Scan(scan => scan
             .FromAssemblies(currentAssembly)
