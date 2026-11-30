@@ -31,12 +31,12 @@
 - [x] **2.4 تست:** عضویت قبل و بعد از پایان، `ResolveScope` با عضویت منقضی، نگاشت.
 
 ### ۳. Domain Event و بازبینی دوره‌ای دسترسی
-- [ ] **3.1 Domain Event عمومی (template):** `IDomainEvent`، `IHasDomainEvents` و کلاس `DomainEvents` (لیست + `Raise` + `Clear`) در Domain/Common، بدون تغییر `AggregateRoot` کامن. PanelUser این رویدادها را raise کند: `PanelUserDeactivated`، `PanelUserSuspended`، `PanelUserLocked`، `PasswordChanged` و `RolesChanged`.
-- [ ] **3.2 Dispatch:** بعد از `SaveChanges` موفق، `EfCoreUnitOfWork` رویدادهای aggregateهای tracked را با MediatR (`INotification`) publish کند. یک handler بستن نشست‌ها را از `PanelSessionRevoker` صدا بزند. فراخوانی‌های مستقیم فعلی فعلاً بمانند (تغییر کم) و در PR توضیح داده شود.
-- [ ] **3.3 بازبینی دوره‌ای دسترسی:** Aggregate `AccessReview` (یک دوره: Open → Closed) با `AccessReviewItem` برای هر (کاربر، نقش): `Confirm` و `Revoke` توسط بازبین. آیتمی که تا مهلت تصمیم نگرفته، در `Close` خودکار Revoke شود. از `StateMachine` و `ValidityPeriod` استفاده شود.
-- [ ] **3.4 EF + migration + API** برای AccessReview (`api/v1/access-reviews`).
-- [ ] **3.5 Job‌ها:** یک `BackgroundService` ساده (یا Hangfire اگر در پروژه باشد) برای: منقضی کردن ApprovalRequestها (`ExpireIfDue`)، تعلیق کاربران بی‌فعالیت (`SuspendIfDormant`)، بستن بازبینی‌های سررسیده. فاصله‌ها از تنظیمات خوانده شوند.
-- [ ] **3.6 تست:** raise و clear رویدادها، dispatch بعد از save (و عدم dispatch در صورت خطا)، Confirm/Revoke/Close خودکار.
+- [x] **3.1 Domain Event عمومی (template):** `IDomainEvent`، `IHasDomainEvents` و کلاس `DomainEvents` (لیست + `Raise` + `Clear`) در Domain/Common، بدون تغییر `AggregateRoot` کامن. PanelUser این رویدادها را raise کند: `PanelUserDeactivated`، `PanelUserSuspended`، `PanelUserLocked`، `PasswordChanged` و `RolesChanged`.
+- [x] **3.2 Dispatch:** بعد از `SaveChanges` موفق، `EfCoreUnitOfWork` رویدادهای aggregateهای tracked را با MediatR (`INotification`) publish کند. یک handler بستن نشست‌ها را از `PanelSessionRevoker` صدا بزند. فراخوانی‌های مستقیم فعلی فعلاً بمانند (تغییر کم) و در PR توضیح داده شود.
+- [x] **3.3 بازبینی دوره‌ای دسترسی:** Aggregate `AccessReview` (یک دوره: Open → Closed) با `AccessReviewItem` برای هر (کاربر، نقش): `Confirm` و `Revoke` توسط بازبین. آیتمی که تا مهلت تصمیم نگرفته، در `Close` خودکار Revoke شود. از `StateMachine` و `ValidityPeriod` استفاده شود.
+- [x] **3.4 EF + migration + API** برای AccessReview (`api/v1/access-reviews`).
+- [x] **3.5 Job‌ها:** یک `BackgroundService` ساده (یا Hangfire اگر در پروژه باشد) برای: منقضی کردن ApprovalRequestها (`ExpireIfDue`)، تعلیق کاربران بی‌فعالیت (`SuspendIfDormant`)، بستن بازبینی‌های سررسیده. فاصله‌ها از تنظیمات خوانده شوند.
+- [x] **3.6 تست:** raise و clear رویدادها، dispatch بعد از save (و عدم dispatch در صورت خطا)، Confirm/Revoke/Close خودکار.
 
 ### ۴. تست‌ها و غنی‌سازی بیشتر
 - [ ] **4.1** تست نگاشت EF برای PanelUser با وضعیت‌های Suspended و Locked (عدد ۳ و ۴).
@@ -49,3 +49,4 @@
 - 2026-11-30: PR #50 (template: StateMachine، ValidityPeriod، ApprovalRequest، چرخه عمر کاربر، PasswordPolicy، SoD) ساخته شد. اجرای بعدی حدود 2026-11-30 ساعت 08:42 به وقت لس‌آنجلس است.
 - 2026-11-30 (اجرای زمان‌بندی‌شده): بخش ۱ کامل شد (۴ commit). نکته‌ها: رمز موقتِ بازنشانی در Payload ذخیره نمی‌شود و فقط یک‌بار در پاسخ Approve برمی‌گردد؛ اگر handler خطا بدهد، تأیید هم ذخیره نمی‌شود؛ کلیدهای دسترسی جدید در `PanelPermissionKeys.All` هستند (seeder محیط توسعه آن‌ها را می‌سازد) و seed با SQL در migration گذاشته نشد (قاعده: بدون SQL). Submit و Cancel با `admin.approvals.read` و Approve و Reject با `admin.approvals.decide`. کامپایل نشده است. بعدی: بخش ۲ (ValidityPeriod روی عضویت نقش).
 - 2026-11-30: بخش ۲ کامل شد (۴ commit، migration `20261130140000_AddRoleMembershipValidity`). عضویت منقضی حذف نمی‌شود ولی دسترسی نمی‌دهد (Resolve، بررسی scope در فرم نقش و ChangeProfile)؛ Join دوباره تاریخ پایان را تمدید می‌کند. فیلدها: `ValidUntil` در تغییر نقش کاربر و `MembersValidUntil` در فرم نقش (برای اعضای تازه). کامپایل نشده است. بعدی: بخش ۳.
+- 2026-11-30 (اجرای زمان‌بندی‌شده دوم): بخش ۳ کامل شد (۷ commit، migration `20261130150000_AddAccessReview`). رویدادها بعد از SaveChanges موفق با MediatR منتشر می‌شوند (repository کاربر aggregate را در `AggregateTracker` ثبت می‌کند؛ اگر save خطا بدهد چیزی منتشر نمی‌شود و خطای handler فقط log می‌شود). فراخوانی‌های مستقیم `PanelSessionRevoker` مانده‌اند و handler جدید فقط پشتیبان است. بستن بازبینی، عضویت‌های لغوشده را با `Leave` حذف می‌کند و رویداد `RolesChanged` نشست‌ها را می‌بندد. Job: `MaintenanceJob` در Host (تنظیمات `Maintenance`: Interval، DormantAfter، Enabled). کلیدهای دسترسی `admin.access-reviews.read/decide`. برای تست، بسته `Microsoft.EntityFrameworkCore.InMemory` به پروژه تست اضافه شد. کامپایل نشده است. بعدی: بخش ۴.
