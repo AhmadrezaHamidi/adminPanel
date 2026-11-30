@@ -160,8 +160,9 @@ public partial class PanelUser : AggregateRoot<long>
         ArgumentNullException.ThrowIfNull(currentRoles);
 
         var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
-        // Inactive roles are left out, as in ResolveScope: they give no access, so they need no scope.
-        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && IsMemberOf(role.BusinessId))],
+        // Inactive roles and expired memberships are left out, as in ResolveScope: they give no access, so they need no scope.
+        var activeIds = ActiveRoleIdsAt(now);
+        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && activeIds.Contains(role.BusinessId))],
             CompanyId, branchCode);
 
         ApplyProfile(profile);
@@ -302,7 +303,7 @@ public partial class PanelUser : AggregateRoot<long>
     /// User form: replaces the user's roles (groups stay). At least one active role; a global role is enough,
     /// otherwise every role has the same scope and the user has the branch or the company it needs.
     /// </summary>
-    public void AssignRoles(IReadOnlyCollection<Role> roles, string? companyId, DateTime now)
+    public void AssignRoles(IReadOnlyCollection<Role> roles, string? companyId, DateTime now, DateTime? until = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
         if (roles.Count == 0)
@@ -311,13 +312,14 @@ public partial class PanelUser : AggregateRoot<long>
             throw new RoleKindMismatchException();
         if (roles.Any(role => !role.IsActive))
             throw new RoleInactiveException();
+        ValidityPeriod.Of(now, until); // check the end before anything changes
 
         var company = Domain.PanelUsers.CompanyId.OfOptional(companyId);
         EnsureScopes(roles, company);
 
         _roles.RemoveAll(membership => membership.RoleKind == ERoleKind.Role);
         foreach (var role in roles.DistinctBy(role => role.BusinessId))
-            _roles.Add(PanelUserRole.Join(role));
+            _roles.Add(PanelUserRole.Join(role, now, until));
 
         CompanyId = roles.Any(role => role.Scope == ERoleScope.Company) && roles.All(role => role.Scope != ERoleScope.Global)
             ? company
@@ -327,13 +329,19 @@ public partial class PanelUser : AggregateRoot<long>
 
     /// <summary>
     /// Role/group form adds this user. A role must fit the scope of the user's current roles
-    /// (<paramref name="currentRoles"/>, the roles this user already has).
+    /// (<paramref name="currentRoles"/>, the roles this user already has). <paramref name="until"/> ends the membership
+    /// (temporary access); joining again renews the end date of an existing membership.
     /// </summary>
-    public void Join(Role role, IReadOnlyCollection<Role> currentRoles, DateTime now)
+    public void Join(Role role, IReadOnlyCollection<Role> currentRoles, DateTime now, DateTime? until = null)
     {
         ArgumentNullException.ThrowIfNull(role);
-        if (IsMemberOf(role.BusinessId))
+        var existing = _roles.Find(membership => membership.RoleId == role.BusinessId);
+        if (existing is not null)
+        {
+            if (existing.RenewUntil(now, until))
+                ModifiedAt = now;
             return;
+        }
 
         // Domain fix 3: the same rule as AssignRoles; nobody joins a role or group that is switched off.
         if (!role.IsActive)
@@ -342,7 +350,7 @@ public partial class PanelUser : AggregateRoot<long>
         if (role.Kind == ERoleKind.Role)
             EnsureScopes([.. currentRoles.Where(current => current.Kind == ERoleKind.Role), role], CompanyId);
 
-        _roles.Add(PanelUserRole.Join(role));
+        _roles.Add(PanelUserRole.Join(role, now, until));
         ModifiedAt = now;
     }
 
@@ -355,6 +363,10 @@ public partial class PanelUser : AggregateRoot<long>
     }
 
     public bool IsMemberOf(Guid roleId) => _roles.Any(membership => membership.RoleId == roleId);
+
+    /// <summary>The roles and groups that give access at <paramref name="now"/> (expired memberships left out).</summary>
+    public IReadOnlyList<Guid> ActiveRoleIdsAt(DateTime now) =>
+        [.. _roles.Where(membership => membership.IsActiveAt(now)).Select(membership => membership.RoleId)];
 
     /// <summary>
     /// The data scope from the user's active roles that grant permissions (<paramref name="keyedRoles"/>); old roles
