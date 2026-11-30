@@ -124,8 +124,8 @@ public partial class Permission : AggregateRoot<long>
     }
 
     /// <summary>
-    /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند تا
-    /// فراخواننده رویداد امنیتی، بستن نشست‌ها و ModifiedAt را تکرار نکند.
+    /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند،
+    /// ModifiedAt عوض نمی‌شود و فراخواننده چیزی ذخیره نمی‌کند.
     /// </summary>
     public bool Activate(DateTime now)
     {

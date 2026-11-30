@@ -47,7 +47,7 @@ public class LoginThrottle : AggregateRoot<long>
     {
     }
 
-    /// <summary>شمارنده تازه با صفر اشتباه برای اولین رمز اشتباه یک نام.</summary>
+    /// <summary>شمارنده تازه با صفر اشتباه برای یک کلید (هش نام، نه متن تایپ‌شده).</summary>
     /// <param name="key">مقداری که <see cref="Normalize"/> برگردانده؛ Repository ردیف را با همین کلید پیدا می‌کند. کلید خالی خطا می‌دهد.</param>
     public static LoginThrottle Start(string key, DateTime now)
     {

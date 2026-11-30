@@ -140,8 +140,8 @@ public class Role : AggregateRoot<long>
     public bool Grants(Guid permissionId) => _permissions.Any(granted => granted.PermissionId == permissionId);
 
     /// <summary>
-    /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند تا
-    /// فراخواننده رویداد امنیتی، بستن نشست‌ها و ModifiedAt را تکرار نکند.
+    /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند
+    /// و ModifiedAt عوض نمی‌شود. (RoleService با بررسی IsActive پیش از صدا زدن، نشست اعضا را فقط در تغییر واقعی می‌بندد.)
     /// </summary>
     public bool Activate(DateTime now)
     {

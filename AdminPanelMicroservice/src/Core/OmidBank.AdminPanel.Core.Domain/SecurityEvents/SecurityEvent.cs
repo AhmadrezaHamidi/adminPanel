@@ -31,7 +31,10 @@ public partial class SecurityEvent : AggregateRoot<long>
     /// <summary>کاربری که رویداد درباره اوست؛ برای نام کاربری ناموجود <c>null</c> است.</summary>
     public Guid? PanelUserId { get; private set; }
 
-    /// <summary>نام کاربری‌ای که وارد شده، حتی اگر چنین کاربری وجود نداشته باشد (برای ردگیری حمله حدس نام کاربری).</summary>
+    /// <summary>
+    /// نام کاربری مرتبط. برای کاربر موجود نام ذخیره‌شده او؛ برای نامی که به هیچ کاربری نمی‌خورد فقط شکل ماسک‌شده
+    /// (مثل <c>ab***(9)</c>)، چون ممکن است رمزی باشد که در فیلد نام تایپ شده (Domain fix 12، LOG-04).
+    /// </summary>
     public string? UserName { get; private set; }
 
     /// <summary>ادمینی که عملیات را انجام داده (ریست رمز، غیرفعال‌سازی، خروج اجباری)؛ برای رویدادهای خود کاربر <c>null</c>.</summary>
