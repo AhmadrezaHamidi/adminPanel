@@ -128,7 +128,7 @@ public class Role : AggregateRoot<long>
 
     /// <summary>
     /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
-    /// skips the security event, ending sessions and ModifiedAt.
+    /// skips ending the members' sessions and the save.
     /// </summary>
     public bool Activate(DateTime now)
     {

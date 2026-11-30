@@ -57,10 +57,11 @@ public class RoleService(
 
         try
         {
+            // Domain fix 3 lets nobody join an inactive role, but this form may create an inactive role with its
+            // members: they join while it is active, and it is switched off afterwards.
             var role = Role.Register(request.Kind, request.PersianTitle, request.Title, request.Description,
-                request.Scope, request.IsActive, requestContext.CurrentUserId, now);
+                request.Scope, true, requestContext.CurrentUserId, now);
             role.GrantPermissions(granted, now);
-            await roles.InsertAsync(role, ct);
 
             foreach (var user in members)
             {
@@ -68,6 +69,11 @@ public class RoleService(
                 await users.UpdateAsync(user, ct);
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
+
+            if (!request.IsActive)
+                role.Deactivate(now);
+
+            await roles.InsertAsync(role, ct);
 
             return await SaveAsync(role, request.Kind, ct);
         }
@@ -102,12 +108,9 @@ public class RoleService(
 
             role.Update(request.PersianTitle, request.Title, request.Description, now);
             role.GrantPermissions(granted, now);
-            if (request.IsActive)
-                role.Activate(now);
-            else
-                role.Deactivate(now);
 
-            await roles.UpdateAsync(role, ct);
+            // Domain fix 3: new members join while the role is active; switching it off comes after them.
+            role.Activate(now);
 
             var current = await users.RetrieveMembersAsync(role.BusinessId, ct);
             var wantedIds = wanted.Select(user => user.BusinessId).ToHashSet();
@@ -134,6 +137,10 @@ public class RoleService(
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
 
+            if (!request.IsActive)
+                role.Deactivate(now);
+
+            await roles.UpdateAsync(role, ct);
             return await SaveAsync(role, role.Kind, ct);
         }
         catch (BusinessException exception)
@@ -147,14 +154,9 @@ public class RoleService(
         var role = await roles.RetrieveAsync(id, ct);
         if (role is null)
             return NotFound();
-        if (role.IsActive == isActive)
-            return await SuccessAsync(role, ct);
-
         var now = Now();
-        if (isActive)
-            role.Activate(now);
-        else
-            role.Deactivate(now);
+        if (!(isActive ? role.Activate(now) : role.Deactivate(now)))
+            return await SuccessAsync(role, ct);
 
         await roles.UpdateAsync(role, ct);
         foreach (var user in await users.RetrieveMembersAsync(role.BusinessId, ct))

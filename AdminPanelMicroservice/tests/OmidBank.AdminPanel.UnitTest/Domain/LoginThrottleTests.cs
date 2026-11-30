@@ -47,6 +47,9 @@ public class LoginThrottleTests
     [Fact]
     public void user_names_are_one_key_whatever_the_case()
     {
-        LoginThrottle.Normalize("  M.Karimi ").Should().Be("m.karimi");
+        var key = LoginThrottle.Normalize("  M.Karimi ");
+
+        key.Should().Be(LoginThrottle.Normalize("m.karimi"));
+        key.Should().HaveLength(44).And.NotContainEquivalentOf("karimi");
     }
 }

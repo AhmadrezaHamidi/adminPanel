@@ -113,7 +113,7 @@ public partial class Permission : AggregateRoot<long>
 
     /// <summary>
     /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
-    /// skips the security event, ending sessions and ModifiedAt.
+    /// skips the save.
     /// </summary>
     public bool Activate(DateTime now)
     {
