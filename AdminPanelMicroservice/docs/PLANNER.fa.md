@@ -17,12 +17,12 @@
 ## وضعیت
 
 ### ۱. جدول، migration و API برای ApprovalRequest
-- [ ] **1.1 EF:** `ApprovalRequestEntity` + `ApprovalRequestEntityConfiguration` (schema `admin`، index یکتا روی `BusinessId`، index روی `(Status, ExpiresAt)`، `RowVersion`، طول‌ها از ثابت‌های Domain) + `ApprovalRequestEntityProfile` (ToDomain/ToEntity/Apply) + `DbSet` در `AppDbContext`.
-- [ ] **1.2 Migration:** `2026113013000000_AddApprovalRequest` + به‌روزرسانی `AppDbContextModelSnapshot`.
-- [ ] **1.3 Repository:** `IApprovalRequestsCommandRepository` (Retrieve، Insert، Update، RetrievePendingDueAsync) و پیاده‌سازی EF.
-- [ ] **1.4 Application:** `ApprovalService` عمومی با `Submit`، `Approve`، `Reject`، `Cancel`، `Get` و `List`. اجرای عملیات بعد از تأیید با `IApprovalHandler` (کلید Operation → handler)، که handlerها با Scrutor ثبت می‌شوند. اولین handler `panel-user.reset-password` است. هر تصمیم یک SecurityEvent ثبت می‌کند (در صورت نیاز نوع جدید در انتهای enum).
-- [ ] **1.5 API:** `api/v1/approvals`: POST، GET، GET `{id}`، POST `{id}/approve`، POST `{id}/reject`، POST `{id}/cancel`، با کلیدهای دسترسی `admin.approvals.read` و `admin.approvals.decide` (+ seed دسترسی در migration).
-- [ ] **1.6 تست:** ApprovalService با NSubstitute (self-approval، اجرای handler فقط بعد از تأیید، Applied بعد از اجرای موفق، handler ناموجود) + نگاشت Entity ↔ Domain (round-trip).
+- [x] **1.1 EF:** `ApprovalRequestEntity` + `ApprovalRequestEntityConfiguration` (schema `admin`، index یکتا روی `BusinessId`، index روی `(Status, ExpiresAt)`، `RowVersion`، طول‌ها از ثابت‌های Domain) + `ApprovalRequestEntityProfile` (ToDomain/ToEntity/Apply) + `DbSet` در `AppDbContext`.
+- [x] **1.2 Migration:** `20261130130000_AddApprovalRequest` + به‌روزرسانی `AppDbContextModelSnapshot`.
+- [x] **1.3 Repository:** `IApprovalRequestsCommandRepository` (Retrieve، Insert، Update، RetrievePendingDueAsync) و پیاده‌سازی EF.
+- [x] **1.4 Application:** `ApprovalService` عمومی با `Submit`، `Approve`، `Reject`، `Cancel`، `Get` و `List`. اجرای عملیات بعد از تأیید با `IApprovalHandler` (کلید Operation → handler)، که handlerها با Scrutor ثبت می‌شوند. اولین handler `panel-user.reset-password` است. هر تصمیم یک SecurityEvent ثبت می‌کند (در صورت نیاز نوع جدید در انتهای enum).
+- [x] **1.5 API:** `api/v1/approvals`: POST، GET، GET `{id}`، POST `{id}/approve`، POST `{id}/reject`، POST `{id}/cancel`، با کلیدهای دسترسی `admin.approvals.read` و `admin.approvals.decide` (+ seed دسترسی در migration).
+- [x] **1.6 تست:** ApprovalService با NSubstitute (self-approval، اجرای handler فقط بعد از تأیید، Applied بعد از اجرای موفق، handler ناموجود) + نگاشت Entity ↔ Domain (round-trip).
 
 ### ۲. اعمال ValidityPeriod روی عضویت نقش‌ها
 - [ ] **2.1 Domain:** `PanelUserRole` فیلد اختیاری `ValidUntil` بگیرد. `Join(role, currentRoles, now, until?)` و `AssignRoles(..., until?)` اضافه شود؛ `ActiveRoleIdsAt(now)` فقط عضویت‌های منقضی‌نشده را بدهد. `ResolveScope` و بررسی دسترسی‌ها از عضویت‌های معتبر استفاده کنند.
@@ -47,3 +47,4 @@
 
 ## گزارش اجراها
 - 2026-11-30: PR #50 (template: StateMachine، ValidityPeriod، ApprovalRequest، چرخه عمر کاربر، PasswordPolicy، SoD) ساخته شد. اجرای بعدی حدود 2026-11-30 ساعت 08:42 به وقت لس‌آنجلس است.
+- 2026-11-30 (اجرای زمان‌بندی‌شده): بخش ۱ کامل شد (۴ commit). نکته‌ها: رمز موقتِ بازنشانی در Payload ذخیره نمی‌شود و فقط یک‌بار در پاسخ Approve برمی‌گردد؛ اگر handler خطا بدهد، تأیید هم ذخیره نمی‌شود؛ کلیدهای دسترسی جدید در `PanelPermissionKeys.All` هستند (seeder محیط توسعه آن‌ها را می‌سازد) و seed با SQL در migration گذاشته نشد (قاعده: بدون SQL). Submit و Cancel با `admin.approvals.read` و Approve و Reject با `admin.approvals.decide`. کامپایل نشده است. بعدی: بخش ۲ (ValidityPeriod روی عضویت نقش).
