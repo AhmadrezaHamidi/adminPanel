@@ -7,6 +7,9 @@ namespace Admin.Api.Controllers;
 /// <summary>دسترسی کاربر جاری برای فرانت: کدام تب‌ها و دکمه‌ها نمایش داده شوند (معیار پذیرش ۱).</summary>
 [ApiController]
 [Route("Panel")]
+// نسخهٔ ۱ (پیش‌فرض، بدون هدر) و ۲ (فرانت هدر x-api-version: 2 می‌فرستد) هر دو پذیرفته می‌شوند
+[ApiVersion("1")]
+[ApiVersion("2")]
 public sealed class PanelAccessController : ControllerBase
 {
     [HttpGet("Profile")]

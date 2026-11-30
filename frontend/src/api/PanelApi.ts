@@ -47,9 +47,10 @@ export interface PanelApi {
     get(schemeId: number): Promise<T.BasicInfo>;
     update(schemeId: number, input: Omit<T.BasicInfo, 'schemeId'>): Promise<T.BasicInfo>;
     plans(schemeId: number): Promise<T.Plan[]>;
-    reasons(type: T.ReasonType): Promise<T.Reason[]>;
-    createReason(type: T.ReasonType, title: string): Promise<T.Reason>;
-    deleteReason(id: number): Promise<void>;
+    /** فهرست‌ها مال هر طرح‌اند (BasicInfo/Schemes/{schemeId}/Reasons)؛ schemeId پیش‌فرض ۱ = نگین میثاق. */
+    reasons(type: T.ReasonType, schemeId?: number): Promise<T.Reason[]>;
+    createReason(type: T.ReasonType, title: string, schemeId?: number): Promise<T.Reason>;
+    deleteReason(id: number, schemeId?: number): Promise<void>;
   };
   companies: {
     search(q: { term?: string; status?: T.CompanyStatus; page?: number; pageSize?: number }): Promise<T.CompanySearchResult>;

@@ -172,7 +172,8 @@ SELECT @n = COUNT(*), @dm = STRING_AGG(CAST(c.ActionName AS NVARCHAR(MAX)), N', 
 FROM dbo.PanelMenu c
 LEFT JOIN dbo.PanelMenu t ON t.Id = c.ParentId
 WHERE c.ParentId IS NOT NULL AND (c.ActionName LIKE 'facility.%' OR c.ActionName LIKE 'admin.%')
-  AND (t.Id IS NULL OR t.IsActive = 0 OR t.ParentId IS NOT NULL
+  AND c.Url IS NULL AND NOT EXISTS (SELECT 1 FROM dbo.PanelMenu x WHERE x.ParentId = c.Id)  -- سرویس (برگ)
+  AND (t.Id IS NULL OR t.IsActive = 0
        OR NOT (t.ActionName LIKE 'facility.%' OR t.ActionName LIKE 'admin.%'));
 INSERT #R VALUES (N'هر سرویس زیر یک تب فعال کلیددار است', N'ساختار', IIF(@n = 0, 'PASS', 'FAIL'), ISNULL(LEFT(@dm, 400), N'-'));
 
@@ -262,8 +263,10 @@ SELECT CONCAT(N'تب‌های ', t.UserName, N' مطابق ماتریس'), N'م�
        IIF(ISNULL(x.Actual, '') = t.Expected, 'PASS', 'FAIL'), x.Actual
 FROM @Tabs t
 OUTER APPLY (SELECT STRING_AGG(a.[Key], ',') WITHIN GROUP (ORDER BY a.[Key]) AS Actual
-             FROM #Access a JOIN dbo.PanelMenu m ON m.ActionName = a.[Key] AND m.ParentId IS NULL
-             WHERE a.UserName = t.UserName) x;
+             FROM #Access a JOIN dbo.PanelMenu m ON m.ActionName = a.[Key]
+             LEFT JOIN dbo.PanelMenu p ON p.Id = m.ParentId
+             WHERE (p.Id IS NULL OR NOT (p.ActionName LIKE 'facility.%' OR p.ActionName LIKE 'admin.%'))
+               AND a.UserName = t.UserName) x;
 
 SELECT No, Result, Story, Test, Detail FROM #R ORDER BY No;
 SELECT COUNT(*) AS Total, SUM(IIF(Result = 'PASS', 1, 0)) AS Passed, SUM(IIF(Result = 'FAIL', 1, 0)) AS Failed FROM #R;

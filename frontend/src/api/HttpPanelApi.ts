@@ -12,8 +12,9 @@ const ADMIN = '/api/admin';
 const UM = `${ADMIN}/UserManagement`;
 const FAC = '/api/facility';
 /** Admin.Api: کنترلرهای Authentication و UserManagement فقط [ApiVersion("2")] هستند و نسخهٔ پیش‌فرض 1 است؛
- * بدون هدر x-api-version: 2 درخواست رد می‌شود. Panel/Profile نسخه ندارد (پیش‌فرض) و هدر نمی‌گیرد. */
-const ADMIN_V2 = [`${ADMIN}/Authentication/`, `${UM}/`];
+ * بدون هدر x-api-version: 2 درخواست رد می‌شود. Panel/Profile هم روی Identity ِ Stage بدون این هدر 500 می‌دهد،
+ * پس همهٔ مسیرهای Admin.Api (Authentication، UserManagement، Panel) هدر نسخهٔ ۲ را می‌گیرند. */
+const ADMIN_V2 = [`${ADMIN}/Authentication/`, `${UM}/`, `${ADMIN}/Panel/`];
 export const apiVersionHeaders = (url: string): Record<string, string> =>
   ADMIN_V2.some((p) => url.startsWith(p)) ? { 'x-api-version': '2' } : {};
 
@@ -259,9 +260,10 @@ export function createHttpPanelApi(): PanelApi {
       get: (id) => call('GET', `${FAC}/BasicInfo/${id}`),
       update: (id, input) => call('PUT', `${FAC}/BasicInfo/${id}`, input),
       plans: (id) => call('GET', `${FAC}/BasicInfo/${id}/Plans`),
-      reasons: (type) => call('GET', `${FAC}/BasicInfo/Reasons${qs({ type })}`),
-      createReason: (type, title) => call('POST', `${FAC}/BasicInfo/Reasons`, { type, title }),
-      deleteReason: (id) => call('DELETE', `${FAC}/BasicInfo/Reasons/${id}`),
+      // مسیرهای قدیمی POST/DELETE BasicInfo/Reasons حذف شده‌اند (404)؛ فهرست‌ها زیر طرح‌اند
+      reasons: (type, schemeId = 1) => call('GET', `${FAC}/BasicInfo/Schemes/${schemeId}/Reasons${qs({ type })}`),
+      createReason: (type, title, schemeId = 1) => call('POST', `${FAC}/BasicInfo/Schemes/${schemeId}/Reasons`, { type, title }),
+      deleteReason: (id, schemeId = 1) => call('DELETE', `${FAC}/BasicInfo/Schemes/${schemeId}/Reasons/${id}`),
     },
     companies: {
       search: (q) => call('GET', `${FAC}/Companies${qs(q)}`),
