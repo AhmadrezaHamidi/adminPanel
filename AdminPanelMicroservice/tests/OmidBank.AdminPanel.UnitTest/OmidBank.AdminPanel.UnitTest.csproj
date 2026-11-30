@@ -11,12 +11,15 @@
     <PackageReference Include="coverlet.collector" Version="10.1.0" />
     <PackageReference Include="FluentAssertions" Version="8.11.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
+    <PackageReference Include="NSubstitute" Version="5.3.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Core\OmidBank.AdminPanel.Core.ApplicationService\OmidBank.AdminPanel.Core.ApplicationService.csproj" />
     <ProjectReference Include="..\..\src\Core\OmidBank.AdminPanel.Core.Domain\OmidBank.AdminPanel.Core.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Data\OmidBank.AdminPanel.Infrastructure.EfSqlServer\OmidBank.AdminPanel.Infrastructure.EfSqlServer.csproj" />
     <ProjectReference Include="..\..\src\Core\OmidBank.AdminPanel.Core.DomainService\OmidBank.AdminPanel.Core.DomainService.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Services\OmidBank.AdminPanel.Infrastructure.Services\OmidBank.AdminPanel.Infrastructure.Services.csproj" />
   </ItemGroup>
