@@ -13,9 +13,9 @@ namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 public partial class PanelUser : AggregateRoot<long>
 {
     public const int FullNameMaxLength = 100;
-    public const int BranchCodeMaxLength = 50;
+    public const int BranchCodeMaxLength = Domain.PanelUsers.BranchCode.MaxLength;
     public const int BranchNameMaxLength = 100;
-    public const int CompanyIdMaxLength = 50;
+    public const int CompanyIdMaxLength = Domain.PanelUsers.CompanyId.MaxLength;
     public const int UserCodeMaxLength = 20;
 
     private readonly List<PanelUserRole> _roles = [];
@@ -35,12 +35,12 @@ public partial class PanelUser : AggregateRoot<long>
     public string? UserCode { get; private set; }
 
     /// <summary>The branch whose companies a branch role sees.</summary>
-    public string? BranchCode { get; private set; }
+    public BranchCode? BranchCode { get; private set; }
 
     public string? BranchName { get; private set; }
 
     /// <summary>Facility company id; only kept while the user has a company role.</summary>
-    public string? CompanyId { get; private set; }
+    public CompanyId? CompanyId { get; private set; }
 
     public PasswordHash PasswordHash { get; private set; } = default!;
 
@@ -101,9 +101,9 @@ public partial class PanelUser : AggregateRoot<long>
         Msisdn mobile,
         Email? email,
         string? userCode,
-        string? branchCode,
+        BranchCode? branchCode,
         string? branchName,
-        string? companyId,
+        CompanyId? companyId,
         PasswordHash passwordHash,
         bool mustChangePassword,
         DateTime? passwordChangedAt,
@@ -152,7 +152,7 @@ public partial class PanelUser : AggregateRoot<long>
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(currentRoles);
 
-        var branchCode = TextRules.Optional(profile.BranchCode, BranchCodeMaxLength, () => new BranchCodeTooLongException());
+        var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
         EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && IsMemberOf(role.BusinessId))],
             CompanyId, branchCode);
 
@@ -259,7 +259,7 @@ public partial class PanelUser : AggregateRoot<long>
         if (roles.Any(role => !role.IsActive))
             throw new RoleInactiveException();
 
-        var company = TextRules.Optional(companyId, CompanyIdMaxLength, () => new CompanyIdTooLongException());
+        var company = Domain.PanelUsers.CompanyId.OfOptional(companyId);
         EnsureScopes(roles, company);
 
         _roles.RemoveAll(membership => membership.RoleKind == ERoleKind.Role);
@@ -315,17 +315,17 @@ public partial class PanelUser : AggregateRoot<long>
         if (scopes.Count != 1)
             throw new AccessScopeInconsistentException();
 
-        var scopeId = scopes[0] == ERoleScope.Branch ? BranchCode : CompanyId;
-        if (string.IsNullOrWhiteSpace(scopeId))
+        var scopeId = scopes[0] == ERoleScope.Branch ? BranchCode?.Value : CompanyId?.Value;
+        if (scopeId is null)
             throw new AccessScopeInconsistentException();
 
-        return new AccessScope(scopes[0], scopeId.Trim());
+        return new AccessScope(scopes[0], scopeId);
     }
 
-    private void EnsureScopes(IReadOnlyCollection<Role> roles, string? companyId) =>
+    private void EnsureScopes(IReadOnlyCollection<Role> roles, CompanyId? companyId) =>
         EnsureScopes(roles, companyId, BranchCode);
 
-    private static void EnsureScopes(IReadOnlyCollection<Role> roles, string? companyId, string? branchCode)
+    private static void EnsureScopes(IReadOnlyCollection<Role> roles, CompanyId? companyId, BranchCode? branchCode)
     {
         if (roles.Any(role => role.Scope == ERoleScope.Global))
             return;
@@ -360,7 +360,7 @@ public partial class PanelUser : AggregateRoot<long>
         UserCode = TextRules.Clean(profile.UserCode) is { } code
             ? UserCodePattern().IsMatch(code) ? code : throw new UserCodeInvalidException()
             : null;
-        BranchCode = TextRules.Optional(profile.BranchCode, BranchCodeMaxLength, () => new BranchCodeTooLongException());
+        BranchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
         BranchName = TextRules.Optional(profile.BranchName, BranchNameMaxLength, () => new BranchNameTooLongException());
     }
 

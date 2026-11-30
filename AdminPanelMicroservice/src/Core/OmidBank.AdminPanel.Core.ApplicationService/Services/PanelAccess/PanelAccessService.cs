@@ -85,7 +85,7 @@ public class PanelAccessService(
             UserName = user.UserName.Value,
             FullName = user.FullName,
             UserCode = user.UserCode,
-            BranchCode = user.BranchCode,
+            BranchCode = user.BranchCode?.Value,
             BranchName = user.BranchName,
             ScopeType = scope.Type,
             ScopeId = scope.ScopeId,
