@@ -25,10 +25,10 @@
 - [x] **1.6 تست:** ApprovalService با NSubstitute (self-approval، اجرای handler فقط بعد از تأیید، Applied بعد از اجرای موفق، handler ناموجود) + نگاشت Entity ↔ Domain (round-trip).
 
 ### ۲. اعمال ValidityPeriod روی عضویت نقش‌ها
-- [ ] **2.1 Domain:** `PanelUserRole` فیلد اختیاری `ValidUntil` بگیرد. `Join(role, currentRoles, now, until?)` و `AssignRoles(..., until?)` اضافه شود؛ `ActiveRoleIdsAt(now)` فقط عضویت‌های منقضی‌نشده را بدهد. `ResolveScope` و بررسی دسترسی‌ها از عضویت‌های معتبر استفاده کنند.
-- [ ] **2.2 EF + migration:** ستون nullable `ValidUntil` روی جدول `PanelUserRole` (`AddRoleMembershipValidity`) + snapshot + mapping.
-- [ ] **2.3 Application/API:** فیلد اختیاری `ValidUntil` در درخواست‌های تغییر نقش کاربر و فرم نقش؛ query دسترسی (`PanelAccess/me` و Resolve) عضویت منقضی را حساب نکند.
-- [ ] **2.4 تست:** عضویت قبل و بعد از پایان، `ResolveScope` با عضویت منقضی، نگاشت.
+- [x] **2.1 Domain:** `PanelUserRole` فیلد اختیاری `ValidUntil` بگیرد. `Join(role, currentRoles, now, until?)` و `AssignRoles(..., until?)` اضافه شود؛ `ActiveRoleIdsAt(now)` فقط عضویت‌های منقضی‌نشده را بدهد. `ResolveScope` و بررسی دسترسی‌ها از عضویت‌های معتبر استفاده کنند.
+- [x] **2.2 EF + migration:** ستون nullable `ValidUntil` روی جدول `PanelUserRole` (`AddRoleMembershipValidity`) + snapshot + mapping.
+- [x] **2.3 Application/API:** فیلد اختیاری `ValidUntil` در درخواست‌های تغییر نقش کاربر و فرم نقش؛ query دسترسی (`PanelAccess/me` و Resolve) عضویت منقضی را حساب نکند.
+- [x] **2.4 تست:** عضویت قبل و بعد از پایان، `ResolveScope` با عضویت منقضی، نگاشت.
 
 ### ۳. Domain Event و بازبینی دوره‌ای دسترسی
 - [ ] **3.1 Domain Event عمومی (template):** `IDomainEvent`، `IHasDomainEvents` و کلاس `DomainEvents` (لیست + `Raise` + `Clear`) در Domain/Common، بدون تغییر `AggregateRoot` کامن. PanelUser این رویدادها را raise کند: `PanelUserDeactivated`، `PanelUserSuspended`، `PanelUserLocked`، `PasswordChanged` و `RolesChanged`.
@@ -48,3 +48,4 @@
 ## گزارش اجراها
 - 2026-11-30: PR #50 (template: StateMachine، ValidityPeriod، ApprovalRequest، چرخه عمر کاربر، PasswordPolicy، SoD) ساخته شد. اجرای بعدی حدود 2026-11-30 ساعت 08:42 به وقت لس‌آنجلس است.
 - 2026-11-30 (اجرای زمان‌بندی‌شده): بخش ۱ کامل شد (۴ commit). نکته‌ها: رمز موقتِ بازنشانی در Payload ذخیره نمی‌شود و فقط یک‌بار در پاسخ Approve برمی‌گردد؛ اگر handler خطا بدهد، تأیید هم ذخیره نمی‌شود؛ کلیدهای دسترسی جدید در `PanelPermissionKeys.All` هستند (seeder محیط توسعه آن‌ها را می‌سازد) و seed با SQL در migration گذاشته نشد (قاعده: بدون SQL). Submit و Cancel با `admin.approvals.read` و Approve و Reject با `admin.approvals.decide`. کامپایل نشده است. بعدی: بخش ۲ (ValidityPeriod روی عضویت نقش).
+- 2026-11-30: بخش ۲ کامل شد (۴ commit، migration `20261130140000_AddRoleMembershipValidity`). عضویت منقضی حذف نمی‌شود ولی دسترسی نمی‌دهد (Resolve، بررسی scope در فرم نقش و ChangeProfile)؛ Join دوباره تاریخ پایان را تمدید می‌کند. فیلدها: `ValidUntil` در تغییر نقش کاربر و `MembersValidUntil` در فرم نقش (برای اعضای تازه). کامپایل نشده است. بعدی: بخش ۳.
