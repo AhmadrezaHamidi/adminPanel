@@ -133,6 +133,13 @@ namespace Admin.Api.Controllers.V2.UserManagement
         public async Task<IActionResult> UpdatePanelUserRoles(int id, [FromBody] UpdatePanelUserRolesCommand command, CancellationToken cancellationToken)
             => BaseResult(await _mediator.Send(command with { Id = id }, cancellationToken));
 
+        /// <summary>حذف کاربر (دکمهٔ «حذف» گرید)؛ نشست‌هایش قبل از حذف بسته می‌شود. حذف کاربر جاری مجاز نیست.</summary>
+        [HttpDelete("PanelUsers/{id:int}")]
+        [RequirePermission("admin.users.write")]
+        [LogoutAffectedPanelUsers(PanelAccessTarget.User)]
+        public async Task<IActionResult> DeletePanelUser(int id, CancellationToken cancellationToken)
+            => BaseResult(await _mediator.Send(new DeletePanelUserCommand(id, HttpContext.GetPanelAccess()?.PanelUserId), cancellationToken));
+
         /// <summary>بازنشانی رمز توسط ادمین ← نشست‌های کاربر بسته می‌شود.</summary>
         [HttpPost("PanelUsers/{id:int}/ResetPassword")]
         [RequirePermission("admin.users.write")]

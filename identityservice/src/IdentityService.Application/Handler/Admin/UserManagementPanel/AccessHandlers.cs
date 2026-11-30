@@ -24,7 +24,11 @@ public sealed record AccessListItem(
     bool IsActive,
     DateTime CreationTime);
 
-public sealed record PagedResult<T>(List<T> Items, int Total, int Page, int PageSize);
+public sealed record PagedResult<T>(List<T> Items, int Total, int Page, int PageSize)
+{
+    /// <summary>همان Total با نامی که گرید فرانت می‌خواند («تعداد کل»)؛ Total برای سازگاری می‌ماند.</summary>
+    public int TotalCount => Total;
+}
 
 // ── گرید ────────────────────────────────────────────────────────────────────
 public sealed class SearchAccessesQueryHandler

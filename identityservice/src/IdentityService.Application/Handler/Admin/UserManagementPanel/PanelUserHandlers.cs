@@ -134,6 +134,38 @@ internal static class PanelUserRules
 
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    /// <summary>
+    /// Clean برای کدها (کد کاربر، کد شعبه، موبایل): ارقام فارسی و عربی (۳۹۹، ٣٩٩) لاتین می‌شوند
+    /// تا ورودی فرم با صفحه‌کلید فارسی رد نشود.
+    /// </summary>
+    public static string? CleanCode(string? value)
+    {
+        var v = Clean(value);
+        if (v is null) return null;
+        return string.Create(v.Length, v, (span, src) =>
+        {
+            for (var i = 0; i < src.Length; i++)
+            {
+                var c = src[i];
+                span[i] = c switch
+                {
+                    >= '\u06F0' and <= '\u06F9' => (char)('0' + (c - '\u06F0')),
+                    >= '\u0660' and <= '\u0669' => (char)('0' + (c - '\u0660')),
+                    _ => c,
+                };
+            }
+        });
+    }
+
+    /// <summary>فرم فرانت یک نقش دارد: RoleId تکی هم پذیرفته می‌شود و به RoleIds اضافه می‌شود.</summary>
+    public static List<int>? RoleIdsOf(List<int>? roleIds, int? roleId)
+    {
+        if (roleId is null) return roleIds;
+        var ids = roleIds is null ? new List<int>() : new List<int>(roleIds);
+        if (!ids.Contains(roleId.Value)) ids.Add(roleId.Value);
+        return ids;
+    }
+
     public static bool ValidUserName(string? v) => v is not null && UserNamePattern.IsMatch(v);
     public static bool ValidUserCode(string? v) => v is null || UserCodePattern.IsMatch(v);
     public static bool ValidMobile(string? v) => v is null || MobilePattern.IsMatch(v);
@@ -206,11 +238,12 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
     public async Task<BaseMessageResponse<int>> Handle(CreatePanelUserCommand command, CancellationToken cancellationToken)
     {
         var userName = PanelUserRules.Clean(command.UserName);
-        var userCode = PanelUserRules.Clean(command.UserCode);
-        var branchCode = PanelUserRules.Clean(command.BranchCode);
+        var userCode = PanelUserRules.CleanCode(command.UserCode);
+        var branchCode = PanelUserRules.CleanCode(command.BranchCode);
         var branchName = PanelUserRules.Clean(command.BranchName);
         var companyId = PanelUserRules.Clean(command.CompanyId);
-        var mobile = PanelUserRules.Clean(command.MobileNumber);
+        var mobile = PanelUserRules.CleanCode(command.MobileNumber);
+        var requestedRoleIds = PanelUserRules.RoleIdsOf(command.RoleIds, command.RoleId);
         var email = PanelUserRules.Clean(command.Email);
 
         if (!PanelUserRules.ValidUserName(userName))
@@ -226,7 +259,7 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
         if (!PanelUserRules.ValidEmail(email))
             return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, "ایمیل معتبر نیست.");
 
-        var roleError = await PanelUserRules.ValidateRolesAsync(_repository, command.RoleIds, branchCode, companyId, cancellationToken);
+        var roleError = await PanelUserRules.ValidateRolesAsync(_repository, requestedRoleIds, branchCode, companyId, cancellationToken);
         if (roleError is not null)
             return PanelUserRules.Fail<int>(EResponseStatusCode.WrongParameters, roleError);
 
@@ -268,7 +301,7 @@ public sealed class CreatePanelUserCommandHandler : IBaseHandler<CreatePanelUser
                 CreationTime = now,
             };
 
-        var roleIds = command.RoleIds!.Distinct().ToList();
+        var roleIds = requestedRoleIds!.Distinct().ToList();
         var user = new PanelUserEntity
         {
             UserName = userName!,
@@ -310,7 +343,8 @@ public sealed record CreatePanelUserCommand(
     string? CompanyId,
     string? MobileNumber,
     string? Email,
-    List<int>? RoleIds) : BaseCommand<BaseMessageResponse<int>>;
+    List<int>? RoleIds,
+    int? RoleId = null) : BaseCommand<BaseMessageResponse<int>>;
 
 // ── ویرایش مشخصات ──────────────────────────────────────────────────────────
 public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUserCommand, BaseMessageResponse<PanelUserListItem>>
@@ -325,8 +359,8 @@ public sealed class UpdatePanelUserCommandHandler : IBaseHandler<UpdatePanelUser
         if (current is null)
             return MessageResponse.GenerateMessageResponse<PanelUserListItem>(EResponseStatusCode.NotFound);
 
-        var userCode = PanelUserRules.Clean(command.UserCode);
-        var branchCode = PanelUserRules.Clean(command.BranchCode);
+        var userCode = PanelUserRules.CleanCode(command.UserCode);
+        var branchCode = PanelUserRules.CleanCode(command.BranchCode);
         var email = PanelUserRules.Clean(command.Email);
         if (PanelUserRules.Clean(command.FullName) is null)
             return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.WrongParameters, "نام و نام خانوادگی کاربر را وارد کنید.");
@@ -378,12 +412,13 @@ public sealed class UpdatePanelUserRolesCommandHandler : IBaseHandler<UpdatePane
             return MessageResponse.GenerateMessageResponse<PanelUserListItem>(EResponseStatusCode.NotFound);
 
         var companyId = PanelUserRules.Clean(command.CompanyId);
-        var roleError = await PanelUserRules.ValidateRolesAsync(_repository, command.RoleIds, PanelUserRules.Clean(current.BranchCode),
+        var requestedRoleIds = PanelUserRules.RoleIdsOf(command.RoleIds, command.RoleId);
+        var roleError = await PanelUserRules.ValidateRolesAsync(_repository, requestedRoleIds, PanelUserRules.Clean(current.BranchCode),
             companyId, cancellationToken);
         if (roleError is not null)
             return PanelUserRules.Fail<PanelUserListItem>(EResponseStatusCode.WrongParameters, roleError);
 
-        var roleIds = command.RoleIds!.Distinct().ToList();
+        var roleIds = requestedRoleIds!.Distinct().ToList();
         await _repository.ReplacePanelUserRolesAsync(command.Id,
             roleIds, await PanelUserRules.CompanyForRolesAsync(_repository, roleIds, companyId, cancellationToken), cancellationToken);
 
@@ -393,8 +428,34 @@ public sealed class UpdatePanelUserRolesCommandHandler : IBaseHandler<UpdatePane
     }
 }
 
-public sealed record UpdatePanelUserRolesCommand(int Id, List<int>? RoleIds, string? CompanyId)
+public sealed record UpdatePanelUserRolesCommand(int Id, List<int>? RoleIds, string? CompanyId, int? RoleId = null)
     : BaseCommand<BaseMessageResponse<PanelUserListItem>>;
+
+// ── حذف کاربر ──────────────────────────────────────────────────────────────
+// PanelUser و PanelUserRole حذف می‌شوند؛ Person می‌ماند (ممکن است جای دیگری ارجاع داشته باشد).
+// نشست‌ها قبل از حذف در LogoutAffectedPanelUsers(User) بسته می‌شوند (بعد از حذف موبایل کاربر پیدا نمی‌شود).
+public sealed class DeletePanelUserCommandHandler : IBaseHandler<DeletePanelUserCommand, BaseMessageResponse<bool>>
+{
+    private readonly IPanelAccessControlRepository _repository;
+
+    public DeletePanelUserCommandHandler(IPanelAccessControlRepository repository) => _repository = repository;
+
+    public async Task<BaseMessageResponse<bool>> Handle(DeletePanelUserCommand command, CancellationToken cancellationToken)
+    {
+        if (command.ActorPanelUserId == command.Id)
+            return PanelUserRules.Fail<bool>(EResponseStatusCode.WrongParameters, "حذف کاربر جاری ممکن نیست.");
+
+        var deleted = await _repository.DeletePanelUserAsync(command.Id, cancellationToken);
+        if (!deleted)
+            return MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.NotFound);
+
+        var response = MessageResponse.GenerateMessageResponse<bool>(EResponseStatusCode.DoneSuccessfully);
+        response.Data = true;
+        return response;
+    }
+}
+
+public sealed record DeletePanelUserCommand(int Id, int? ActorPanelUserId) : BaseCommand<BaseMessageResponse<bool>>;
 
 // ── بازنشانی رمز توسط ادمین ────────────────────────────────────────────────
 public sealed class ResetPanelUserPasswordCommandHandler : IBaseHandler<ResetPanelUserPasswordCommand, BaseMessageResponse<bool>>
