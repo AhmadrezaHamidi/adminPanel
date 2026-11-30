@@ -282,6 +282,10 @@ public partial class PanelUser : AggregateRoot<long>
         if (IsMemberOf(role.BusinessId))
             return;
 
+        // Domain fix 3: the same rule as AssignRoles; nobody joins a role or group that is switched off.
+        if (!role.IsActive)
+            throw new RoleInactiveException();
+
         if (role.Kind == ERoleKind.Role)
             EnsureScopes([.. currentRoles.Where(current => current.Kind == ERoleKind.Role), role], CompanyId);
 
