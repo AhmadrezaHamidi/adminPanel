@@ -26,4 +26,6 @@ public static class AdminPanelErrorCodes
     public const string SessionInvalid = "Session-Invalid";
     public const string ApprovalNotFound = "Approval-NotFound";
     public const string ApprovalRejected = "Approval-Rejected";
+    public const string AccessReviewNotFound = "AccessReview-NotFound";
+    public const string AccessReviewRejected = "AccessReview-Rejected";
 }

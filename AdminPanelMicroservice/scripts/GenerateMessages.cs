@@ -135,6 +135,7 @@ var application = new Catalog(
         Label("SessionInvalid", "نشست معتبر نیست؛ دوباره وارد شوید."),
         Label("ApprovalNotFound", "درخواست تأیید پیدا نشد"),
         Label("ApprovalHandlerMissing", "این عملیات قابل ارسال برای تأیید نیست"),
+        Label("AccessReviewNotFound", "بازبینی دسترسی پیدا نشد"),
     ]);
 
 const string DomainProject = "src/Core/OmidBank.AdminPanel.Core.Domain";

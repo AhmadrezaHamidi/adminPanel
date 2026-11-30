@@ -85,4 +85,7 @@
   <data name="ApprovalHandlerMissing" xml:space="preserve">
     <value>این عملیات قابل ارسال برای تأیید نیست</value>
   </data>
+  <data name="AccessReviewNotFound" xml:space="preserve">
+    <value>بازبینی دسترسی پیدا نشد</value>
+  </data>
 </root>

@@ -209,5 +209,12 @@ namespace OmidBank.AdminPanel.Resource.Globals.Errors {
                 return ResourceManager.GetString("ApprovalHandlerMissing", resourceCulture)!;
             }
         }
+
+        /// <summary>بازبینی دسترسی پیدا نشد</summary>
+        public static string AccessReviewNotFound {
+            get {
+                return ResourceManager.GetString("AccessReviewNotFound", resourceCulture)!;
+            }
+        }
     }
 }
