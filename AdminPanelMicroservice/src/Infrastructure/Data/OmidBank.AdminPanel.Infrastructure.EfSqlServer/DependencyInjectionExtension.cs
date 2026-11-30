@@ -18,6 +18,7 @@ public static class DependencyInjectionExtension
 
         var executionStrategy = SqlServerExecutionStrategyOptions.From(config);
         services.AddDbContext<AppDbContext>(opt => opt.UseAdminPanelSqlServer(connectionString, executionStrategy));
+        services.AddScoped<AggregateTracker>();
         services.AddScoped<IUnitOfWork, EfCoreUnitOfWork>();
 
         services.Scan(scan => scan

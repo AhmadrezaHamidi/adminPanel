@@ -4,7 +4,9 @@ using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OmidBank.AdminPanel.Core.ApplicationService.Behaviors;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.AdminPanel.Core.Contracts.DAL.DomainEvents;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
 using OmidBank.AdminPanel.Core.Contracts.Services.Approvals.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.Approvals.Options;
@@ -32,6 +34,7 @@ public static class DependencyInjectionExtension
         services.AddSingleton<IPermissionHierarchyPolicy, PermissionHierarchyPolicy>();
         services.AddScoped<ISecurityEventLog, SecurityEventLog>();
         services.AddScoped<IPanelSessionRevoker, PanelSessionRevoker>();
+        services.AddScoped<IDomainEventDispatcher, MediatRDomainEventDispatcher>();
 
         services.Scan(scan => scan
             .FromAssemblies(currentAssembly)

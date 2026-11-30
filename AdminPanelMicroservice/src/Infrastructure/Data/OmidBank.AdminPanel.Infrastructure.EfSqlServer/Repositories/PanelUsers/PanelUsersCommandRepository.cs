@@ -2,10 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.MappingProfile;
+using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.PanelUsers;
 
-public class PanelUsersCommandRepository(AppDbContext dbContext) : IPanelUsersCommandRepository
+public class PanelUsersCommandRepository(AppDbContext dbContext, AggregateTracker tracker) : IPanelUsersCommandRepository
 {
     public async Task<PanelUser?> RetrieveAsync(Guid id, CancellationToken ct = default)
     {
@@ -45,11 +46,15 @@ public class PanelUsersCommandRepository(AppDbContext dbContext) : IPanelUsersCo
     public Task<bool> NationalCodeExistsAsync(string nationalCode, Guid? exceptId = null, CancellationToken ct = default) =>
         Except(dbContext.PanelUser.Where(m => m.NationalCode == nationalCode), exceptId).AnyAsync(ct);
 
-    public async Task InsertAsync(PanelUser user, CancellationToken ct = default) =>
+    public async Task InsertAsync(PanelUser user, CancellationToken ct = default)
+    {
+        tracker.Track(user);
         await dbContext.PanelUser.AddAsync(PanelUserEntityProfile.ToEntity(user), ct);
+    }
 
     public async Task UpdateAsync(PanelUser user, CancellationToken ct = default)
     {
+        tracker.Track(user);
         var entity = await dbContext.PanelUser.FirstOrDefaultAsync(m => m.BusinessId == user.BusinessId, ct);
         if (entity is null)
             return;
