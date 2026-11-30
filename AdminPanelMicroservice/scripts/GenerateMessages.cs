@@ -83,6 +83,19 @@ var domain = new Catalog(
 
         // Login throttles (تأخیر پلکانی بعد از رمز اشتباه)
         Error("LoginThrottledException", "LoginThrottles", Kind.Rejected, "تلاش ناموفق زیاد بود؛ {0} ثانیهٔ دیگر دوباره امتحان کنید.", "int waitSeconds"),
+
+        // Domain template (عمومی): state machine, validity period, user lifecycle, SoD, maker-checker
+        Error("StateTransitionInvalidException", "Common", Kind.Rejected, "تغییر وضعیت از {0} به {1} مجاز نیست.", "string from, string to"),
+        Error("ValidityPeriodInvalidException", "Common", Kind.Invalid, "پایان بازهٔ اعتبار باید بعد از شروع آن باشد."),
+        Error("PanelUserLockedException", "PanelUsers", Kind.Rejected, "حساب کاربری به دلایل امنیتی قفل شده است؛ با مدیر سیستم تماس بگیرید."),
+        Error("PanelUserSuspendedException", "PanelUsers", Kind.Rejected, "حساب کاربری موقتاً تعلیق شده است."),
+        Error("SegregationOfDutiesViolatedException", "PanelUsers", Kind.Rejected, "این نقش‌ها با هم ناسازگارند و نمی‌توانند به یک نفر داده شوند (تفکیک وظایف)."),
+        Error("ApprovalOperationInvalidException", "Approvals", Kind.Invalid, "نوع عملیات درخواست تأیید نامعتبر است."),
+        Error("ApprovalPayloadTooLongException", "Approvals", Kind.Invalid, "محتوای درخواست تأیید طولانی است."),
+        Error("SelfApprovalException", "Approvals", Kind.Rejected, "درخواست‌دهنده نمی‌تواند درخواست خودش را تأیید یا رد کند."),
+        Error("ApprovalExpiredException", "Approvals", Kind.Rejected, "مهلت این درخواست تأیید تمام شده است."),
+        Error("ApprovalReasonRequiredException", "Approvals", Kind.Invalid, "علت رد درخواست را وارد کنید."),
+        Error("ApprovalRequesterOnlyException", "Approvals", Kind.Rejected, "فقط درخواست‌دهنده می‌تواند درخواست را لغو کند."),
     ]);
 
 var application = new Catalog(

@@ -18,6 +18,13 @@ public partial class PanelUser : AggregateRoot<long>
     public const int CompanyIdMaxLength = Domain.PanelUsers.CompanyId.MaxLength;
     public const int UserCodeMaxLength = 20;
 
+    /// <summary>Template: انتقال‌های مجاز چرخهٔ عمر کاربر.</summary>
+    private static readonly StateMachine<EPanelUserStatus> Lifecycle = new StateMachine<EPanelUserStatus>()
+        .Allow(EPanelUserStatus.Active, EPanelUserStatus.Inactive, EPanelUserStatus.Suspended, EPanelUserStatus.Locked)
+        .Allow(EPanelUserStatus.Suspended, EPanelUserStatus.Active, EPanelUserStatus.Inactive, EPanelUserStatus.Locked)
+        .Allow(EPanelUserStatus.Locked, EPanelUserStatus.Active, EPanelUserStatus.Inactive)
+        .Allow(EPanelUserStatus.Inactive, EPanelUserStatus.Active);
+
     private readonly List<PanelUserRole> _roles = [];
 
     public UserName UserName { get; private set; } = default!;
@@ -180,22 +187,46 @@ public partial class PanelUser : AggregateRoot<long>
     /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
     /// skips the security event, ending sessions and ModifiedAt.
     /// </summary>
-    public bool Activate(DateTime now)
+    public bool Activate(DateTime now) => MoveTo(EPanelUserStatus.Active, now);
+
+    public bool Deactivate(DateTime now) => MoveTo(EPanelUserStatus.Inactive, now);
+
+    /// <summary>Template (چرخهٔ عمر): تعلیق موقت؛ فقط از Active. ورود ممنوع تا ادمین دوباره فعال کند.</summary>
+    public bool Suspend(DateTime now) => MoveTo(EPanelUserStatus.Suspended, now);
+
+    /// <summary>Template (چرخهٔ عمر): قفل امنیتی؛ از Active یا Suspended. باز کردن = <see cref="Activate"/>.</summary>
+    public bool Lock(DateTime now) => MoveTo(EPanelUserStatus.Locked, now);
+
+    /// <summary>
+    /// Template: کاربر فعالی که از <paramref name="maxIdle"/> پیش (از آخرین ورود، یا از ساخت اگر هرگز وارد نشده) وارد
+    /// نشده، تعلیق می‌شود. برای job دوره‌ای؛ <c>true</c> یعنی همین الان تعلیق شد.
+    /// </summary>
+    public bool SuspendIfDormant(TimeSpan maxIdle, DateTime now) =>
+        Status == EPanelUserStatus.Active && now - (LastLoginAt ?? CreatedAt) >= maxIdle && Suspend(now);
+
+    /// <summary>
+    /// Template (سیاست رمز): اگر رمز طبق <paramref name="policy"/> منقضی شده باشد، کاربر در ورود بعدی باید رمز را عوض
+    /// کند. <c>true</c> یعنی همین الان لازم شد.
+    /// </summary>
+    public bool RequirePasswordChangeIfExpired(PasswordPolicy policy, DateTime now)
     {
-        if (Status == EPanelUserStatus.Active)
+        ArgumentNullException.ThrowIfNull(policy);
+        if (MustChangePassword || !policy.IsExpired(PasswordChangedAt ?? CreatedAt, now))
             return false;
 
-        Status = EPanelUserStatus.Active;
+        MustChangePassword = true;
         ModifiedAt = now;
         return true;
     }
 
-    public bool Deactivate(DateTime now)
+    /// <summary>همان وضعیت = بدون تغییر (<c>false</c>)؛ انتقال غیرمجاز <c>StateTransitionInvalidException</c>.</summary>
+    private bool MoveTo(EPanelUserStatus to, DateTime now)
     {
-        if (Status == EPanelUserStatus.Inactive)
+        if (Status == to)
             return false;
 
-        Status = EPanelUserStatus.Inactive;
+        Lifecycle.EnsureCanMove(Status, to);
+        Status = to;
         ModifiedAt = now;
         return true;
     }
@@ -204,8 +235,17 @@ public partial class PanelUser : AggregateRoot<long>
 
     public void EnsureCanLogIn()
     {
-        if (!IsActive)
-            throw new PanelUserInactiveException();
+        switch (Status)
+        {
+            case EPanelUserStatus.Active:
+                return;
+            case EPanelUserStatus.Suspended:
+                throw new PanelUserSuspendedException();
+            case EPanelUserStatus.Locked:
+                throw new PanelUserLockedException();
+            default:
+                throw new PanelUserInactiveException();
+        }
     }
 
     public bool VerifyPassword(string? password, IPasswordHasher hasher) => hasher.Verify(password, PasswordHash);

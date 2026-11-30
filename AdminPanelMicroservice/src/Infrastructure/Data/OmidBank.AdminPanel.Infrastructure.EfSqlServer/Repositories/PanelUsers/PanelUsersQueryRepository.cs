@@ -19,7 +19,10 @@ public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQuer
             query = query.Where(m => m.UserName.Contains(term) || (m.FullName != null && m.FullName.Contains(term))
                                      || m.NationalCode.Contains(term) || m.Mobile.Contains(term));
         if (request.IsActive is { } active)
-            query = query.Where(m => m.Status == (int)(active ? EPanelUserStatus.Active : EPanelUserStatus.Inactive));
+            // «غیرفعال» در فیلتر یعنی هر وضعیتی جز Active (غیرفعال، تعلیق، قفل).
+            query = active
+                ? query.Where(m => m.Status == (int)EPanelUserStatus.Active)
+                : query.Where(m => m.Status != (int)EPanelUserStatus.Active);
 
         return query
             .OrderByDescending(m => m.CreatedAt)

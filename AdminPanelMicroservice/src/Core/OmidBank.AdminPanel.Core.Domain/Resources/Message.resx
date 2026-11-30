@@ -151,4 +151,37 @@
   <data name="LoginThrottledException" xml:space="preserve">
     <value>تلاش ناموفق زیاد بود؛ {0} ثانیهٔ دیگر دوباره امتحان کنید.</value>
   </data>
+  <data name="StateTransitionInvalidException" xml:space="preserve">
+    <value>تغییر وضعیت از {0} به {1} مجاز نیست.</value>
+  </data>
+  <data name="ValidityPeriodInvalidException" xml:space="preserve">
+    <value>پایان بازهٔ اعتبار باید بعد از شروع آن باشد.</value>
+  </data>
+  <data name="PanelUserLockedException" xml:space="preserve">
+    <value>حساب کاربری به دلایل امنیتی قفل شده است؛ با مدیر سیستم تماس بگیرید.</value>
+  </data>
+  <data name="PanelUserSuspendedException" xml:space="preserve">
+    <value>حساب کاربری موقتاً تعلیق شده است.</value>
+  </data>
+  <data name="SegregationOfDutiesViolatedException" xml:space="preserve">
+    <value>این نقش‌ها با هم ناسازگارند و نمی‌توانند به یک نفر داده شوند (تفکیک وظایف).</value>
+  </data>
+  <data name="ApprovalOperationInvalidException" xml:space="preserve">
+    <value>نوع عملیات درخواست تأیید نامعتبر است.</value>
+  </data>
+  <data name="ApprovalPayloadTooLongException" xml:space="preserve">
+    <value>محتوای درخواست تأیید طولانی است.</value>
+  </data>
+  <data name="SelfApprovalException" xml:space="preserve">
+    <value>درخواست‌دهنده نمی‌تواند درخواست خودش را تأیید یا رد کند.</value>
+  </data>
+  <data name="ApprovalExpiredException" xml:space="preserve">
+    <value>مهلت این درخواست تأیید تمام شده است.</value>
+  </data>
+  <data name="ApprovalReasonRequiredException" xml:space="preserve">
+    <value>علت رد درخواست را وارد کنید.</value>
+  </data>
+  <data name="ApprovalRequesterOnlyException" xml:space="preserve">
+    <value>فقط درخواست‌دهنده می‌تواند درخواست را لغو کند.</value>
+  </data>
 </root>

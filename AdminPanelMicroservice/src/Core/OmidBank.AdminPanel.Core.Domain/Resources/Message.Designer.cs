@@ -363,5 +363,82 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
                 return ResourceManager.GetString("LoginThrottledException", resourceCulture)!;
             }
         }
+
+        /// <summary>تغییر وضعیت از {0} به {1} مجاز نیست.</summary>
+        internal static string StateTransitionInvalidException {
+            get {
+                return ResourceManager.GetString("StateTransitionInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>پایان بازهٔ اعتبار باید بعد از شروع آن باشد.</summary>
+        internal static string ValidityPeriodInvalidException {
+            get {
+                return ResourceManager.GetString("ValidityPeriodInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>حساب کاربری به دلایل امنیتی قفل شده است؛ با مدیر سیستم تماس بگیرید.</summary>
+        internal static string PanelUserLockedException {
+            get {
+                return ResourceManager.GetString("PanelUserLockedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>حساب کاربری موقتاً تعلیق شده است.</summary>
+        internal static string PanelUserSuspendedException {
+            get {
+                return ResourceManager.GetString("PanelUserSuspendedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این نقش‌ها با هم ناسازگارند و نمی‌توانند به یک نفر داده شوند (تفکیک وظایف).</summary>
+        internal static string SegregationOfDutiesViolatedException {
+            get {
+                return ResourceManager.GetString("SegregationOfDutiesViolatedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>نوع عملیات درخواست تأیید نامعتبر است.</summary>
+        internal static string ApprovalOperationInvalidException {
+            get {
+                return ResourceManager.GetString("ApprovalOperationInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>محتوای درخواست تأیید طولانی است.</summary>
+        internal static string ApprovalPayloadTooLongException {
+            get {
+                return ResourceManager.GetString("ApprovalPayloadTooLongException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>درخواست‌دهنده نمی‌تواند درخواست خودش را تأیید یا رد کند.</summary>
+        internal static string SelfApprovalException {
+            get {
+                return ResourceManager.GetString("SelfApprovalException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>مهلت این درخواست تأیید تمام شده است.</summary>
+        internal static string ApprovalExpiredException {
+            get {
+                return ResourceManager.GetString("ApprovalExpiredException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>علت رد درخواست را وارد کنید.</summary>
+        internal static string ApprovalReasonRequiredException {
+            get {
+                return ResourceManager.GetString("ApprovalReasonRequiredException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>فقط درخواست‌دهنده می‌تواند درخواست را لغو کند.</summary>
+        internal static string ApprovalRequesterOnlyException {
+            get {
+                return ResourceManager.GetString("ApprovalRequesterOnlyException", resourceCulture)!;
+            }
+        }
     }
 }
