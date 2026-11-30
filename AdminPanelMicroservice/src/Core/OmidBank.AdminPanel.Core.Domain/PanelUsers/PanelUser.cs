@@ -153,7 +153,8 @@ public partial class PanelUser : AggregateRoot<long>
         ArgumentNullException.ThrowIfNull(currentRoles);
 
         var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
-        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && IsMemberOf(role.BusinessId))],
+        // Inactive roles are left out, as in ResolveScope: they give no access, so they need no scope.
+        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && IsMemberOf(role.BusinessId))],
             CompanyId, branchCode);
 
         ApplyProfile(profile);

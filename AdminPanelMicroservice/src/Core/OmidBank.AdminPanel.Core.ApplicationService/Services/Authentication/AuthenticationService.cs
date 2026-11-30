@@ -329,7 +329,6 @@ public class AuthenticationService(
 
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
-    /// <summary>One message for a wrong name, a wrong password and an inactive user.</summary>
     /// <summary>The first two characters and the length, e.g. <c>ab***(9)</c>: enough to spot a pattern, not enough to read a password.</summary>
     internal static string? MaskUnknownUserName(string? userName)
     {
@@ -340,6 +339,7 @@ public class AuthenticationService(
         return text.Length <= 2 ? $"***({text.Length})" : $"{text[..2]}***({text.Length})";
     }
 
+    /// <summary>One message for a wrong name, a wrong password and an inactive user.</summary>
     private static Result<LoginResponse> LoginFailed() =>
         ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.LoginFailed,
             AdminPanelErrorMessages.LoginFailed);
