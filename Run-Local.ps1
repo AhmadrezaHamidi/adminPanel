@@ -1,6 +1,6 @@
 ﻿<#
   Run-Local.ps1 - clone (or update) branch v2, create the Facility test database, insert fake data,
-  run all tests, start Admin.Api + Facility Admin.Api + frontend, and smoke-test them.
+  run all tests, start Admin.Api + Facility Admin.Api, and smoke-test them.
 
   Usage (PowerShell, from any folder):
     powershell -ExecutionPolicy Bypass -File .\Run-Local.ps1 -SqlPort 1433 -SqlUser sa -IdentityDb "IdentityDb_Dev"
@@ -81,7 +81,7 @@ function Info($m) { Write-Host "  ..   $m";                          $results.Ad
 
 # ---------------------------------------------------------------- prerequisites
 Step 'Prerequisites'
-foreach ($t in 'git', 'dotnet', 'node', 'npm', 'sqlcmd') {
+foreach ($t in 'git', 'dotnet', 'sqlcmd') {
   if (Get-Command $t -ErrorAction SilentlyContinue) { Ok "$t found" } else { Bad "$t not found in PATH"; throw "Install $t first." }
 }
 
@@ -238,14 +238,6 @@ if (-not $SkipTests) {
     if ($code -eq 0) { Ok "$label  $line" } else { Bad "$label  $line  (see local-run\$name.log)" }
   }
   DotnetTest "$Root\facilitymanagement\FacilityManagement.sln" 'Facility backend tests'
-  Push-Location "$Root\frontend"
-  Native { npm ci *> (Join-Path $out 'npm-ci.log') }
-  Native { npx vitest run *> (Join-Path $out 'frontend-tests.log') }
-  $code = $LASTEXITCODE
-  $fe = Select-String -Path (Join-Path $out 'frontend-tests.log') -Pattern 'Tests\s+.*' | Select-Object -Last 1
-  $line = if ($fe) { $fe.Line.Trim() } else { '' }
-  if ($code -eq 0) { Ok "Frontend tests  $line" } else { Bad "Frontend tests  $line  (see local-run\frontend-tests.log)" }
-  Pop-Location
 }
 
 # ---------------------------------------------------------------- run services
@@ -271,9 +263,7 @@ if (-not $SkipRun) {
             -RedirectStandardOutput "$out\admin-api.log" -RedirectStandardError "$out\admin-api.err.log"
   $procs += Start-Process dotnet -ArgumentList "run --project `"$Root\facilitymanagement\Admin.Api`" --urls http://localhost:55454" -PassThru -WindowStyle Minimized `
             -RedirectStandardOutput "$out\facility-api.log" -RedirectStandardError "$out\facility-api.err.log"
-  $procs += Start-Process npm.cmd -ArgumentList 'run dev:real' -WorkingDirectory "$Root\frontend" -PassThru -WindowStyle Minimized `
-            -RedirectStandardOutput "$out\frontend.log" -RedirectStandardError "$out\frontend.err.log"
-  "Get-Process -Id $(($procs.Id) -join ',') -ErrorAction SilentlyContinue | Stop-Process -Force; Get-Process dotnet,node -ErrorAction SilentlyContinue | Where-Object { `$_.StartTime -gt (Get-Date '$((Get-Date).ToString('s'))') } | Stop-Process -Force" |
+  "Get-Process -Id $(($procs.Id) -join ',') -ErrorAction SilentlyContinue | Stop-Process -Force; Get-Process dotnet -ErrorAction SilentlyContinue | Where-Object { `$_.StartTime -gt (Get-Date '$((Get-Date).ToString('s'))') } | Stop-Process -Force" |
     Set-Content "$out\stop.ps1"
 
   function WaitUp([string]$url, [string]$label, [int]$seconds = 180) {
@@ -287,7 +277,6 @@ if (-not $SkipRun) {
   }
   $adminUp = WaitUp 'http://localhost:5005/swagger/index.html' 'Admin.Api' 300
   $facUp   = WaitUp 'http://localhost:55454/swagger/index.html' 'Facility Admin.Api'
-  $feUp    = WaitUp 'http://localhost:5173' 'Frontend'
 
   Step 'Smoke tests'
   function Status([scriptblock]$call) { try { & $call | Out-Null; return 200 } catch { if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode } else { return -1 } } }
@@ -313,12 +302,11 @@ if (-not $SkipRun) {
       if ($LASTEXITCODE -eq 0) { Ok "end-to-end access test: $line" } else { Bad "end-to-end access test: $line (see scripts\out\panel-access-e2e.txt)" }
     } else { Info 'end-to-end test skipped; run scripts\Test-PanelAccess.ps1 -Password <pwd> -CaptchaBypass <value>' }
   }
-  if ($feUp) { Start-Process 'http://localhost:5173' }
 }
 
 # ---------------------------------------------------------------- summary
 $results.Add('')
-$results.Add('Log in at http://localhost:5173 with admin.test / digital.test / branch.test / branch2.test / manager.test / hr.test / manager3.test / hr2.test')
+$results.Add('Log in through the panel frontend with admin.test / digital.test / branch.test / branch2.test / manager.test / hr.test / manager3.test / hr2.test')
 $results.Add("Password of every *.test user = password of '$TemplateUser'.  Stop everything: $out\stop.ps1")
 $results | Set-Content "$out\summary.txt" -Encoding UTF8
 Step "Summary  ($out\summary.txt)"
