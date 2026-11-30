@@ -23,7 +23,7 @@ public sealed record CompanyId
         TextRules.Optional(value, MaxLength, () => new CompanyIdTooLongException()) is { } id ? new CompanyId(id) : null;
 
     /// <summary>A value read back from the database, already checked when it was saved.</summary>
-    public static CompanyId Reconstitute(string value) => new(value);
+    internal static CompanyId Reconstitute(string value) => new(value);
 
     public override string ToString() => Value;
 }

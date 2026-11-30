@@ -23,7 +23,7 @@ public sealed record BranchCode
         TextRules.Optional(value, MaxLength, () => new BranchCodeTooLongException()) is { } code ? new BranchCode(code) : null;
 
     /// <summary>A value read back from the database, already checked when it was saved.</summary>
-    public static BranchCode Reconstitute(string value) => new(value);
+    internal static BranchCode Reconstitute(string value) => new(value);
 
     public override string ToString() => Value;
 }

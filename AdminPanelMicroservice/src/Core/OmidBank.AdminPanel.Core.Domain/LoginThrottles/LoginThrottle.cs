@@ -49,7 +49,7 @@ public class LoginThrottle : AggregateRoot<long>
         };
     }
 
-    public static LoginThrottle Reconstitute(
+    internal static LoginThrottle Reconstitute(
         long id,
         Guid businessId,
         string userName,

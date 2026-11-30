@@ -77,7 +77,7 @@ public class LoginChallenge : AggregateRoot<long>
         };
     }
 
-    public static LoginChallenge Reconstitute(
+    internal static LoginChallenge Reconstitute(
         long id,
         Guid businessId,
         Guid panelUserId,

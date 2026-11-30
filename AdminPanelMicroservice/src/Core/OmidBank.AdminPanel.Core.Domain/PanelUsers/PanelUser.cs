@@ -92,7 +92,7 @@ public partial class PanelUser : AggregateRoot<long>
         return user;
     }
 
-    public static PanelUser Reconstitute(
+    internal static PanelUser Reconstitute(
         long id,
         Guid businessId,
         UserName userName,

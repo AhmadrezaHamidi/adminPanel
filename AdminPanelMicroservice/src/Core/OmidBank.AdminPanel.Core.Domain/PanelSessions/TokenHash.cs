@@ -24,7 +24,7 @@ public sealed record TokenHash
         return new TokenHash(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token.Trim()))));
     }
 
-    public static TokenHash Reconstitute(string value) => new(value);
+    internal static TokenHash Reconstitute(string value) => new(value);
 
     public override string ToString() => Value;
 }

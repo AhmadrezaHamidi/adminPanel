@@ -66,7 +66,7 @@ public partial class Permission : AggregateRoot<long>
         return permission;
     }
 
-    public static Permission Reconstitute(
+    internal static Permission Reconstitute(
         long id,
         Guid businessId,
         string? key,

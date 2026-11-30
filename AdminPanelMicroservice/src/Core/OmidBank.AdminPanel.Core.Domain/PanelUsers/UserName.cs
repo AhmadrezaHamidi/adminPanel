@@ -37,7 +37,7 @@ public sealed partial record UserName
     }
 
     /// <summary>Stored names are not checked again: an old <c>admin</c> must still load so it can be renamed.</summary>
-    public static UserName Reconstitute(string value) => new(value);
+    internal static UserName Reconstitute(string value) => new(value);
 
     public static string Normalize(string value) => value.Trim().ToLowerInvariant();
 

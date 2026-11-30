@@ -69,7 +69,7 @@ public class Role : AggregateRoot<long>
         return role;
     }
 
-    public static Role Reconstitute(
+    internal static Role Reconstitute(
         long id,
         Guid businessId,
         ERoleKind kind,

@@ -22,7 +22,7 @@ public sealed record NationalCode
     }
 
     /// <summary>Stored values are not checked again (old rows may predate the check digit rule).</summary>
-    public static NationalCode Reconstitute(string value) => new(value);
+    internal static NationalCode Reconstitute(string value) => new(value);
 
     public static bool IsValid(string? code)
     {

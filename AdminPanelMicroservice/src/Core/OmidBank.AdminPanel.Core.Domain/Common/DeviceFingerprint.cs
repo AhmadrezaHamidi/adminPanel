@@ -22,7 +22,7 @@ public sealed record DeviceFingerprint
     public static DeviceFingerprint FromUserAgent(string? userAgent) =>
         new(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(userAgent ?? string.Empty))));
 
-    public static DeviceFingerprint Reconstitute(string value)
+    internal static DeviceFingerprint Reconstitute(string value)
     {
         if (string.IsNullOrEmpty(value) || value.Length != Length)
             throw new DeviceFingerprintInvalidException();
