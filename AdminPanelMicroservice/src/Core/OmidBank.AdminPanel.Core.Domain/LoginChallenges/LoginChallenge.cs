@@ -14,6 +14,10 @@ namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
 /// </summary>
 public class LoginChallenge : AggregateRoot<long>
 {
+    /// <summary>
+    /// Domain fix 4: wrong codes for the whole challenge, not per code. A resend does not give new guesses, so 5 sends
+    /// cannot turn into 25 guesses.
+    /// </summary>
     public const int MaxFails = 5;
     public const int MaxSends = 5;
     public static readonly TimeSpan ResendInterval = TimeSpan.FromSeconds(60);
@@ -144,7 +148,6 @@ public class LoginChallenge : AggregateRoot<long>
 
         CodeHash = HashOf(code.Value);
         CodeExpiresAt = now.Add(CodeLifetime);
-        Fails = 0;
         Sends++;
         LastSentAt = now;
         ModifiedAt = now;
