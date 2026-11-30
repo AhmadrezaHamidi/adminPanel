@@ -3,6 +3,7 @@ using NSubstitute.ExceptionExtensions;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
@@ -58,8 +59,10 @@ public class AuthenticationConcurrencyTests
         _tokenIssuer.Issue(Arg.Any<PanelUser>(), Arg.Any<TimeSpan>(), Arg.Any<DateTime>())
             .Returns(new IssuedToken("token-value", Make.Now.AddHours(24)));
 
+        var policy = new PanelSessionPolicy();
         _service = new AuthenticationService(
-            _users, _throttles, _challenges, _sessions, new PanelSessionPolicy(), _captcha, _sms, _otpCodes,
+            _users, _throttles, _challenges, _sessions, policy, new PanelSessionRevoker(_sessions, policy, _securityLog),
+            _captcha, _sms, _otpCodes,
             _tokenIssuer, Make.Hasher, _securityLog, _requestContext, Options.Create(new LoginOptions()), _unitOfWork,
             new FixedTimeProvider(Make.Now));
     }
