@@ -1,0 +1,75 @@
+# Kong in DB-less mode: this file is the whole gateway configuration.
+# Only the AdminPanel routes are here; Facility can be added as another service the same way.
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: admin-panel
+    url: http://admin-panel:8080
+    connect_timeout: 5000
+    read_timeout: 30000
+    write_timeout: 30000
+    retries: 0                     # never repeat a POST (a second SMS, a second login)
+    routes:
+      - name: admin-panel-login
+        paths:
+          - ~/api/v1/authentication/login$   # exact: login/otp and login/change-password use the general route
+        methods: [POST, OPTIONS]
+        strip_path: false
+        plugins:
+          # Pentest WSTG-AUTH-01: brute force per client IP, on top of the per-user throttle in the service.
+          - name: rate-limiting
+            config:
+              minute: 10
+              hour: 60
+              limit_by: ip
+              policy: local
+              hide_client_headers: true
+      - name: admin-panel-api
+        paths:
+          - /api/v1/authentication
+          - /api/v1/panel-users
+          - /api/v1/roles
+          - /api/v1/permissions
+          - /api/v1/panel-access
+          - /api/v1/security-events
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 300
+              limit_by: ip
+              policy: local
+              hide_client_headers: true
+
+plugins:
+  # CORS only here: the service leaves Cors:Origins empty behind Kong, so the header is never sent twice.
+  - name: cors
+    config:
+      origins:
+        - http://localhost:5173
+      methods: [GET, POST, PUT, DELETE, OPTIONS]
+      headers: [Authorization, Content-Type, X-Client-User-Agent, X-Correlation-ID]
+      credentials: true
+      max_age: 600
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 1
+      size_unit: megabytes
+  - name: correlation-id
+    config:
+      header_name: X-Correlation-ID
+      generator: uuid
+      echo_downstream: true
+  # Pentest WSTG-CONF-01/CONF-07: security headers on every answer.
+  - name: response-transformer
+    config:
+      remove:
+        headers: [Server, X-Powered-By]
+      add:
+        headers:
+          - "X-Content-Type-Options: nosniff"
+          - "X-Frame-Options: DENY"
+          - "Referrer-Policy: no-referrer"
+          - "Strict-Transport-Security: max-age=31536000; includeSubDomains"
+          - "Content-Security-Policy: default-src 'none'; frame-ancestors 'none'"

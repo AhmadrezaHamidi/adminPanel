@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\Core\OmidBank.AdminPanel.Core.Contracts\OmidBank.AdminPanel.Core.Contracts.csproj" />
+      <ProjectReference Include="..\..\..\Core\OmidBank.AdminPanel.Core.Domain\OmidBank.AdminPanel.Core.Domain.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+      <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
+      <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.12" />
+      <PackageReference Include="OmidBank.Common" Version="0.0.14-order.1" />
+      <PackageReference Include="SkiaSharp" Version="3.119.1" />
+      <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.1" />
+      <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.0" />
+    </ItemGroup>
+
+</Project>

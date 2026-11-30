@@ -1,0 +1,51 @@
+using System.Net.Http.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.AdminPanel.Infrastructure.Services.Otp.Options;
+using OmidBank.AdminPanel.Infrastructure.Services.Sms.Options;
+
+namespace OmidBank.AdminPanel.Infrastructure.Services.Sms;
+
+/// <summary>Sends the login code. The code and the full number are never logged.</summary>
+public sealed class SmsSender(
+    IHttpClientFactory httpClientFactory,
+    IOptions<SmsOptions> options,
+    IOptions<OtpOptions> otpOptions,
+    ILogger<SmsSender> logger) : ISmsSender
+{
+    public async Task<bool> SendLoginCodeAsync(string mobile, string code, CancellationToken ct)
+    {
+        if (otpOptions.Value.TestMode)
+            return true;
+
+        try
+        {
+            var client = httpClientFactory.CreateClient(SmsOptions.HttpClientName);
+            using var request = new HttpRequestMessage(HttpMethod.Post, options.Value.SendPath.TrimStart('/'))
+            {
+                Content = JsonContent.Create(new
+                {
+                    mobile,
+                    message = string.Format(options.Value.LoginTemplate, code)
+                })
+            };
+            if (!string.IsNullOrEmpty(options.Value.ApiKey))
+                request.Headers.Add("X-Api-Key", options.Value.ApiKey);
+
+            using var response = await client.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode)
+                return true;
+
+            logger.LogWarning("SMS provider answered {StatusCode} for {Mobile}", (int)response.StatusCode, Mask(mobile));
+            return false;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            logger.LogWarning(ex, "SMS provider did not answer for {Mobile}", Mask(mobile));
+            return false;
+        }
+    }
+
+    private static string Mask(string mobile) => mobile.Length > 4 ? $"***{mobile[^4..]}" : "***";
+}

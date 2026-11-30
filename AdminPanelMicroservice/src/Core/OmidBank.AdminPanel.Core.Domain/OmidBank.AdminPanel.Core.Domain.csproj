@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <PackageReference Include="OmidBank.Common" Version="0.0.14-order.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Using Include="OmidBank.Common.Domain" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <InternalsVisibleTo Include="OmidBank.AdminPanel.UnitTest" />
+    </ItemGroup>
+
+</Project>
