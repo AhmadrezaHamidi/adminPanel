@@ -127,6 +127,19 @@ public class PanelUserRoleRulesTests
     }
 
     [Fact]
+    public void an_inactive_branch_role_does_not_need_a_branch_code()
+    {
+        var user = Make.User(branchCode: "101");
+        var branchRole = Make.RoleOf(ERoleScope.Branch);
+        user.AssignRoles([branchRole], null, Make.Now);
+        branchRole.Deactivate(Make.Now);
+
+        user.ChangeProfile(Profile(null), [branchRole], Make.Now.AddMinutes(1));
+
+        user.BranchCode.Should().BeNull();
+    }
+
+    [Fact]
     public void a_user_without_roles_can_change_the_profile()
     {
         var user = Make.User(branchCode: "101");
