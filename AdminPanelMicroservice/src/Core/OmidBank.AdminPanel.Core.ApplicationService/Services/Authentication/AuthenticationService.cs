@@ -329,7 +329,11 @@ public class AuthenticationService(
 
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
-    /// <summary>The first two characters and the length, e.g. <c>ab***(9)</c>: enough to spot a pattern, not enough to read a password.</summary>
+    /// <summary>
+    /// Domain fix 12 (پنتست LOG-04): نام کاربری‌ای که به هیچ کاربری نمی‌خورد ممکن است رمزی باشد که اشتباهی در فیلد نام
+    /// تایپ شده، پس فقط دو کاراکتر اول و طول ذخیره می‌شود، مثلاً <c>ab***(9)</c>: برای دیدن الگوی حمله کافی است ولی رمز
+    /// را لو نمی‌دهد. ورودی خالی <c>null</c> است.
+    /// </summary>
     internal static string? MaskUnknownUserName(string? userName)
     {
         var text = userName?.Trim();
@@ -339,7 +343,7 @@ public class AuthenticationService(
         return text.Length <= 2 ? $"***({text.Length})" : $"{text[..2]}***({text.Length})";
     }
 
-    /// <summary>One message for a wrong name, a wrong password and an inactive user.</summary>
+    /// <summary>یک پیام برای نام اشتباه، رمز اشتباه و کاربر غیرفعال، تا از پاسخ نتوان فهمید کدام بوده.</summary>
     private static Result<LoginResponse> LoginFailed() =>
         ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.LoginFailed,
             AdminPanelErrorMessages.LoginFailed);

@@ -5,14 +5,13 @@ using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
 namespace OmidBank.AdminPanel.Core.Domain.Common;
 
 /// <summary>
-/// Pentest WSTG-SESS-07: a session and a login challenge belong to the device that started them. The device is the
-/// SHA-256 of its User-Agent (Facility forwards the browser's one in <c>X-Client-User-Agent</c>).
+/// اثر انگشت دستگاه (پنتست WSTG-SESS-07): نشست و مرحله دوم ورود به دستگاهی تعلق دارند که آن‌ها را شروع کرده.
+/// مقدار، SHA-256 هگزِ User-Agent است (Facility مقدار مرورگر را در هدر <c>X-Client-User-Agent</c> می‌فرستد).
 /// <para>
-/// Domain fix 11 (kept on purpose): a User-Agent is public and easy to copy, so this is not proof of the device. It
-/// only stops a stolen token from working as-is in another browser. The real secret stays the token (HttpOnly
-/// cookie, stored only as <see cref="PanelSessions.TokenHash"/>). Adding the IP is left out because mobile and
-/// office networks change it during a session; a stronger binding (a device cookie or a key pair) needs Facility
-/// and the frontend to send it too, so it is a separate change, not a domain one.
+/// Domain fix 11 (عمداً همین‌طور مانده): User-Agent عمومی و قابل کپی است، پس اثبات دستگاه نیست؛ فقط جلوی کار کردن
+/// مستقیم توکن دزدیده‌شده در مرورگر دیگر را می‌گیرد. راز اصلی همان توکن است (کوکی HttpOnly که فقط به شکل
+/// <see cref="PanelSessions.TokenHash"/> ذخیره می‌شود). IP اضافه نشده چون در شبکه موبایل و اداری وسط نشست عوض
+/// می‌شود. اتصال قوی‌تر (کوکی دستگاه یا جفت کلید) به تغییر Facility و فرانت نیاز دارد و تغییر جداگانه‌ای است.
 /// </para>
 /// </summary>
 public sealed record DeviceFingerprint
@@ -24,11 +23,14 @@ public sealed record DeviceFingerprint
         Value = value;
     }
 
+    /// <summary>۶۴ کاراکتر هگز.</summary>
     public string Value { get; }
 
+    /// <summary>از User-Agent درخواست؛ User-Agent خالی هم یک اثر انگشت ثابت می‌دهد.</summary>
     public static DeviceFingerprint FromUserAgent(string? userAgent) =>
         new(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(userAgent ?? string.Empty))));
 
+    /// <summary>بازسازی از دیتابیس؛ فقط طول ۶۴ بررسی می‌شود. Domain fix 10: <c>internal</c> برای لایه EF و تست‌ها.</summary>
     internal static DeviceFingerprint Reconstitute(string value)
     {
         if (string.IsNullOrEmpty(value) || value.Length != Length)

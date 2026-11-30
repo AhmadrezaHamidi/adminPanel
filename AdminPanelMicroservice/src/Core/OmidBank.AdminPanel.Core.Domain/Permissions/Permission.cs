@@ -5,8 +5,12 @@ using OmidBank.AdminPanel.Core.Domain.Permissions.Exceptions;
 namespace OmidBank.AdminPanel.Core.Domain.Permissions;
 
 /// <summary>
-/// دسترسی (tab «مدیریت دسترسی‌ها», formerly PanelMenu): the atomic permission. <see cref="Key"/> (e.g.
-/// <c>admin.users.read</c>) is what an endpoint asks for; the rest describes the menu item the panel shows.
+/// دسترسی (Aggregate Root؛ تب «مدیریت دسترسی‌ها»، جایگزین PanelMenu قدیمی): کوچک‌ترین واحد مجوز.
+/// <see cref="Key"/> (مثل <c>admin.users.read</c>) چیزی است که endpoint می‌خواهد؛ بقیه فیلدها آیتم منوی پنل را توصیف می‌کنند.
+/// <para>
+/// قواعد ثابت: درخت دسترسی‌ها حلقه ندارد؛ این کلاس فقط «والد = خودش» را رد می‌کند و حلقه‌های بلندتر
+/// (A→B→A) را <c>IPermissionHierarchyPolicy</c> (Domain fix 6) بررسی می‌کند.
+/// </para>
 /// </summary>
 public partial class Permission : AggregateRoot<long>
 {
@@ -17,22 +21,27 @@ public partial class Permission : AggregateRoot<long>
     public const int IconNameMaxLength = 50;
     public const int DescriptionMaxLength = 500;
 
-    /// <summary>Endpoint key. A pure menu node (a parent with children) can have none.</summary>
+    /// <summary>کلید endpoint: حروف لاتین، رقم و <c>. _ : -</c>. گره صرفاً منویی (والدِ چند زیرمنو) می‌تواند کلید نداشته باشد.</summary>
     public string? Key { get; private set; }
 
+    /// <summary>عنوان فارسی منو (اجباری).</summary>
     public string Title { get; private set; } = default!;
 
+    /// <summary>عنوان لاتین.</summary>
     public string? EnTitle { get; private set; }
 
+    /// <summary>مسیر صفحه در فرانت.</summary>
     public string? Url { get; private set; }
 
+    /// <summary>نام آیکون منو.</summary>
     public string? IconName { get; private set; }
 
+    /// <summary>BusinessId دسترسی والد در درخت منو؛ ریشه <c>null</c>.</summary>
     public Guid? ParentId { get; private set; }
 
     public string? Description { get; private set; }
 
-    /// <summary>Internal permissions are granted to roles but not shown as panel menu items.</summary>
+    /// <summary>دسترسی داخلی به نقش داده می‌شود ولی به شکل آیتم منو در پنل نمایش داده نمی‌شود.</summary>
     public bool IsInternal { get; private set; }
 
     public EPermissionStatus Status { get; private set; }
@@ -43,6 +52,7 @@ public partial class Permission : AggregateRoot<long>
     {
     }
 
+    /// <summary>ساخت دسترسی؛ حلقه در درخت پیش از این با <c>IPermissionHierarchyPolicy</c> بررسی می‌شود.</summary>
     public static Permission Register(
         string? key,
         string title,
@@ -66,6 +76,7 @@ public partial class Permission : AggregateRoot<long>
         return permission;
     }
 
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static Permission Reconstitute(
         long id,
         Guid businessId,
@@ -97,6 +108,7 @@ public partial class Permission : AggregateRoot<long>
             ModifiedAt = modifiedAt
         };
 
+    /// <summary>ویرایش همه فیلدها؛ والد جدید نباید خود دسترسی یا یکی از نوادگانش باشد.</summary>
     public void Update(
         string? key,
         string title,
@@ -112,8 +124,8 @@ public partial class Permission : AggregateRoot<long>
     }
 
     /// <summary>
-    /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
-    /// skips the save.
+    /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند تا
+    /// فراخواننده رویداد امنیتی، بستن نشست‌ها و ModifiedAt را تکرار نکند.
     /// </summary>
     public bool Activate(DateTime now)
     {
@@ -125,6 +137,7 @@ public partial class Permission : AggregateRoot<long>
         return true;
     }
 
+    /// <summary>غیرفعال‌سازی؛ حتی اگر به نقشی داده شده باشد اعمال نمی‌شود؛ مثل <see cref="Activate"/>، <c>true</c> فقط وقتی وضعیت واقعاً عوض شد.</summary>
     public bool Deactivate(DateTime now)
     {
         if (Status == EPermissionStatus.Inactive)
@@ -135,6 +148,7 @@ public partial class Permission : AggregateRoot<long>
         return true;
     }
 
+    /// <summary>کلید Trim‌شده یا <c>null</c> برای خالی؛ کلید بلند یا با کاراکتر غیرمجاز <see cref="PermissionKeyInvalidException"/>.</summary>
     public static string? NormalizeKey(string? key)
     {
         var value = TextRules.Clean(key);
@@ -147,6 +161,7 @@ public partial class Permission : AggregateRoot<long>
         return value;
     }
 
+    /// <summary>اعتبارسنجی و اعمال فیلدها؛ والد برابر خودِ دسترسی <see cref="PermissionParentSelfException"/> می‌دهد.</summary>
     private void Apply(
         string? key,
         string title,

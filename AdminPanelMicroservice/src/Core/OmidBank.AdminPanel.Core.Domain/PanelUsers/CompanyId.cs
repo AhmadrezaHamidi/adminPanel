@@ -4,8 +4,8 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
 /// <summary>
-/// Domain fix 7: شناسهٔ شرکت در Facility. A company role sees only this company, so the id is trimmed and checked
-/// once, here, instead of as a loose string on <see cref="PanelUser"/>.
+/// شناسهٔ شرکت در Facility (Domain fix 7). نقش با محدوده شرکت فقط همین شرکت را می‌بیند، پس شناسه یک بار و همین‌جا
+/// Trim و بررسی می‌شود، نه به شکل یک string آزاد روی <see cref="PanelUser"/>.
 /// </summary>
 public sealed record CompanyId
 {
@@ -16,13 +16,14 @@ public sealed record CompanyId
         Value = value;
     }
 
+    /// <summary>شناسه Trim‌شده؛ در <see cref="AccessScope.ScopeId"/> استفاده می‌شود.</summary>
     public string Value { get; }
 
-    /// <summary>Optional field: empty input is <c>null</c>; otherwise trimmed and at most <see cref="MaxLength"/> characters.</summary>
+    /// <summary>فیلد اختیاری: ورودی خالی <c>null</c> است؛ وگرنه Trim و حداکثر <see cref="MaxLength"/> کاراکتر.</summary>
     public static CompanyId? OfOptional(string? value) =>
         TextRules.Optional(value, MaxLength, () => new CompanyIdTooLongException()) is { } id ? new CompanyId(id) : null;
 
-    /// <summary>A value read back from the database, already checked when it was saved.</summary>
+    /// <summary>بازسازی از دیتابیس؛ هنگام ذخیره بررسی شده. <c>internal</c> برای لایه EF و تست‌ها.</summary>
     internal static CompanyId Reconstitute(string value) => new(value);
 
     public override string ToString() => Value;

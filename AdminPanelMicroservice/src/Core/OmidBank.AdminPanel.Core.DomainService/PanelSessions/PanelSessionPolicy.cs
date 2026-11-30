@@ -4,6 +4,7 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
 namespace OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 
+/// <summary>پیاده‌سازی <see cref="IPanelSessionPolicy"/>.</summary>
 public sealed class PanelSessionPolicy : IPanelSessionPolicy
 {
     public SessionOpening Open(
@@ -21,8 +22,8 @@ public sealed class PanelSessionPolicy : IPanelSessionPolicy
         ArgumentOutOfRangeException.ThrowIfLessThan(maxSessions, 1);
         user.EnsureCanLogIn();
 
-        // Domain fix 12: the newest maxSessions - 1 stay; the older ones end. A plain loop, so ending a session is
-        // not a side effect hidden inside a LINQ filter.
+        // Domain fix 12: جدیدترین maxSessions - 1 نشست می‌مانند (به‌علاوه نشست جدید = maxSessions) و قدیمی‌ترها بسته
+        // می‌شوند. با حلقه ساده، تا بستن نشست یک اثر جانبی پنهان در فیلتر LINQ نباشد.
         var older = activeSessions
             .Where(session => session.PanelUserId == user.BusinessId && session.IsActiveAt(now))
             .OrderByDescending(session => session.StartedAt)
@@ -40,7 +41,10 @@ public sealed class PanelSessionPolicy : IPanelSessionPolicy
         return EndEach(sessions, reason, now);
     }
 
-    /// <summary>Ends each session; returns the ones that were still open (End is <c>false</c> for an ended one).</summary>
+    /// <summary>
+    /// هر نشست را می‌بندد و آن‌هایی را برمی‌گرداند که هنوز باز بودند (End برای نشست بسته <c>false</c> است).
+    /// اول <c>ToList</c> می‌شود تا ورودی lazy هنگام بستن دوباره ارزیابی نشود.
+    /// </summary>
     private static List<PanelSession> EndEach(IEnumerable<PanelSession> sessions, ESessionEndReason reason, DateTime now)
     {
         var ended = new List<PanelSession>();
