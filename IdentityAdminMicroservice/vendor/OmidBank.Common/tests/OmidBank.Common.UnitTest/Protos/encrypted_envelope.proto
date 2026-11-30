@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+option csharp_namespace = "OmidBank.Common.UnitTest.Protos";
+
+message EncryptedEnvelopeMessage {
+  string encrypted_key = 1;
+  string encrypted_data = 2;
+}
+
+message PlainPayloadMessage {
+  string name = 1;
+  int32 count = 2;
+}

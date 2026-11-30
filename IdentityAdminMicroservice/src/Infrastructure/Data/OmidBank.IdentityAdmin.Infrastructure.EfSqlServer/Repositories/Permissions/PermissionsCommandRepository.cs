@@ -1,0 +1,54 @@
+using Microsoft.EntityFrameworkCore;
+using OmidBank.IdentityAdmin.Core.Contracts.DAL.Permissions;
+using OmidBank.IdentityAdmin.Core.Domain.Permissions;
+using OmidBank.IdentityAdmin.Infrastructure.EfSqlServer.Entities.Permissions.MappingProfile;
+
+namespace OmidBank.IdentityAdmin.Infrastructure.EfSqlServer.Repositories.Permissions;
+
+public class PermissionsCommandRepository(AppDbContext dbContext) : IPermissionsCommandRepository
+{
+    public async Task<Permission?> RetrieveAsync(Guid id, CancellationToken ct = default)
+    {
+        var entity = await dbContext.Permission.FirstOrDefaultAsync(m => m.BusinessId == id, ct);
+        return entity is null ? null : PermissionEntityProfile.ToDomain(entity);
+    }
+
+    public async Task<IReadOnlyList<Permission>> RetrieveManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+            return [];
+
+        var entities = await dbContext.Permission.Where(m => ids.Contains(m.BusinessId)).ToListAsync(ct);
+        return entities.Select(PermissionEntityProfile.ToDomain).ToList();
+    }
+
+    public Task<bool> TitleExistsAsync(string title, Guid? exceptId = null, CancellationToken ct = default)
+    {
+        var query = dbContext.Permission.Where(m => m.Title == title);
+        if (exceptId is { } id)
+            query = query.Where(m => m.BusinessId != id);
+
+        return query.AnyAsync(ct);
+    }
+
+    public Task<bool> KeyExistsAsync(string key, Guid? exceptId = null, CancellationToken ct = default)
+    {
+        var query = dbContext.Permission.Where(m => m.Key == key);
+        if (exceptId is { } id)
+            query = query.Where(m => m.BusinessId != id);
+
+        return query.AnyAsync(ct);
+    }
+
+    public async Task InsertAsync(Permission permission, CancellationToken ct = default) =>
+        await dbContext.Permission.AddAsync(PermissionEntityProfile.ToEntity(permission), ct);
+
+    public async Task UpdateAsync(Permission permission, CancellationToken ct = default)
+    {
+        var entity = await dbContext.Permission.FirstOrDefaultAsync(m => m.BusinessId == permission.BusinessId, ct);
+        if (entity is null)
+            return;
+
+        PermissionEntityProfile.Apply(entity, permission);
+    }
+}

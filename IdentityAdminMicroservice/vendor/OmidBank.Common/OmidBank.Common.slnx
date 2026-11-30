@@ -1,0 +1,8 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OmidBank.Common/OmidBank.Common.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OmidBank.Common.UnitTest/OmidBank.Common.UnitTest.csproj" />
+  </Folder>
+</Solution>

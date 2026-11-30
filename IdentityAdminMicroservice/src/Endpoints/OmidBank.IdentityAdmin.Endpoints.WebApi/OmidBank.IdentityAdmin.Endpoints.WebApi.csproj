@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <PackageReference Include="OmidBank.Common" Version="0.0.14-order.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <FrameworkReference Include="Microsoft.AspNetCore.App" />
+      <ProjectReference Include="..\..\Core\OmidBank.IdentityAdmin.Core.ApplicationService\OmidBank.IdentityAdmin.Core.ApplicationService.csproj" />
+    </ItemGroup>
+
+</Project>
