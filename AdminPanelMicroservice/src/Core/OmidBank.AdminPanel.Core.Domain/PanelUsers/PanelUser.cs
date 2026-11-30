@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Roles;
 
@@ -10,7 +11,7 @@ namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 /// mobile, matched with Shahkar by the application before they are set) and its role/group memberships with the
 /// data-scope rules. Sessions and login challenges are separate aggregates that refer to the user by id.
 /// </summary>
-public partial class PanelUser : AggregateRoot<long>
+public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 {
     public const int FullNameMaxLength = 100;
     public const int BranchCodeMaxLength = Domain.PanelUsers.BranchCode.MaxLength;
@@ -26,6 +27,12 @@ public partial class PanelUser : AggregateRoot<long>
         .Allow(EPanelUserStatus.Inactive, EPanelUserStatus.Active);
 
     private readonly List<PanelUserRole> _roles = [];
+    private readonly DomainEvents _events = new();
+
+    /// <summary>Template: events raised since the last save (see <see cref="IHasDomainEvents"/>).</summary>
+    public IReadOnlyList<IDomainEvent> DomainEvents => _events.Items;
+
+    public void ClearDomainEvents() => _events.Clear();
 
     public UserName UserName { get; private set; } = default!;
 
@@ -229,6 +236,15 @@ public partial class PanelUser : AggregateRoot<long>
         Lifecycle.EnsureCanMove(Status, to);
         Status = to;
         ModifiedAt = now;
+        IDomainEvent? raised = to switch
+        {
+            EPanelUserStatus.Inactive => new PanelUserDeactivated(BusinessId, now),
+            EPanelUserStatus.Suspended => new PanelUserSuspended(BusinessId, now),
+            EPanelUserStatus.Locked => new PanelUserLocked(BusinessId, now),
+            _ => null
+        };
+        if (raised is not null)
+            _events.Raise(raised);
         return true;
     }
 
@@ -289,6 +305,7 @@ public partial class PanelUser : AggregateRoot<long>
         MustChangePassword = true;
         PasswordChangedAt = now;
         ModifiedAt = now;
+        _events.Raise(new PasswordChanged(BusinessId, now));
     }
 
     public void RecordLogin(DateTime now)
@@ -325,6 +342,7 @@ public partial class PanelUser : AggregateRoot<long>
             ? company
             : null;
         ModifiedAt = now;
+        _events.Raise(new RolesChanged(BusinessId, now));
     }
 
     /// <summary>
@@ -339,7 +357,10 @@ public partial class PanelUser : AggregateRoot<long>
         if (existing is not null)
         {
             if (existing.RenewUntil(now, until))
+            {
                 ModifiedAt = now;
+                _events.Raise(new RolesChanged(BusinessId, now));
+            }
             return;
         }
 
@@ -352,6 +373,7 @@ public partial class PanelUser : AggregateRoot<long>
 
         _roles.Add(PanelUserRole.Join(role, now, until));
         ModifiedAt = now;
+        _events.Raise(new RolesChanged(BusinessId, now));
     }
 
     public void Leave(Guid roleId, DateTime now)
@@ -360,6 +382,7 @@ public partial class PanelUser : AggregateRoot<long>
             return;
 
         ModifiedAt = now;
+        _events.Raise(new RolesChanged(BusinessId, now));
     }
 
     public bool IsMemberOf(Guid roleId) => _roles.Any(membership => membership.RoleId == roleId);
@@ -414,6 +437,7 @@ public partial class PanelUser : AggregateRoot<long>
         MustChangePassword = false;
         PasswordChangedAt = now;
         ModifiedAt = now;
+        _events.Raise(new PasswordChanged(BusinessId, now));
     }
 
     private void ApplyProfile(PanelUserDetails profile)
