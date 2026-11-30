@@ -21,13 +21,13 @@ public sealed class PanelSessionPolicy : IPanelSessionPolicy
         ArgumentOutOfRangeException.ThrowIfLessThan(maxSessions, 1);
         user.EnsureCanLogIn();
 
-        var mine = activeSessions.Where(session => session.PanelUserId == user.BusinessId && session.IsActiveAt(now));
-        var keep = maxSessions - 1;
-        var ended = mine
+        // Domain fix 12: the newest maxSessions - 1 stay; the older ones end. A plain loop, so ending a session is
+        // not a side effect hidden inside a LINQ filter.
+        var older = activeSessions
+            .Where(session => session.PanelUserId == user.BusinessId && session.IsActiveAt(now))
             .OrderByDescending(session => session.StartedAt)
-            .Skip(keep)
-            .Where(session => session.End(ESessionEndReason.ConcurrentLimit, now))
-            .ToList();
+            .Skip(maxSessions - 1);
+        var ended = EndEach(older, ESessionEndReason.ConcurrentLimit, now);
 
         user.RecordLogin(now);
         var session = PanelSession.Start(user.BusinessId, tokenHash, device, ipAddress, lifetime, now);
@@ -37,6 +37,19 @@ public sealed class PanelSessionPolicy : IPanelSessionPolicy
     public IReadOnlyList<PanelSession> EndAll(IEnumerable<PanelSession> sessions, ESessionEndReason reason, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessions);
-        return sessions.Where(session => session.End(reason, now)).ToList();
+        return EndEach(sessions, reason, now);
+    }
+
+    /// <summary>Ends each session; returns the ones that were still open (End is <c>false</c> for an ended one).</summary>
+    private static List<PanelSession> EndEach(IEnumerable<PanelSession> sessions, ESessionEndReason reason, DateTime now)
+    {
+        var ended = new List<PanelSession>();
+        foreach (var session in sessions.ToList())
+        {
+            if (session.End(reason, now))
+                ended.Add(session);
+        }
+
+        return ended;
     }
 }

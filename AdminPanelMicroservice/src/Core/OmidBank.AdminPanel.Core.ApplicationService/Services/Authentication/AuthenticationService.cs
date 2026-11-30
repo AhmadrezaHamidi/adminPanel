@@ -85,9 +85,12 @@ public class AuthenticationService(
                 await throttles.UpdateAsync(throttle, ct);
 
             var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password" : "inactive user";
-            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.BusinessId, request.UserName, reason, ct);
+            // Domain fix 12 (pentest LOG-04): people sometimes type the password into the user name field, so a
+            // name that matches no user is stored masked.
+            var loggedName = user is null ? MaskUnknownUserName(request.UserName) : user.UserName.Value;
+            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.BusinessId, loggedName, reason, ct);
             if (locked)
-                await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.BusinessId, request.UserName,
+                await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.BusinessId, loggedName,
                     $"{throttle.FailedCount} wrong passwords", ct);
 
             if (!await TrySaveAsync(ct))
@@ -327,6 +330,16 @@ public class AuthenticationService(
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
     /// <summary>One message for a wrong name, a wrong password and an inactive user.</summary>
+    /// <summary>The first two characters and the length, e.g. <c>ab***(9)</c>: enough to spot a pattern, not enough to read a password.</summary>
+    internal static string? MaskUnknownUserName(string? userName)
+    {
+        var text = userName?.Trim();
+        if (string.IsNullOrEmpty(text))
+            return null;
+
+        return text.Length <= 2 ? $"***({text.Length})" : $"{text[..2]}***({text.Length})";
+    }
+
     private static Result<LoginResponse> LoginFailed() =>
         ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.LoginFailed,
             AdminPanelErrorMessages.LoginFailed);
