@@ -68,7 +68,7 @@ public class LoginFailedUserNameMaskingTests
     [Fact]
     public async Task the_lock_of_an_unknown_name_logs_the_masked_name()
     {
-        var throttle = LoginThrottle.Start("MyS3cretPass!", Make.Now);
+        var throttle = LoginThrottle.Start(LoginThrottle.Normalize("MyS3cretPass!"), Make.Now);
         for (var i = 1; i < LoginThrottle.LockThreshold; i++)
             throttle.RecordFailure(Make.Now);
         _harness.Throttles.RetrieveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(throttle);
@@ -84,7 +84,7 @@ public class LoginFailedUserNameMaskingTests
     public async Task the_lock_of_a_known_user_logs_the_stored_user_name()
     {
         var user = Make.User();
-        var throttle = LoginThrottle.Start("m.karimi", Make.Now);
+        var throttle = LoginThrottle.Start(LoginThrottle.Normalize("m.karimi"), Make.Now);
         for (var i = 1; i < LoginThrottle.LockThreshold; i++)
             throttle.RecordFailure(Make.Now);
         _harness.Throttles.RetrieveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(throttle);
@@ -94,6 +94,22 @@ public class LoginFailedUserNameMaskingTests
 
         await _harness.SecurityLog.Received(1).AddAsync(ESecurityEventType.UserLocked, false, user.BusinessId,
             user.UserName.Value, $"{LoginThrottle.LockThreshold} wrong passwords", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task the_throttle_row_of_an_unknown_name_stores_only_the_hash()
+    {
+        const string typed = "MyS3cretPass!";
+        _harness.Users.RetrieveByUserNameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((PanelUser?)null);
+        _harness.Throttles.RetrieveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((LoginThrottle?)null);
+
+        await _harness.Service.Login(LoginRequest(typed, "anything-1"), CancellationToken.None);
+
+        await _harness.Throttles.Received(1).RetrieveAsync(LoginThrottle.Normalize(typed), Arg.Any<CancellationToken>());
+        await _harness.Throttles.Received(1).InsertAsync(
+            Arg.Is<LoginThrottle>(throttle => throttle.UserName == LoginThrottle.Normalize(typed)
+                                              && !throttle.UserName.Contains("S3cret", StringComparison.OrdinalIgnoreCase)),
+            Arg.Any<CancellationToken>());
     }
 
     private static LoginRequest LoginRequest(string userName, string password) => new()

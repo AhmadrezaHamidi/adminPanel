@@ -47,6 +47,32 @@ public class LoginThrottleTests
     [Fact]
     public void user_names_are_one_key_whatever_the_case()
     {
-        LoginThrottle.Normalize("  M.Karimi ").Should().Be("m.karimi");
+        var key = LoginThrottle.Normalize("  M.Karimi ");
+
+        key.Should().Be(LoginThrottle.Normalize("m.karimi"));
+        key.Should().HaveLength(44).And.NotContainEquivalentOf("karimi");
+    }
+
+    [Fact]
+    public void the_key_never_holds_the_typed_text()
+    {
+        const string passwordInTheWrongField = "MyS3cretPass!";
+
+        var key = LoginThrottle.Normalize(passwordInTheWrongField);
+
+        key.Should().NotContainEquivalentOf(passwordInTheWrongField);
+        key.Should().HaveLength(44, "Base64 of SHA-256 fits the existing column").And.NotBe(LoginThrottle.Normalize("other"));
+        key.Length.Should().BeLessThanOrEqualTo(LoginThrottle.UserNameMaxLength);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void a_throttle_needs_a_key(string? key)
+    {
+        var act = () => LoginThrottle.Start(key!, Make.Now);
+
+        act.Should().Throw<ArgumentException>();
     }
 }
