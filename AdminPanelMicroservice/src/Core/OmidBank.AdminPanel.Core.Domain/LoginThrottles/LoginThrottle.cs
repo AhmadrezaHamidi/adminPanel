@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using OmidBank.AdminPanel.Core.Domain.LoginThrottles.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.Domain.LoginThrottles;
@@ -22,7 +24,7 @@ public class LoginThrottle : AggregateRoot<long>
     /// <summary>Quiet time, after the current wait ends, that clears the count.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(20);
 
-    /// <summary>Lower-case, trimmed: the key.</summary>
+    /// <summary>The key from <see cref="Normalize"/>: a hash, never the typed text (column keeps its old name).</summary>
     public string UserName { get; private set; } = default!;
 
     public int FailedCount { get; private set; }
@@ -35,9 +37,10 @@ public class LoginThrottle : AggregateRoot<long>
     {
     }
 
-    public static LoginThrottle Start(string userName, DateTime now)
+    /// <param name="key">The value <see cref="Normalize"/> returned; the repository looks the row up by the same key.</param>
+    public static LoginThrottle Start(string key, DateTime now)
     {
-        var key = Normalize(userName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
         return new LoginThrottle
         {
             UserName = key,
@@ -70,10 +73,15 @@ public class LoginThrottle : AggregateRoot<long>
             ModifiedAt = modifiedAt
         };
 
+    /// <summary>
+    /// Domain fix 12 (pentest LOG-04): the key is Base64 SHA-256 of the trimmed, lower-case name (44 characters, fits
+    /// the 50-character column, so no migration). People sometimes type the password into the user name field, and
+    /// the typed text must not be stored. Same name, any case: same key.
+    /// </summary>
     public static string Normalize(string? userName)
     {
-        var key = (userName ?? string.Empty).Trim().ToLowerInvariant();
-        return key.Length > UserNameMaxLength ? key[..UserNameMaxLength] : key;
+        var name = (userName ?? string.Empty).Trim().ToLowerInvariant();
+        return Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(name)));
     }
 
     /// <summary>Before the password is checked.</summary>
