@@ -1,0 +1,16 @@
+# Local SQL Server for the Development environment (appsettings.Development.json).
+# The password is for this throwaway container only; never reuse it anywhere else.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: omidbank-identity-admin-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "OmidBank_Dev_2026!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - omidbank-identity-admin-sql:/var/opt/mssql
+
+volumes:
+  omidbank-identity-admin-sql:

@@ -1,0 +1,34 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/OmidBank.IdentityAdmin.Core.ApplicationService/OmidBank.IdentityAdmin.Core.ApplicationService.csproj" />
+    <Project Path="src/Core/OmidBank.IdentityAdmin.Core.Contracts/OmidBank.IdentityAdmin.Core.Contracts.csproj" />
+    <Project Path="src/Core/OmidBank.IdentityAdmin.Core.Domain/OmidBank.IdentityAdmin.Core.Domain.csproj" />
+    <Project Path="src/Core/OmidBank.IdentityAdmin.Core.DomainService/OmidBank.IdentityAdmin.Core.DomainService.csproj" />
+  </Folder>
+  <Folder Name="/src/Endpoints/">
+    <Project Path="src/Endpoints/OmidBank.IdentityAdmin.Endpoints.Host/OmidBank.IdentityAdmin.Endpoints.Host.csproj" />
+    <Project Path="src/Endpoints/OmidBank.IdentityAdmin.Endpoints.WebApi/OmidBank.IdentityAdmin.Endpoints.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/OmidBank.IdentityAdmin.Infrastructure.InversionOfControl/OmidBank.IdentityAdmin.Infrastructure.InversionOfControl.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/Data/">
+    <Project Path="src/Infrastructure/Data/OmidBank.IdentityAdmin.Infrastructure.EfCoreMigration/OmidBank.IdentityAdmin.Infrastructure.EfCoreMigration.csproj" />
+    <Project Path="src/Infrastructure/Data/OmidBank.IdentityAdmin.Infrastructure.EfSqlServer/OmidBank.IdentityAdmin.Infrastructure.EfSqlServer.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/Services/">
+    <Project Path="src/Infrastructure/Services/OmidBank.IdentityAdmin.Infrastructure.Services/OmidBank.IdentityAdmin.Infrastructure.Services.csproj" />
+  </Folder>
+  <Folder Name="/src/Resource/">
+    <Project Path="src/Resource/OmidBank.IdentityAdmin.Resource.Globals/OmidBank.IdentityAdmin.Resource.Globals.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OmidBank.IdentityAdmin.UnitTest/OmidBank.IdentityAdmin.UnitTest.csproj" />
+  </Folder>
+</Solution>
