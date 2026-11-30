@@ -31,10 +31,7 @@ public static class ApiHostRunner
     public static void ConfigurePipeline(WebApplication app)
     {
         // Behind the gateway: the client's IP for the throttle and the security events (KnownProxies in config).
-        app.UseForwardedHeaders(new ForwardedHeadersOptions
-        {
-            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-        });
+        app.UseForwardedHeaders(ForwardedHeadersFrom(app.Configuration));
 
         app.UseHttpsRedirection();
         app.UseCors(IoCInitialization.CorsPolicy);
@@ -51,5 +48,23 @@ public static class ApiHostRunner
             app.MapOpenApi();
             app.MapScalarApiReference();
         }
+    }
+
+    /// <summary>
+    /// X-Forwarded-For is trusted only from the gateway (Kong): its network in "ForwardedHeaders:KnownNetworks"
+    /// (CIDR, e.g. 172.28.0.0/16). Without an entry only loopback is trusted and the header is ignored.
+    /// </summary>
+    private static ForwardedHeadersOptions ForwardedHeadersFrom(IConfiguration configuration)
+    {
+        var options = new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+            ForwardLimit = 1
+        };
+
+        foreach (var network in configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+
+        return options;
     }
 }

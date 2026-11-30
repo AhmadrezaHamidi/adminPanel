@@ -77,6 +77,24 @@ dotnet run --project src/Endpoints/OmidBank.IdentityAdmin.Endpoints.Host -- --mi
 تنظیمات لازم برای stage/prod: `ConnectionStrings:DefaultConnection`، `ConnectionStrings:Redis` (برای کپچا وقتی چند نمونه داریم)،
 `Jwt:SigningKey` (حداقل ۳۲ بایت، از Secret)، `Sms:*`، `Shahkar:*`، `Cors:Origins`.
 
+## Gateway (Kong)
+
+Gateway این سرویس Kong است (به‌جای Ocelot)، در حالت DB-less و با یک فایل: `gateway/kong/kong.yml`.
+
+```bash
+docker compose up -d --build     # SQL Server + IdentityAdmin + Kong
+# همه درخواست‌ها از http://localhost:8000 می‌روند، مثلاً:
+curl http://localhost:8000/api/v1/authentication/captcha
+```
+
+- مسیرها: `api/v1/authentication`، `panel-users`، `roles`، `permissions`، `panel-access`، `security-events` به سرویس `identity-admin:8080` می‌روند (`strip_path: false`).
+- `POST api/v1/authentication/login`: محدودیت ۱۰ در دقیقه و ۶۰ در ساعت برای هر IP (علاوه بر `LoginThrottle` برای هر نام کاربری). بقیه APIها ۳۰۰ در دقیقه.
+- CORS فقط در Kong است (`cors`)، پس `Cors:Origins` سرویس پشت Kong خالی می‌ماند تا هدر دوبار فرستاده نشود.
+- هدرهای امنیتی (`response-transformer`)، حذف `Server`، `KONG_HEADERS=off`، سقف حجم درخواست ۱ مگابایت، `X-Correlation-ID`.
+- `retries: 0`: Kong هیچ درخواستی را تکرار نمی‌کند (پیامک یا لاگین دوباره).
+- سرویس فقط از شبکه Kong به `X-Forwarded-For` اعتماد می‌کند (`ForwardedHeaders:KnownNetworks`). Admin API کونگ بسته است.
+- برای Facility یک `service` دیگر با routeهای خودش در همین فایل اضافه می‌شود.
+
 ## کارهای باز
 
 - آدرس و بدنه واقعی API پیامک (OmidTech) و شاهکار باید با سرویس‌های واقعی چک شود؛ الان قابل تنظیم است (`Sms:SendPath`، `Shahkar:MatchPath`).

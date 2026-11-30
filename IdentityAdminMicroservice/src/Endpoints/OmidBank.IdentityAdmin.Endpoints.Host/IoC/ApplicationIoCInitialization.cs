@@ -17,10 +17,14 @@ public static class ApplicationIoCInitialization
         return services;
     }
 
-    /// <summary>Only the panel's origins (Cors:Origins), with credentials for the token cookie.</summary>
+    /// <summary>
+    /// Only the panel's origins (Cors:Origins), with credentials for the token cookie. Behind Kong it is left empty
+    /// (an empty entry counts as none), because the gateway answers CORS and the header must not be sent twice.
+    /// </summary>
     private static IServiceCollection AddPanelCors(this IServiceCollection services, IConfiguration configuration)
     {
-        var origins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+        var origins = (configuration.GetSection("Cors:Origins").Get<string[]>() ?? [])
+            .Where(origin => !string.IsNullOrWhiteSpace(origin)).ToArray();
         services.AddCors(options => options.AddPolicy(IoCInitialization.CorsPolicy, policy =>
         {
             if (origins.Length == 0)
