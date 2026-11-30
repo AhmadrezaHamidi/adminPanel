@@ -32,6 +32,8 @@ public class ApprovalService(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : IApprovalService
 {
+    private const int DueBatchSize = 100;
+
     private readonly Dictionary<string, IApprovalHandler> handlerByOperation =
         handlers.ToDictionary(h => h.Operation, StringComparer.Ordinal);
 
@@ -109,6 +111,24 @@ public class ApprovalService(
             Page = page,
             PageSize = size,
         });
+    }
+
+    public async Task<int> ExpireDueAsync(CancellationToken ct)
+    {
+        var now = Now();
+        var expired = 0;
+        foreach (var approval in await approvals.RetrievePendingDueAsync(now, DueBatchSize, ct))
+        {
+            if (!approval.ExpireIfDue(now))
+                continue;
+
+            await approvals.UpdateAsync(approval, ct);
+            expired++;
+        }
+
+        if (expired > 0)
+            await unitOfWork.SaveChangesAsync(ct);
+        return expired;
     }
 
     /// <summary>درخواست را بار می‌کند، تصمیم را اعمال و ذخیره می‌کند. <paramref name="decide"/> خطا یا خروجی handler را برمی‌گرداند.</summary>

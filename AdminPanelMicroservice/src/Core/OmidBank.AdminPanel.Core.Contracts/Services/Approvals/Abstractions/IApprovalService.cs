@@ -18,4 +18,7 @@ public interface IApprovalService
     Task<Result<ApprovalResponse>> Get(Guid id, CancellationToken ct);
 
     Task<Result<PagedResponse<ApprovalResponse>>> List(ApprovalListRequest request, CancellationToken ct);
+
+    /// <summary>For the job: marks pending requests past their deadline as Expired; returns how many.</summary>
+    Task<int> ExpireDueAsync(CancellationToken ct);
 }

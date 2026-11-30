@@ -167,6 +167,27 @@ public class PanelUserService(
     public async Task<Result<PagedResponse<PanelUserResponse>>> List(PanelUserListRequest request, CancellationToken ct) =>
         ServiceResults.Success(await usersQuery.SearchAsync(request, ct));
 
+    /// <summary>Their <c>PanelUserSuspended</c> event ends their sessions after the save.</summary>
+    public async Task<int> SuspendDormantAsync(TimeSpan maxIdle, CancellationToken ct)
+    {
+        var now = Now();
+        var suspended = 0;
+        foreach (var user in await users.RetrieveDormantAsync(now - maxIdle, 100, ct))
+        {
+            if (!user.SuspendIfDormant(maxIdle, now))
+                continue;
+
+            await users.UpdateAsync(user, ct);
+            await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId, user.UserName.Value,
+                $"suspended: no login for {maxIdle.TotalDays:0} days", ct);
+            suspended++;
+        }
+
+        if (suspended > 0)
+            await unitOfWork.SaveChangesAsync(ct);
+        return suspended;
+    }
+
     /// <summary>
     /// Loads the user, applies <paramref name="change"/> (which answers a failure, or <c>null</c> to save), and
     /// saves the user with every session and security event the change added.

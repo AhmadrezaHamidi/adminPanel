@@ -66,4 +66,14 @@ public class PanelUsersCommandRepository(AppDbContext dbContext, AggregateTracke
         IQueryable<Entities.PanelUsers.PanelUserEntity> query,
         Guid? exceptId) =>
         exceptId is { } id ? query.Where(m => m.BusinessId != id) : query;
+
+    public async Task<IReadOnlyList<PanelUser>> RetrieveDormantAsync(DateTime lastSeenBefore, int take, CancellationToken ct = default)
+    {
+        var entities = await dbContext.PanelUser
+            .Where(m => m.Status == (int)EPanelUserStatus.Active && (m.LastLoginAt ?? m.CreatedAt) <= lastSeenBefore)
+            .OrderBy(m => m.Id)
+            .Take(take)
+            .ToListAsync(ct);
+        return entities.Select(PanelUserEntityProfile.ToDomain).ToList();
+    }
 }

@@ -3,6 +3,7 @@ using OmidBank.Common.Observability.Middlewares;
 using OmidBank.AdminPanel.Endpoints.Host.Development;
 using OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
 using OmidBank.AdminPanel.Endpoints.Host.IoC;
+using OmidBank.AdminPanel.Endpoints.Host.Jobs;
 using OmidBank.AdminPanel.Endpoints.WebApi.Security;
 using Scalar.AspNetCore;
 
@@ -20,6 +21,8 @@ public static class ApiHostRunner
 
         DevelopmentDatabase.EnsureTestModeNotInProduction(builder.Configuration, builder.Environment);
         builder.Services.Initialize(builder.Configuration);
+        builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(MaintenanceOptions.SectionName));
+        builder.Services.AddHostedService<MaintenanceJob>();
         if (builder.Environment.IsDevelopment())
             builder.Services.AddDevelopmentTools(builder.Configuration);
     }
