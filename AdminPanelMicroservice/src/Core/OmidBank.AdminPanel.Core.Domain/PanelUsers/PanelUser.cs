@@ -142,8 +142,20 @@ public partial class PanelUser : AggregateRoot<long>
 
     // ── profile and identity ─────────────────────────────────────────────────
 
-    public void ChangeProfile(PanelUserDetails profile, DateTime now)
+    /// <summary>
+    /// Domain fix 2: the new profile must still fit the user's roles. A user with a branch role cannot lose the branch
+    /// code here; otherwise the broken rule would only show up later, at login (<see cref="ResolveScope"/>).
+    /// <paramref name="currentRoles"/> are the roles this user has now.
+    /// </summary>
+    public void ChangeProfile(PanelUserDetails profile, IReadOnlyCollection<Role> currentRoles, DateTime now)
     {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(currentRoles);
+
+        var branchCode = TextRules.Optional(profile.BranchCode, BranchCodeMaxLength, () => new BranchCodeTooLongException());
+        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && IsMemberOf(role.BusinessId))],
+            CompanyId, branchCode);
+
         ApplyProfile(profile);
         ModifiedAt = now;
     }
@@ -306,7 +318,10 @@ public partial class PanelUser : AggregateRoot<long>
         return new AccessScope(scopes[0], scopeId.Trim());
     }
 
-    private void EnsureScopes(IReadOnlyCollection<Role> roles, string? companyId)
+    private void EnsureScopes(IReadOnlyCollection<Role> roles, string? companyId) =>
+        EnsureScopes(roles, companyId, BranchCode);
+
+    private static void EnsureScopes(IReadOnlyCollection<Role> roles, string? companyId, string? branchCode)
     {
         if (roles.Any(role => role.Scope == ERoleScope.Global))
             return;
@@ -314,7 +329,7 @@ public partial class PanelUser : AggregateRoot<long>
         var scopes = roles.Select(role => role.Scope).Distinct().ToList();
         if (scopes.Count > 1)
             throw new RoleScopesMixedException();
-        if (scopes.Count == 1 && scopes[0] == ERoleScope.Branch && BranchCode is null)
+        if (scopes.Count == 1 && scopes[0] == ERoleScope.Branch && branchCode is null)
             throw new BranchRequiredForRoleException();
         if (scopes.Count == 1 && scopes[0] == ERoleScope.Company && companyId is null)
             throw new CompanyRequiredForRoleException();

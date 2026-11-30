@@ -89,7 +89,8 @@ public class PanelUserService(
             }
 
             user.ChangeProfile(PanelUserProfile.ToDetails(
-                request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName), now);
+                request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName),
+                await CurrentRolesAsync(user, ct), now);
 
             var nationalCode = NationalCode.Of(request.NationalCode);
             var mobile = Msisdn.Of(request.MobileNumber);
@@ -260,11 +261,11 @@ public class PanelUserService(
         return await SuccessAsync(user, ct);
     }
 
-    private async Task<Result<PanelUserResponse>> SuccessAsync(PanelUser user, CancellationToken ct)
-    {
-        var memberOf = await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);
-        return ServiceResults.Success(PanelUserProfile.ToResponse(user, memberOf));
-    }
+    private async Task<Result<PanelUserResponse>> SuccessAsync(PanelUser user, CancellationToken ct) =>
+        ServiceResults.Success(PanelUserProfile.ToResponse(user, await CurrentRolesAsync(user, ct)));
+
+    private async Task<IReadOnlyCollection<Role>> CurrentRolesAsync(PanelUser user, CancellationToken ct) =>
+        await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);
 
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
