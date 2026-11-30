@@ -166,7 +166,8 @@ public partial class PanelUser : AggregateRoot<long>
     /// <summary>
     /// ویرایش فیلدهای غیرهویتی. Domain fix 2: پروفایل جدید هم باید با نقش‌های کاربر جور باشد؛ کاربری که نقش شعبه‌ای
     /// دارد اینجا کد شعبه‌اش را از دست نمی‌دهد، وگرنه قاعده شکسته تازه هنگام ورود (<see cref="ResolveScope"/>) دیده
-    /// می‌شد. <paramref name="currentRoles"/> نقش‌هایی است که کاربر الان دارد (فقط نقش‌هایی که عضوشان است حساب می‌شوند).
+    /// می‌شد. <paramref name="currentRoles"/> نقش‌هایی است که کاربر الان دارد؛ فقط نقش‌های فعالی که عضوشان است حساب
+    /// می‌شوند (مثل <see cref="ResolveScope"/>، نقش غیرفعال دسترسی نمی‌دهد پس محدوده هم نمی‌خواهد).
     /// </summary>
     public void ChangeProfile(PanelUserDetails profile, IReadOnlyCollection<Role> currentRoles, DateTime now)
     {
@@ -174,7 +175,7 @@ public partial class PanelUser : AggregateRoot<long>
         ArgumentNullException.ThrowIfNull(currentRoles);
 
         var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
-        // Inactive roles are left out, as in ResolveScope: they give no access, so they need no scope.
+        // نقش‌های غیرفعال کنار گذاشته می‌شوند، مثل ResolveScope: دسترسی نمی‌دهند، پس محدوده هم لازم ندارند.
         EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && IsMemberOf(role.BusinessId))],
             CompanyId, branchCode);
 

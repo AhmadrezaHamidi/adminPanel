@@ -141,7 +141,7 @@ public class Role : AggregateRoot<long>
 
     /// <summary>
     /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند
-    /// و ModifiedAt عوض نمی‌شود. (RoleService با بررسی IsActive پیش از صدا زدن، نشست اعضا را فقط در تغییر واقعی می‌بندد.)
+    /// و ModifiedAt عوض نمی‌شود؛ فراخواننده (RoleService.SetActive) بستن نشست اعضا و ذخیره را انجام نمی‌دهد.
     /// </summary>
     public bool Activate(DateTime now)
     {
