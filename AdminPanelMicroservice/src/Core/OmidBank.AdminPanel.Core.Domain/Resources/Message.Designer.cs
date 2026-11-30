@@ -447,5 +447,40 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
                 return ResourceManager.GetString("ApprovalTargetNotFoundException", resourceCulture)!;
             }
         }
+
+        /// <summary>عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد.</summary>
+        internal static string AccessReviewTitleInvalidException {
+            get {
+                return ResourceManager.GetString("AccessReviewTitleInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>بازبینی دسترسی بدون عضویت نقش قابل شروع نیست.</summary>
+        internal static string AccessReviewEmptyException {
+            get {
+                return ResourceManager.GetString("AccessReviewEmptyException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این بازبینی دسترسی بسته شده است.</summary>
+        internal static string AccessReviewClosedException {
+            get {
+                return ResourceManager.GetString("AccessReviewClosedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این عضویت نقش در بازبینی وجود ندارد.</summary>
+        internal static string AccessReviewItemNotFoundException {
+            get {
+                return ResourceManager.GetString("AccessReviewItemNotFoundException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>بازبین نمی‌تواند درباره دسترسی خودش تصمیم بگیرد.</summary>
+        internal static string AccessReviewSelfDecisionException {
+            get {
+                return ResourceManager.GetString("AccessReviewSelfDecisionException", resourceCulture)!;
+            }
+        }
     }
 }

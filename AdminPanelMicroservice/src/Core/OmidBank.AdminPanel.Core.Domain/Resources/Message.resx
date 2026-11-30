@@ -187,4 +187,19 @@
   <data name="ApprovalTargetNotFoundException" xml:space="preserve">
     <value>مورد هدف این درخواست پیدا نشد.</value>
   </data>
+  <data name="AccessReviewTitleInvalidException" xml:space="preserve">
+    <value>عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد.</value>
+  </data>
+  <data name="AccessReviewEmptyException" xml:space="preserve">
+    <value>بازبینی دسترسی بدون عضویت نقش قابل شروع نیست.</value>
+  </data>
+  <data name="AccessReviewClosedException" xml:space="preserve">
+    <value>این بازبینی دسترسی بسته شده است.</value>
+  </data>
+  <data name="AccessReviewItemNotFoundException" xml:space="preserve">
+    <value>این عضویت نقش در بازبینی وجود ندارد.</value>
+  </data>
+  <data name="AccessReviewSelfDecisionException" xml:space="preserve">
+    <value>بازبین نمی‌تواند درباره دسترسی خودش تصمیم بگیرد.</value>
+  </data>
 </root>

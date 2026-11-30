@@ -97,6 +97,11 @@ var domain = new Catalog(
         Error("ApprovalReasonRequiredException", "Approvals", Kind.Invalid, "علت رد درخواست را وارد کنید."),
         Error("ApprovalRequesterOnlyException", "Approvals", Kind.Rejected, "فقط درخواست‌دهنده می‌تواند درخواست را لغو کند."),
         Error("ApprovalTargetNotFoundException", "Approvals", Kind.Rejected, "مورد هدف این درخواست پیدا نشد."),
+        Error("AccessReviewTitleInvalidException", "AccessReviews", Kind.Invalid, "عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد."),
+        Error("AccessReviewEmptyException", "AccessReviews", Kind.Invalid, "بازبینی دسترسی بدون عضویت نقش قابل شروع نیست."),
+        Error("AccessReviewClosedException", "AccessReviews", Kind.Rejected, "این بازبینی دسترسی بسته شده است."),
+        Error("AccessReviewItemNotFoundException", "AccessReviews", Kind.Rejected, "این عضویت نقش در بازبینی وجود ندارد."),
+        Error("AccessReviewSelfDecisionException", "AccessReviews", Kind.Rejected, "بازبین نمی‌تواند درباره دسترسی خودش تصمیم بگیرد."),
     ]);
 
 var application = new Catalog(
