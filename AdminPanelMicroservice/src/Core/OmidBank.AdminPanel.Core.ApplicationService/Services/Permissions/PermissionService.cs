@@ -4,6 +4,7 @@ using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Permissions;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
+using OmidBank.AdminPanel.Core.DomainService.Permissions;
 using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
@@ -21,6 +22,7 @@ namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Permissions;
 public class PermissionService(
     IPermissionsCommandRepository permissions,
     IPermissionsQueryRepository permissionsQuery,
+    IPermissionHierarchyPolicy hierarchy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : IPermissionService
 {
@@ -55,6 +57,8 @@ public class PermissionService(
             if (failure is not null)
                 return failure;
 
+            hierarchy.EnsureParentAllowed(permission.BusinessId, request.ParentId,
+                await permissions.RetrieveParentsAsync(ct));
             permission.Update(request.Key, request.Title, request.EnTitle, request.Url, request.IconName,
                 request.ParentId, request.Description, Now());
             await permissions.UpdateAsync(permission, ct);

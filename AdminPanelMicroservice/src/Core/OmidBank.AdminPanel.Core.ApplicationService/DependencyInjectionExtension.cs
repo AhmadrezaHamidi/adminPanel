@@ -10,6 +10,7 @@ using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
+using OmidBank.AdminPanel.Core.DomainService.Permissions;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService;
 
@@ -25,6 +26,7 @@ public static class DependencyInjectionExtension
         services.Configure<PanelUserOptions>(config.GetSection(PanelUserOptions.SectionName));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPanelSessionPolicy, PanelSessionPolicy>();
+        services.AddSingleton<IPermissionHierarchyPolicy, PermissionHierarchyPolicy>();
         services.AddScoped<ISecurityEventLog, SecurityEventLog>();
         services.AddScoped<IPanelSessionRevoker, PanelSessionRevoker>();
 

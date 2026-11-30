@@ -280,6 +280,13 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
             }
         }
 
+        /// <summary>والد انتخاب‌شده زیرمجموعهٔ همین دسترسی است؛ درخت دسترسی‌ها نباید حلقه داشته باشد.</summary>
+        internal static string PermissionParentCycleException {
+            get {
+                return ResourceManager.GetString("PermissionParentCycleException", resourceCulture)!;
+            }
+        }
+
         /// <summary>توکن الزامی است.</summary>
         internal static string TokenRequiredException {
             get {

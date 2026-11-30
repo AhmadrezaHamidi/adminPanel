@@ -115,6 +115,9 @@
   <data name="PermissionParentSelfException" xml:space="preserve">
     <value>دسترسی نمی‌تواند والد خودش باشد.</value>
   </data>
+  <data name="PermissionParentCycleException" xml:space="preserve">
+    <value>والد انتخاب‌شده زیرمجموعهٔ همین دسترسی است؛ درخت دسترسی‌ها نباید حلقه داشته باشد.</value>
+  </data>
   <data name="TokenRequiredException" xml:space="preserve">
     <value>توکن الزامی است.</value>
   </data>

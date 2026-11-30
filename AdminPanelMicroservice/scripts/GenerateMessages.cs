@@ -65,6 +65,7 @@ var domain = new Catalog(
         Error("PermissionFieldTooLongException", "Permissions", Kind.Invalid, "یکی از فیلدهای دسترسی طولانی است."),
         Error("PermissionDescriptionTooLongException", "Permissions", Kind.Invalid, "توضیحات دسترسی طولانی است."),
         Error("PermissionParentSelfException", "Permissions", Kind.Invalid, "دسترسی نمی‌تواند والد خودش باشد."),
+        Error("PermissionParentCycleException", "Permissions", Kind.Invalid, "والد انتخاب‌شده زیرمجموعهٔ همین دسترسی است؛ درخت دسترسی‌ها نباید حلقه داشته باشد."),
 
         // Panel sessions (نشست‌ها)
         Error("TokenRequiredException", "PanelSessions", Kind.Invalid, "توکن الزامی است."),
