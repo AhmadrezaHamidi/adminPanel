@@ -118,7 +118,7 @@ public class PanelUserService(
             if (assigned.Count != ids.Count)
                 return RoleNotFound();
 
-            user.AssignRoles(assigned, request.CompanyId, now);
+            user.AssignRoles(assigned, request.CompanyId, now, request.ValidUntil);
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             return null;
         }, ct);

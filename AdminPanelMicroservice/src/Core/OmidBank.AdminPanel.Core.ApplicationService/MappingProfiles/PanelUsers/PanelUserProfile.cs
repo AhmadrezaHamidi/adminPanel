@@ -24,12 +24,13 @@ public static class PanelUserProfile
         MustChangePassword = user.MustChangePassword,
         LastLoginAt = user.LastLoginAt,
         Roles = user.Roles
-            .Join(roles, membership => membership.RoleId, role => role.BusinessId, (_, role) => new PanelUserRoleModel
+            .Join(roles, membership => membership.RoleId, role => role.BusinessId, (membership, role) => new PanelUserRoleModel
             {
                 RoleId = role.BusinessId,
                 PersianTitle = role.PersianTitle,
                 Kind = role.Kind,
-                Scope = role.Scope
+                Scope = role.Scope,
+                ValidUntil = membership.ValidUntil
             })
             .ToList(),
         CreatedAt = user.CreatedAt,

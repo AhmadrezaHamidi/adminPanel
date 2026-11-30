@@ -55,7 +55,7 @@ public class PanelAccessService(
         if (user is null || !user.IsActive)
             return Denied("user missing or inactive");
 
-        var activeRoles = (await roles.RetrieveManyAsync(user.Roles.Select(m => m.RoleId).ToList(), ct))
+        var activeRoles = (await roles.RetrieveManyAsync(user.ActiveRoleIdsAt(now).ToList(), ct))
             .Where(role => role.IsActive)
             .ToList();
         if (activeRoles.Count == 0)
