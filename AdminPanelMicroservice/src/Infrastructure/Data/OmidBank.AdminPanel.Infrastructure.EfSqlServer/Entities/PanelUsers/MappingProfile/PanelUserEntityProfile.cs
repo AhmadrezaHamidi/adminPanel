@@ -26,7 +26,7 @@ public static class PanelUserEntityProfile
             (EPanelUserStatus)entity.Status,
             entity.CreatedAt,
             entity.ModifiedAt,
-            entity.Roles.Select(role => PanelUserRole.Reconstitute(role.Id, role.RoleId, (ERoleKind)role.RoleKind)));
+            entity.Roles.Select(role => PanelUserRole.Reconstitute(role.Id, role.RoleId, (ERoleKind)role.RoleKind, role.ValidUntil)));
 
     public static PanelUserEntity ToEntity(PanelUser model)
     {
@@ -58,7 +58,12 @@ public static class PanelUserEntityProfile
         entity.ModifiedAt = model.ModifiedAt;
 
         entity.Roles.RemoveAll(row => model.Roles.All(current => current.RoleId != row.RoleId));
+        foreach (var row in entity.Roles)
+            row.ValidUntil = model.Roles.First(current => current.RoleId == row.RoleId).ValidUntil;
         foreach (var membership in model.Roles.Where(current => entity.Roles.All(row => row.RoleId != current.RoleId)))
-            entity.Roles.Add(new PanelUserRoleEntity { RoleId = membership.RoleId, RoleKind = (int)membership.RoleKind });
+            entity.Roles.Add(new PanelUserRoleEntity
+            {
+                RoleId = membership.RoleId, RoleKind = (int)membership.RoleKind, ValidUntil = membership.ValidUntil
+            });
     }
 }
