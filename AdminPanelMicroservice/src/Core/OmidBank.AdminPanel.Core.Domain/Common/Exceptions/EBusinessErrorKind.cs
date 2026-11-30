@@ -1,10 +1,11 @@
 namespace OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
 
+/// <summary>دسته خطای دامنه.</summary>
 public enum EBusinessErrorKind
 {
-    /// <summary>A business rule refused the operation.</summary>
+    /// <summary>ورودی درست است ولی یک قاعده کسب‌وکار عملیات را رد کرد (مثلاً کاربر غیرفعال).</summary>
     Rejected = 1,
 
-    /// <summary>The input itself is not valid.</summary>
+    /// <summary>خود ورودی نامعتبر است (مثلاً کد ملی یا شماره موبایل غلط).</summary>
     Invalid = 2
 }

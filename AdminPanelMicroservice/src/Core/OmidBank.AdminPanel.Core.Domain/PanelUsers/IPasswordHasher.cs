@@ -1,16 +1,17 @@
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
-/// <summary>Domain port; bcrypt (cost 12) lives in Infrastructure.Services.</summary>
+/// <summary>پورت دامنه برای هش رمز؛ پیاده‌سازی bcrypt (cost 12) در Infrastructure.Services است.</summary>
 public interface IPasswordHasher
 {
+    /// <summary>هش bcrypt رمز جدید.</summary>
     PasswordHash Hash(PlainPassword password);
 
     /// <summary>
-    /// <c>false</c> for an empty password. A missing hash still spends the time of a real check, so an unknown
-    /// user name answers as slowly as a known one.
+    /// برای رمز خالی <c>false</c>. اگر هش نباشد (کاربر ناموجود) باز هم به اندازه یک بررسی واقعی زمان می‌برد تا
+    /// از زمان پاسخ نتوان فهمید نام کاربری وجود دارد یا نه.
     /// </summary>
     bool Verify(string? password, PasswordHash? hash);
 
-    /// <summary><c>true</c> for an old (non-bcrypt) hash that should be replaced after a successful login.</summary>
+    /// <summary>برای هش قدیمی (غیر bcrypt) <c>true</c> است؛ بعد از ورود موفق باید جایگزین شود.</summary>
     bool NeedsRehash(PasswordHash hash);
 }

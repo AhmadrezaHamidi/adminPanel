@@ -2,8 +2,12 @@ using OmidBank.AdminPanel.Core.Domain.Roles;
 
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
-/// <summary>What data the user sees: <see cref="ERoleScope.Global"/> (everything, no id), a branch, or a company.</summary>
+/// <summary>
+/// محدوده داده‌ای که کاربر می‌بیند: <see cref="ERoleScope.Global"/> (همه چیز، بدون شناسه)، یک شعبه
+/// (<see cref="ScopeId"/> = کد شعبه) یا یک شرکت (<see cref="ScopeId"/> = شناسه شرکت در Facility).
+/// </summary>
 public sealed record AccessScope(ERoleScope Type, string? ScopeId)
 {
+    /// <summary>دسترسی سراسری؛ بدون شناسه.</summary>
     public static readonly AccessScope Global = new(ERoleScope.Global, null);
 }
