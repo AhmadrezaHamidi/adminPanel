@@ -27,7 +27,7 @@ public sealed partial record Email
         return new Email(email);
     }
 
-    public static Email Reconstitute(string value) => new(value);
+    internal static Email Reconstitute(string value) => new(value);
 
     public override string ToString() => Value;
 

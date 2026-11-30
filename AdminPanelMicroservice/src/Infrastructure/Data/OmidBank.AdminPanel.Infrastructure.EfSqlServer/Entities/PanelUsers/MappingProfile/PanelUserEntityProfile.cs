@@ -16,9 +16,9 @@ public static class PanelUserEntityProfile
             Msisdn.Reconstitute(entity.Mobile),
             entity.Email is null ? null : Email.Reconstitute(entity.Email),
             entity.UserCode,
-            entity.BranchCode,
+            entity.BranchCode is null ? null : BranchCode.Reconstitute(entity.BranchCode),
             entity.BranchName,
-            entity.CompanyId,
+            entity.CompanyId is null ? null : CompanyId.Reconstitute(entity.CompanyId),
             PasswordHash.Of(entity.PasswordHash),
             entity.MustChangePassword,
             entity.PasswordChangedAt,
@@ -46,9 +46,9 @@ public static class PanelUserEntityProfile
         entity.Mobile = model.Mobile.Value;
         entity.Email = model.Email?.Value;
         entity.UserCode = model.UserCode;
-        entity.BranchCode = model.BranchCode;
+        entity.BranchCode = model.BranchCode?.Value;
         entity.BranchName = model.BranchName;
-        entity.CompanyId = model.CompanyId;
+        entity.CompanyId = model.CompanyId?.Value;
         entity.PasswordHash = model.PasswordHash.Value;
         entity.MustChangePassword = model.MustChangePassword;
         entity.PasswordChangedAt = model.PasswordChangedAt;

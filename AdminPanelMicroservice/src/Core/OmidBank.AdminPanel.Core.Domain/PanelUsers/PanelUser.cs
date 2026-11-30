@@ -13,9 +13,9 @@ namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 public partial class PanelUser : AggregateRoot<long>
 {
     public const int FullNameMaxLength = 100;
-    public const int BranchCodeMaxLength = 50;
+    public const int BranchCodeMaxLength = Domain.PanelUsers.BranchCode.MaxLength;
     public const int BranchNameMaxLength = 100;
-    public const int CompanyIdMaxLength = 50;
+    public const int CompanyIdMaxLength = Domain.PanelUsers.CompanyId.MaxLength;
     public const int UserCodeMaxLength = 20;
 
     private readonly List<PanelUserRole> _roles = [];
@@ -35,12 +35,12 @@ public partial class PanelUser : AggregateRoot<long>
     public string? UserCode { get; private set; }
 
     /// <summary>The branch whose companies a branch role sees.</summary>
-    public string? BranchCode { get; private set; }
+    public BranchCode? BranchCode { get; private set; }
 
     public string? BranchName { get; private set; }
 
     /// <summary>Facility company id; only kept while the user has a company role.</summary>
-    public string? CompanyId { get; private set; }
+    public CompanyId? CompanyId { get; private set; }
 
     public PasswordHash PasswordHash { get; private set; } = default!;
 
@@ -92,7 +92,7 @@ public partial class PanelUser : AggregateRoot<long>
         return user;
     }
 
-    public static PanelUser Reconstitute(
+    internal static PanelUser Reconstitute(
         long id,
         Guid businessId,
         UserName userName,
@@ -101,9 +101,9 @@ public partial class PanelUser : AggregateRoot<long>
         Msisdn mobile,
         Email? email,
         string? userCode,
-        string? branchCode,
+        BranchCode? branchCode,
         string? branchName,
-        string? companyId,
+        CompanyId? companyId,
         PasswordHash passwordHash,
         bool mustChangePassword,
         DateTime? passwordChangedAt,
@@ -142,8 +142,21 @@ public partial class PanelUser : AggregateRoot<long>
 
     // ── profile and identity ─────────────────────────────────────────────────
 
-    public void ChangeProfile(PanelUserDetails profile, DateTime now)
+    /// <summary>
+    /// Domain fix 2: the new profile must still fit the user's roles. A user with a branch role cannot lose the branch
+    /// code here; otherwise the broken rule would only show up later, at login (<see cref="ResolveScope"/>).
+    /// <paramref name="currentRoles"/> are the roles this user has now.
+    /// </summary>
+    public void ChangeProfile(PanelUserDetails profile, IReadOnlyCollection<Role> currentRoles, DateTime now)
     {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(currentRoles);
+
+        var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
+        // Inactive roles are left out, as in ResolveScope: they give no access, so they need no scope.
+        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && IsMemberOf(role.BusinessId))],
+            CompanyId, branchCode);
+
         ApplyProfile(profile);
         ModifiedAt = now;
     }
@@ -163,16 +176,28 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
-    public void Activate(DateTime now)
+    /// <summary>
+    /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
+    /// skips the security event, ending sessions and ModifiedAt.
+    /// </summary>
+    public bool Activate(DateTime now)
     {
+        if (Status == EPanelUserStatus.Active)
+            return false;
+
         Status = EPanelUserStatus.Active;
         ModifiedAt = now;
+        return true;
     }
 
-    public void Deactivate(DateTime now)
+    public bool Deactivate(DateTime now)
     {
+        if (Status == EPanelUserStatus.Inactive)
+            return false;
+
         Status = EPanelUserStatus.Inactive;
         ModifiedAt = now;
+        return true;
     }
 
     // ── credentials ──────────────────────────────────────────────────────────
@@ -247,7 +272,7 @@ public partial class PanelUser : AggregateRoot<long>
         if (roles.Any(role => !role.IsActive))
             throw new RoleInactiveException();
 
-        var company = TextRules.Optional(companyId, CompanyIdMaxLength, () => new CompanyIdTooLongException());
+        var company = Domain.PanelUsers.CompanyId.OfOptional(companyId);
         EnsureScopes(roles, company);
 
         _roles.RemoveAll(membership => membership.RoleKind == ERoleKind.Role);
@@ -269,6 +294,10 @@ public partial class PanelUser : AggregateRoot<long>
         ArgumentNullException.ThrowIfNull(role);
         if (IsMemberOf(role.BusinessId))
             return;
+
+        // Domain fix 3: the same rule as AssignRoles; nobody joins a role or group that is switched off.
+        if (!role.IsActive)
+            throw new RoleInactiveException();
 
         if (role.Kind == ERoleKind.Role)
             EnsureScopes([.. currentRoles.Where(current => current.Kind == ERoleKind.Role), role], CompanyId);
@@ -299,14 +328,17 @@ public partial class PanelUser : AggregateRoot<long>
         if (scopes.Count != 1)
             throw new AccessScopeInconsistentException();
 
-        var scopeId = scopes[0] == ERoleScope.Branch ? BranchCode : CompanyId;
-        if (string.IsNullOrWhiteSpace(scopeId))
+        var scopeId = scopes[0] == ERoleScope.Branch ? BranchCode?.Value : CompanyId?.Value;
+        if (scopeId is null)
             throw new AccessScopeInconsistentException();
 
-        return new AccessScope(scopes[0], scopeId.Trim());
+        return new AccessScope(scopes[0], scopeId);
     }
 
-    private void EnsureScopes(IReadOnlyCollection<Role> roles, string? companyId)
+    private void EnsureScopes(IReadOnlyCollection<Role> roles, CompanyId? companyId) =>
+        EnsureScopes(roles, companyId, BranchCode);
+
+    private static void EnsureScopes(IReadOnlyCollection<Role> roles, CompanyId? companyId, BranchCode? branchCode)
     {
         if (roles.Any(role => role.Scope == ERoleScope.Global))
             return;
@@ -314,7 +346,7 @@ public partial class PanelUser : AggregateRoot<long>
         var scopes = roles.Select(role => role.Scope).Distinct().ToList();
         if (scopes.Count > 1)
             throw new RoleScopesMixedException();
-        if (scopes.Count == 1 && scopes[0] == ERoleScope.Branch && BranchCode is null)
+        if (scopes.Count == 1 && scopes[0] == ERoleScope.Branch && branchCode is null)
             throw new BranchRequiredForRoleException();
         if (scopes.Count == 1 && scopes[0] == ERoleScope.Company && companyId is null)
             throw new CompanyRequiredForRoleException();
@@ -341,7 +373,7 @@ public partial class PanelUser : AggregateRoot<long>
         UserCode = TextRules.Clean(profile.UserCode) is { } code
             ? UserCodePattern().IsMatch(code) ? code : throw new UserCodeInvalidException()
             : null;
-        BranchCode = TextRules.Optional(profile.BranchCode, BranchCodeMaxLength, () => new BranchCodeTooLongException());
+        BranchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
         BranchName = TextRules.Optional(profile.BranchName, BranchNameMaxLength, () => new BranchNameTooLongException());
     }
 

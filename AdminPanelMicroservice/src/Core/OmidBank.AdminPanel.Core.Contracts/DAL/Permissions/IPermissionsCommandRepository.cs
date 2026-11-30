@@ -12,6 +12,9 @@ public interface IPermissionsCommandRepository
 
     Task<bool> KeyExistsAsync(string key, Guid? exceptId = null, CancellationToken ct = default);
 
+    /// <summary>Every permission's parent, by business id: the tree for <c>IPermissionHierarchyPolicy</c>.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid?>> RetrieveParentsAsync(CancellationToken ct = default);
+
     Task InsertAsync(Permission permission, CancellationToken ct = default);
 
     Task UpdateAsync(Permission permission, CancellationToken ct = default);

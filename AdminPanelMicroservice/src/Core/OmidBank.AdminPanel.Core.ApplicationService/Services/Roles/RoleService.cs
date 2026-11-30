@@ -2,6 +2,7 @@ using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Roles;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
@@ -34,8 +35,7 @@ public class RoleService(
     IRolesQueryRepository rolesQuery,
     IPermissionsCommandRepository permissions,
     IPanelUsersCommandRepository users,
-    IPanelSessionsCommandRepository sessions,
-    IPanelSessionPolicy sessionPolicy,
+    IPanelSessionRevoker sessionRevoker,
     ISecurityEventLog securityLog,
     IRequestContext requestContext,
     IUnitOfWork unitOfWork,
@@ -57,17 +57,23 @@ public class RoleService(
 
         try
         {
+            // Domain fix 3 lets nobody join an inactive role, but this form may create an inactive role with its
+            // members: they join while it is active, and it is switched off afterwards.
             var role = Role.Register(request.Kind, request.PersianTitle, request.Title, request.Description,
-                request.Scope, request.IsActive, requestContext.CurrentUserId, now);
+                request.Scope, true, requestContext.CurrentUserId, now);
             role.GrantPermissions(granted, now);
-            await roles.InsertAsync(role, ct);
 
             foreach (var user in members)
             {
                 user.Join(role, await CurrentRolesAsync(user, ct), now);
                 await users.UpdateAsync(user, ct);
-                await EndSessionsAsync(user, now, ct);
+                await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
+
+            if (!request.IsActive)
+                role.Deactivate(now);
+
+            await roles.InsertAsync(role, ct);
 
             return await SaveAsync(role, request.Kind, ct);
         }
@@ -102,12 +108,9 @@ public class RoleService(
 
             role.Update(request.PersianTitle, request.Title, request.Description, now);
             role.GrantPermissions(granted, now);
-            if (request.IsActive)
-                role.Activate(now);
-            else
-                role.Deactivate(now);
 
-            await roles.UpdateAsync(role, ct);
+            // Domain fix 3: new members join while the role is active; switching it off comes after them.
+            role.Activate(now);
 
             var current = await users.RetrieveMembersAsync(role.BusinessId, ct);
             var wantedIds = wanted.Select(user => user.BusinessId).ToHashSet();
@@ -115,7 +118,7 @@ public class RoleService(
             {
                 user.Leave(role.BusinessId, now);
                 await users.UpdateAsync(user, ct);
-                await EndSessionsAsync(user, now, ct);
+                await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
 
             var currentIds = current.Select(user => user.BusinessId).ToHashSet();
@@ -124,16 +127,20 @@ public class RoleService(
                 if (currentIds.Contains(user.BusinessId))
                 {
                     if (accessChanged)
-                        await EndSessionsAsync(user, now, ct);
+                        await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
 
                     continue;
                 }
 
                 user.Join(role, await CurrentRolesAsync(user, ct), now);
                 await users.UpdateAsync(user, ct);
-                await EndSessionsAsync(user, now, ct);
+                await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
 
+            if (!request.IsActive)
+                role.Deactivate(now);
+
+            await roles.UpdateAsync(role, ct);
             return await SaveAsync(role, role.Kind, ct);
         }
         catch (BusinessException exception)
@@ -147,18 +154,13 @@ public class RoleService(
         var role = await roles.RetrieveAsync(id, ct);
         if (role is null)
             return NotFound();
-        if (role.IsActive == isActive)
-            return await SuccessAsync(role, ct);
-
         var now = Now();
-        if (isActive)
-            role.Activate(now);
-        else
-            role.Deactivate(now);
+        if (!(isActive ? role.Activate(now) : role.Deactivate(now)))
+            return await SuccessAsync(role, ct);
 
         await roles.UpdateAsync(role, ct);
         foreach (var user in await users.RetrieveMembersAsync(role.BusinessId, ct))
-            await EndSessionsAsync(user, now, ct);
+            await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
 
         return await SaveAsync(role, role.Kind, ct);
     }
@@ -196,18 +198,6 @@ public class RoleService(
 
     private async Task<IReadOnlyCollection<Role>> CurrentRolesAsync(PanelUser user, CancellationToken ct) =>
         await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);
-
-    private async Task EndSessionsAsync(PanelUser user, DateTime now, CancellationToken ct)
-    {
-        var ended = sessionPolicy.EndAll(await sessions.RetrieveActiveAsync(user.BusinessId, now, ct),
-            ESessionEndReason.AccessChanged, now);
-        if (ended.Count == 0)
-            return;
-
-        await sessions.UpdateAsync(ended, ct);
-        await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.BusinessId, user.UserName.Value,
-            $"{ESessionEndReason.AccessChanged}: {ended.Count} session(s)", ct);
-    }
 
     private async Task<Result<RoleDetailResponse>> SaveAsync(Role role, ERoleKind kind, CancellationToken ct)
     {

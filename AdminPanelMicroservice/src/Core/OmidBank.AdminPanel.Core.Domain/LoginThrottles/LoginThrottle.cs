@@ -1,18 +1,30 @@
+using System.Security.Cryptography;
+using System.Text;
 using OmidBank.AdminPanel.Core.Domain.LoginThrottles.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.Domain.LoginThrottles;
 
 /// <summary>
-/// Pentest WSTG-AUTH-01: wrong passwords per user name (also for names that do not exist) in a 20 minute window,
-/// with a growing delay: up to 5 none, then 10 s, 60 s, 120 s and 300 s.
+/// Pentest WSTG-AUTH-01: wrong passwords per user name (also for names that do not exist), with a growing delay:
+/// up to 5 none, then 10 s, 60 s and 120 s, and from 20 on a 30 minute lock after every wrong password.
+/// Domain fix 8: the window slides. The count clears only after <see cref="Window"/> with no wrong password, counted
+/// from the end of the current wait, so slow guessing (one try every few minutes) no longer starts from zero.
 /// </summary>
 public class LoginThrottle : AggregateRoot<long>
 {
     public const int UserNameMaxLength = 50;
+    /// <summary>The count at which the delays start; reaching it is logged as security event UserLocked.</summary>
     public const int LockThreshold = 5;
+
+    /// <summary>From this count on, every wrong password locks the name for <see cref="LongLock"/>; logged again as UserLocked.</summary>
+    public const int LongLockThreshold = 20;
+
+    public static readonly TimeSpan LongLock = TimeSpan.FromMinutes(30);
+
+    /// <summary>Quiet time, after the current wait ends, that clears the count.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(20);
 
-    /// <summary>Lower-case, trimmed: the key.</summary>
+    /// <summary>The key from <see cref="Normalize"/>: a hash, never the typed text (column keeps its old name).</summary>
     public string UserName { get; private set; } = default!;
 
     public int FailedCount { get; private set; }
@@ -25,9 +37,10 @@ public class LoginThrottle : AggregateRoot<long>
     {
     }
 
-    public static LoginThrottle Start(string userName, DateTime now)
+    /// <param name="key">The value <see cref="Normalize"/> returned; the repository looks the row up by the same key.</param>
+    public static LoginThrottle Start(string key, DateTime now)
     {
-        var key = Normalize(userName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
         return new LoginThrottle
         {
             UserName = key,
@@ -39,7 +52,7 @@ public class LoginThrottle : AggregateRoot<long>
         };
     }
 
-    public static LoginThrottle Reconstitute(
+    internal static LoginThrottle Reconstitute(
         long id,
         Guid businessId,
         string userName,
@@ -60,16 +73,21 @@ public class LoginThrottle : AggregateRoot<long>
             ModifiedAt = modifiedAt
         };
 
+    /// <summary>
+    /// Domain fix 12 (pentest LOG-04): the key is Base64 SHA-256 of the trimmed, lower-case name (44 characters, fits
+    /// the 50-character column, so no migration). People sometimes type the password into the user name field, and
+    /// the typed text must not be stored. Same name, any case: same key.
+    /// </summary>
     public static string Normalize(string? userName)
     {
-        var key = (userName ?? string.Empty).Trim().ToLowerInvariant();
-        return key.Length > UserNameMaxLength ? key[..UserNameMaxLength] : key;
+        var name = (userName ?? string.Empty).Trim().ToLowerInvariant();
+        return Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(name)));
     }
 
     /// <summary>Before the password is checked.</summary>
     public void EnsureAllowed(DateTime now)
     {
-        if (now - FirstFailedAt > Window)
+        if (IsExpired(now))
             return;
 
         var wait = DelayAfter(FailedCount) - (now - LastFailedAt);
@@ -77,10 +95,13 @@ public class LoginThrottle : AggregateRoot<long>
             throw new LoginThrottledException((int)Math.Ceiling(wait.TotalSeconds));
     }
 
-    /// <summary>One more wrong password. <c>true</c> when this one locked the name (security event UserLocked).</summary>
+    /// <summary>
+    /// One more wrong password. <c>true</c> when this one reached <see cref="LockThreshold"/> or
+    /// <see cref="LongLockThreshold"/> (security event UserLocked).
+    /// </summary>
     public bool RecordFailure(DateTime now)
     {
-        if (now - FirstFailedAt > Window)
+        if (IsExpired(now))
         {
             FailedCount = 0;
             FirstFailedAt = now;
@@ -89,7 +110,7 @@ public class LoginThrottle : AggregateRoot<long>
         FailedCount++;
         LastFailedAt = now;
         ModifiedAt = now;
-        return FailedCount == LockThreshold;
+        return FailedCount is LockThreshold or LongLockThreshold;
     }
 
     /// <summary>The right password clears the counter.</summary>
@@ -106,7 +127,10 @@ public class LoginThrottle : AggregateRoot<long>
         < 5 => TimeSpan.Zero,
         < 10 => TimeSpan.FromSeconds(10),
         < 15 => TimeSpan.FromSeconds(60),
-        < 20 => TimeSpan.FromSeconds(120),
-        _ => TimeSpan.FromSeconds(300)
+        < LongLockThreshold => TimeSpan.FromSeconds(120),
+        _ => LongLock
     };
+
+    /// <summary>The count is stale: <see cref="Window"/> passed with no wrong password after the current wait ended.</summary>
+    private bool IsExpired(DateTime now) => now - LastFailedAt >= DelayAfter(FailedCount) + Window;
 }

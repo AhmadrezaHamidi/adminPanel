@@ -33,7 +33,7 @@ public sealed record Msisdn
     }
 
     /// <summary>Stored values are not checked again.</summary>
-    public static Msisdn Reconstitute(string value) => new(value);
+    internal static Msisdn Reconstitute(string value) => new(value);
 
     public override string ToString() => Value;
 }

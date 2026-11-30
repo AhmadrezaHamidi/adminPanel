@@ -40,6 +40,11 @@ public class PermissionsCommandRepository(AppDbContext dbContext) : IPermissions
         return query.AnyAsync(ct);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, Guid?>> RetrieveParentsAsync(CancellationToken ct = default) =>
+        await dbContext.Permission.AsNoTracking()
+            .Select(m => new { m.BusinessId, m.ParentId })
+            .ToDictionaryAsync(m => m.BusinessId, m => m.ParentId, ct);
+
     public async Task InsertAsync(Permission permission, CancellationToken ct = default) =>
         await dbContext.Permission.AddAsync(PermissionEntityProfile.ToEntity(permission), ct);
 

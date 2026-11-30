@@ -21,6 +21,6 @@ public class PanelUserRole
     internal static PanelUserRole Join(Role role) =>
         new() { RoleId = role.BusinessId, RoleKind = role.Kind };
 
-    public static PanelUserRole Reconstitute(long id, Guid roleId, ERoleKind roleKind) =>
+    internal static PanelUserRole Reconstitute(long id, Guid roleId, ERoleKind roleKind) =>
         new() { Id = id, RoleId = BusinessIds.Require(roleId), RoleKind = roleKind };
 }

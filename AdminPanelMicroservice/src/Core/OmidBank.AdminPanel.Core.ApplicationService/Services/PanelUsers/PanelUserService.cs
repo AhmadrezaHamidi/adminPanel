@@ -3,6 +3,7 @@ using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.PanelUsers;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
@@ -30,8 +31,7 @@ public class PanelUserService(
     IPanelUsersCommandRepository users,
     IPanelUsersQueryRepository usersQuery,
     IRolesCommandRepository roles,
-    IPanelSessionsCommandRepository sessions,
-    IPanelSessionPolicy sessionPolicy,
+    IPanelSessionRevoker sessionRevoker,
     IIdentityVerifier identityVerifier,
     IPasswordHasher hasher,
     ISecurityEventLog securityLog,
@@ -89,7 +89,8 @@ public class PanelUserService(
             }
 
             user.ChangeProfile(PanelUserProfile.ToDetails(
-                request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName), now);
+                request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName),
+                await CurrentRolesAsync(user, ct), now);
 
             var nationalCode = NationalCode.Of(request.NationalCode);
             var mobile = Msisdn.Of(request.MobileNumber);
@@ -118,22 +119,19 @@ public class PanelUserService(
                 return RoleNotFound();
 
             user.AssignRoles(assigned, request.CompanyId, now);
-            await EndSessionsAsync(user, ESessionEndReason.AccessChanged, now, ct);
+            await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             return null;
         }, ct);
 
     public Task<Result<PanelUserResponse>> SetActive(Guid id, bool isActive, CancellationToken ct) =>
         Change(id, async (user, now) =>
         {
-            if (isActive)
-            {
-                user.Activate(now);
-            }
-            else
-            {
-                user.Deactivate(now);
-                await EndSessionsAsync(user, ESessionEndReason.UserDeactivated, now, ct);
-            }
+            // Domain fix 9: the same status again changes nothing, so no event and no session is ended.
+            if (!(isActive ? user.Activate(now) : user.Deactivate(now)))
+                return null;
+
+            if (!isActive)
+                await sessionRevoker.EndAllAsync(user, ESessionEndReason.UserDeactivated, now, ct);
 
             await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId, user.UserName.Value,
                 isActive ? "activated" : "deactivated", ct);
@@ -144,7 +142,7 @@ public class PanelUserService(
         Change(request.Id, async (user, now) =>
         {
             user.ResetPassword(PlainPassword.Of(request.NewPassword), hasher, now);
-            await EndSessionsAsync(user, ESessionEndReason.PasswordReset, now, ct);
+            await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordReset, now, ct);
             await securityLog.AddAsync(ESecurityEventType.PasswordReset, true, user.BusinessId, user.UserName.Value, null, ct);
             return null;
         }, ct);
@@ -155,7 +153,7 @@ public class PanelUserService(
         if (user is null)
             return ServiceResults.NotFound<int>(AdminPanelErrorCodes.PanelUserNotFound, AdminPanelErrorMessages.PanelUserNotFound);
 
-        var ended = await EndSessionsAsync(user, ESessionEndReason.RevokedByAdmin, Now(), ct);
+        var ended = await sessionRevoker.EndAllAsync(user, ESessionEndReason.RevokedByAdmin, Now(), ct);
         await unitOfWork.SaveChangesAsync(ct);
         return ServiceResults.Success(ended);
     }
@@ -195,18 +193,6 @@ public class PanelUserService(
 
         await users.UpdateAsync(user, ct);
         return await SaveAsync(user, ct);
-    }
-
-    private async Task<int> EndSessionsAsync(PanelUser user, ESessionEndReason reason, DateTime now, CancellationToken ct)
-    {
-        var ended = sessionPolicy.EndAll(await sessions.RetrieveActiveAsync(user.BusinessId, now, ct), reason, now);
-        if (ended.Count == 0)
-            return 0;
-
-        await sessions.UpdateAsync(ended, ct);
-        await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.BusinessId, user.UserName.Value,
-            $"{reason}: {ended.Count} session(s)", ct);
-        return ended.Count;
     }
 
     private async Task<Result<PanelUserResponse>?> FindDuplicateAsync(
@@ -260,11 +246,11 @@ public class PanelUserService(
         return await SuccessAsync(user, ct);
     }
 
-    private async Task<Result<PanelUserResponse>> SuccessAsync(PanelUser user, CancellationToken ct)
-    {
-        var memberOf = await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);
-        return ServiceResults.Success(PanelUserProfile.ToResponse(user, memberOf));
-    }
+    private async Task<Result<PanelUserResponse>> SuccessAsync(PanelUser user, CancellationToken ct) =>
+        ServiceResults.Success(PanelUserProfile.ToResponse(user, await CurrentRolesAsync(user, ct)));
+
+    private async Task<IReadOnlyCollection<Role>> CurrentRolesAsync(PanelUser user, CancellationToken ct) =>
+        await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);
 
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 

@@ -2,6 +2,8 @@ using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
+using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
@@ -38,6 +40,7 @@ public class AuthenticationService(
     ILoginChallengesCommandRepository challenges,
     IPanelSessionsCommandRepository sessions,
     IPanelSessionPolicy sessionPolicy,
+    IPanelSessionRevoker sessionRevoker,
     ICaptchaValidator captcha,
     ISmsSender sms,
     IOtpCodeGenerator otpCodes,
@@ -82,12 +85,16 @@ public class AuthenticationService(
                 await throttles.UpdateAsync(throttle, ct);
 
             var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password" : "inactive user";
-            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.BusinessId, request.UserName, reason, ct);
+            // Domain fix 12 (pentest LOG-04): people sometimes type the password into the user name field, so a
+            // name that matches no user is stored masked.
+            var loggedName = user is null ? MaskUnknownUserName(request.UserName) : user.UserName.Value;
+            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.BusinessId, loggedName, reason, ct);
             if (locked)
-                await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.BusinessId, request.UserName,
-                    $"{LoginThrottle.LockThreshold} wrong passwords", ct);
+                await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.BusinessId, loggedName,
+                    $"{throttle.FailedCount} wrong passwords", ct);
 
-            await unitOfWork.SaveChangesAsync(ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
             return LoginFailed();
         }
 
@@ -106,7 +113,8 @@ public class AuthenticationService(
             return OtpSendFailed();
 
         await challenges.InsertAsync(challenge, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
         return ServiceResults.Success(StepResponse(challenge));
     }
 
@@ -137,10 +145,11 @@ public class AuthenticationService(
 
         await users.UpdateAsync(user, ct);
         await challenges.UpdateAsync(challenge, ct);
-        await EndSessionsAsync(user, ESessionEndReason.PasswordChanged, now, ct);
+        await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value,
             "temporary password replaced at login", ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
         return ServiceResults.Success(StepResponse(challenge));
     }
 
@@ -168,7 +177,8 @@ public class AuthenticationService(
             var locked = verification == ELoginChallengeVerification.Locked;
             await securityLog.AddAsync(ESecurityEventType.OtpFailed, false, challenge.PanelUserId, null,
                 locked ? $"{LoginChallenge.MaxFails} wrong codes, challenge locked" : $"wrong code {challenge.Fails}", ct);
-            await unitOfWork.SaveChangesAsync(ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
             return locked
                 ? ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, AdminPanelErrorCodes.OtpLocked, AdminPanelErrorMessages.OtpLocked)
                 : ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.OtpWrong, AdminPanelErrorMessages.OtpWrong);
@@ -180,7 +190,8 @@ public class AuthenticationService(
         {
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, challenge.PanelUserId, user?.UserName.Value,
                 "user changed during login", ct);
-            await unitOfWork.SaveChangesAsync(ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
             return LoginFailed();
         }
 
@@ -199,7 +210,8 @@ public class AuthenticationService(
 
         await users.UpdateAsync(user, ct);
         await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.BusinessId, user.UserName.Value, null, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
 
         return ServiceResults.Success(new LoginResponse
         {
@@ -227,7 +239,8 @@ public class AuthenticationService(
         }
 
         await challenges.UpdateAsync(challenge, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
         return ServiceResults.Success(StepResponse(challenge));
     }
 
@@ -243,7 +256,8 @@ public class AuthenticationService(
 
         await sessions.UpdateAsync([session], ct);
         await securityLog.AddAsync(ESecurityEventType.Logout, true, session.PanelUserId, null, null, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<bool>();
         return ServiceResults.Success(true);
     }
 
@@ -269,10 +283,30 @@ public class AuthenticationService(
         }
 
         await users.UpdateAsync(user, ct);
-        await EndSessionsAsync(user, ESessionEndReason.PasswordChanged, now, ct);
+        await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value, null, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<bool>();
         return ServiceResults.Success(true);
+    }
+
+    /// <summary>
+    /// Domain fix 1 (concurrency): every row this service changes has a RowVersion, so two parallel requests that read
+    /// the same challenge or throttle cannot both save. The loser gets a conflict, not a 500, and its guess is not
+    /// counted as tried: a wrong code and a right one fail the same way, so the answer tells nothing.
+    /// Two first failures for a new user name race on the throttle's unique key the same way.
+    /// </summary>
+    private async Task<bool> TrySaveAsync(CancellationToken ct)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (Exception exception) when (exception is ConcurrencyConflictException or DuplicateRecordException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Records the code on the challenge, then sends the SMS. <c>false</c>: the SMS did not go out; nothing is saved.</summary>
@@ -281,17 +315,6 @@ public class AuthenticationService(
         var code = otpCodes.Next();
         challenge.SendCode(code, device, now);
         return await sms.SendLoginCodeAsync(challenge.Mobile.Value, code.Value, ct);
-    }
-
-    private async Task EndSessionsAsync(PanelUser user, ESessionEndReason reason, DateTime now, CancellationToken ct)
-    {
-        var ended = sessionPolicy.EndAll(await sessions.RetrieveActiveAsync(user.BusinessId, now, ct), reason, now);
-        if (ended.Count == 0)
-            return;
-
-        await sessions.UpdateAsync(ended, ct);
-        await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.BusinessId, user.UserName.Value,
-            $"{reason}: {ended.Count} session(s)", ct);
     }
 
     private static LoginResponse StepResponse(LoginChallenge challenge) => new()
@@ -305,6 +328,16 @@ public class AuthenticationService(
     private DeviceFingerprint Device() => DeviceFingerprint.FromUserAgent(requestContext.UserAgent);
 
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
+
+    /// <summary>The first two characters and the length, e.g. <c>ab***(9)</c>: enough to spot a pattern, not enough to read a password.</summary>
+    internal static string? MaskUnknownUserName(string? userName)
+    {
+        var text = userName?.Trim();
+        if (string.IsNullOrEmpty(text))
+            return null;
+
+        return text.Length <= 2 ? $"***({text.Length})" : $"{text[..2]}***({text.Length})";
+    }
 
     /// <summary>One message for a wrong name, a wrong password and an inactive user.</summary>
     private static Result<LoginResponse> LoginFailed() =>

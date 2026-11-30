@@ -60,7 +60,7 @@ public class PanelSession : AggregateRoot<long>
         };
     }
 
-    public static PanelSession Reconstitute(
+    internal static PanelSession Reconstitute(
         long id,
         Guid businessId,
         Guid panelUserId,
