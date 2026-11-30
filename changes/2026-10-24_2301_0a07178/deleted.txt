@@ -1,9 +1,0 @@
-﻿facilitymanagement/src/FacilityManagement.Common/Authorization/IPanelAccessProvider.cs
-facilitymanagement/src/FacilityManagement.Common/Authorization/PanelAccess.cs
-facilitymanagement/src/FacilityManagement.Common/Authorization/PanelAccessHttpContext.cs
-facilitymanagement/src/FacilityManagement.Common/Authorization/PanelScopeType.cs
-facilitymanagement/src/FacilityManagement.Common/Authorization/RequirePermissionAttribute.cs
-identityservice/src/IdentityService.Common/Authorization/IPanelAccessProvider.cs
-identityservice/src/IdentityService.Common/Authorization/PanelAccess.cs
-identityservice/src/IdentityService.Common/Authorization/RequirePermissionAttribute.cs
-identityservice/src/IdentityService.Common/IdentityService.Common.csproj
