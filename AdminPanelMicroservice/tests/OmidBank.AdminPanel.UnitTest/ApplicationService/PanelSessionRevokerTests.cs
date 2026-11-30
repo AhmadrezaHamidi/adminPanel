@@ -54,7 +54,7 @@ public class PanelSessionRevokerTests
         await _revoker.EndAllAsync(_user, ESessionEndReason.AccessChanged, Make.Now, CancellationToken.None);
 
         await _sessions.Received(1).UpdateAsync(
-            Arg.Is<IReadOnlyCollection<PanelSession>>(updated => updated.Count == 2 && updated.Contains(first) && updated.Contains(second)),
+            Arg.Is<IReadOnlyCollection<PanelSession>>(updated => updated.Count == 2 && updated.Any(s => ReferenceEquals(s, first)) && updated.Any(s => ReferenceEquals(s, second))),
             Arg.Any<CancellationToken>());
         await _securityLog.Received(1).AddAsync(ESecurityEventType.SessionRevoked, true, _user.BusinessId,
             _user.UserName.Value, "AccessChanged: 2 session(s)", Arg.Any<CancellationToken>());

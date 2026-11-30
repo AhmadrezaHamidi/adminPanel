@@ -1,26 +1,16 @@
-using Microsoft.Extensions.Options;
 using NSubstitute.ExceptionExtensions;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Models;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
 using OmidBank.AdminPanel.Core.Domain.LoginThrottles;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
 using OmidBank.AdminPanel.UnitTest.TestData;
 
@@ -33,39 +23,14 @@ namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
 /// </summary>
 public class AuthenticationConcurrencyTests
 {
-    private const string RightCode = "123456";
+    private const string RightCode = AuthenticationHarness.RightCode;
 
-    private readonly IPanelUsersCommandRepository _users = Substitute.For<IPanelUsersCommandRepository>();
-    private readonly ILoginThrottlesCommandRepository _throttles = Substitute.For<ILoginThrottlesCommandRepository>();
-    private readonly ILoginChallengesCommandRepository _challenges = Substitute.For<ILoginChallengesCommandRepository>();
-    private readonly IPanelSessionsCommandRepository _sessions = Substitute.For<IPanelSessionsCommandRepository>();
-    private readonly ICaptchaValidator _captcha = Substitute.For<ICaptchaValidator>();
-    private readonly ISmsSender _sms = Substitute.For<ISmsSender>();
-    private readonly IOtpCodeGenerator _otpCodes = Substitute.For<IOtpCodeGenerator>();
-    private readonly IAccessTokenIssuer _tokenIssuer = Substitute.For<IAccessTokenIssuer>();
-    private readonly ISecurityEventLog _securityLog = Substitute.For<ISecurityEventLog>();
-    private readonly IRequestContext _requestContext = Substitute.For<IRequestContext>();
-    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly AuthenticationService _service;
-
-    public AuthenticationConcurrencyTests()
-    {
-        _requestContext.UserAgent.Returns("Mozilla/5.0 Chrome/131");
-        _captcha.ValidateAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(true);
-        _sms.SendLoginCodeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
-        _otpCodes.Next().Returns(OtpCode.Of(RightCode));
-        _sessions.RetrieveActiveAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<PanelSession>());
-        _tokenIssuer.Issue(Arg.Any<PanelUser>(), Arg.Any<TimeSpan>(), Arg.Any<DateTime>())
-            .Returns(new IssuedToken("token-value", Make.Now.AddHours(24)));
-
-        var policy = new PanelSessionPolicy();
-        _service = new AuthenticationService(
-            _users, _throttles, _challenges, _sessions, policy, new PanelSessionRevoker(_sessions, policy, _securityLog),
-            _captcha, _sms, _otpCodes,
-            _tokenIssuer, Make.Hasher, _securityLog, _requestContext, Options.Create(new LoginOptions()), _unitOfWork,
-            new FixedTimeProvider(Make.Now));
-    }
+    private readonly AuthenticationHarness _harness = new();
+    private IPanelUsersCommandRepository _users => _harness.Users;
+    private ILoginThrottlesCommandRepository _throttles => _harness.Throttles;
+    private ILoginChallengesCommandRepository _challenges => _harness.Challenges;
+    private IUnitOfWork _unitOfWork => _harness.UnitOfWork;
+    private AuthenticationService _service => _harness.Service;
 
     // ── VerifyOtp ────────────────────────────────────────────────────────────
 

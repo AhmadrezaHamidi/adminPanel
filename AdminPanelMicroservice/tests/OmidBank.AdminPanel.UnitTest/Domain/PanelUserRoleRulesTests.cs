@@ -42,7 +42,7 @@ public class PanelUserRoleRulesTests
             Make.Now.AddMinutes(1));
 
         act.Should().Throw<BranchRequiredForRoleException>();
-        user.BranchCode.Should().Be("101");
+        user.BranchCode!.Value.Should().Be("101");
         user.FullName.Should().Be("مهسا کریمی");
         user.ModifiedAt.Should().Be(Make.Now);
     }
@@ -56,7 +56,7 @@ public class PanelUserRoleRulesTests
 
         user.ChangeProfile(Profile("202", "شعبه ونک"), [branchRole], Make.Now.AddMinutes(1));
 
-        user.BranchCode.Should().Be("202");
+        user.BranchCode!.Value.Should().Be("202");
         user.ResolveScope([branchRole]).Should().Be(new AccessScope(ERoleScope.Branch, "202"));
     }
 
@@ -122,7 +122,7 @@ public class PanelUserRoleRulesTests
 
         user.ChangeProfile(Profile(null), [companyRole], Make.Now.AddMinutes(1));
 
-        user.CompanyId.Should().Be("C-7");
+        user.CompanyId!.Value.Should().Be("C-7");
         user.ResolveScope([companyRole]).Should().Be(new AccessScope(ERoleScope.Company, "C-7"));
     }
 
@@ -147,7 +147,7 @@ public class PanelUserRoleRulesTests
             Make.Now.AddMinutes(1));
 
         act.Should().Throw<BranchCodeTooLongException>();
-        user.BranchCode.Should().Be("101");
+        user.BranchCode!.Value.Should().Be("101");
     }
 
     [Fact]
