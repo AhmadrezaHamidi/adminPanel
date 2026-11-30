@@ -2,7 +2,10 @@ using OmidBank.AdminPanel.Core.Domain.LoginChallenges.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
 
-/// <summary>The SMS code: 4 to 8 digits. Only its hash is kept on the challenge.</summary>
+/// <summary>
+/// کد پیامکی ورود: ۴ تا ۸ رقم. فقط هش آن روی <see cref="LoginChallenge"/> ذخیره می‌شود و
+/// <see cref="ToString"/> عمداً <c>***</c> است.
+/// </summary>
 public sealed class OtpCode
 {
     private OtpCode(string value)
@@ -12,6 +15,7 @@ public sealed class OtpCode
 
     public string Value { get; }
 
+    /// <summary>کد با قالب نادرست <see cref="OtpCodeFormatException"/> می‌دهد.</summary>
     public static OtpCode Of(string? value)
     {
         var code = (value ?? string.Empty).Trim();
@@ -21,6 +25,7 @@ public sealed class OtpCode
         return new OtpCode(code);
     }
 
+    /// <summary>بدون exception؛ کد با قالب نادرست در تأیید فقط یک تلاش ناموفق حساب می‌شود.</summary>
     public static bool TryOf(string? value, out OtpCode? code)
     {
         try

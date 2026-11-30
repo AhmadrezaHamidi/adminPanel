@@ -6,9 +6,20 @@ using OmidBank.AdminPanel.Core.Domain.Roles;
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
 /// <summary>
-/// کاربر پنل مدیریت. Owns its credentials (bcrypt hash, MustChangePassword), its identity (national code and
-/// mobile, matched with Shahkar by the application before they are set) and its role/group memberships with the
-/// data-scope rules. Sessions and login challenges are separate aggregates that refer to the user by id.
+/// کاربر پنل مدیریت (Aggregate Root). مالک اطلاعات ورود (هش bcrypt و MustChangePassword)، هویت (کد ملی و موبایل که
+/// لایه Application پیش از ثبت با شاهکار تطبیق می‌دهد) و عضویت در نقش‌ها و گروه‌ها همراه با قواعد محدوده داده است.
+/// نشست‌ها و challengeهای ورود Aggregateهای جدا هستند و با شناسه به کاربر اشاره می‌کنند.
+/// <para>
+/// قواعد ثابت:
+/// <list type="bullet">
+/// <item>کاربر با رمز موقت ساخته می‌شود و تا عوض کردن آن <see cref="MustChangePassword"/> است (WSTG-AUTH-03).</item>
+/// <item>رمز جدید نباید با رمز فعلی یکی باشد.</item>
+/// <item>دست‌کم یک نقش فعال در فرم کاربر؛ عضو شدن در نقش یا گروه غیرفعال ممنوع است.</item>
+/// <item>یک نقش سراسری کافی است؛ وگرنه همه نقش‌ها یک محدوده دارند و کاربر کد شعبه یا شناسه شرکت لازم را دارد.
+/// این قاعده در تغییر نقش‌ها، عضویت و تغییر پروفایل حفظ می‌شود.</item>
+/// <item><see cref="CompanyId"/> فقط تا وقتی کاربر نقش شرکتی (و نه سراسری) دارد نگه داشته می‌شود.</item>
+/// </list>
+/// </para>
 /// </summary>
 public partial class PanelUser : AggregateRoot<long>
 {
@@ -20,39 +31,48 @@ public partial class PanelUser : AggregateRoot<long>
 
     private readonly List<PanelUserRole> _roles = [];
 
+    /// <summary>نام کاربری ورود؛ یکتا بدون حساسیت به حروف.</summary>
     public UserName UserName { get; private set; } = default!;
 
+    /// <summary>نام و نام خانوادگی؛ حداکثر <see cref="FullNameMaxLength"/> کاراکتر.</summary>
     public string? FullName { get; private set; }
 
+    /// <summary>کد ملی؛ همراه با موبایل با شاهکار تطبیق داده می‌شود.</summary>
     public NationalCode NationalCode { get; private set; } = default!;
 
-    /// <summary>Required: the second login step sends the code here (pentest WSTG-AUTH-06).</summary>
+    /// <summary>اجباری: مرحله دوم ورود کد را به این شماره می‌فرستد (پنتست WSTG-AUTH-06).</summary>
     public Msisdn Mobile { get; private set; } = default!;
 
+    /// <summary>ایمیل اختیاری.</summary>
     public Email? Email { get; private set; }
 
-    /// <summary>کد کاربر.</summary>
+    /// <summary>کد کاربر؛ ۳ تا ۲۰ حرف لاتین یا رقم.</summary>
     public string? UserCode { get; private set; }
 
-    /// <summary>The branch whose companies a branch role sees.</summary>
+    /// <summary>شعبه‌ای که نقش با محدوده شعبه شرکت‌های آن را می‌بیند.</summary>
     public BranchCode? BranchCode { get; private set; }
 
+    /// <summary>نام شعبه، فقط برای نمایش.</summary>
     public string? BranchName { get; private set; }
 
-    /// <summary>Facility company id; only kept while the user has a company role.</summary>
+    /// <summary>شناسه شرکت در Facility؛ فقط تا وقتی کاربر نقش شرکتی دارد نگه داشته می‌شود.</summary>
     public CompanyId? CompanyId { get; private set; }
 
+    /// <summary>هش رمز (bcrypt یا SHA قدیمی که در ورود ارتقا می‌یابد).</summary>
     public PasswordHash PasswordHash { get; private set; } = default!;
 
-    /// <summary>Pentest WSTG-AUTH-03: after an admin creates the user or resets the password, no permission works until the user picks a new one.</summary>
+    /// <summary>پنتست WSTG-AUTH-03: بعد از ساخت کاربر یا ریست رمز توسط ادمین، تا کاربر رمز جدید انتخاب نکند هیچ دسترسی‌ای کار نمی‌کند.</summary>
     public bool MustChangePassword { get; private set; }
 
+    /// <summary>آخرین تغییر یا ریست رمز.</summary>
     public DateTime? PasswordChangedAt { get; private set; }
 
+    /// <summary>آخرین ورود کامل (بعد از کد پیامکی).</summary>
     public DateTime? LastLoginAt { get; private set; }
 
     public EPanelUserStatus Status { get; private set; }
 
+    /// <summary>عضویت‌ها در نقش‌ها و گروه‌ها؛ فقط از متدهای همین کلاس تغییر می‌کند.</summary>
     public IReadOnlyCollection<PanelUserRole> Roles => _roles;
 
     public bool IsActive => Status == EPanelUserStatus.Active;
@@ -61,7 +81,7 @@ public partial class PanelUser : AggregateRoot<long>
     {
     }
 
-    /// <summary>Created by an admin with a temporary password, which the user must change at the first login.</summary>
+    /// <summary>ساخت کاربر توسط ادمین با رمز موقت که کاربر باید در اولین ورود عوض کند. کاربر فعال ساخته می‌شود و نقش‌ها جدا با <see cref="AssignRoles"/> داده می‌شوند.</summary>
     public static PanelUser Register(
         UserName userName,
         NationalCode nationalCode,
@@ -92,6 +112,7 @@ public partial class PanelUser : AggregateRoot<long>
         return user;
     }
 
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static PanelUser Reconstitute(
         long id,
         Guid businessId,
@@ -143,9 +164,10 @@ public partial class PanelUser : AggregateRoot<long>
     // ── profile and identity ─────────────────────────────────────────────────
 
     /// <summary>
-    /// Domain fix 2: the new profile must still fit the user's roles. A user with a branch role cannot lose the branch
-    /// code here; otherwise the broken rule would only show up later, at login (<see cref="ResolveScope"/>).
-    /// <paramref name="currentRoles"/> are the roles this user has now.
+    /// ویرایش فیلدهای غیرهویتی. Domain fix 2: پروفایل جدید هم باید با نقش‌های کاربر جور باشد؛ کاربری که نقش شعبه‌ای
+    /// دارد اینجا کد شعبه‌اش را از دست نمی‌دهد، وگرنه قاعده شکسته تازه هنگام ورود (<see cref="ResolveScope"/>) دیده
+    /// می‌شد. <paramref name="currentRoles"/> نقش‌هایی است که کاربر الان دارد؛ فقط نقش‌های فعالی که عضوشان است حساب
+    /// می‌شوند (مثل <see cref="ResolveScope"/>، نقش غیرفعال دسترسی نمی‌دهد پس محدوده هم نمی‌خواهد).
     /// </summary>
     public void ChangeProfile(PanelUserDetails profile, IReadOnlyCollection<Role> currentRoles, DateTime now)
     {
@@ -153,7 +175,7 @@ public partial class PanelUser : AggregateRoot<long>
         ArgumentNullException.ThrowIfNull(currentRoles);
 
         var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
-        // Inactive roles are left out, as in ResolveScope: they give no access, so they need no scope.
+        // نقش‌های غیرفعال کنار گذاشته می‌شوند، مثل ResolveScope: دسترسی نمی‌دهند، پس محدوده هم لازم ندارند.
         EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && IsMemberOf(role.BusinessId))],
             CompanyId, branchCode);
 
@@ -161,7 +183,7 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
-    /// <summary>The application matches the pair with Shahkar before it calls this.</summary>
+    /// <summary>تغییر کد ملی و موبایل؛ لایه Application پیش از صدا زدن، این جفت را با شاهکار تطبیق می‌دهد.</summary>
     public void ChangeIdentity(NationalCode nationalCode, Msisdn mobile, DateTime now)
     {
         NationalCode = nationalCode ?? throw new ArgumentNullException(nameof(nationalCode));
@@ -169,7 +191,7 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
-    /// <summary>Pentest WSTG-AUTH-08: the seeded <c>admin</c> is renamed after deploy.</summary>
+    /// <summary>تغییر نام کاربری؛ پنتست WSTG-AUTH-08: کاربر seed شده <c>admin</c> بعد از استقرار تغییر نام داده می‌شود.</summary>
     public void Rename(UserName userName, DateTime now)
     {
         UserName = userName ?? throw new ArgumentNullException(nameof(userName));
@@ -177,8 +199,8 @@ public partial class PanelUser : AggregateRoot<long>
     }
 
     /// <summary>
-    /// Domain fix 9: <c>true</c> only when the status really changed; the same status again is a no-op, so the caller
-    /// skips the security event, ending sessions and ModifiedAt.
+    /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند تا
+    /// فراخواننده رویداد امنیتی، بستن نشست‌ها و ModifiedAt را تکرار نکند.
     /// </summary>
     public bool Activate(DateTime now)
     {
@@ -190,6 +212,7 @@ public partial class PanelUser : AggregateRoot<long>
         return true;
     }
 
+    /// <summary>غیرفعال‌سازی؛ ورود ممنوع می‌شود و لایه Application نشست‌های باز را می‌بندد؛ مثل <see cref="Activate"/>، <c>true</c> فقط وقتی وضعیت واقعاً عوض شد.</summary>
     public bool Deactivate(DateTime now)
     {
         if (Status == EPanelUserStatus.Inactive)
@@ -202,15 +225,17 @@ public partial class PanelUser : AggregateRoot<long>
 
     // ── credentials ──────────────────────────────────────────────────────────
 
+    /// <summary>کاربر غیرفعال <see cref="PanelUserInactiveException"/> می‌گیرد.</summary>
     public void EnsureCanLogIn()
     {
         if (!IsActive)
             throw new PanelUserInactiveException();
     }
 
+    /// <summary>بررسی رمز وارد‌شده با هش ذخیره‌شده (bcrypt یا SHA قدیمی).</summary>
     public bool VerifyPassword(string? password, IPasswordHasher hasher) => hasher.Verify(password, PasswordHash);
 
-    /// <summary>After a successful login with an old SHA hash: store the same password as bcrypt.</summary>
+    /// <summary>بعد از ورود موفق با هش قدیمی SHA، همان رمز را bcrypt ذخیره می‌کند؛ اگر هش bcrypt است یا رمز غلط است کاری نمی‌کند.</summary>
     public void UpgradePasswordHash(string password, IPasswordHasher hasher, DateTime now)
     {
         if (!hasher.NeedsRehash(PasswordHash) || !hasher.Verify(password, PasswordHash))
@@ -220,7 +245,7 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
-    /// <summary>«تغییر رمز من»: the current password is required; the new one must differ.</summary>
+    /// <summary>«تغییر رمز من»: رمز فعلی لازم است و رمز جدید باید با آن فرق کند. <see cref="MustChangePassword"/> برداشته می‌شود.</summary>
     public void ChangePassword(string? currentPassword, PlainPassword newPassword, IPasswordHasher hasher, DateTime now)
     {
         if (!hasher.Verify(currentPassword, PasswordHash))
@@ -230,8 +255,8 @@ public partial class PanelUser : AggregateRoot<long>
     }
 
     /// <summary>
-    /// First login after an admin set the password: the password step of the login already checked the old one,
-    /// so only the new one is given (POST Authentication/LoginChangePassword).
+    /// اولین ورود بعد از تعیین رمز توسط ادمین: مرحله رمزِ ورود، رمز قبلی را بررسی کرده، پس فقط رمز جدید داده می‌شود
+    /// (POST Authentication/LoginChangePassword). اگر کاربر رمز موقت نداشته باشد <see cref="PasswordChangeNotRequiredException"/>.
     /// </summary>
     public void ReplaceTemporaryPassword(PlainPassword newPassword, IPasswordHasher hasher, DateTime now)
     {
@@ -241,7 +266,7 @@ public partial class PanelUser : AggregateRoot<long>
         SetNewPassword(newPassword, hasher, now);
     }
 
-    /// <summary>Admin reset: the user must pick a new password at the next login.</summary>
+    /// <summary>ریست رمز توسط ادمین: کاربر باید در ورود بعدی رمز جدید انتخاب کند. بستن نشست‌ها با لایه Application است.</summary>
     public void ResetPassword(PlainPassword temporaryPassword, IPasswordHasher hasher, DateTime now)
     {
         PasswordHash = hasher.Hash(temporaryPassword);
@@ -250,6 +275,7 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
+    /// <summary>ثبت زمان ورود کامل؛ از <c>IPanelSessionPolicy.Open</c> صدا زده می‌شود.</summary>
     public void RecordLogin(DateTime now)
     {
         LastLoginAt = now;
@@ -259,8 +285,9 @@ public partial class PanelUser : AggregateRoot<long>
     // ── roles and groups ─────────────────────────────────────────────────────
 
     /// <summary>
-    /// User form: replaces the user's roles (groups stay). At least one active role; a global role is enough,
-    /// otherwise every role has the same scope and the user has the branch or the company it needs.
+    /// فرم کاربر: نقش‌های کاربر را جایگزین می‌کند (گروه‌ها می‌مانند). دست‌کم یک نقش، همه از نوع نقش و فعال؛ یک نقش
+    /// سراسری کافی است، وگرنه همه نقش‌ها یک محدوده دارند و کاربر شعبه یا شرکت لازم را دارد.
+    /// <see cref="CompanyId"/> فقط برای نقش شرکتیِ غیرسراسری نگه داشته و در غیر این صورت پاک می‌شود.
     /// </summary>
     public void AssignRoles(IReadOnlyCollection<Role> roles, string? companyId, DateTime now)
     {
@@ -286,8 +313,8 @@ public partial class PanelUser : AggregateRoot<long>
     }
 
     /// <summary>
-    /// Role/group form adds this user. A role must fit the scope of the user's current roles
-    /// (<paramref name="currentRoles"/>, the roles this user already has).
+    /// فرم نقش یا گروه این کاربر را اضافه می‌کند. اگر قبلاً عضو است کاری نمی‌کند. نقش یا گروه غیرفعال رد می‌شود و نقش
+    /// باید با محدوده نقش‌های فعلی کاربر (<paramref name="currentRoles"/>) جور باشد؛ گروه در قاعده محدوده حساب نمی‌شود.
     /// </summary>
     public void Join(Role role, IReadOnlyCollection<Role> currentRoles, DateTime now)
     {
@@ -306,6 +333,7 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
+    /// <summary>خروج از نقش یا گروه؛ اگر عضو نباشد کاری نمی‌کند.</summary>
     public void Leave(Guid roleId, DateTime now)
     {
         if (_roles.RemoveAll(membership => membership.RoleId == roleId) == 0)
@@ -314,11 +342,13 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
+    /// <summary>آیا کاربر عضو این نقش یا گروه است.</summary>
     public bool IsMemberOf(Guid roleId) => _roles.Any(membership => membership.RoleId == roleId);
 
     /// <summary>
-    /// The data scope from the user's active roles that grant permissions (<paramref name="keyedRoles"/>); old roles
-    /// with no permission are ignored, because their default scope is global. Inconsistent data closes access.
+    /// محدوده داده از نقش‌های فعال کاربر که دسترسی می‌دهند (<paramref name="keyedRoles"/>)؛ نقش‌های قدیمی بدون دسترسی
+    /// نادیده گرفته می‌شوند چون محدوده پیش‌فرضشان سراسری است و دسترسی را گسترده می‌کرد. داده ناسازگار (چند محدوده،
+    /// یا نبودن کد شعبه/شناسه شرکت) <see cref="AccessScopeInconsistentException"/> می‌دهد و دسترسی بسته می‌شود.
     /// </summary>
     public AccessScope ResolveScope(IReadOnlyCollection<Role> keyedRoles)
     {
@@ -335,9 +365,14 @@ public partial class PanelUser : AggregateRoot<long>
         return new AccessScope(scopes[0], scopeId);
     }
 
+    /// <summary>قاعده محدوده با کد شعبه فعلی کاربر.</summary>
     private void EnsureScopes(IReadOnlyCollection<Role> roles, CompanyId? companyId) =>
         EnsureScopes(roles, companyId, BranchCode);
 
+    /// <summary>
+    /// قاعده محدوده: اگر نقش سراسری هست، قبول. وگرنه محدوده‌های مختلف <see cref="RoleScopesMixedException"/>؛ محدوده
+    /// شعبه بدون کد شعبه و محدوده شرکت بدون شناسه شرکت رد می‌شوند. فهرست خالی هم قبول است (نقشی نیست).
+    /// </summary>
     private static void EnsureScopes(IReadOnlyCollection<Role> roles, CompanyId? companyId, BranchCode? branchCode)
     {
         if (roles.Any(role => role.Scope == ERoleScope.Global))
@@ -352,6 +387,7 @@ public partial class PanelUser : AggregateRoot<long>
             throw new CompanyRequiredForRoleException();
     }
 
+    /// <summary>رمز جدید نباید همان رمز فعلی باشد؛ بعد از تغییر، <see cref="MustChangePassword"/> برداشته می‌شود.</summary>
     private void SetNewPassword(PlainPassword newPassword, IPasswordHasher hasher, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(newPassword);
@@ -364,6 +400,7 @@ public partial class PanelUser : AggregateRoot<long>
         ModifiedAt = now;
     }
 
+    /// <summary>اعتبارسنجی و اعمال فیلدهای پروفایل؛ متن خالی <c>null</c> می‌شود.</summary>
     private void ApplyProfile(PanelUserDetails profile)
     {
         ArgumentNullException.ThrowIfNull(profile);

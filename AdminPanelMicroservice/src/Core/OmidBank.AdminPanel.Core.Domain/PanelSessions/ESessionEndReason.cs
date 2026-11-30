@@ -1,22 +1,26 @@
 namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
 
+/// <summary>علت بسته شدن نشست؛ اولین علت حفظ می‌شود.</summary>
 public enum ESessionEndReason
 {
+    /// <summary>کاربر خودش خارج شد.</summary>
     LoggedOut = 1,
 
-    /// <summary>Pentest WSTG-SESS-09: a newer login pushed this one out.</summary>
+    /// <summary>پنتست WSTG-SESS-09: ورود جدیدتر این نشست را بیرون کرد (سقف نشست هم‌زمان).</summary>
     ConcurrentLimit = 2,
 
+    /// <summary>کاربر رمز خود را عوض کرد.</summary>
     PasswordChanged = 3,
 
-    /// <summary>An admin reset the password.</summary>
+    /// <summary>ادمین رمز را ریست کرد.</summary>
     PasswordReset = 4,
 
+    /// <summary>ادمین کاربر را غیرفعال کرد.</summary>
     UserDeactivated = 5,
 
-    /// <summary>The user's roles or a role's permissions changed (formerly LogoutAffectedPanelUsers).</summary>
+    /// <summary>نقش‌های کاربر یا دسترسی‌های یک نقش عوض شد (جایگزین LogoutAffectedPanelUsers قدیمی).</summary>
     AccessChanged = 6,
 
-    /// <summary>«خروج اجباری» by an admin.</summary>
+    /// <summary>«خروج اجباری» توسط ادمین.</summary>
     RevokedByAdmin = 7
 }

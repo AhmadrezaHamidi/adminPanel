@@ -4,7 +4,7 @@ using OmidBank.AdminPanel.Core.Domain.PanelSessions.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
 
-/// <summary>SHA-256 of the access token. The raw token is never stored, so a database leak gives no live session.</summary>
+/// <summary>SHA-256 توکن دسترسی. خود توکن هرگز ذخیره نمی‌شود، پس نشت دیتابیس هیچ نشست زنده‌ای لو نمی‌دهد.</summary>
 public sealed record TokenHash
 {
     public const int Length = 64;
@@ -16,6 +16,7 @@ public sealed record TokenHash
 
     public string Value { get; }
 
+    /// <summary>توکن خالی <see cref="TokenRequiredException"/> می‌دهد؛ توکن پیش از هش Trim می‌شود.</summary>
     public static TokenHash Of(string? token)
     {
         if (string.IsNullOrWhiteSpace(token))
@@ -24,6 +25,7 @@ public sealed record TokenHash
         return new TokenHash(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token.Trim()))));
     }
 
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static TokenHash Reconstitute(string value) => new(value);
 
     public override string ToString() => Value;

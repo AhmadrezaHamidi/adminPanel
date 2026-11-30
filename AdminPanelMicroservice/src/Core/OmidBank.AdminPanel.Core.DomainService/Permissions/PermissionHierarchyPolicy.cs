@@ -2,14 +2,15 @@ using OmidBank.AdminPanel.Core.Domain.Permissions.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.DomainService.Permissions;
 
+/// <summary>پیاده‌سازی <see cref="IPermissionHierarchyPolicy"/> با پیمایش رو به بالا از والد جدید.</summary>
 public sealed class PermissionHierarchyPolicy : IPermissionHierarchyPolicy
 {
     public void EnsureParentAllowed(Guid permissionId, Guid? parentId, IReadOnlyDictionary<Guid, Guid?> parents)
     {
         ArgumentNullException.ThrowIfNull(parents);
 
-        // Walk up from the new parent. Reaching this permission means it would become its own ancestor. The visited
-        // set also stops on a cycle that is already in the data, so the walk always ends.
+        // از والد جدید رو به بالا می‌رویم. رسیدن به همین دسترسی یعنی جد خودش می‌شد. مجموعه visited روی حلقه‌ای که از
+        // قبل در داده هست هم متوقف می‌شود، پس پیمایش همیشه تمام می‌شود.
         var visited = new HashSet<Guid>();
         for (var current = parentId; current is { } id; current = parents.GetValueOrDefault(id))
         {

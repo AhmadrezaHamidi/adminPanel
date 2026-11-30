@@ -8,38 +8,58 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
 namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
 
 /// <summary>
-/// Pentest WSTG-AUTH-06, the second login step. The password step opens a challenge (its <c>BusinessId</c> is the
-/// <c>otpTracker</c> the client gets); the SMS code completes it. Bound to the device of the password step.
-/// A user who must change the password changes it on the challenge first, and only then gets a code.
+/// مرحله دوم ورود با کد پیامکی (پنتست WSTG-AUTH-06). مرحله رمز یک challenge باز می‌کند (<c>BusinessId</c> آن همان
+/// <c>otpTracker</c> است که کلاینت می‌گیرد) و کد پیامکی آن را کامل می‌کند.
+/// <para>
+/// قواعد ثابت:
+/// <list type="bullet">
+/// <item>به دستگاه مرحله رمز بسته است؛ از دستگاه دیگر «منقضی» دیده می‌شود.</item>
+/// <item>کاربری که باید رمز را عوض کند، اول روی همین challenge رمز را عوض می‌کند و بعد کد می‌گیرد.</item>
+/// <item>فاصله ارسال‌ها دست‌کم <see cref="ResendInterval"/> و حداکثر <see cref="MaxSends"/> ارسال.</item>
+/// <item>حداکثر <see cref="MaxFails"/> کد اشتباه برای کل challenge؛ بعد قفل می‌شود.</item>
+/// <item>کد <see cref="CodeLifetime"/> و کل challenge <see cref="Lifetime"/> اعتبار دارد و فقط یک بار مصرف می‌شود.</item>
+/// <item>فقط هش کد (با نمک شناسه challenge) ذخیره می‌شود.</item>
+/// </list>
+/// </para>
 /// </summary>
 public class LoginChallenge : AggregateRoot<long>
 {
     /// <summary>
-    /// Domain fix 4: wrong codes for the whole challenge, not per code. A resend does not give new guesses, so 5 sends
-    /// cannot turn into 25 guesses.
+    /// Domain fix 4: سقف کد اشتباه برای کل challenge است، نه برای هر کد. ارسال دوباره فرصت حدس تازه نمی‌دهد، پس ۵
+    /// ارسال به ۲۵ حدس تبدیل نمی‌شود.
     /// </summary>
     public const int MaxFails = 5;
+    /// <summary>حداکثر ارسال کد (اولین ارسال + ارسال‌های دوباره) برای یک challenge.</summary>
     public const int MaxSends = 5;
+    /// <summary>کمترین فاصله بین دو ارسال.</summary>
     public static readonly TimeSpan ResendInterval = TimeSpan.FromSeconds(60);
+    /// <summary>اعتبار هر کد از لحظه ارسال.</summary>
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(3);
+    /// <summary>اعتبار کل challenge از مرحله رمز؛ بعد از آن باید از اول وارد شد.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(30);
 
+    /// <summary>BusinessId کاربری که رمزش درست بود.</summary>
     public Guid PanelUserId { get; private set; }
 
+    /// <summary>موبایل کاربر در لحظه باز شدن challenge؛ کد به این شماره می‌رود.</summary>
     public Msisdn Mobile { get; private set; } = default!;
 
     public DeviceFingerprint Device { get; private set; } = default!;
 
+    /// <summary>کاربر رمز موقت دارد و پیش از گرفتن کد باید آن را عوض کند.</summary>
     public bool RequiresPasswordChange { get; private set; }
 
     public DateTime? PasswordChangedAt { get; private set; }
 
+    /// <summary>هش کد فعلی؛ پیش از اولین ارسال و بعد از تکمیل یا قفل <c>null</c>.</summary>
     public string? CodeHash { get; private set; }
 
     public DateTime? CodeExpiresAt { get; private set; }
 
+    /// <summary>تعداد کد اشتباه در کل challenge (با ارسال دوباره صفر نمی‌شود).</summary>
     public int Fails { get; private set; }
 
+    /// <summary>تعداد کدهای ارسال‌شده.</summary>
     public int Sends { get; private set; }
 
     public DateTime? LastSentAt { get; private set; }
@@ -50,14 +70,14 @@ public class LoginChallenge : AggregateRoot<long>
 
     public DateTime? CompletedAt { get; private set; }
 
-    /// <summary>A code can go out once the password is in order.</summary>
+    /// <summary>کد فقط وقتی ارسال می‌شود که وضعیت رمز درست باشد (رمز موقت ندارد یا عوض شده).</summary>
     public bool CanSendCode => !RequiresPasswordChange || PasswordChangedAt is not null;
 
     private LoginChallenge()
     {
     }
 
-    /// <summary>The password was right: open the second step for this user on this device.</summary>
+    /// <summary>رمز درست بود: مرحله دوم را برای این کاربر روی این دستگاه باز می‌کند. کاربر غیرفعال <see cref="PanelUserInactiveException"/> می‌گیرد.</summary>
     public static LoginChallenge Open(PanelUser user, DeviceFingerprint device, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(user);
@@ -77,6 +97,7 @@ public class LoginChallenge : AggregateRoot<long>
         };
     }
 
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static LoginChallenge Reconstitute(
         long id,
         Guid businessId,
@@ -116,14 +137,17 @@ public class LoginChallenge : AggregateRoot<long>
             ModifiedAt = modifiedAt
         };
 
-    /// <summary>Pending, not expired and from the same device; anything else reads as "start again".</summary>
+    /// <summary>
+    /// در انتظار، منقضی‌نشده و از همان دستگاه. هر حالت دیگر فقط <see cref="LoginChallengeExpiredException"/> می‌دهد
+    /// («از اول وارد شوید») تا علت دقیق به مهاجم گفته نشود.
+    /// </summary>
     public void EnsureOpenFrom(DeviceFingerprint device, DateTime now)
     {
         if (Status != ELoginChallengeStatus.Pending || now >= ExpiresAt || device != Device)
             throw new LoginChallengeExpiredException();
     }
 
-    /// <summary>The user changed the temporary password on this challenge; a code can be sent now.</summary>
+    /// <summary>کاربر رمز موقت را روی همین challenge عوض کرد؛ از حالا کد قابل ارسال است.</summary>
     public void MarkPasswordChanged(DeviceFingerprint device, DateTime now)
     {
         EnsureOpenFrom(device, now);
@@ -134,7 +158,10 @@ public class LoginChallenge : AggregateRoot<long>
         ModifiedAt = now;
     }
 
-    /// <summary>First send and every resend: at least 60 seconds apart, at most 5 per challenge.</summary>
+    /// <summary>
+    /// اولین ارسال و هر ارسال دوباره: دست‌کم <see cref="ResendInterval"/> فاصله و حداکثر <see cref="MaxSends"/> بار.
+    /// کد جدید جای کد قبلی را می‌گیرد ولی <see cref="Fails"/> صفر نمی‌شود (Domain fix 4).
+    /// </summary>
     public void SendCode(OtpCode code, DeviceFingerprint device, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(code);
@@ -154,8 +181,9 @@ public class LoginChallenge : AggregateRoot<long>
     }
 
     /// <summary>
-    /// Right code in time: completed (one use). Wrong or late: one more failure; the fifth locks the challenge.
-    /// The code is checked in constant time.
+    /// کد درست و به‌موقع: challenge کامل می‌شود (یک بار مصرف). کد اشتباه، با قالب نادرست یا دیر: یک تلاش ناموفق؛
+    /// تلاش <see cref="MaxFails"/>ام challenge را قفل می‌کند. مقایسه در زمان ثابت انجام می‌شود (FixedTimeEquals).
+    /// نتیجه برگردانده می‌شود، نه exception، تا شمارنده ذخیره شود.
     /// </summary>
     public ELoginChallengeVerification Verify(string? code, DeviceFingerprint device, DateTime now)
     {
@@ -187,7 +215,7 @@ public class LoginChallenge : AggregateRoot<long>
         return ELoginChallengeVerification.Locked;
     }
 
-    /// <summary>Salted with the challenge id, so the same code on two challenges has two hashes.</summary>
+    /// <summary>SHA-256 با نمک شناسه challenge؛ یک کد یکسان روی دو challenge دو هش متفاوت دارد.</summary>
     private string HashOf(string code) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{BusinessId:N}:{code}")));
 }

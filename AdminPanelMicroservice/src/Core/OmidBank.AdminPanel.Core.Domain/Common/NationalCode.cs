@@ -2,7 +2,7 @@ using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.Domain.Common;
 
-/// <summary>Iranian national code (کد ملی): 10 digits with a check digit; all-same digits are refused.</summary>
+/// <summary>کد ملی: ۱۰ رقم با رقم کنترل؛ کدهایی که همه رقم‌هایشان یکی است (مثل 1111111111) رد می‌شوند.</summary>
 public sealed record NationalCode
 {
     private NationalCode(string value)
@@ -12,6 +12,7 @@ public sealed record NationalCode
 
     public string Value { get; }
 
+    /// <summary>کد نامعتبر <see cref="NationalCodeInvalidException"/> می‌دهد.</summary>
     public static NationalCode Of(string? value)
     {
         var code = (value ?? string.Empty).Trim();
@@ -21,9 +22,13 @@ public sealed record NationalCode
         return new NationalCode(code);
     }
 
-    /// <summary>Stored values are not checked again (old rows may predate the check digit rule).</summary>
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند. ردیف‌های قدیمی ممکن است پیش از قاعده رقم کنترل ثبت شده باشند.</summary>
     internal static NationalCode Reconstitute(string value) => new(value);
 
+    /// <summary>
+    /// الگوریتم رقم کنترل: مجموع رقم i ضرب در (10 - i) برای ۹ رقم اول، باقی‌مانده بر ۱۱؛ اگر کمتر از ۲ بود رقم کنترل
+    /// همان باقی‌مانده است، وگرنه 11 منهای باقی‌مانده.
+    /// </summary>
     public static bool IsValid(string? code)
     {
         if (code is null || code.Length != 10 || !code.All(char.IsAsciiDigit) || code.Distinct().Count() == 1)

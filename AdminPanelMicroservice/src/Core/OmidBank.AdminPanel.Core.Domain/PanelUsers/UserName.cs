@@ -3,12 +3,16 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
-/// <summary>Login name of a panel user. Pentest WSTG-AUTH-08: default, guessable names are refused.</summary>
+/// <summary>
+/// نام کاربری ورود به پنل (Value Object).
+/// قاعده: ۳ تا ۵۰ کاراکتر از حروف لاتین، رقم و <c>. - _</c>؛ طبق پنتست WSTG-AUTH-08 نام‌های پیش‌فرض و
+/// قابل حدس (مثل <c>admin</c>) رد می‌شوند.
+/// </summary>
 public sealed partial record UserName
 {
     public const int MaxLength = 50;
 
-    /// <summary>Compared case-insensitively and without <c>. - _</c>, so <c>Super_Admin</c> is refused as well.</summary>
+    /// <summary>نام‌های رزروشده؛ مقایسه بدون حساسیت به حروف و بدون <c>. - _</c> است، پس <c>Super_Admin</c> هم رد می‌شود.</summary>
     private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
     {
         "admin", "administrator", "superadmin", "superuser", "root", "sa", "sysadmin", "system",
@@ -20,11 +24,13 @@ public sealed partial record UserName
         Value = value;
     }
 
+    /// <summary>نام همان‌طور که کاربر نوشته (بعد از Trim)، برای نمایش.</summary>
     public string Value { get; }
 
-    /// <summary>Lower-case form: the unique key, so <c>Ali</c> and <c>ali</c> are one user.</summary>
+    /// <summary>شکل حروف کوچک؛ کلید یکتا است، پس <c>Ali</c> و <c>ali</c> یک کاربرند.</summary>
     public string Normalized => Normalize(Value);
 
+    /// <summary>ساخت نام کاربری جدید از ورودی فرم؛ نام نامعتبر یا رزروشده خطای دامنه می‌دهد.</summary>
     public static UserName Of(string? value)
     {
         var name = (value ?? string.Empty).Trim();
@@ -36,11 +42,13 @@ public sealed partial record UserName
         return new UserName(name);
     }
 
-    /// <summary>Stored names are not checked again: an old <c>admin</c> must still load so it can be renamed.</summary>
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره؛ کاربر قدیمی <c>admin</c> باید بارگذاری شود تا بتوان آن را تغییر نام داد.</summary>
     internal static UserName Reconstitute(string value) => new(value);
 
+    /// <summary>Trim و حروف کوچک؛ برای جستجو و یکتایی.</summary>
     public static string Normalize(string value) => value.Trim().ToLowerInvariant();
 
+    /// <summary>آیا نام (بدون <c>. - _</c>) در فهرست نام‌های رزروشده است.</summary>
     public static bool IsReserved(string value) =>
         Reserved.Contains(value.Replace(".", string.Empty).Replace("-", string.Empty).Replace("_", string.Empty));
 

@@ -1,12 +1,14 @@
 namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
 
+/// <summary>وضعیت مرحله دوم ورود.</summary>
 public enum ELoginChallengeStatus
 {
+    /// <summary>منتظر تغییر رمز یا کد پیامکی.</summary>
     Pending = 1,
 
-    /// <summary>The right code was entered and a session was opened. A challenge is used once.</summary>
+    /// <summary>کد درست وارد و نشست باز شد. هر challenge فقط یک بار مصرف می‌شود.</summary>
     Completed = 2,
 
-    /// <summary>Too many wrong codes; the user starts again from the password step (with a captcha).</summary>
+    /// <summary>کد اشتباه بیش از حد مجاز؛ کاربر باید از مرحله رمز (با کپچا) دوباره شروع کند.</summary>
     Locked = 3
 }
