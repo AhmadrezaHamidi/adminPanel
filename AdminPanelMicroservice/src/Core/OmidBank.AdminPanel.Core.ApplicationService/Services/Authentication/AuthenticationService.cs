@@ -88,7 +88,7 @@ public class AuthenticationService(
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.BusinessId, request.UserName, reason, ct);
             if (locked)
                 await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.BusinessId, request.UserName,
-                    $"{LoginThrottle.LockThreshold} wrong passwords", ct);
+                    $"{throttle.FailedCount} wrong passwords", ct);
 
             if (!await TrySaveAsync(ct))
                 return ServiceResults.Conflict<LoginResponse>();
