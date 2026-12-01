@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Approvals.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
 
 namespace OmidBank.AdminPanel.Endpoints.Host.Jobs;
@@ -21,7 +20,7 @@ public sealed class MaintenanceOptions
 
 /// <summary>
 /// Template: one simple background job (no Hangfire in this project) that, on every <see cref="MaintenanceOptions.Interval"/>,
-/// expires overdue approval requests, suspends dormant users and closes access reviews past their deadline. Each task
+/// suspends dormant users and closes access reviews past their deadline. Each task
 /// runs in its own scope, and a failing task is logged without stopping the others or the next run.
 /// </summary>
 public sealed class MaintenanceJob(
@@ -38,7 +37,6 @@ public sealed class MaintenanceJob(
         using var timer = new PeriodicTimer(settings.Interval);
         do
         {
-            await RunAsync("expire approvals", (sp, ct) => sp.GetRequiredService<IApprovalService>().ExpireDueAsync(ct), stoppingToken);
             if (settings.DormantAfter is { } idle)
                 await RunAsync("suspend dormant users", (sp, ct) => sp.GetRequiredService<IPanelUserService>().SuspendDormantAsync(idle, ct), stoppingToken);
             await RunAsync("close access reviews", (sp, ct) => sp.GetRequiredService<IAccessReviewService>().CloseDueAsync(ct), stoppingToken);

@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Approvals;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginThrottles;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions;
@@ -30,8 +29,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<LoginThrottleEntity> LoginThrottle { get; set; }
 
     public DbSet<SecurityEventEntity> SecurityEvent { get; set; }
-
-    public DbSet<ApprovalRequestEntity> ApprovalRequest { get; set; }
 
     public DbSet<AccessReviewEntity> AccessReview { get; set; }
     public DbSet<AccessReviewItemEntity> AccessReviewItem { get; set; }

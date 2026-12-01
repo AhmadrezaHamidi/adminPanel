@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Infrastructure\Data\OmidBank.AdminPanel.Infrastructure.EfSqlServer\OmidBank.AdminPanel.Infrastructure.EfSqlServer.csproj" />
     <ProjectReference Include="..\..\src\Core\OmidBank.AdminPanel.Core.DomainService\OmidBank.AdminPanel.Core.DomainService.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Services\OmidBank.AdminPanel.Infrastructure.Services\OmidBank.AdminPanel.Infrastructure.Services.csproj" />
+    <ProjectReference Include="..\..\src\Endpoints\OmidBank.AdminPanel.Endpoints.WebApi\OmidBank.AdminPanel.Endpoints.WebApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

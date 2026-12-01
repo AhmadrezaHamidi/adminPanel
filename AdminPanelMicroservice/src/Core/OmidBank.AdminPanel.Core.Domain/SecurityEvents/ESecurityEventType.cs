@@ -42,9 +42,15 @@ public enum ESecurityEventType : byte
     /// <summary>ادمین یک کاربر پنل را فعال یا غیرفعال کرد.</summary>
     UserStatusChanged = 12,
 
-    /// <summary>یک عملیات حساس برای تأیید ادمین دوم ثبت شد (maker-checker).</summary>
+    /// <summary>قدیمی (Maker-Checker حذف شد)؛ فقط برای ردیف‌های قبلی. عدد را دوباره استفاده نکنید.</summary>
     ApprovalSubmitted = 13,
 
-    /// <summary>درخواست تأیید، تأیید و اجرا شد (موفق) یا رد/لغو شد (ناموفق)؛ دلیل، نام عملیات را دارد.</summary>
-    ApprovalDecided = 14
+    /// <summary>قدیمی (Maker-Checker حذف شد)؛ فقط برای ردیف‌های قبلی. عدد را دوباره استفاده نکنید.</summary>
+    ApprovalDecided = 14,
+
+    /// <summary>
+    /// یک کار ادمین (ایجاد، ویرایش، فعال/غیرفعال، تغییر نقش و ...) مستقیم انجام شد یا رد شد؛ دلیل = متد، مسیر، کد
+    /// HTTP و ورودی بدون رمز. انجام‌دهنده در ActorUserId است.
+    /// </summary>
+    AdminAction = 15
 }
