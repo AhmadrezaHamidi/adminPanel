@@ -45,6 +45,11 @@
 - [ ] **4.4** تاریخچه رمز (۵ رمز آخر تکراری نباشد): جدول `PanelUserPasswordHistory` + migration + تست.
 - [ ] **4.5** به‌روزرسانی PDF قواعد کسب‌وکار (`domain-business.fa.pdf`) با بخش‌های جدید.
 
+### ۵. Application (درخواست مهسا، 2026-12-01)
+- [ ] **5.1** جدول `Application` (کلید تجاری، `ApplicationName` یکتا، عنوان، فعال/غیرفعال) + Aggregate در Domain + EF + migration.
+- [ ] **5.2** هر کاربر پنل به یک Application تعلق دارد (`PanelUser.ApplicationId` اختیاری، ستون nullable + migration)؛ در ساخت/ویرایش کاربر و پاسخ‌ها و فیلتر لیست.
+- [ ] **5.3** API `api/v1/applications` (لیست، جزئیات، ساخت، ویرایش، فعال/غیرفعال) با کلیدهای `admin.applications.read` و `admin.applications.write` + تست Domain و نگاشت.
+
 ## گزارش اجراها
 - 2026-11-30: PR #50 (template: StateMachine، ValidityPeriod، ApprovalRequest، چرخه عمر کاربر، PasswordPolicy، SoD) ساخته شد. اجرای بعدی حدود 2026-11-30 ساعت 08:42 به وقت لس‌آنجلس است.
 - 2026-11-30 (اجرای زمان‌بندی‌شده): بخش ۱ کامل شد (۴ commit). نکته‌ها: رمز موقتِ بازنشانی در Payload ذخیره نمی‌شود و فقط یک‌بار در پاسخ Approve برمی‌گردد؛ اگر handler خطا بدهد، تأیید هم ذخیره نمی‌شود؛ کلیدهای دسترسی جدید در `PanelPermissionKeys.All` هستند (seeder محیط توسعه آن‌ها را می‌سازد) و seed با SQL در migration گذاشته نشد (قاعده: بدون SQL). Submit و Cancel با `admin.approvals.read` و Approve و Reject با `admin.approvals.decide`. کامپایل نشده است. بعدی: بخش ۲ (ValidityPeriod روی عضویت نقش).
