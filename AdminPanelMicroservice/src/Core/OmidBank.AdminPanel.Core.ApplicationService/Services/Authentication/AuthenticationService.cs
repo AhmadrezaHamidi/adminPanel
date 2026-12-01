@@ -50,7 +50,8 @@ public class AuthenticationService(
     IRequestContext requestContext,
     IOptions<LoginOptions> options,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : IAuthenticationService
+    TimeProvider timeProvider,
+    IOptions<PasswordOptions> passwordOptions) : IAuthenticationService
 {
     public async Task<Result<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
     {
@@ -105,6 +106,8 @@ public class AuthenticationService(
         }
 
         user.UpgradePasswordHash(request.Password, hasher, now);
+        // Password expiry: an old password sends the login through the change-password step, like a temporary one.
+        user.RequirePasswordChangeIfExpired(passwordOptions.Value.ToPolicy(), now);
         await users.UpdateAsync(user, ct);
 
         var device = Device();

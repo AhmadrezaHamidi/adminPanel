@@ -29,6 +29,7 @@ public static class DependencyInjectionExtension
         services.AddValidatorsFromAssembly(currentAssembly);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.Configure<LoginOptions>(config.GetSection(LoginOptions.SectionName));
+        services.Configure<PasswordOptions>(config.GetSection(PasswordOptions.SectionName));
         services.Configure<PanelUserOptions>(config.GetSection(PanelUserOptions.SectionName));
         services.Configure<ApprovalOptions>(config.GetSection(ApprovalOptions.SectionName));
         services.Configure<SodOptions>(config.GetSection(SodOptions.SectionName));
