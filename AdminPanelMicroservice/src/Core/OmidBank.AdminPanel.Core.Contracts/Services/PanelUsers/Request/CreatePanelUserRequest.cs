@@ -26,6 +26,9 @@ public record CreatePanelUserRequest : BaseRequest
 
     public IReadOnlyList<Guid> RoleIds { get; set; } = [];
 
+    /// <summary>Application (BusinessId) این کاربر؛ خالی = بدون Application.</summary>
+    public Guid? ApplicationId { get; set; }
+
     /// <summary>Temporary password; the user must change it at the first login.</summary>
     public string Password { get; set; } = null!;
 }

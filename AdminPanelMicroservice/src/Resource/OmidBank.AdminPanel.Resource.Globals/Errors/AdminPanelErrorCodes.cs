@@ -28,4 +28,7 @@ public static class AdminPanelErrorCodes
     public const string ApprovalRejected = "Approval-Rejected";
     public const string AccessReviewNotFound = "AccessReview-NotFound";
     public const string AccessReviewRejected = "AccessReview-Rejected";
+    public const string ApplicationNotFound = "Application-NotFound";
+    public const string ApplicationDuplicated = "Application-Duplicate";
+    public const string ApplicationRejected = "Application-Rejected";
 }

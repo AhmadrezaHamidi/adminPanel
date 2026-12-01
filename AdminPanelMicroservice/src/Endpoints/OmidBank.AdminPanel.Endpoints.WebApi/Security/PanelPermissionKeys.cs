@@ -14,8 +14,11 @@ public static class PanelPermissionKeys
     public const string ApprovalsDecide = "admin.approvals.decide";
     public const string AccessReviewsRead = "admin.access-reviews.read";
     public const string AccessReviewsDecide = "admin.access-reviews.decide";
+    public const string ApplicationsRead = "admin.applications.read";
+    public const string ApplicationsWrite = "admin.applications.write";
 
     public static readonly IReadOnlyList<string> All =
         [UsersRead, UsersWrite, RolesRead, RolesWrite, PermissionsRead, PermissionsWrite, SecurityEventsRead,
-         ApprovalsRead, ApprovalsDecide, AccessReviewsRead, AccessReviewsDecide];
+         ApprovalsRead, ApprovalsDecide, AccessReviewsRead, AccessReviewsDecide,
+         ApplicationsRead, ApplicationsWrite];
 }

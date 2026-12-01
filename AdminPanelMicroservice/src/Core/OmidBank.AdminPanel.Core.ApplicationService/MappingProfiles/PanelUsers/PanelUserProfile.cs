@@ -20,6 +20,7 @@ public static class PanelUserProfile
         BranchCode = user.BranchCode?.Value,
         BranchName = user.BranchName,
         CompanyId = user.CompanyId?.Value,
+        ApplicationId = user.ApplicationId,
         Status = user.Status,
         MustChangePassword = user.MustChangePassword,
         LastLoginAt = user.LastLoginAt,
