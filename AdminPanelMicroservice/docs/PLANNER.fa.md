@@ -16,7 +16,7 @@
 
 ## وضعیت
 
-### ۱. جدول، migration و API برای ApprovalRequest
+### ۱. جدول، migration و API برای ApprovalRequest (حذف شد در 2026-12-01؛ پایین را ببینید)
 - [x] **1.1 EF:** `ApprovalRequestEntity` + `ApprovalRequestEntityConfiguration` (schema `admin`، index یکتا روی `BusinessId`، index روی `(Status, ExpiresAt)`، `RowVersion`، طول‌ها از ثابت‌های Domain) + `ApprovalRequestEntityProfile` (ToDomain/ToEntity/Apply) + `DbSet` در `AppDbContext`.
 - [x] **1.2 Migration:** `20261130130000_AddApprovalRequest` + به‌روزرسانی `AppDbContextModelSnapshot`.
 - [x] **1.3 Repository:** `IApprovalRequestsCommandRepository` (Retrieve، Insert، Update، RetrievePendingDueAsync) و پیاده‌سازی EF.
@@ -56,3 +56,4 @@
 - 2026-11-30: بخش ۲ کامل شد (۴ commit، migration `20261130140000_AddRoleMembershipValidity`). عضویت منقضی حذف نمی‌شود ولی دسترسی نمی‌دهد (Resolve، بررسی scope در فرم نقش و ChangeProfile)؛ Join دوباره تاریخ پایان را تمدید می‌کند. فیلدها: `ValidUntil` در تغییر نقش کاربر و `MembersValidUntil` در فرم نقش (برای اعضای تازه). کامپایل نشده است. بعدی: بخش ۳.
 - 2026-11-30 (اجرای زمان‌بندی‌شده دوم): بخش ۳ کامل شد (۷ commit، migration `20261130150000_AddAccessReview`). رویدادها بعد از SaveChanges موفق با MediatR منتشر می‌شوند (repository کاربر aggregate را در `AggregateTracker` ثبت می‌کند؛ اگر save خطا بدهد چیزی منتشر نمی‌شود و خطای handler فقط log می‌شود). فراخوانی‌های مستقیم `PanelSessionRevoker` مانده‌اند و handler جدید فقط پشتیبان است. بستن بازبینی، عضویت‌های لغوشده را با `Leave` حذف می‌کند و رویداد `RolesChanged` نشست‌ها را می‌بندد. Job: `MaintenanceJob` در Host (تنظیمات `Maintenance`: Interval، DormantAfter، Enabled). کلیدهای دسترسی `admin.access-reviews.read/decide`. برای تست، بسته `Microsoft.EntityFrameworkCore.InMemory` به پروژه تست اضافه شد. کامپایل نشده است. بعدی: بخش ۴.
 - 2026-12-01: بخش ۴ و ۵ کامل شد. SoD از `Sod:Conflicts` (جفت BusinessId نقش‌ها) در ساخت کاربر، تغییر نقش و فرم نقش؛ انقضای رمز از `Password:MaxAgeDays` در مرحله رمز ورود؛ تاریخچه رمز (migration `20261201090000_AddPasswordHistory`)؛ جدول Application و `PanelUser.ApplicationId` (migration `20261201100000_AddApplication`) با API `api/v1/applications` (کلیدهای `admin.applications.read/write`؛ در ویرایش کاربر، ApplicationId خالی یعنی بدون تغییر). PDF قواعد کسب‌وکار با بخش ۱۱ به‌روز شد. کامپایل نشده است. همه کارهای planner انجام شده‌اند.
+- 2026-12-01: به خواست مهسا ApprovalRequest (Maker-Checker) کامل حذف شد (migration `20261201110000_DropApprovalRequest`). ادمین مستقیم کار می‌کند و هر کار غیر GET ادمین یک SecurityEvent از نوع `AdminAction` (۱۵) با انجام‌دهنده، مسیر، نتیجه و ورودی بدون رمز می‌سازد (`AdminActionAuditFilter`).

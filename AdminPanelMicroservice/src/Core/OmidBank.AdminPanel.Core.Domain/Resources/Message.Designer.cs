@@ -399,52 +399,24 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
             }
         }
 
-        /// <summary>نوع عملیات درخواست تأیید نامعتبر است.</summary>
-        internal static string ApprovalOperationInvalidException {
+        /// <summary>نام Application الزامی است: حداکثر ۵۰ نویسه از حروف کوچک انگلیسی، رقم، نقطه، خط تیره یا زیرخط.</summary>
+        internal static string ApplicationNameInvalidException {
             get {
-                return ResourceManager.GetString("ApprovalOperationInvalidException", resourceCulture)!;
+                return ResourceManager.GetString("ApplicationNameInvalidException", resourceCulture)!;
             }
         }
 
-        /// <summary>محتوای درخواست تأیید طولانی است.</summary>
-        internal static string ApprovalPayloadTooLongException {
+        /// <summary>عنوان Application الزامی است و حداکثر ۱۰۰ نویسه دارد.</summary>
+        internal static string ApplicationTitleInvalidException {
             get {
-                return ResourceManager.GetString("ApprovalPayloadTooLongException", resourceCulture)!;
+                return ResourceManager.GetString("ApplicationTitleInvalidException", resourceCulture)!;
             }
         }
 
-        /// <summary>درخواست‌دهنده نمی‌تواند درخواست خودش را تأیید یا رد کند.</summary>
-        internal static string SelfApprovalException {
+        /// <summary>این Application غیرفعال است و کاربر جدید نمی‌گیرد.</summary>
+        internal static string ApplicationInactiveException {
             get {
-                return ResourceManager.GetString("SelfApprovalException", resourceCulture)!;
-            }
-        }
-
-        /// <summary>مهلت این درخواست تأیید تمام شده است.</summary>
-        internal static string ApprovalExpiredException {
-            get {
-                return ResourceManager.GetString("ApprovalExpiredException", resourceCulture)!;
-            }
-        }
-
-        /// <summary>علت رد درخواست را وارد کنید.</summary>
-        internal static string ApprovalReasonRequiredException {
-            get {
-                return ResourceManager.GetString("ApprovalReasonRequiredException", resourceCulture)!;
-            }
-        }
-
-        /// <summary>فقط درخواست‌دهنده می‌تواند درخواست را لغو کند.</summary>
-        internal static string ApprovalRequesterOnlyException {
-            get {
-                return ResourceManager.GetString("ApprovalRequesterOnlyException", resourceCulture)!;
-            }
-        }
-
-        /// <summary>مورد هدف این درخواست پیدا نشد.</summary>
-        internal static string ApprovalTargetNotFoundException {
-            get {
-                return ResourceManager.GetString("ApprovalTargetNotFoundException", resourceCulture)!;
+                return ResourceManager.GetString("ApplicationInactiveException", resourceCulture)!;
             }
         }
 
@@ -480,27 +452,6 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
         internal static string AccessReviewSelfDecisionException {
             get {
                 return ResourceManager.GetString("AccessReviewSelfDecisionException", resourceCulture)!;
-            }
-        }
-
-        /// <summary>نام Application الزامی است: حداکثر ۵۰ نویسه از حروف کوچک انگلیسی، رقم، نقطه، خط تیره یا زیرخط.</summary>
-        internal static string ApplicationNameInvalidException {
-            get {
-                return ResourceManager.GetString("ApplicationNameInvalidException", resourceCulture)!;
-            }
-        }
-
-        /// <summary>عنوان Application الزامی است و حداکثر ۱۰۰ نویسه دارد.</summary>
-        internal static string ApplicationTitleInvalidException {
-            get {
-                return ResourceManager.GetString("ApplicationTitleInvalidException", resourceCulture)!;
-            }
-        }
-
-        /// <summary>این Application غیرفعال است و کاربر جدید نمی‌گیرد.</summary>
-        internal static string ApplicationInactiveException {
-            get {
-                return ResourceManager.GetString("ApplicationInactiveException", resourceCulture)!;
             }
         }
     }

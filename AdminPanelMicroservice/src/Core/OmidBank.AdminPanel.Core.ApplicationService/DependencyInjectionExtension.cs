@@ -8,8 +8,6 @@ using OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.DomainEvents;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.Approvals.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Approvals.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
@@ -31,7 +29,6 @@ public static class DependencyInjectionExtension
         services.Configure<LoginOptions>(config.GetSection(LoginOptions.SectionName));
         services.Configure<PasswordOptions>(config.GetSection(PasswordOptions.SectionName));
         services.Configure<PanelUserOptions>(config.GetSection(PanelUserOptions.SectionName));
-        services.Configure<ApprovalOptions>(config.GetSection(ApprovalOptions.SectionName));
         services.Configure<SodOptions>(config.GetSection(SodOptions.SectionName));
         services.AddSingleton(sp => new SegregationOfDutiesPolicy<Guid>(
             sp.GetRequiredService<IOptions<SodOptions>>().Value.Conflicts.Select(c => (c.First, c.Second))));
@@ -46,9 +43,6 @@ public static class DependencyInjectionExtension
             .FromAssemblies(currentAssembly)
             .AddClasses(classes => classes.Where(t => t.Name.EndsWith("Service")))
             .AsMatchingInterface()
-            .WithScopedLifetime()
-            .AddClasses(classes => classes.AssignableTo<IApprovalHandler>())
-            .As<IApprovalHandler>()
             .WithScopedLifetime());
 
         return services;

@@ -41,6 +41,8 @@ public static class ApplicationIoCInitialization
         services.AddControllers(options =>
             {
                 options.ModelMetadataDetailsProviders.Add(new BaseRequestValidationSuppressor());
+                // هر کار ادمین (غیر GET) لاگ امنیتی AdminAction می‌خورد.
+                options.Filters.Add<AdminActionAuditFilter>();
             })
             .AddApplicationPart(typeof(AdminPanelServiceController).Assembly)
             .AddNewtonsoftJson();
