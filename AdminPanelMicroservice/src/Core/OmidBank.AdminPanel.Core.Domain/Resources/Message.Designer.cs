@@ -363,5 +363,145 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
                 return ResourceManager.GetString("LoginThrottledException", resourceCulture)!;
             }
         }
+
+        /// <summary>تغییر وضعیت از {0} به {1} مجاز نیست.</summary>
+        internal static string StateTransitionInvalidException {
+            get {
+                return ResourceManager.GetString("StateTransitionInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>پایان بازهٔ اعتبار باید بعد از شروع آن باشد.</summary>
+        internal static string ValidityPeriodInvalidException {
+            get {
+                return ResourceManager.GetString("ValidityPeriodInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>حساب کاربری به دلایل امنیتی قفل شده است؛ با مدیر سیستم تماس بگیرید.</summary>
+        internal static string PanelUserLockedException {
+            get {
+                return ResourceManager.GetString("PanelUserLockedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>حساب کاربری موقتاً تعلیق شده است.</summary>
+        internal static string PanelUserSuspendedException {
+            get {
+                return ResourceManager.GetString("PanelUserSuspendedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این نقش‌ها با هم ناسازگارند و نمی‌توانند به یک نفر داده شوند (تفکیک وظایف).</summary>
+        internal static string SegregationOfDutiesViolatedException {
+            get {
+                return ResourceManager.GetString("SegregationOfDutiesViolatedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>نوع عملیات درخواست تأیید نامعتبر است.</summary>
+        internal static string ApprovalOperationInvalidException {
+            get {
+                return ResourceManager.GetString("ApprovalOperationInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>محتوای درخواست تأیید طولانی است.</summary>
+        internal static string ApprovalPayloadTooLongException {
+            get {
+                return ResourceManager.GetString("ApprovalPayloadTooLongException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>درخواست‌دهنده نمی‌تواند درخواست خودش را تأیید یا رد کند.</summary>
+        internal static string SelfApprovalException {
+            get {
+                return ResourceManager.GetString("SelfApprovalException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>مهلت این درخواست تأیید تمام شده است.</summary>
+        internal static string ApprovalExpiredException {
+            get {
+                return ResourceManager.GetString("ApprovalExpiredException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>علت رد درخواست را وارد کنید.</summary>
+        internal static string ApprovalReasonRequiredException {
+            get {
+                return ResourceManager.GetString("ApprovalReasonRequiredException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>فقط درخواست‌دهنده می‌تواند درخواست را لغو کند.</summary>
+        internal static string ApprovalRequesterOnlyException {
+            get {
+                return ResourceManager.GetString("ApprovalRequesterOnlyException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>مورد هدف این درخواست پیدا نشد.</summary>
+        internal static string ApprovalTargetNotFoundException {
+            get {
+                return ResourceManager.GetString("ApprovalTargetNotFoundException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد.</summary>
+        internal static string AccessReviewTitleInvalidException {
+            get {
+                return ResourceManager.GetString("AccessReviewTitleInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>بازبینی دسترسی بدون عضویت نقش قابل شروع نیست.</summary>
+        internal static string AccessReviewEmptyException {
+            get {
+                return ResourceManager.GetString("AccessReviewEmptyException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این بازبینی دسترسی بسته شده است.</summary>
+        internal static string AccessReviewClosedException {
+            get {
+                return ResourceManager.GetString("AccessReviewClosedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این عضویت نقش در بازبینی وجود ندارد.</summary>
+        internal static string AccessReviewItemNotFoundException {
+            get {
+                return ResourceManager.GetString("AccessReviewItemNotFoundException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>بازبین نمی‌تواند درباره دسترسی خودش تصمیم بگیرد.</summary>
+        internal static string AccessReviewSelfDecisionException {
+            get {
+                return ResourceManager.GetString("AccessReviewSelfDecisionException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>نام Application الزامی است: حداکثر ۵۰ نویسه از حروف کوچک انگلیسی، رقم، نقطه، خط تیره یا زیرخط.</summary>
+        internal static string ApplicationNameInvalidException {
+            get {
+                return ResourceManager.GetString("ApplicationNameInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>عنوان Application الزامی است و حداکثر ۱۰۰ نویسه دارد.</summary>
+        internal static string ApplicationTitleInvalidException {
+            get {
+                return ResourceManager.GetString("ApplicationTitleInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این Application غیرفعال است و کاربر جدید نمی‌گیرد.</summary>
+        internal static string ApplicationInactiveException {
+            get {
+                return ResourceManager.GetString("ApplicationInactiveException", resourceCulture)!;
+            }
+        }
     }
 }

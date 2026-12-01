@@ -11,6 +11,7 @@ using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
 using OmidBank.AdminPanel.Core.Domain.PanelSessions;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
@@ -54,6 +55,7 @@ internal sealed class AuthenticationHarness
         Service = new AuthenticationService(
             Users, Throttles, Challenges, Sessions, policy, new PanelSessionRevoker(Sessions, policy, SecurityLog),
             Captcha, Sms, OtpCodes, TokenIssuer, Make.Hasher, SecurityLog, RequestContext,
-            Options.Create(new LoginOptions()), UnitOfWork, new FixedTimeProvider(Make.Now));
+            Options.Create(new LoginOptions()), UnitOfWork, new FixedTimeProvider(Make.Now),
+            Options.Create(new PasswordOptions()));
     }
 }

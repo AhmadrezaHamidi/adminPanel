@@ -18,4 +18,7 @@ public record UpdateRoleRequest : BaseRequest
     public IReadOnlyList<Guid> PermissionIds { get; set; } = [];
 
     public IReadOnlyList<string> UserNames { get; set; } = [];
+
+    /// <summary>پایان عضویت (دسترسی موقت)؛ خالی = بدون پایان. بعد از این زمان نقش دسترسی نمی‌دهد.</summary>
+    public DateTime? MembersValidUntil { get; set; }
 }

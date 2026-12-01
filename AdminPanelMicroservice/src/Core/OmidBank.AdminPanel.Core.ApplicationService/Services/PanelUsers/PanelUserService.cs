@@ -5,6 +5,7 @@ using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.PanelUsers;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
+using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
@@ -22,6 +23,7 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.Roles;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
+using OmidBank.AdminPanel.Core.DomainService.Policies;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelUsers;
@@ -37,7 +39,9 @@ public class PanelUserService(
     ISecurityEventLog securityLog,
     IOptions<PanelUserOptions> options,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : IPanelUserService
+    TimeProvider timeProvider,
+    SegregationOfDutiesPolicy<Guid> sod,
+    IApplicationsCommandRepository applications) : IPanelUserService
 {
     public async Task<Result<PanelUserResponse>> Create(CreatePanelUserRequest request, CancellationToken ct)
     {
@@ -65,6 +69,9 @@ public class PanelUserService(
                 request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName);
             var user = PanelUser.Register(userName, nationalCode, mobile, details, password, hasher, now);
             user.AssignRoles(assigned, request.CompanyId, now);
+            sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
+            if (await AssignApplicationAsync(user, request.ApplicationId, now, ct) is { } missing)
+                return missing;
 
             await users.InsertAsync(user, ct);
             return await SaveAsync(user, ct);
@@ -91,6 +98,8 @@ public class PanelUserService(
             user.ChangeProfile(PanelUserProfile.ToDetails(
                 request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName),
                 await CurrentRolesAsync(user, ct), now);
+            if (await AssignApplicationAsync(user, request.ApplicationId, now, ct) is { } missing)
+                return missing;
 
             var nationalCode = NationalCode.Of(request.NationalCode);
             var mobile = Msisdn.Of(request.MobileNumber);
@@ -118,7 +127,8 @@ public class PanelUserService(
             if (assigned.Count != ids.Count)
                 return RoleNotFound();
 
-            user.AssignRoles(assigned, request.CompanyId, now);
+            user.AssignRoles(assigned, request.CompanyId, now, request.ValidUntil);
+            sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             return null;
         }, ct);
@@ -166,6 +176,27 @@ public class PanelUserService(
 
     public async Task<Result<PagedResponse<PanelUserResponse>>> List(PanelUserListRequest request, CancellationToken ct) =>
         ServiceResults.Success(await usersQuery.SearchAsync(request, ct));
+
+    /// <summary>Their <c>PanelUserSuspended</c> event ends their sessions after the save.</summary>
+    public async Task<int> SuspendDormantAsync(TimeSpan maxIdle, CancellationToken ct)
+    {
+        var now = Now();
+        var suspended = 0;
+        foreach (var user in await users.RetrieveDormantAsync(now - maxIdle, 100, ct))
+        {
+            if (!user.SuspendIfDormant(maxIdle, now))
+                continue;
+
+            await users.UpdateAsync(user, ct);
+            await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId, user.UserName.Value,
+                $"suspended: no login for {maxIdle.TotalDays:0} days", ct);
+            suspended++;
+        }
+
+        if (suspended > 0)
+            await unitOfWork.SaveChangesAsync(ct);
+        return suspended;
+    }
 
     /// <summary>
     /// Loads the user, applies <paramref name="change"/> (which answers a failure, or <c>null</c> to save), and
@@ -248,6 +279,22 @@ public class PanelUserService(
 
     private async Task<Result<PanelUserResponse>> SuccessAsync(PanelUser user, CancellationToken ct) =>
         ServiceResults.Success(PanelUserProfile.ToResponse(user, await CurrentRolesAsync(user, ct)));
+
+    /// <summary>Sets the user's application when one is given; <c>null</c> leaves it as it is.</summary>
+    private async Task<Result<PanelUserResponse>?> AssignApplicationAsync(PanelUser user, Guid? applicationId, DateTime now,
+        CancellationToken ct)
+    {
+        if (applicationId is not { } id)
+            return null;
+
+        var application = await applications.RetrieveAsync(id, ct);
+        if (application is null)
+            return ServiceResults.NotFound<PanelUserResponse>(AdminPanelErrorCodes.ApplicationNotFound,
+                AdminPanelErrorMessages.ApplicationNotFound);
+
+        user.AssignApplication(application, now);
+        return null;
+    }
 
     private async Task<IReadOnlyCollection<Role>> CurrentRolesAsync(PanelUser user, CancellationToken ct) =>
         await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);

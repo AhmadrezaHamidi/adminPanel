@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
+using OmidBank.AdminPanel.Core.Domain.Applications;
+using OmidBank.AdminPanel.Core.Domain.Applications.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Roles;
 
@@ -21,7 +24,7 @@ namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 /// </list>
 /// </para>
 /// </summary>
-public partial class PanelUser : AggregateRoot<long>
+public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 {
     public const int FullNameMaxLength = 100;
     public const int BranchCodeMaxLength = Domain.PanelUsers.BranchCode.MaxLength;
@@ -29,7 +32,30 @@ public partial class PanelUser : AggregateRoot<long>
     public const int CompanyIdMaxLength = Domain.PanelUsers.CompanyId.MaxLength;
     public const int UserCodeMaxLength = 20;
 
+    /// <summary>Template: انتقال‌های مجاز چرخهٔ عمر کاربر.</summary>
+    private static readonly StateMachine<EPanelUserStatus> Lifecycle = new StateMachine<EPanelUserStatus>()
+        .Allow(EPanelUserStatus.Active, EPanelUserStatus.Inactive, EPanelUserStatus.Suspended, EPanelUserStatus.Locked)
+        .Allow(EPanelUserStatus.Suspended, EPanelUserStatus.Active, EPanelUserStatus.Inactive, EPanelUserStatus.Locked)
+        .Allow(EPanelUserStatus.Locked, EPanelUserStatus.Active, EPanelUserStatus.Inactive)
+        .Allow(EPanelUserStatus.Inactive, EPanelUserStatus.Active);
+
     private readonly List<PanelUserRole> _roles = [];
+    private readonly DomainEvents _events = new();
+    private readonly List<PasswordHash> _passwordHistory = [];
+
+    /// <summary>How many recent passwords (the current one included) may not be chosen again.</summary>
+    public const int PasswordHistorySize = 5;
+
+    /// <summary>Hashes of the previous passwords, newest first (at most <see cref="PasswordHistorySize"/> − 1).</summary>
+    public IReadOnlyList<PasswordHash> PasswordHistory => _passwordHistory;
+
+    /// <summary>The <see cref="Application"/> (BusinessId) this user is defined for; <c>null</c> = not set.</summary>
+    public Guid? ApplicationId { get; private set; }
+
+    /// <summary>Template: events raised since the last save (see <see cref="IHasDomainEvents"/>).</summary>
+    public IReadOnlyList<IDomainEvent> DomainEvents => _events.Items;
+
+    public void ClearDomainEvents() => _events.Clear();
 
     /// <summary>نام کاربری ورود؛ یکتا بدون حساسیت به حروف.</summary>
     public UserName UserName { get; private set; } = default!;
@@ -132,7 +158,9 @@ public partial class PanelUser : AggregateRoot<long>
         EPanelUserStatus status,
         DateTime createdAt,
         DateTime modifiedAt,
-        IEnumerable<PanelUserRole> roles)
+        IEnumerable<PanelUserRole> roles,
+        IEnumerable<PasswordHash>? passwordHistory = null,
+        Guid? applicationId = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
 
@@ -158,6 +186,9 @@ public partial class PanelUser : AggregateRoot<long>
             ModifiedAt = modifiedAt
         };
         user._roles.AddRange(roles);
+        if (passwordHistory is not null)
+            user._passwordHistory.AddRange(passwordHistory);
+        user.ApplicationId = applicationId;
         return user;
     }
 
@@ -175,8 +206,9 @@ public partial class PanelUser : AggregateRoot<long>
         ArgumentNullException.ThrowIfNull(currentRoles);
 
         var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
-        // نقش‌های غیرفعال کنار گذاشته می‌شوند، مثل ResolveScope: دسترسی نمی‌دهند، پس محدوده هم لازم ندارند.
-        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && IsMemberOf(role.BusinessId))],
+        // نقش‌های غیرفعال و عضویت‌های منقضی کنار گذاشته می‌شوند، مثل ResolveScope: دسترسی نمی‌دهند، پس محدوده هم لازم ندارند.
+        var activeIds = ActiveRoleIdsAt(now);
+        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && activeIds.Contains(role.BusinessId))],
             CompanyId, branchCode);
 
         ApplyProfile(profile);
@@ -202,24 +234,57 @@ public partial class PanelUser : AggregateRoot<long>
     /// فعال‌سازی. Domain fix 9: فقط وقتی وضعیت واقعاً عوض شد <c>true</c> برمی‌گرداند؛ تکرار همان وضعیت کاری نمی‌کند تا
     /// فراخواننده رویداد امنیتی، بستن نشست‌ها و ModifiedAt را تکرار نکند.
     /// </summary>
-    public bool Activate(DateTime now)
+    public bool Activate(DateTime now) => MoveTo(EPanelUserStatus.Active, now);
+
+    /// <summary>غیرفعال‌سازی؛ ورود ممنوع می‌شود و لایه Application نشست‌های باز را می‌بندد؛ مثل <see cref="Activate"/>، <c>true</c> فقط وقتی وضعیت واقعاً عوض شد.</summary>
+    public bool Deactivate(DateTime now) => MoveTo(EPanelUserStatus.Inactive, now);
+
+    /// <summary>Template (چرخهٔ عمر): تعلیق موقت؛ فقط از Active. ورود ممنوع تا ادمین دوباره فعال کند.</summary>
+    public bool Suspend(DateTime now) => MoveTo(EPanelUserStatus.Suspended, now);
+
+    /// <summary>Template (چرخهٔ عمر): قفل امنیتی؛ از Active یا Suspended. باز کردن = <see cref="Activate"/>.</summary>
+    public bool Lock(DateTime now) => MoveTo(EPanelUserStatus.Locked, now);
+
+    /// <summary>
+    /// Template: کاربر فعالی که از <paramref name="maxIdle"/> پیش (از آخرین ورود، یا از ساخت اگر هرگز وارد نشده) وارد
+    /// نشده، تعلیق می‌شود. برای job دوره‌ای؛ <c>true</c> یعنی همین الان تعلیق شد.
+    /// </summary>
+    public bool SuspendIfDormant(TimeSpan maxIdle, DateTime now) =>
+        Status == EPanelUserStatus.Active && now - (LastLoginAt ?? CreatedAt) >= maxIdle && Suspend(now);
+
+    /// <summary>
+    /// Template (سیاست رمز): اگر رمز طبق <paramref name="policy"/> منقضی شده باشد، کاربر در ورود بعدی باید رمز را عوض
+    /// کند. <c>true</c> یعنی همین الان لازم شد.
+    /// </summary>
+    public bool RequirePasswordChangeIfExpired(PasswordPolicy policy, DateTime now)
     {
-        if (Status == EPanelUserStatus.Active)
+        ArgumentNullException.ThrowIfNull(policy);
+        if (MustChangePassword || !policy.IsExpired(PasswordChangedAt ?? CreatedAt, now))
             return false;
 
-        Status = EPanelUserStatus.Active;
+        MustChangePassword = true;
         ModifiedAt = now;
         return true;
     }
 
-    /// <summary>غیرفعال‌سازی؛ ورود ممنوع می‌شود و لایه Application نشست‌های باز را می‌بندد؛ مثل <see cref="Activate"/>، <c>true</c> فقط وقتی وضعیت واقعاً عوض شد.</summary>
-    public bool Deactivate(DateTime now)
+    /// <summary>همان وضعیت = بدون تغییر (<c>false</c>)؛ انتقال غیرمجاز <c>StateTransitionInvalidException</c>.</summary>
+    private bool MoveTo(EPanelUserStatus to, DateTime now)
     {
-        if (Status == EPanelUserStatus.Inactive)
+        if (Status == to)
             return false;
 
-        Status = EPanelUserStatus.Inactive;
+        Lifecycle.EnsureCanMove(Status, to);
+        Status = to;
         ModifiedAt = now;
+        IDomainEvent? raised = to switch
+        {
+            EPanelUserStatus.Inactive => new PanelUserDeactivated(BusinessId, now),
+            EPanelUserStatus.Suspended => new PanelUserSuspended(BusinessId, now),
+            EPanelUserStatus.Locked => new PanelUserLocked(BusinessId, now),
+            _ => null
+        };
+        if (raised is not null)
+            _events.Raise(raised);
         return true;
     }
 
@@ -228,8 +293,17 @@ public partial class PanelUser : AggregateRoot<long>
     /// <summary>کاربر غیرفعال <see cref="PanelUserInactiveException"/> می‌گیرد.</summary>
     public void EnsureCanLogIn()
     {
-        if (!IsActive)
-            throw new PanelUserInactiveException();
+        switch (Status)
+        {
+            case EPanelUserStatus.Active:
+                return;
+            case EPanelUserStatus.Suspended:
+                throw new PanelUserSuspendedException();
+            case EPanelUserStatus.Locked:
+                throw new PanelUserLockedException();
+            default:
+                throw new PanelUserInactiveException();
+        }
     }
 
     /// <summary>بررسی رمز وارد‌شده با هش ذخیره‌شده (bcrypt یا SHA قدیمی).</summary>
@@ -269,10 +343,12 @@ public partial class PanelUser : AggregateRoot<long>
     /// <summary>ریست رمز توسط ادمین: کاربر باید در ورود بعدی رمز جدید انتخاب کند. بستن نشست‌ها با لایه Application است.</summary>
     public void ResetPassword(PlainPassword temporaryPassword, IPasswordHasher hasher, DateTime now)
     {
+        RememberCurrentPassword();
         PasswordHash = hasher.Hash(temporaryPassword);
         MustChangePassword = true;
         PasswordChangedAt = now;
         ModifiedAt = now;
+        _events.Raise(new PasswordChanged(BusinessId, now));
     }
 
     /// <summary>ثبت زمان ورود کامل؛ از <c>IPanelSessionPolicy.Open</c> صدا زده می‌شود.</summary>
@@ -289,7 +365,7 @@ public partial class PanelUser : AggregateRoot<long>
     /// سراسری کافی است، وگرنه همه نقش‌ها یک محدوده دارند و کاربر شعبه یا شرکت لازم را دارد.
     /// <see cref="CompanyId"/> فقط برای نقش شرکتیِ غیرسراسری نگه داشته و در غیر این صورت پاک می‌شود.
     /// </summary>
-    public void AssignRoles(IReadOnlyCollection<Role> roles, string? companyId, DateTime now)
+    public void AssignRoles(IReadOnlyCollection<Role> roles, string? companyId, DateTime now, DateTime? until = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
         if (roles.Count == 0)
@@ -298,29 +374,40 @@ public partial class PanelUser : AggregateRoot<long>
             throw new RoleKindMismatchException();
         if (roles.Any(role => !role.IsActive))
             throw new RoleInactiveException();
+        ValidityPeriod.Of(now, until); // check the end before anything changes
 
         var company = Domain.PanelUsers.CompanyId.OfOptional(companyId);
         EnsureScopes(roles, company);
 
         _roles.RemoveAll(membership => membership.RoleKind == ERoleKind.Role);
         foreach (var role in roles.DistinctBy(role => role.BusinessId))
-            _roles.Add(PanelUserRole.Join(role));
+            _roles.Add(PanelUserRole.Join(role, now, until));
 
         CompanyId = roles.Any(role => role.Scope == ERoleScope.Company) && roles.All(role => role.Scope != ERoleScope.Global)
             ? company
             : null;
         ModifiedAt = now;
+        _events.Raise(new RolesChanged(BusinessId, now));
     }
 
     /// <summary>
-    /// فرم نقش یا گروه این کاربر را اضافه می‌کند. اگر قبلاً عضو است کاری نمی‌کند. نقش یا گروه غیرفعال رد می‌شود و نقش
-    /// باید با محدوده نقش‌های فعلی کاربر (<paramref name="currentRoles"/>) جور باشد؛ گروه در قاعده محدوده حساب نمی‌شود.
+    /// فرم نقش یا گروه این کاربر را اضافه می‌کند. نقش یا گروه غیرفعال رد می‌شود و نقش باید با محدوده نقش‌های فعلی کاربر
+    /// (<paramref name="currentRoles"/>) جور باشد؛ گروه در قاعده محدوده حساب نمی‌شود. <paramref name="until"/> پایان عضویت است
+    /// (دسترسی موقت)؛ اگر قبلاً عضو است فقط تاریخ پایان تمدید می‌شود.
     /// </summary>
-    public void Join(Role role, IReadOnlyCollection<Role> currentRoles, DateTime now)
+    public void Join(Role role, IReadOnlyCollection<Role> currentRoles, DateTime now, DateTime? until = null)
     {
         ArgumentNullException.ThrowIfNull(role);
-        if (IsMemberOf(role.BusinessId))
+        var existing = _roles.Find(membership => membership.RoleId == role.BusinessId);
+        if (existing is not null)
+        {
+            if (existing.RenewUntil(now, until))
+            {
+                ModifiedAt = now;
+                _events.Raise(new RolesChanged(BusinessId, now));
+            }
             return;
+        }
 
         // Domain fix 3: the same rule as AssignRoles; nobody joins a role or group that is switched off.
         if (!role.IsActive)
@@ -329,8 +416,9 @@ public partial class PanelUser : AggregateRoot<long>
         if (role.Kind == ERoleKind.Role)
             EnsureScopes([.. currentRoles.Where(current => current.Kind == ERoleKind.Role), role], CompanyId);
 
-        _roles.Add(PanelUserRole.Join(role));
+        _roles.Add(PanelUserRole.Join(role, now, until));
         ModifiedAt = now;
+        _events.Raise(new RolesChanged(BusinessId, now));
     }
 
     /// <summary>خروج از نقش یا گروه؛ اگر عضو نباشد کاری نمی‌کند.</summary>
@@ -340,10 +428,28 @@ public partial class PanelUser : AggregateRoot<long>
             return;
 
         ModifiedAt = now;
+        _events.Raise(new RolesChanged(BusinessId, now));
+    }
+
+    /// <summary>Sets the user's application; an inactive application takes no new users.</summary>
+    public void AssignApplication(Application application, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+        if (ApplicationId == application.BusinessId)
+            return;
+        if (!application.IsActive)
+            throw new ApplicationInactiveException();
+
+        ApplicationId = application.BusinessId;
+        ModifiedAt = now;
     }
 
     /// <summary>آیا کاربر عضو این نقش یا گروه است.</summary>
     public bool IsMemberOf(Guid roleId) => _roles.Any(membership => membership.RoleId == roleId);
+
+    /// <summary>The roles and groups that give access at <paramref name="now"/> (expired memberships left out).</summary>
+    public IReadOnlyList<Guid> ActiveRoleIdsAt(DateTime now) =>
+        [.. _roles.Where(membership => membership.IsActiveAt(now)).Select(membership => membership.RoleId)];
 
     /// <summary>
     /// محدوده داده از نقش‌های فعال کاربر که دسترسی می‌دهند (<paramref name="keyedRoles"/>)؛ نقش‌های قدیمی بدون دسترسی
@@ -391,13 +497,23 @@ public partial class PanelUser : AggregateRoot<long>
     private void SetNewPassword(PlainPassword newPassword, IPasswordHasher hasher, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(newPassword);
-        if (hasher.Verify(newPassword.Value, PasswordHash))
+        // The current password and the previous ones in the history (the last 5 together) cannot come back.
+        if (hasher.Verify(newPassword.Value, PasswordHash) || _passwordHistory.Any(old => hasher.Verify(newPassword.Value, old)))
             throw new PasswordReusedException();
 
+        RememberCurrentPassword();
         PasswordHash = hasher.Hash(newPassword);
         MustChangePassword = false;
         PasswordChangedAt = now;
         ModifiedAt = now;
+        _events.Raise(new PasswordChanged(BusinessId, now));
+    }
+
+    private void RememberCurrentPassword()
+    {
+        _passwordHistory.Insert(0, PasswordHash);
+        if (_passwordHistory.Count > PasswordHistorySize - 1)
+            _passwordHistory.RemoveRange(PasswordHistorySize - 1, _passwordHistory.Count - (PasswordHistorySize - 1));
     }
 
     /// <summary>اعتبارسنجی و اعمال فیلدهای پروفایل؛ متن خالی <c>null</c> می‌شود.</summary>

@@ -22,6 +22,7 @@ using OmidBank.AdminPanel.Core.Domain.Roles;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.AdminPanel.Core.DomainService.Policies;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Roles;
 
@@ -39,7 +40,8 @@ public class RoleService(
     ISecurityEventLog securityLog,
     IRequestContext requestContext,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : IRoleService
+    TimeProvider timeProvider,
+    SegregationOfDutiesPolicy<Guid> sod) : IRoleService
 {
     public async Task<Result<RoleDetailResponse>> Create(CreateRoleRequest request, CancellationToken ct)
     {
@@ -65,7 +67,8 @@ public class RoleService(
 
             foreach (var user in members)
             {
-                user.Join(role, await CurrentRolesAsync(user, ct), now);
+                user.Join(role, await CurrentRolesAsync(user, ct), now, request.MembersValidUntil);
+                sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
                 await users.UpdateAsync(user, ct);
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
@@ -132,7 +135,8 @@ public class RoleService(
                     continue;
                 }
 
-                user.Join(role, await CurrentRolesAsync(user, ct), now);
+                user.Join(role, await CurrentRolesAsync(user, ct), now, request.MembersValidUntil);
+                sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
                 await users.UpdateAsync(user, ct);
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
@@ -196,8 +200,9 @@ public class RoleService(
         return found.Count == distinct.Count ? found : null;
     }
 
+    /// <summary>The roles the user has now; an expired membership needs no scope check.</summary>
     private async Task<IReadOnlyCollection<Role>> CurrentRolesAsync(PanelUser user, CancellationToken ct) =>
-        await roles.RetrieveManyAsync(user.Roles.Select(membership => membership.RoleId).ToList(), ct);
+        await roles.RetrieveManyAsync(user.ActiveRoleIdsAt(Now()).ToList(), ct);
 
     private async Task<Result<RoleDetailResponse>> SaveAsync(Role role, ERoleKind kind, CancellationToken ct)
     {

@@ -3,6 +3,7 @@ using OmidBank.Common.Data.Abstraction;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelUsers;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Permissions;
+using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
@@ -15,6 +16,7 @@ using OmidBank.AdminPanel.Core.Domain.Permissions;
 using OmidBank.AdminPanel.Core.Domain.Roles;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Core.DomainService.Permissions;
+using OmidBank.AdminPanel.Core.DomainService.Policies;
 using OmidBank.AdminPanel.UnitTest.TestData;
 
 namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
@@ -39,7 +41,7 @@ public class SetActiveNoOpTests
 
         _userService = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), _roles, _revoker,
             Substitute.For<IIdentityVerifier>(), Make.Hasher, _securityLog, Options.Create(new PanelUserOptions()),
-            _unitOfWork, clock);
+            _unitOfWork, clock, new SegregationOfDutiesPolicy<Guid>([]), Substitute.For<IApplicationsCommandRepository>());
         _permissionService = new PermissionService(_permissions, Substitute.For<IPermissionsQueryRepository>(),
             new PermissionHierarchyPolicy(), _unitOfWork, clock);
     }

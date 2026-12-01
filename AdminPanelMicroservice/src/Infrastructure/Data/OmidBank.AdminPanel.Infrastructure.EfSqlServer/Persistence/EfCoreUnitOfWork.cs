@@ -3,10 +3,18 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.AdminPanel.Core.Contracts.DAL;
+using OmidBank.AdminPanel.Core.Contracts.DAL.DomainEvents;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
 
-public class EfCoreUnitOfWork(AppDbContext dbContext) : IUnitOfWork
+/// <remarks>
+/// Template: after a successful save the events of the aggregates the repositories registered in
+/// <see cref="AggregateTracker"/> are published; a failed save publishes nothing (the exception leaves first).
+/// </remarks>
+public class EfCoreUnitOfWork(
+    AppDbContext dbContext,
+    AggregateTracker? tracker = null,
+    IDomainEventDispatcher? dispatcher = null) : IUnitOfWork
 {
     /// <summary>Forgets every read and unsaved change, so the next read comes fresh from the database.</summary>
     public void DiscardChanges() => dbContext.ChangeTracker.Clear();
@@ -17,7 +25,18 @@ public class EfCoreUnitOfWork(AppDbContext dbContext) : IUnitOfWork
         using var span = Activity.Current?.Source.StartActivity(activityName);
         var response = await SaveOrReportConflictAsync(cancellationToken);
         span?.SetStatus(ActivityStatusCode.Ok);
+        await PublishEventsAsync(cancellationToken);
         return response;
+    }
+
+    private async Task PublishEventsAsync(CancellationToken cancellationToken)
+    {
+        if (tracker is null || dispatcher is null)
+            return;
+
+        var events = tracker.TakeEvents();
+        if (events.Count > 0)
+            await dispatcher.DispatchAsync(events, cancellationToken);
     }
 
     private async Task<int> SaveOrReportConflictAsync(CancellationToken cancellationToken)
@@ -49,6 +68,7 @@ public class EfCoreUnitOfWork(AppDbContext dbContext) : IUnitOfWork
             async ct => await SaveOrReportConflictAsync(ct),
             cancellationToken);
         span?.SetStatus(ActivityStatusCode.Ok);
+        await PublishEventsAsync(cancellationToken);
         return response;
     }
 

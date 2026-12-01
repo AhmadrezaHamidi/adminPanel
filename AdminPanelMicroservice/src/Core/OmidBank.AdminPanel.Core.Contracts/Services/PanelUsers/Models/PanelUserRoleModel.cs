@@ -11,4 +11,7 @@ public sealed class PanelUserRoleModel
     public ERoleKind Kind { get; set; }
 
     public ERoleScope Scope { get; set; }
+
+    /// <summary>پایان عضویت؛ <c>null</c> = بدون پایان.</summary>
+    public DateTime? ValidUntil { get; set; }
 }

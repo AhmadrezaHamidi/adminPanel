@@ -23,4 +23,7 @@ public interface IPanelUserService
     Task<Result<PanelUserResponse>> Get(Guid id, CancellationToken ct);
 
     Task<Result<PagedResponse<PanelUserResponse>>> List(PanelUserListRequest request, CancellationToken ct);
+
+    /// <summary>For the job: suspends active users idle for <paramref name="maxIdle"/>; returns how many.</summary>
+    Task<int> SuspendDormantAsync(TimeSpan maxIdle, CancellationToken ct);
 }

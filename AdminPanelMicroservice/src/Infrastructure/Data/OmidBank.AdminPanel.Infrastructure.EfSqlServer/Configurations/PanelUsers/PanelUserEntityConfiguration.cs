@@ -28,10 +28,16 @@ public sealed class PanelUserEntityConfiguration : IEntityTypeConfiguration<Pane
         builder.HasIndex(e => e.Mobile).IsUnique();
         builder.HasIndex(e => e.NationalCode).IsUnique();
         builder.HasIndex(e => e.Status);
+        builder.HasIndex(e => e.ApplicationId);
         builder.HasMany(e => e.Roles)
             .WithOne()
             .HasForeignKey(e => e.PanelUserId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(e => e.Roles).AutoInclude();
+        builder.HasMany(e => e.PasswordHistory)
+            .WithOne()
+            .HasForeignKey(e => e.PanelUserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(e => e.PasswordHistory).AutoInclude();
     }
 }

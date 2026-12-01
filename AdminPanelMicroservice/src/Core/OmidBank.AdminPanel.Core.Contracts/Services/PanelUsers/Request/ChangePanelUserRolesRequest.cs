@@ -9,4 +9,7 @@ public record ChangePanelUserRolesRequest : BaseRequest
     public IReadOnlyList<Guid> RoleIds { get; set; } = [];
 
     public string? CompanyId { get; set; }
+
+    /// <summary>پایان عضویت (دسترسی موقت)؛ خالی = بدون پایان. بعد از این زمان نقش دسترسی نمی‌دهد.</summary>
+    public DateTime? ValidUntil { get; set; }
 }

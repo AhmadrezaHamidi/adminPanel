@@ -40,5 +40,11 @@ public enum ESecurityEventType : byte
     SessionRevoked = 11,
 
     /// <summary>ادمین یک کاربر پنل را فعال یا غیرفعال کرد.</summary>
-    UserStatusChanged = 12
+    UserStatusChanged = 12,
+
+    /// <summary>یک عملیات حساس برای تأیید ادمین دوم ثبت شد (maker-checker).</summary>
+    ApprovalSubmitted = 13,
+
+    /// <summary>درخواست تأیید، تأیید و اجرا شد (موفق) یا رد/لغو شد (ناموفق)؛ دلیل، نام عملیات را دارد.</summary>
+    ApprovalDecided = 14
 }
