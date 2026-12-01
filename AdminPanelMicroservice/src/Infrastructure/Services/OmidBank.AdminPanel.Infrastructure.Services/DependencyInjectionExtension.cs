@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
@@ -8,7 +9,10 @@ using OmidBank.AdminPanel.Infrastructure.Services.Captcha;
 using OmidBank.AdminPanel.Infrastructure.Services.Captcha.Options;
 using OmidBank.AdminPanel.Infrastructure.Services.Otp;
 using OmidBank.AdminPanel.Infrastructure.Services.Otp.Options;
+using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
 using OmidBank.AdminPanel.Infrastructure.Services.Passwords;
+using OmidBank.AdminPanel.Infrastructure.Services.Sessions;
+using OmidBank.AdminPanel.Infrastructure.Services.Sessions.Options;
 using OmidBank.AdminPanel.Infrastructure.Services.Shahkar;
 using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Options;
 using OmidBank.AdminPanel.Infrastructure.Services.Sms;
@@ -31,6 +35,7 @@ public static class DependencyInjectionExtension
         services.Configure<SmsOptions>(config.GetSection(SmsOptions.SectionName));
         services.Configure<ShahkarOptions>(config.GetSection(ShahkarOptions.SectionName));
         services.Configure<CaptchaOptions>(config.GetSection(CaptchaOptions.SectionName));
+        services.Configure<SessionRevocationOptions>(config.GetSection(SessionRevocationOptions.SectionName));
         services.AddDistributedMemoryCache();
 
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
@@ -40,6 +45,8 @@ public static class DependencyInjectionExtension
         services.AddScoped<IIdentityVerifier, ShahkarIdentityVerifier>();
         services.AddScoped<ICaptchaValidator, CaptchaValidator>();
         services.AddScoped<ICaptchaIssuer, CaptchaIssuer>();
+        // TryAdd: اگر Host با ConnectionStrings:Redis نسخهٔ Redis را قبلاً ثبت کرده باشد، همان می‌ماند.
+        services.TryAddSingleton<ISessionRevocationPublisher, NoSessionRevocationPublisher>();
 
         services.AddProviderClient(SmsOptions.HttpClientName,
             config[$"{SmsOptions.SectionName}:BaseUrl"], config.GetValue($"{SmsOptions.SectionName}:TimeoutSeconds", 10));

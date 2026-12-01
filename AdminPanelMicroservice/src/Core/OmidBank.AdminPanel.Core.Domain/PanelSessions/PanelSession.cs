@@ -15,8 +15,15 @@ namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
 /// </list>
 /// </para>
 /// </summary>
-public class PanelSession : AggregateRoot<long>
+public class PanelSession : AggregateRoot<long>, IHasDomainEvents
 {
+    private readonly DomainEvents _events = new();
+
+    /// <summary>رویدادهای بعد از آخرین ذخیره (<see cref="IHasDomainEvents"/>).</summary>
+    public IReadOnlyList<IDomainEvent> DomainEvents => _events.Items;
+
+    public void ClearDomainEvents() => _events.Clear();
+
     public const int IpAddressMaxLength = 45;
 
     /// <summary>BusinessId کاربر صاحب نشست.</summary>
@@ -140,6 +147,7 @@ public class PanelSession : AggregateRoot<long>
         EndReason = reason;
         EndedAt = now;
         ModifiedAt = now;
+        _events.Raise(new PanelSessionEnded(BusinessId, PanelUserId, reason, now));
         return true;
     }
 }

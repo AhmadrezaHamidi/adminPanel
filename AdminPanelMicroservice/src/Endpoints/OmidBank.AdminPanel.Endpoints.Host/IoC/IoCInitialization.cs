@@ -1,6 +1,9 @@
 using OmidBank.Common;
 using OmidBank.Common.Controllers.Attributes;
 using OmidBank.Common.Identity;
+using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
+using OmidBank.AdminPanel.Infrastructure.Services.Sessions;
+using StackExchange.Redis;
 
 namespace OmidBank.AdminPanel.Endpoints.Host.IoC;
 
@@ -30,11 +33,17 @@ public static class IoCInitialization
         if (string.IsNullOrWhiteSpace(redis))
             return;
 
+        // یک اتصال مشترک برای کپچا و انتشار بسته شدن نشست‌ها. AbortOnConnectFail=false: بدون Redis هم بالا می‌آید.
+        var redisOptions = ConfigurationOptions.Parse(redis);
+        redisOptions.AbortOnConnectFail = false;
+        var connection = new Lazy<IConnectionMultiplexer>(() => ConnectionMultiplexer.Connect(redisOptions));
+        services.AddSingleton(_ => connection.Value);
         services.AddStackExchangeRedisCache(options =>
         {
-            options.Configuration = redis;
             options.InstanceName = "admin-panel:";
+            options.ConnectionMultiplexerFactory = () => Task.FromResult(connection.Value);
         });
+        services.AddSingleton<ISessionRevocationPublisher, RedisSessionRevocationPublisher>();
     }
 
     /// <summary>

@@ -51,8 +51,9 @@ dotnet run --project src/OmidBank.ResourceSample.Api                      # Deve
 تنظیمات stage/prod: `ConnectionStrings:Redis`، `AdminPanel:BaseUrl` (آدرس داخلی)، `AdminPanel:SigningKey`
 (همان Secret که AdminPanel دارد).
 
-## کار باقی‌مانده در AdminPanel
+## ابطال فوری از طرف AdminPanel
 
-AdminPanel هنوز پیام ابطال را منتشر نمی‌کند. بعد از ادغام PR #51 (Domain Events بعد از SaveChanges) یک Handler
-کوچک شناسهٔ کاربر را روی `admin-panel:sessions:revoked` منتشر می‌کند. تا آن موقع خروج حداکثر بعد از ۳۰ ثانیه
-در این سرویس اعمال می‌شود.
+هر بار که یک نشست در AdminPanel بسته می‌شود (خروج، ورود جدید، تغییر یا ریست رمز، غیرفعال‌سازی، تغییر نقش، ادمین)،
+رویداد `PanelSessionEnded` بعد از SaveChanges شناسهٔ کاربر را روی `admin-panel:sessions:revoked` منتشر می‌کند
+(`SessionRevocation:Channel`؛ فقط وقتی `ConnectionStrings:Redis` تنظیم شده). اگر Redis موقتاً نباشد خطا فقط لاگ می‌شود
+و سقف تأخیر همان `CacheSeconds` است. تغییر کلیدهای یک دسترسی (بدون بستن نشست) هم حداکثر بعد از `CacheSeconds` اعمال می‌شود.
