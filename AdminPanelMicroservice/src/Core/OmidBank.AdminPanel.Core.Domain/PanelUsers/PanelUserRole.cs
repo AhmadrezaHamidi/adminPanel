@@ -4,16 +4,18 @@ using OmidBank.AdminPanel.Core.Domain.Roles;
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
 /// <summary>
-/// Membership of a user in a role or a group. The kind is kept with the membership so that replacing the user's
-/// roles (user form) leaves the groups alone, and the other way round. A membership may end at <see cref="ValidUntil"/>
-/// (temporary access); after that it gives no access, but stays until it is removed or renewed.
+/// عضویت کاربر در یک نقش یا گروه (Entity داخل Aggregate کاربر).
+/// نوع (نقش/گروه) کنار عضویت نگه داشته می‌شود تا جایگزینی نقش‌ها در فرم کاربر به گروه‌ها دست نزند و برعکس.
+/// عضویت می‌تواند در <see cref="ValidUntil"/> تمام شود (دسترسی موقت)؛ بعد از آن دسترسی نمی‌دهد ولی تا حذف یا تمدید می‌ماند.
 /// </summary>
 public class PanelUserRole
 {
     public long Id { get; private set; }
 
+    /// <summary>BusinessId نقش یا گروه.</summary>
     public Guid RoleId { get; private set; }
 
+    /// <summary>نوع نقش در لحظه عضویت (نوع نقش بعداً عوض نمی‌شود).</summary>
     public ERoleKind RoleKind { get; private set; }
 
     /// <summary>End of the membership (exclusive); <c>null</c> = no end.</summary>
@@ -25,6 +27,7 @@ public class PanelUserRole
     {
     }
 
+    /// <summary>فقط از داخل <see cref="PanelUser"/> ساخته می‌شود.</summary>
     internal static PanelUserRole Join(Role role, DateTime now, DateTime? until = null) =>
         new() { RoleId = role.BusinessId, RoleKind = role.Kind, ValidUntil = Checked(now, until) };
 

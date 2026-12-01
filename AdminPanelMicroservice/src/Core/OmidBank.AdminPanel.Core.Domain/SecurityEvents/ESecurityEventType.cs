@@ -1,36 +1,50 @@
 namespace OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 
-/// <summary>Pentest WSTG-CONF-12 / LOG-01..05. Same values as the PanelSecurityEvent table of Identity (PR #41).</summary>
+/// <summary>
+/// نوع رویداد امنیتی (پنتست WSTG-CONF-12 و LOG-01..05).
+/// مقدارها همان مقدارهای جدول PanelSecurityEvent در Identity (PR #41) هستند؛ عدد هیچ عضوی را عوض نکنید.
+/// </summary>
 public enum ESecurityEventType : byte
 {
+    /// <summary>ورود کامل شد (هر دو مرحله) و نشست باز شد.</summary>
     LoginSuccess = 1,
+
+    /// <summary>نام کاربری یا رمز اشتباه، یا کاربر غیرفعال.</summary>
     LoginFailed = 2,
+
+    /// <summary>کاربر خودش خارج شد.</summary>
     Logout = 3,
+
+    /// <summary>کد پیامکی اشتباه یا منقضی وارد شد.</summary>
     OtpFailed = 4,
+
+    /// <summary>کاربر رمز خود را عوض کرد.</summary>
     PasswordChanged = 5,
+
+    /// <summary>تغییر رمز رد شد (رمز فعلی اشتباه، رمز ضعیف یا تکراری).</summary>
     PasswordChangeFailed = 6,
 
-    /// <summary>An admin reset a user's password.</summary>
+    /// <summary>ادمین رمز یک کاربر را ریست کرد.</summary>
     PasswordReset = 7,
 
-    /// <summary>A user name reached the lock threshold of the login throttle.</summary>
+    /// <summary>یک نام کاربری به آستانه قفل LoginThrottle رسید.</summary>
     UserLocked = 8,
 
-    /// <summary>429 from the IP rate limit.</summary>
+    /// <summary>پاسخ 429 از محدودیت تعداد درخواست بر اساس IP.</summary>
     IpLocked = 9,
 
-    /// <summary>401 or 403 on an API.</summary>
+    /// <summary>پاسخ 401 یا 403 روی یک API.</summary>
     AccessDenied = 10,
 
-    /// <summary>A session was ended by an admin, a password change or an access change.</summary>
+    /// <summary>نشست به دلیل ادمین، تغییر رمز یا تغییر دسترسی بسته شد.</summary>
     SessionRevoked = 11,
 
-    /// <summary>An admin activated or deactivated a panel user.</summary>
+    /// <summary>ادمین یک کاربر پنل را فعال یا غیرفعال کرد.</summary>
     UserStatusChanged = 12,
 
-    /// <summary>A sensitive operation was submitted for a second admin's approval (maker-checker).</summary>
+    /// <summary>یک عملیات حساس برای تأیید ادمین دوم ثبت شد (maker-checker).</summary>
     ApprovalSubmitted = 13,
 
-    /// <summary>An approval was approved and applied (success) or rejected / cancelled (failure); the reason holds the operation.</summary>
+    /// <summary>درخواست تأیید، تأیید و اجرا شد (موفق) یا رد/لغو شد (ناموفق)؛ دلیل، نام عملیات را دارد.</summary>
     ApprovalDecided = 14
 }

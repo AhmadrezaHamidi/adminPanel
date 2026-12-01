@@ -5,39 +5,50 @@ using OmidBank.AdminPanel.Core.Domain.LoginThrottles.Exceptions;
 namespace OmidBank.AdminPanel.Core.Domain.LoginThrottles;
 
 /// <summary>
-/// Pentest WSTG-AUTH-01: wrong passwords per user name (also for names that do not exist), with a growing delay:
-/// up to 5 none, then 10 s, 60 s and 120 s, and from 20 on a 30 minute lock after every wrong password.
-/// Domain fix 8: the window slides. The count clears only after <see cref="Window"/> with no wrong password, counted
-/// from the end of the current wait, so slow guessing (one try every few minutes) no longer starts from zero.
+/// شمارنده رمز اشتباه برای هر نام کاربری، حتی نام‌هایی که وجود ندارند (پنتست WSTG-AUTH-01)، با تأخیر رو به افزایش
+/// (<see cref="DelayAfter"/>): تا ۴ اشتباه بدون تأخیر، از ۵ تا ۹ ده ثانیه، از ۱۰ تا ۱۴ شصت ثانیه، از ۱۵ تا ۱۹
+/// ۱۲۰ ثانیه، و از ۲۰ به بعد بعد از هر رمز اشتباه <see cref="LongLock"/> (۳۰ دقیقه) قفل.
+/// <para>
+/// Domain fix 8، پنجره لغزان: شمارنده فقط وقتی صفر می‌شود که پس از پایان انتظار فعلی، به اندازه <see cref="Window"/>
+/// هیچ رمز اشتباهی نیاید. پس حدس آهسته (هر چند دقیقه یک بار) دیگر از صفر شروع نمی‌شود.
+/// </para>
+/// <para>کلید ردیف هش نام کاربری است، نه خود متن تایپ‌شده (<see cref="Normalize"/>).</para>
 /// </summary>
 public class LoginThrottle : AggregateRoot<long>
 {
+    /// <summary>طول ستون کلید؛ هش Base64 (۴۴ کاراکتر) در آن جا می‌شود.</summary>
     public const int UserNameMaxLength = 50;
-    /// <summary>The count at which the delays start; reaching it is logged as security event UserLocked.</summary>
+
+    /// <summary>تعدادی که تأخیرها از آن شروع می‌شوند؛ رسیدن به آن رویداد امنیتی UserLocked ثبت می‌کند.</summary>
     public const int LockThreshold = 5;
 
-    /// <summary>From this count on, every wrong password locks the name for <see cref="LongLock"/>; logged again as UserLocked.</summary>
+    /// <summary>از این تعداد به بعد هر رمز اشتباه نام را <see cref="LongLock"/> قفل می‌کند؛ رسیدن به آن دوباره UserLocked ثبت می‌شود.</summary>
     public const int LongLockThreshold = 20;
 
+    /// <summary>مدت قفل طولانی بعد از <see cref="LongLockThreshold"/> اشتباه.</summary>
     public static readonly TimeSpan LongLock = TimeSpan.FromMinutes(30);
 
-    /// <summary>Quiet time, after the current wait ends, that clears the count.</summary>
+    /// <summary>مدت سکوتی (بعد از پایان انتظار فعلی) که شمارنده را صفر می‌کند.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(20);
 
-    /// <summary>The key from <see cref="Normalize"/>: a hash, never the typed text (column keeps its old name).</summary>
+    /// <summary>کلید حاصل از <see cref="Normalize"/>: هش است، هرگز متن تایپ‌شده (نام ستون همان نام قدیمی مانده).</summary>
     public string UserName { get; private set; } = default!;
 
+    /// <summary>تعداد رمز اشتباه در پنجره فعلی.</summary>
     public int FailedCount { get; private set; }
 
+    /// <summary>اولین اشتباه پنجره فعلی (فقط برای گزارش؛ انقضا از <see cref="LastFailedAt"/> حساب می‌شود).</summary>
     public DateTime FirstFailedAt { get; private set; }
 
+    /// <summary>آخرین رمز اشتباه؛ انتظار و انقضا از این لحظه حساب می‌شوند.</summary>
     public DateTime LastFailedAt { get; private set; }
 
     private LoginThrottle()
     {
     }
 
-    /// <param name="key">The value <see cref="Normalize"/> returned; the repository looks the row up by the same key.</param>
+    /// <summary>شمارنده تازه با صفر اشتباه برای یک کلید (هش نام، نه متن تایپ‌شده).</summary>
+    /// <param name="key">مقداری که <see cref="Normalize"/> برگردانده؛ Repository ردیف را با همین کلید پیدا می‌کند. کلید خالی خطا می‌دهد.</param>
     public static LoginThrottle Start(string key, DateTime now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -52,6 +63,7 @@ public class LoginThrottle : AggregateRoot<long>
         };
     }
 
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static LoginThrottle Reconstitute(
         long id,
         Guid businessId,
@@ -74,9 +86,9 @@ public class LoginThrottle : AggregateRoot<long>
         };
 
     /// <summary>
-    /// Domain fix 12 (pentest LOG-04): the key is Base64 SHA-256 of the trimmed, lower-case name (44 characters, fits
-    /// the 50-character column, so no migration). People sometimes type the password into the user name field, and
-    /// the typed text must not be stored. Same name, any case: same key.
+    /// Domain fix 12 (پنتست LOG-04): کلید، SHA-256 به شکل Base64 از نام Trim‌شده و با حروف کوچک است (۴۴ کاراکتر که در
+    /// ستون ۵۰ کاراکتری جا می‌شود، پس migration لازم نیست). گاهی رمز اشتباهی در فیلد نام کاربری تایپ می‌شود و متن
+    /// تایپ‌شده نباید ذخیره شود. یک نام با هر حالت حروف، یک کلید دارد.
     /// </summary>
     public static string Normalize(string? userName)
     {
@@ -84,7 +96,7 @@ public class LoginThrottle : AggregateRoot<long>
         return Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(name)));
     }
 
-    /// <summary>Before the password is checked.</summary>
+    /// <summary>پیش از بررسی رمز صدا زده می‌شود؛ اگر انتظار تمام نشده <see cref="LoginThrottledException"/> با ثانیه‌های باقی‌مانده می‌دهد.</summary>
     public void EnsureAllowed(DateTime now)
     {
         if (IsExpired(now))
@@ -96,8 +108,8 @@ public class LoginThrottle : AggregateRoot<long>
     }
 
     /// <summary>
-    /// One more wrong password. <c>true</c> when this one reached <see cref="LockThreshold"/> or
-    /// <see cref="LongLockThreshold"/> (security event UserLocked).
+    /// یک رمز اشتباه دیگر؛ اگر شمارنده منقضی شده بود از نو شروع می‌شود. <c>true</c> یعنی همین اشتباه به
+    /// <see cref="LockThreshold"/> یا <see cref="LongLockThreshold"/> رسید و باید رویداد UserLocked ثبت شود.
     /// </summary>
     public bool RecordFailure(DateTime now)
     {
@@ -113,7 +125,7 @@ public class LoginThrottle : AggregateRoot<long>
         return FailedCount is LockThreshold or LongLockThreshold;
     }
 
-    /// <summary>The right password clears the counter.</summary>
+    /// <summary>رمز درست شمارنده را صفر می‌کند.</summary>
     public void Reset(DateTime now)
     {
         FailedCount = 0;
@@ -122,6 +134,7 @@ public class LoginThrottle : AggregateRoot<long>
         ModifiedAt = now;
     }
 
+    /// <summary>انتظار لازم بعد از <paramref name="failed"/> رمز اشتباه (جدول بالای کلاس).</summary>
     public static TimeSpan DelayAfter(int failed) => failed switch
     {
         < 5 => TimeSpan.Zero,
@@ -131,6 +144,6 @@ public class LoginThrottle : AggregateRoot<long>
         _ => LongLock
     };
 
-    /// <summary>The count is stale: <see cref="Window"/> passed with no wrong password after the current wait ended.</summary>
+    /// <summary>شمارنده کهنه است: بعد از پایان انتظار فعلی، <see cref="Window"/> بدون رمز اشتباه گذشته.</summary>
     private bool IsExpired(DateTime now) => now - LastFailedAt >= DelayAfter(FailedCount) + Window;
 }

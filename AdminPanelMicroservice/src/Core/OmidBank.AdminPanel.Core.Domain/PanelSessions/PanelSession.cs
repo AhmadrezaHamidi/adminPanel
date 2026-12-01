@@ -4,36 +4,53 @@ using OmidBank.AdminPanel.Core.Domain.PanelSessions.Exceptions;
 namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
 
 /// <summary>
-/// One login of a panel user (one access token). Replaces the Redis keys TosanUserSessionId, SessionDevice and
-/// PanelSessions of the old Identity: a token works only while its session is active, not expired, and used
-/// from the device that logged in (pentest WSTG-SESS-07).
+/// نشست: یک ورود کاربر پنل (یک توکن دسترسی). جایگزین کلیدهای Redis قدیمی TosanUserSessionId، SessionDevice و
+/// PanelSessions در Identity است.
+/// <para>
+/// قواعد ثابت:
+/// <list type="bullet">
+/// <item>توکن فقط وقتی کار می‌کند که نشست باز باشد، منقضی نشده باشد و از همان دستگاه ورود استفاده شود (پنتست WSTG-SESS-07).</item>
+/// <item>نشست بسته‌شده دوباره باز نمی‌شود و اولین علت بسته شدن حفظ می‌شود.</item>
+/// <item>فقط هش توکن ذخیره می‌شود، نه خود توکن.</item>
+/// </list>
+/// </para>
 /// </summary>
 public class PanelSession : AggregateRoot<long>
 {
     public const int IpAddressMaxLength = 45;
 
+    /// <summary>BusinessId کاربر صاحب نشست.</summary>
     public Guid PanelUserId { get; private set; }
 
+    /// <summary>هش توکن دسترسی؛ در هر درخواست با هش توکن رسیده مقایسه می‌شود.</summary>
     public TokenHash TokenHash { get; private set; } = default!;
 
+    /// <summary>دستگاهی که وارد شده؛ درخواست از دستگاه دیگر رد می‌شود.</summary>
     public DeviceFingerprint Device { get; private set; } = default!;
 
+    /// <summary>IP هنگام ورود، فقط برای گزارش (در بررسی دستگاه استفاده نمی‌شود).</summary>
     public string? IpAddress { get; private set; }
 
     public DateTime StartedAt { get; private set; }
 
+    /// <summary>پایان عمر نشست: زمان شروع + lifetime تنظیمات.</summary>
     public DateTime ExpiresAt { get; private set; }
 
     public EPanelSessionStatus Status { get; private set; }
 
     public DateTime? EndedAt { get; private set; }
 
+    /// <summary>علت بسته شدن؛ برای نشست باز <c>null</c>.</summary>
     public ESessionEndReason? EndReason { get; private set; }
 
     private PanelSession()
     {
     }
 
+    /// <summary>
+    /// شروع نشست بعد از هر دو مرحله ورود. مستقیم صدا نزنید: <c>IPanelSessionPolicy.Open</c> سقف نشست هم‌زمان را هم
+    /// اعمال می‌کند. IP بلندتر از <see cref="IpAddressMaxLength"/> کوتاه می‌شود.
+    /// </summary>
     public static PanelSession Start(
         Guid panelUserId,
         TokenHash tokenHash,
@@ -60,6 +77,7 @@ public class PanelSession : AggregateRoot<long>
         };
     }
 
+    /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static PanelSession Reconstitute(
         long id,
         Guid businessId,
@@ -91,9 +109,14 @@ public class PanelSession : AggregateRoot<long>
             ModifiedAt = modifiedAt
         };
 
+    /// <summary>باز است و هنوز منقضی نشده؛ بدون بررسی دستگاه و بدون exception.</summary>
     public bool IsActiveAt(DateTime now) => Status == EPanelSessionStatus.Active && now < ExpiresAt;
 
-    /// <summary>Every request: the session is active, not expired, and used from the same device.</summary>
+    /// <summary>
+    /// در هر درخواست: نشست باز، منقضی‌نشده و از همان دستگاه. به ترتیب خطاهای
+    /// <see cref="PanelSessionRevokedException"/>، <see cref="PanelSessionExpiredException"/> و
+    /// <see cref="PanelSessionDeviceMismatchException"/>.
+    /// </summary>
     public void EnsureUsableFrom(DeviceFingerprint device, DateTime now)
     {
         if (Status != EPanelSessionStatus.Active)
@@ -104,7 +127,10 @@ public class PanelSession : AggregateRoot<long>
             throw new PanelSessionDeviceMismatchException();
     }
 
-    /// <summary>A no-op for a session that already ended, so the first reason is kept.</summary>
+    /// <summary>
+    /// بستن نشست. برای نشستی که قبلاً بسته شده کاری نمی‌کند و <c>false</c> برمی‌گرداند تا اولین علت حفظ شود؛
+    /// <c>true</c> یعنی همین الان بسته شد (فقط برای این‌ها رویداد امنیتی ثبت می‌شود).
+    /// </summary>
     public bool End(ESessionEndReason reason, DateTime now)
     {
         if (Status != EPanelSessionStatus.Active)

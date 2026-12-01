@@ -1,6 +1,9 @@
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
-/// <summary>Stored password hash. New hashes are bcrypt (pentest WSTG-CRYP-03); old SHA hashes are upgraded at login.</summary>
+/// <summary>
+/// هش ذخیره‌شده رمز. هش‌های جدید bcrypt هستند (پنتست WSTG-CRYP-03)؛ هش‌های قدیمی SHA در اولین ورود موفق
+/// به bcrypt ارتقا پیدا می‌کنند. <see cref="ToString"/> عمداً <c>***</c> است تا هش در لاگ نیاید.
+/// </summary>
 public sealed record PasswordHash
 {
     public const int MaxLength = 100;
@@ -12,8 +15,10 @@ public sealed record PasswordHash
 
     public string Value { get; }
 
+    /// <summary>هش‌های bcrypt با <c>$2</c> شروع می‌شوند (<c>$2a$</c>، <c>$2b$</c>، ...).</summary>
     public bool IsBcrypt => Value.StartsWith("$2", StringComparison.Ordinal);
 
+    /// <summary>هش خالی یا بلندتر از <see cref="MaxLength"/> پذیرفته نمی‌شود.</summary>
     public static PasswordHash Of(string value)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > MaxLength)

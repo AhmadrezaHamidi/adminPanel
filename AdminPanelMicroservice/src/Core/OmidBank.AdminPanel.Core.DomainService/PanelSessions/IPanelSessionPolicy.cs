@@ -5,14 +5,15 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 namespace OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 
 /// <summary>
-/// Rules that span a user and the user's sessions. The caller saves the user and every returned session in one
-/// <c>SaveChanges</c>.
+/// Domain Service برای قواعدی که بین کاربر و نشست‌هایش مشترک است. فراخواننده کاربر و همه نشست‌های برگشتی را در یک
+/// <c>SaveChanges</c> ذخیره می‌کند.
 /// </summary>
 public interface IPanelSessionPolicy
 {
     /// <summary>
-    /// Opens a session for a user who passed both login steps. Pentest WSTG-SESS-09: only the newest
-    /// <paramref name="maxSessions"/> stay; older ones end with <see cref="ESessionEndReason.ConcurrentLimit"/>.
+    /// باز کردن نشست برای کاربری که هر دو مرحله ورود را گذرانده (کاربر غیرفعال رد می‌شود) و ثبت زمان ورود.
+    /// پنتست WSTG-SESS-09: با نشست جدید فقط <paramref name="maxSessions"/> نشست جدیدتر می‌ماند و قدیمی‌ترها با
+    /// <see cref="ESessionEndReason.ConcurrentLimit"/> بسته می‌شوند.
     /// </summary>
     SessionOpening Open(
         PanelUser user,
@@ -24,6 +25,6 @@ public interface IPanelSessionPolicy
         int maxSessions,
         DateTime now);
 
-    /// <summary>Ends every active session of the user; returns those that ended now.</summary>
+    /// <summary>همه نشست‌های داده‌شده را می‌بندد و فقط آن‌هایی را برمی‌گرداند که همین الان بسته شدند (نه آن‌هایی که از قبل بسته بودند).</summary>
     IReadOnlyList<PanelSession> EndAll(IEnumerable<PanelSession> sessions, ESessionEndReason reason, DateTime now);
 }

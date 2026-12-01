@@ -1,12 +1,17 @@
 namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
 
 /// <summary>
-/// The answer of <see cref="LoginChallenge.Verify"/>. A wrong code is an answer, not an exception, because the
-/// failure counter must be saved.
+/// نتیجه <see cref="LoginChallenge.Verify"/>. کد اشتباه به صورت نتیجه برمی‌گردد نه exception، چون شمارنده
+/// تلاش ناموفق باید ذخیره شود (exception معمولاً تراکنش را بی‌اثر می‌کند).
 /// </summary>
 public enum ELoginChallengeVerification
 {
+    /// <summary>کد درست بود؛ challenge کامل شد.</summary>
     Verified = 1,
+
+    /// <summary>کد اشتباه یا منقضی؛ هنوز می‌توان دوباره تلاش کرد.</summary>
     Wrong = 2,
+
+    /// <summary>این تلاش آخرین تلاش مجاز بود و challenge قفل شد.</summary>
     Locked = 3
 }

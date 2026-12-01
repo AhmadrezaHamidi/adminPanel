@@ -1,8 +1,14 @@
 namespace OmidBank.AdminPanel.Core.Domain.Roles;
 
-/// <summary>Tab «مدیریت مجوزها» (role) and tab «مدیریت گروه‌ها» (group) share one form and one model.</summary>
+/// <summary>
+/// نقش (تب «مدیریت مجوزها») و گروه (تب «مدیریت گروه‌ها») یک فرم و یک مدل دارند.
+/// فقط نقش‌ها در قاعده محدوده داده (Scope) کاربر حساب می‌شوند.
+/// </summary>
 public enum ERoleKind
 {
+    /// <summary>نقش؛ در فرم کاربر انتخاب می‌شود.</summary>
     Role = 0,
+
+    /// <summary>گروه؛ از فرم گروه عضو اضافه می‌شود.</summary>
     Group = 1
 }

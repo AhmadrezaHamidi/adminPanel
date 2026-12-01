@@ -9,7 +9,7 @@ public enum EPanelUserStatus
     /// <summary>می‌تواند وارد شود.</summary>
     Active = 1,
 
-    /// <summary>غیرفعال توسط ادمین (مثلاً پایان همکاری).</summary>
+    /// <summary>ورود ممنوع (مثلاً پایان همکاری)؛ نشست‌های باز او هم بسته می‌شوند.</summary>
     Inactive = 2,
 
     /// <summary>تعلیق موقت (مثلاً مدت طولانی وارد نشده)؛ ادمین دوباره فعال می‌کند.</summary>
