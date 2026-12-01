@@ -33,5 +33,10 @@ public sealed class PanelUserEntityConfiguration : IEntityTypeConfiguration<Pane
             .HasForeignKey(e => e.PanelUserId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(e => e.Roles).AutoInclude();
+        builder.HasMany(e => e.PasswordHistory)
+            .WithOne()
+            .HasForeignKey(e => e.PanelUserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(e => e.PasswordHistory).AutoInclude();
     }
 }

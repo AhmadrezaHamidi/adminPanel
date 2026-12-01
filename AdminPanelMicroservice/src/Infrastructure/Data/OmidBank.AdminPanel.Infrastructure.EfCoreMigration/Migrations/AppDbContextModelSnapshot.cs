@@ -491,6 +491,34 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("PanelUser", "admin");
                 });
 
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("PanelUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PanelUserId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("PanelUserPasswordHistory", "admin");
+                });
+
             modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -751,6 +779,15 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
+                {
+                    b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
+                        .WithMany("PasswordHistory")
+                        .HasForeignKey("PanelUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
                 {
                     b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
@@ -776,6 +813,8 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", b =>
                 {
+                    b.Navigation("PasswordHistory");
+
                     b.Navigation("Roles");
                 });
 

@@ -28,6 +28,13 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 
     private readonly List<PanelUserRole> _roles = [];
     private readonly DomainEvents _events = new();
+    private readonly List<PasswordHash> _passwordHistory = [];
+
+    /// <summary>How many recent passwords (the current one included) may not be chosen again.</summary>
+    public const int PasswordHistorySize = 5;
+
+    /// <summary>Hashes of the previous passwords, newest first (at most <see cref="PasswordHistorySize"/> − 1).</summary>
+    public IReadOnlyList<PasswordHash> PasswordHistory => _passwordHistory;
 
     /// <summary>Template: events raised since the last save (see <see cref="IHasDomainEvents"/>).</summary>
     public IReadOnlyList<IDomainEvent> DomainEvents => _events.Items;
@@ -125,7 +132,8 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         EPanelUserStatus status,
         DateTime createdAt,
         DateTime modifiedAt,
-        IEnumerable<PanelUserRole> roles)
+        IEnumerable<PanelUserRole> roles,
+        IEnumerable<PasswordHash>? passwordHistory = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
 
@@ -151,6 +159,8 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
             ModifiedAt = modifiedAt
         };
         user._roles.AddRange(roles);
+        if (passwordHistory is not null)
+            user._passwordHistory.AddRange(passwordHistory);
         return user;
     }
 
@@ -301,6 +311,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
     /// <summary>Admin reset: the user must pick a new password at the next login.</summary>
     public void ResetPassword(PlainPassword temporaryPassword, IPasswordHasher hasher, DateTime now)
     {
+        RememberCurrentPassword();
         PasswordHash = hasher.Hash(temporaryPassword);
         MustChangePassword = true;
         PasswordChangedAt = now;
@@ -430,14 +441,23 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
     private void SetNewPassword(PlainPassword newPassword, IPasswordHasher hasher, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(newPassword);
-        if (hasher.Verify(newPassword.Value, PasswordHash))
+        // The current password and the previous ones in the history (the last 5 together) cannot come back.
+        if (hasher.Verify(newPassword.Value, PasswordHash) || _passwordHistory.Any(old => hasher.Verify(newPassword.Value, old)))
             throw new PasswordReusedException();
 
+        RememberCurrentPassword();
         PasswordHash = hasher.Hash(newPassword);
         MustChangePassword = false;
         PasswordChangedAt = now;
         ModifiedAt = now;
         _events.Raise(new PasswordChanged(BusinessId, now));
+    }
+
+    private void RememberCurrentPassword()
+    {
+        _passwordHistory.Insert(0, PasswordHash);
+        if (_passwordHistory.Count > PasswordHistorySize - 1)
+            _passwordHistory.RemoveRange(PasswordHistorySize - 1, _passwordHistory.Count - (PasswordHistorySize - 1));
     }
 
     private void ApplyProfile(PanelUserDetails profile)

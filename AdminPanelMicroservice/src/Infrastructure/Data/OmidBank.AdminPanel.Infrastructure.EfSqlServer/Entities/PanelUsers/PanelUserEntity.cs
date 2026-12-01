@@ -23,4 +23,5 @@ public class PanelUserEntity : IHasBusinessId
     public DateTime ModifiedAt { get; set; }
     public byte[] RowVersion { get; set; } = default!;
     public List<PanelUserRoleEntity> Roles { get; set; } = [];
+    public List<PanelUserPasswordHistoryEntity> PasswordHistory { get; set; } = [];
 }

@@ -26,7 +26,8 @@ public static class PanelUserEntityProfile
             (EPanelUserStatus)entity.Status,
             entity.CreatedAt,
             entity.ModifiedAt,
-            entity.Roles.Select(role => PanelUserRole.Reconstitute(role.Id, role.RoleId, (ERoleKind)role.RoleKind, role.ValidUntil)));
+            entity.Roles.Select(role => PanelUserRole.Reconstitute(role.Id, role.RoleId, (ERoleKind)role.RoleKind, role.ValidUntil)),
+            entity.PasswordHistory.OrderBy(row => row.Position).Select(row => PasswordHash.Of(row.PasswordHash)));
 
     public static PanelUserEntity ToEntity(PanelUser model)
     {
@@ -65,5 +66,17 @@ public static class PanelUserEntityProfile
             {
                 RoleId = membership.RoleId, RoleKind = (int)membership.RoleKind, ValidUntil = membership.ValidUntil
             });
+
+        // Password history: row i holds the i-th most recent previous hash.
+        var rows = entity.PasswordHistory.OrderBy(row => row.Position).ToList();
+        for (var i = 0; i < model.PasswordHistory.Count; i++)
+        {
+            if (i < rows.Count)
+                rows[i].PasswordHash = model.PasswordHistory[i].Value;
+            else
+                entity.PasswordHistory.Add(new PanelUserPasswordHistoryEntity { Position = i, PasswordHash = model.PasswordHistory[i].Value });
+        }
+        foreach (var extra in rows.Skip(model.PasswordHistory.Count))
+            entity.PasswordHistory.Remove(extra);
     }
 }
