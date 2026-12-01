@@ -2,10 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Domain.PanelSessions;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions.MappingProfile;
+using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.PanelSessions;
 
-public class PanelSessionsCommandRepository(AppDbContext dbContext) : IPanelSessionsCommandRepository
+public class PanelSessionsCommandRepository(AppDbContext dbContext, AggregateTracker tracker) : IPanelSessionsCommandRepository
 {
     public async Task<PanelSession?> RetrieveByTokenAsync(TokenHash tokenHash, CancellationToken ct = default)
     {
@@ -39,5 +40,7 @@ public class PanelSessionsCommandRepository(AppDbContext dbContext) : IPanelSess
         var entities = await dbContext.PanelSession.Where(m => ids.Contains(m.BusinessId)).ToListAsync(ct);
         foreach (var entity in entities)
             PanelSessionEntityProfile.Apply(entity, sessions.Single(session => session.BusinessId == entity.BusinessId));
+        foreach (var session in sessions)
+            tracker.Track(session);
     }
 }
