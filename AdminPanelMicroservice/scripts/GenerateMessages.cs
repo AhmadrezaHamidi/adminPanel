@@ -97,6 +97,9 @@ var domain = new Catalog(
         Error("ApprovalReasonRequiredException", "Approvals", Kind.Invalid, "علت رد درخواست را وارد کنید."),
         Error("ApprovalRequesterOnlyException", "Approvals", Kind.Rejected, "فقط درخواست‌دهنده می‌تواند درخواست را لغو کند."),
         Error("ApprovalTargetNotFoundException", "Approvals", Kind.Rejected, "مورد هدف این درخواست پیدا نشد."),
+        Error("ApplicationNameInvalidException", "Applications", Kind.Invalid, "نام Application الزامی است: حداکثر ۵۰ نویسه از حروف کوچک انگلیسی، رقم، نقطه، خط تیره یا زیرخط."),
+        Error("ApplicationTitleInvalidException", "Applications", Kind.Invalid, "عنوان Application الزامی است و حداکثر ۱۰۰ نویسه دارد."),
+        Error("ApplicationInactiveException", "Applications", Kind.Rejected, "این Application غیرفعال است و کاربر جدید نمی‌گیرد."),
         Error("AccessReviewTitleInvalidException", "AccessReviews", Kind.Invalid, "عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد."),
         Error("AccessReviewEmptyException", "AccessReviews", Kind.Invalid, "بازبینی دسترسی بدون عضویت نقش قابل شروع نیست."),
         Error("AccessReviewClosedException", "AccessReviews", Kind.Rejected, "این بازبینی دسترسی بسته شده است."),
@@ -136,6 +139,8 @@ var application = new Catalog(
         Label("ApprovalNotFound", "درخواست تأیید پیدا نشد"),
         Label("ApprovalHandlerMissing", "این عملیات قابل ارسال برای تأیید نیست"),
         Label("AccessReviewNotFound", "بازبینی دسترسی پیدا نشد"),
+        Label("ApplicationNotFound", "Application مورد نظر پیدا نشد"),
+        Label("ApplicationNameDuplicated", "این نام Application قبلاً ثبت شده است"),
     ]);
 
 const string DomainProject = "src/Core/OmidBank.AdminPanel.Core.Domain";

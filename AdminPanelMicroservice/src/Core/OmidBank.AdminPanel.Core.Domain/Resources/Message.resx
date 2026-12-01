@@ -202,4 +202,13 @@
   <data name="AccessReviewSelfDecisionException" xml:space="preserve">
     <value>بازبین نمی‌تواند درباره دسترسی خودش تصمیم بگیرد.</value>
   </data>
+  <data name="ApplicationNameInvalidException" xml:space="preserve">
+    <value>نام Application الزامی است: حداکثر ۵۰ نویسه از حروف کوچک انگلیسی، رقم، نقطه، خط تیره یا زیرخط.</value>
+  </data>
+  <data name="ApplicationTitleInvalidException" xml:space="preserve">
+    <value>عنوان Application الزامی است و حداکثر ۱۰۰ نویسه دارد.</value>
+  </data>
+  <data name="ApplicationInactiveException" xml:space="preserve">
+    <value>این Application غیرفعال است و کاربر جدید نمی‌گیرد.</value>
+  </data>
 </root>

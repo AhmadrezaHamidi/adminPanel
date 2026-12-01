@@ -18,6 +18,8 @@ public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQuer
         if (request.Term() is { } term)
             query = query.Where(m => m.UserName.Contains(term) || (m.FullName != null && m.FullName.Contains(term))
                                      || m.NationalCode.Contains(term) || m.Mobile.Contains(term));
+        if (request.ApplicationId is { } applicationId)
+            query = query.Where(m => m.ApplicationId == applicationId);
         if (request.IsActive is { } active)
             // «غیرفعال» در فیلتر یعنی هر وضعیتی جز Active (غیرفعال، تعلیق، قفل).
             query = active
@@ -38,6 +40,7 @@ public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQuer
                 BranchCode = m.BranchCode,
                 BranchName = m.BranchName,
                 CompanyId = m.CompanyId,
+                ApplicationId = m.ApplicationId,
                 Status = (EPanelUserStatus)m.Status,
                 MustChangePassword = m.MustChangePassword,
                 LastLoginAt = m.LastLoginAt,

@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using OmidBank.AdminPanel.Core.Domain.Applications;
+using OmidBank.AdminPanel.Core.Domain.Applications.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Common;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
@@ -35,6 +37,9 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 
     /// <summary>Hashes of the previous passwords, newest first (at most <see cref="PasswordHistorySize"/> − 1).</summary>
     public IReadOnlyList<PasswordHash> PasswordHistory => _passwordHistory;
+
+    /// <summary>The <see cref="Application"/> (BusinessId) this user is defined for; <c>null</c> = not set.</summary>
+    public Guid? ApplicationId { get; private set; }
 
     /// <summary>Template: events raised since the last save (see <see cref="IHasDomainEvents"/>).</summary>
     public IReadOnlyList<IDomainEvent> DomainEvents => _events.Items;
@@ -133,7 +138,8 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         DateTime createdAt,
         DateTime modifiedAt,
         IEnumerable<PanelUserRole> roles,
-        IEnumerable<PasswordHash>? passwordHistory = null)
+        IEnumerable<PasswordHash>? passwordHistory = null,
+        Guid? applicationId = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
 
@@ -161,6 +167,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         user._roles.AddRange(roles);
         if (passwordHistory is not null)
             user._passwordHistory.AddRange(passwordHistory);
+        user.ApplicationId = applicationId;
         return user;
     }
 
@@ -394,6 +401,19 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 
         ModifiedAt = now;
         _events.Raise(new RolesChanged(BusinessId, now));
+    }
+
+    /// <summary>Sets the user's application; an inactive application takes no new users.</summary>
+    public void AssignApplication(Application application, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+        if (ApplicationId == application.BusinessId)
+            return;
+        if (!application.IsActive)
+            throw new ApplicationInactiveException();
+
+        ApplicationId = application.BusinessId;
+        ModifiedAt = now;
     }
 
     public bool IsMemberOf(Guid roleId) => _roles.Any(membership => membership.RoleId == roleId);

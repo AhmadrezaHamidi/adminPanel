@@ -27,7 +27,8 @@ public static class PanelUserEntityProfile
             entity.CreatedAt,
             entity.ModifiedAt,
             entity.Roles.Select(role => PanelUserRole.Reconstitute(role.Id, role.RoleId, (ERoleKind)role.RoleKind, role.ValidUntil)),
-            entity.PasswordHistory.OrderBy(row => row.Position).Select(row => PasswordHash.Of(row.PasswordHash)));
+            entity.PasswordHistory.OrderBy(row => row.Position).Select(row => PasswordHash.Of(row.PasswordHash)),
+            entity.ApplicationId);
 
     public static PanelUserEntity ToEntity(PanelUser model)
     {
@@ -55,6 +56,7 @@ public static class PanelUserEntityProfile
         entity.PasswordChangedAt = model.PasswordChangedAt;
         entity.LastLoginAt = model.LastLoginAt;
         entity.Status = (int)model.Status;
+        entity.ApplicationId = model.ApplicationId;
         entity.CreatedAt = model.CreatedAt;
         entity.ModifiedAt = model.ModifiedAt;
 

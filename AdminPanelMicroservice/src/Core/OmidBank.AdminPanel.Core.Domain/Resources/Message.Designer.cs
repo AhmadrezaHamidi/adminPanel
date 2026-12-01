@@ -482,5 +482,26 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
                 return ResourceManager.GetString("AccessReviewSelfDecisionException", resourceCulture)!;
             }
         }
+
+        /// <summary>نام Application الزامی است: حداکثر ۵۰ نویسه از حروف کوچک انگلیسی، رقم، نقطه، خط تیره یا زیرخط.</summary>
+        internal static string ApplicationNameInvalidException {
+            get {
+                return ResourceManager.GetString("ApplicationNameInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>عنوان Application الزامی است و حداکثر ۱۰۰ نویسه دارد.</summary>
+        internal static string ApplicationTitleInvalidException {
+            get {
+                return ResourceManager.GetString("ApplicationTitleInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این Application غیرفعال است و کاربر جدید نمی‌گیرد.</summary>
+        internal static string ApplicationInactiveException {
+            get {
+                return ResourceManager.GetString("ApplicationInactiveException", resourceCulture)!;
+            }
+        }
     }
 }

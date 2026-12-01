@@ -19,6 +19,7 @@ public class PanelUserEntity : IHasBusinessId
     public DateTime? PasswordChangedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public int Status { get; set; }
+    public Guid? ApplicationId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime ModifiedAt { get; set; }
     public byte[] RowVersion { get; set; } = default!;
