@@ -1,6 +1,6 @@
 using System.Net;
 using Microsoft.Data.SqlClient;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
+using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;

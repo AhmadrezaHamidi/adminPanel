@@ -1,4 +1,4 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
+using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;

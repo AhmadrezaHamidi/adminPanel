@@ -1,7 +1,7 @@
 using System.Net;
 using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
+using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
 using OmidBank.AdminPanel.Core.Domain.AccessReviews;

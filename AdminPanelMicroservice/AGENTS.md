@@ -138,7 +138,7 @@ Mocking library + FluentAssertions. Assert cache hit skips external call; cover 
 9. Shipping real DB → add migration; tests may bootstrap schema.
 10. One capability = one vertical slice across all layers.
 11. Consume shared OmidBank packages only as NuGet `PackageReference`. Never add them as solution projects, submodules, or `ProjectReference`, even when sibling repos exist under `../`:
-    - `OmidBank.Common`: version `0.0.15-adminpanel.1`, packed from the repo-root `Common/` folder (`cd Common && dotnet pack -c Release -o ../AdminPanelMicroservice/nupkgs`) and committed in `nupkgs/`, the only local feed in `nuget.config`, so a fresh clone restores without sibling folders. When Common changes, bump `<Version>` in `Common/OmidBank.Common.csproj`, repack, delete the old .nupkg and update the PackageReference versions.
+    - `OmidBank.Common`: version `0.0.15-adminpanel.2`, packed from the repo-root `Common/` folder (`cd Common && dotnet pack -c Release -o ../AdminPanelMicroservice/nupkgs`) and committed in `nupkgs/`, the only local feed in `nuget.config`, so a fresh clone restores without sibling folders. When Common changes, bump `<Version>` in `Common/OmidBank.Common.csproj`, repack, delete the old .nupkg and update the PackageReference versions.
     - `OmidBank.Observability` is not used (no source available). Request logging and exception mapping come from Common's `RequestSummaryMiddleware`.
 13. One top-level type per file (class, record, struct, enum, interface, delegate), named after the type, e.g. `CreateWageDefinitionCommand.cs`. Never group related DTOs, enums, validators, handlers, EF configurations or profiles in one file. Nested types stay inside their parent. No `file`-scoped types. Split any multi-type file you touch.
 

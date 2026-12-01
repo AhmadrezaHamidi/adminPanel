@@ -1,7 +1,7 @@
 using System.Net;
 using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
+using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
 

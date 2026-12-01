@@ -7,7 +7,7 @@
     <RootNamespace>OmidBank.Common</RootNamespace>
     <AssemblyName>OmidBank.Common</AssemblyName>
     <PackageId>OmidBank.Common</PackageId>
-    <Version>0.0.15-adminpanel.1</Version>
+    <Version>0.0.15-adminpanel.2</Version>
     <Authors>OmidBank.Common</Authors>
   </PropertyGroup>
 

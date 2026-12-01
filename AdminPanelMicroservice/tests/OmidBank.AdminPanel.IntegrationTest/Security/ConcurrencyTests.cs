@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Core.Contracts.DAL;
+using OmidBank.Common.Exceptions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Endpoints.WebApi.Security;
 using OmidBank.AdminPanel.IntegrationTest.Infrastructure;

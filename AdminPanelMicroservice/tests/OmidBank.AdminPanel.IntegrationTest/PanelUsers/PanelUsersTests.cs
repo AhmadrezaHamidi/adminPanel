@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
+using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Enums;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;

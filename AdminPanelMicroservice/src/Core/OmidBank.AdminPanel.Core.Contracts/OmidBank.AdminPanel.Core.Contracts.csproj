@@ -8,7 +8,7 @@
 
     <ItemGroup>
       <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-      <PackageReference Include="OmidBank.Common" Version="0.0.15-adminpanel.1" />
+      <PackageReference Include="OmidBank.Common" Version="0.0.15-adminpanel.2" />
     </ItemGroup>
 
     <ItemGroup>

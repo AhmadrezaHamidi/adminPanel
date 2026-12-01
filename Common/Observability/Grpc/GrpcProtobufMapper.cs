@@ -1,7 +1,8 @@
-// این فایل در کدهای ارسالی نبود؛ از OmidBank.Common 0.0.14-order.1 (AdminPanelMicroservice/nupkgs) بازنویسی شد تا پروژه Build شود.
+// نسخهٔ اصلی از بستهٔ OmidBank.Common 0.0.14-order.1 (AdminPanelMicroservice/nupkgs قبلی) برگردانده شد.
 using Google.Protobuf;
 using Google.Protobuf.Reflection;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using OmidBank.Common.Models.Cryptography;
 
 namespace OmidBank.Common.Observability.Grpc;
@@ -12,6 +13,22 @@ internal static class GrpcProtobufMapper
     private static readonly JsonFormatter Formatter = JsonFormatter.Default;
     private static readonly string[] KeyFieldNames = ["encrypted_key", "encryptedKey", "EncryptedKey"];
     private static readonly string[] DataFieldNames = ["encrypted_data", "encryptedData", "EncryptedData"];
+
+    public static object ToLogBody(object? message)
+    {
+        var json = ToJson(message);
+        if (json.Length > 2_000_000)
+            return new { IsTruncated = true, Length = json.Length, Value = json[..2_000_000] };
+
+        try
+        {
+            return JToken.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
+    }
 
     public static string ToJson(object? message) => message switch
     {
