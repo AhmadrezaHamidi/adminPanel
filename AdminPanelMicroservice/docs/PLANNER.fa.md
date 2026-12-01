@@ -39,19 +39,20 @@
 - [x] **3.6 تست:** raise و clear رویدادها، dispatch بعد از save (و عدم dispatch در صورت خطا)، Confirm/Revoke/Close خودکار.
 
 ### ۴. تست‌ها و غنی‌سازی بیشتر
-- [ ] **4.1** تست نگاشت EF برای PanelUser با وضعیت‌های Suspended و Locked (عدد ۳ و ۴).
-- [ ] **4.2** وصل کردن `SegregationOfDutiesPolicy` به `AssignRoles`/`Join` در PanelUserService و RoleService (جفت‌ها از تنظیمات `Sod:Conflicts`) + تست.
-- [ ] **4.3** وصل کردن `PasswordPolicy` به Login (`RequirePasswordChangeIfExpired` در مرحله رمز، تنظیم `Password:MaxAgeDays`) + تست.
-- [ ] **4.4** تاریخچه رمز (۵ رمز آخر تکراری نباشد): جدول `PanelUserPasswordHistory` + migration + تست.
-- [ ] **4.5** به‌روزرسانی PDF قواعد کسب‌وکار (`domain-business.fa.pdf`) با بخش‌های جدید.
+- [x] **4.1** تست نگاشت EF برای PanelUser با وضعیت‌های Suspended و Locked (عدد ۳ و ۴).
+- [x] **4.2** وصل کردن `SegregationOfDutiesPolicy` به `AssignRoles`/`Join` در PanelUserService و RoleService (جفت‌ها از تنظیمات `Sod:Conflicts`) + تست.
+- [x] **4.3** وصل کردن `PasswordPolicy` به Login (`RequirePasswordChangeIfExpired` در مرحله رمز، تنظیم `Password:MaxAgeDays`) + تست.
+- [x] **4.4** تاریخچه رمز (۵ رمز آخر تکراری نباشد): جدول `PanelUserPasswordHistory` + migration + تست.
+- [x] **4.5** به‌روزرسانی PDF قواعد کسب‌وکار (`domain-business.fa.pdf`) با بخش‌های جدید.
 
 ### ۵. Application (درخواست مهسا، 2026-12-01)
-- [ ] **5.1** جدول `Application` (کلید تجاری، `ApplicationName` یکتا، عنوان، فعال/غیرفعال) + Aggregate در Domain + EF + migration.
-- [ ] **5.2** هر کاربر پنل به یک Application تعلق دارد (`PanelUser.ApplicationId` اختیاری، ستون nullable + migration)؛ در ساخت/ویرایش کاربر و پاسخ‌ها و فیلتر لیست.
-- [ ] **5.3** API `api/v1/applications` (لیست، جزئیات، ساخت، ویرایش، فعال/غیرفعال) با کلیدهای `admin.applications.read` و `admin.applications.write` + تست Domain و نگاشت.
+- [x] **5.1** جدول `Application` (کلید تجاری، `ApplicationName` یکتا، عنوان، فعال/غیرفعال) + Aggregate در Domain + EF + migration.
+- [x] **5.2** هر کاربر پنل به یک Application تعلق دارد (`PanelUser.ApplicationId` اختیاری، ستون nullable + migration)؛ در ساخت/ویرایش کاربر و پاسخ‌ها و فیلتر لیست.
+- [x] **5.3** API `api/v1/applications` (لیست، جزئیات، ساخت، ویرایش، فعال/غیرفعال) با کلیدهای `admin.applications.read` و `admin.applications.write` + تست Domain و نگاشت.
 
 ## گزارش اجراها
 - 2026-11-30: PR #50 (template: StateMachine، ValidityPeriod، ApprovalRequest، چرخه عمر کاربر، PasswordPolicy، SoD) ساخته شد. اجرای بعدی حدود 2026-11-30 ساعت 08:42 به وقت لس‌آنجلس است.
 - 2026-11-30 (اجرای زمان‌بندی‌شده): بخش ۱ کامل شد (۴ commit). نکته‌ها: رمز موقتِ بازنشانی در Payload ذخیره نمی‌شود و فقط یک‌بار در پاسخ Approve برمی‌گردد؛ اگر handler خطا بدهد، تأیید هم ذخیره نمی‌شود؛ کلیدهای دسترسی جدید در `PanelPermissionKeys.All` هستند (seeder محیط توسعه آن‌ها را می‌سازد) و seed با SQL در migration گذاشته نشد (قاعده: بدون SQL). Submit و Cancel با `admin.approvals.read` و Approve و Reject با `admin.approvals.decide`. کامپایل نشده است. بعدی: بخش ۲ (ValidityPeriod روی عضویت نقش).
 - 2026-11-30: بخش ۲ کامل شد (۴ commit، migration `20261130140000_AddRoleMembershipValidity`). عضویت منقضی حذف نمی‌شود ولی دسترسی نمی‌دهد (Resolve، بررسی scope در فرم نقش و ChangeProfile)؛ Join دوباره تاریخ پایان را تمدید می‌کند. فیلدها: `ValidUntil` در تغییر نقش کاربر و `MembersValidUntil` در فرم نقش (برای اعضای تازه). کامپایل نشده است. بعدی: بخش ۳.
 - 2026-11-30 (اجرای زمان‌بندی‌شده دوم): بخش ۳ کامل شد (۷ commit، migration `20261130150000_AddAccessReview`). رویدادها بعد از SaveChanges موفق با MediatR منتشر می‌شوند (repository کاربر aggregate را در `AggregateTracker` ثبت می‌کند؛ اگر save خطا بدهد چیزی منتشر نمی‌شود و خطای handler فقط log می‌شود). فراخوانی‌های مستقیم `PanelSessionRevoker` مانده‌اند و handler جدید فقط پشتیبان است. بستن بازبینی، عضویت‌های لغوشده را با `Leave` حذف می‌کند و رویداد `RolesChanged` نشست‌ها را می‌بندد. Job: `MaintenanceJob` در Host (تنظیمات `Maintenance`: Interval، DormantAfter، Enabled). کلیدهای دسترسی `admin.access-reviews.read/decide`. برای تست، بسته `Microsoft.EntityFrameworkCore.InMemory` به پروژه تست اضافه شد. کامپایل نشده است. بعدی: بخش ۴.
+- 2026-12-01: بخش ۴ و ۵ کامل شد. SoD از `Sod:Conflicts` (جفت BusinessId نقش‌ها) در ساخت کاربر، تغییر نقش و فرم نقش؛ انقضای رمز از `Password:MaxAgeDays` در مرحله رمز ورود؛ تاریخچه رمز (migration `20261201090000_AddPasswordHistory`)؛ جدول Application و `PanelUser.ApplicationId` (migration `20261201100000_AddApplication`) با API `api/v1/applications` (کلیدهای `admin.applications.read/write`؛ در ویرایش کاربر، ApplicationId خالی یعنی بدون تغییر). PDF قواعد کسب‌وکار با بخش ۱۱ به‌روز شد. کامپایل نشده است. همه کارهای planner انجام شده‌اند.
