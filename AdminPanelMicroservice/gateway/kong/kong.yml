@@ -1,5 +1,5 @@
 # Kong in DB-less mode: this file is the whole gateway configuration.
-# Only the AdminPanel routes are here; Facility can be added as another service the same way.
+# AdminPanel and the ResourceSample service; Facility can be added as another service the same way.
 _format_version: "3.0"
 _transform: true
 
@@ -33,6 +33,27 @@ services:
           - /api/v1/permissions
           - /api/v1/panel-access
           - /api/v1/security-events
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 300
+              limit_by: ip
+              policy: local
+              hide_client_headers: true
+
+  # Sample service: validates the AdminPanel token itself (local JWT check + cached panel-access/me), so Kong only routes.
+  - name: resource-sample
+    url: http://resource-sample:8080
+    connect_timeout: 5000
+    read_timeout: 30000
+    write_timeout: 30000
+    retries: 0
+    routes:
+      - name: resource-sample-api
+        paths:
+          - /api/v1/reports
+          - ~/api/v1/me$
         strip_path: false
         plugins:
           - name: rate-limiting

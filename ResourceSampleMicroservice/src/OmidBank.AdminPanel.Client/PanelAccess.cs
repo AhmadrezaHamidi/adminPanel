@@ -1,0 +1,33 @@
+namespace OmidBank.AdminPanel.Client;
+
+/// <summary>محدودهٔ داده (همان ERoleScope در AdminPanel).</summary>
+public enum PanelScope
+{
+    Global = 0,
+    Branch = 1,
+    Company = 2
+}
+
+/// <summary>
+/// پاسخ AdminPanel برای GET api/v1/panel-access/me (فقط فیلدهایی که سرویس‌ها لازم دارند).
+/// <see cref="Keys"/> وقتی <see cref="MustChangePassword"/> است خالی است.
+/// </summary>
+public sealed record PanelAccess(
+    Guid UserId,
+    Guid SessionId,
+    string UserName,
+    string? FullName,
+    string? BranchCode,
+    PanelScope ScopeType,
+    string? ScopeId,
+    IReadOnlyList<string> Keys,
+    bool MustChangePassword);
+
+/// <summary>آنچه در کش می‌ماند: یا دسترسی، یا «رد شد» (نشست بسته یا توکن نامعتبر در AdminPanel).</summary>
+public sealed record CachedAccess(PanelAccess? Access)
+{
+    public static readonly CachedAccess Denied = new((PanelAccess?)null);
+}
+
+/// <summary>AdminPanel در دسترس نیست (Timeout، 5xx، Circuit باز). نتیجه کش نمی‌شود و درخواست 503 می‌گیرد.</summary>
+public sealed class AdminPanelUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
