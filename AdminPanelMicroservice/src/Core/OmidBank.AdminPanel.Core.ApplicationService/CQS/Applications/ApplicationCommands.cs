@@ -3,7 +3,6 @@ using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.Applications;
 

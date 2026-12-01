@@ -1,6 +1,6 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.ApplicationService.Validations.Common;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.Common.Validations;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.PanelUsers;
 

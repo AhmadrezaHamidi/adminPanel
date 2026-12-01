@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.DAL;
+namespace OmidBank.Common.Exceptions;
 
 /// <summary>
 /// The stored aggregate changed after it was read, so saving it would have overwritten someone else's change.

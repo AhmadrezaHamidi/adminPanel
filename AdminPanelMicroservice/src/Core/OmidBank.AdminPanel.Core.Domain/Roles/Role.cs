@@ -1,6 +1,7 @@
 using OmidBank.AdminPanel.Core.Domain.Common;
 using OmidBank.AdminPanel.Core.Domain.Permissions;
 using OmidBank.AdminPanel.Core.Domain.Roles.Exceptions;
+using OmidBank.Common.Text;
 
 namespace OmidBank.AdminPanel.Core.Domain.Roles;
 

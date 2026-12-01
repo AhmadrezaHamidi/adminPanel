@@ -1,7 +1,7 @@
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.Common.Text;
 
 /// <summary>قواعد مشترک فیلدهای متنی اختیاری دامنه.</summary>
-internal static class TextRules
+public static class TextRules
 {
     /// <summary>متن Trim‌شده، یا <c>null</c> برای ورودی خالی یا فقط فاصله.</summary>
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

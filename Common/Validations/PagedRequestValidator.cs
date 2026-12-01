@@ -1,7 +1,7 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Request;
+using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Common;
+namespace OmidBank.Common.Validations;
 
 /// <summary>Paging rules every list request includes.</summary>
 public sealed class PagedRequestValidator : AbstractValidator<PagedRequest>

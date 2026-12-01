@@ -1,6 +1,4 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
+namespace OmidBank.Common.Domain;
 
 /// <summary>
 /// Template: the domain objects a repository inserted or updated in this scope. EF tracks the entities, not the

@@ -2,8 +2,7 @@ using System.Diagnostics;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Core.Contracts.DAL;
-using OmidBank.AdminPanel.Core.Contracts.DAL.DomainEvents;
+using OmidBank.Common.Exceptions;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
 

@@ -1,19 +1,18 @@
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.AccessReviews;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Response;
 using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Request;
 using OmidBank.AdminPanel.Core.Domain.AccessReviews;
 using OmidBank.AdminPanel.Core.Domain.AccessReviews.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.Common.Exceptions;
+using OmidBank.Common.Requests;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.AccessReviews;
 

@@ -1,4 +1,5 @@
 using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+using OmidBank.Common.Iran;
 
 namespace OmidBank.AdminPanel.Core.Domain.Common;
 
@@ -26,22 +27,10 @@ public sealed record NationalCode
     internal static NationalCode Reconstitute(string value) => new(value);
 
     /// <summary>
-    /// الگوریتم رقم کنترل: مجموع رقم i ضرب در (10 - i) برای ۹ رقم اول، باقی‌مانده بر ۱۱؛ اگر کمتر از ۲ بود رقم کنترل
-    /// همان باقی‌مانده است، وگرنه 11 منهای باقی‌مانده.
+    /// الگوریتم رقم کنترل از <see cref="NationalCodeRule"/> در OmidBank.Common: مجموع رقم i ضرب در (10 - i) برای ۹ رقم اول،
+    /// باقی‌مانده بر ۱۱؛ اگر کمتر از ۲ بود رقم کنترل همان باقی‌مانده است، وگرنه 11 منهای باقی‌مانده.
     /// </summary>
-    public static bool IsValid(string? code)
-    {
-        if (code is null || code.Length != 10 || !code.All(char.IsAsciiDigit) || code.Distinct().Count() == 1)
-            return false;
-
-        var sum = 0;
-        for (var i = 0; i < 9; i++)
-            sum += (code[i] - '0') * (10 - i);
-
-        var remainder = sum % 11;
-        var check = code[9] - '0';
-        return remainder < 2 ? check == remainder : check == 11 - remainder;
-    }
+    public static bool IsValid(string? code) => NationalCodeRule.IsValid(code);
 
     public override string ToString() => Value;
 }

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Request;
+using OmidBank.Common.Models.Read.Results;
+using OmidBank.Common.Requests;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Common;
 

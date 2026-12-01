@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.Roles;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Common;
+using OmidBank.Common.Models.Read.Results;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.PanelUsers;
 

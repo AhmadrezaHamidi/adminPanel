@@ -1,9 +1,7 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
-using OmidBank.AdminPanel.Core.Contracts.DAL.DomainEvents;
-using OmidBank.AdminPanel.Core.Domain.Common;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
+namespace OmidBank.Common.Domain;
 
 /// <summary>
 /// Template: publishes each event as <see cref="DomainEventNotification{TEvent}"/>. The change is already saved, so a

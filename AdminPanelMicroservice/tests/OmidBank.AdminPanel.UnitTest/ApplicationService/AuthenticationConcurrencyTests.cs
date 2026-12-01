@@ -2,7 +2,6 @@ using NSubstitute.ExceptionExtensions;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
-using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
@@ -13,6 +12,7 @@ using OmidBank.AdminPanel.Core.Domain.LoginThrottles;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
 using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.Common.Exceptions;
 
 namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
 

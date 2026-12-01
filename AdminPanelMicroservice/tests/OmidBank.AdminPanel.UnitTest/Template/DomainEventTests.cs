@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
-using OmidBank.AdminPanel.Core.Contracts.DAL.DomainEvents;
 using OmidBank.AdminPanel.Core.Domain.Common;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
@@ -9,6 +8,7 @@ using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.SecurityEvents;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
 using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.Common.Domain;
 
 namespace OmidBank.AdminPanel.UnitTest.Template;
 

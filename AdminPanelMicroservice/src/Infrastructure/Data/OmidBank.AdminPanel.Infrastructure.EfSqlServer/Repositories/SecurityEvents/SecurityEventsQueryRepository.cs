@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using OmidBank.AdminPanel.Core.Contracts.DAL.SecurityEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Common;
+using OmidBank.Common.Models.Read.Results;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.SecurityEvents;
 

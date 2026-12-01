@@ -1,6 +1,5 @@
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.Contracts.DAL.SecurityEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;

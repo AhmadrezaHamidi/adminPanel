@@ -1,5 +1,4 @@
 using OmidBank.Common.Requests;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Request;
 
 namespace OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
 

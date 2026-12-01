@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using OmidBank.AdminPanel.Core.ApplicationService.Behaviors;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.DomainEvents;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
@@ -15,6 +14,7 @@ using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 using OmidBank.AdminPanel.Core.DomainService.Permissions;
 using OmidBank.AdminPanel.Core.DomainService.Policies;
 using Microsoft.Extensions.Options;
+using OmidBank.Common.Domain;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService;
 
