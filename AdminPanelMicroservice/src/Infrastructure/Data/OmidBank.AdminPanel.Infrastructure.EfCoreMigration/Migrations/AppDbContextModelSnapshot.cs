@@ -23,6 +23,214 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OpenedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusinessId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "Deadline");
+
+                    b.ToTable("AccessReview", "admin");
+                });
+
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewItemEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AccessReviewId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("AutoRevoked")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Decision")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PanelUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccessReviewId", "PanelUserId", "RoleId")
+                        .IsUnique();
+
+                    b.ToTable("AccessReviewItem", "admin");
+                });
+
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications.ApplicationEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ApplicationName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationName")
+                        .IsUnique();
+
+                    b.HasIndex("BusinessId")
+                        .IsUnique();
+
+                    b.ToTable("Application", "admin");
+                });
+
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Approvals.ApprovalRequestEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("AppliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Payload")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusinessId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.ToTable("ApprovalRequest", "admin");
+                });
+
             modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges.LoginChallengeEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -230,6 +438,9 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<Guid?>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string?>("BranchCode")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -314,6 +525,8 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApplicationId");
+
                     b.HasIndex("BusinessId")
                         .IsUnique();
 
@@ -329,6 +542,34 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("PanelUser", "admin");
+                });
+
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("PanelUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PanelUserId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("PanelUserPasswordHistory", "admin");
                 });
 
             modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
@@ -347,6 +588,9 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
 
                     b.Property<int>("RoleKind")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ValidUntil")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
@@ -579,6 +823,24 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("SecurityEvent", "admin");
                 });
 
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewItemEntity", b =>
+                {
+                    b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", null)
+                        .WithMany("Items")
+                        .HasForeignKey("AccessReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
+                {
+                    b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
+                        .WithMany("PasswordHistory")
+                        .HasForeignKey("PanelUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
                 {
                     b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
@@ -597,8 +859,15 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", b =>
                 {
+                    b.Navigation("PasswordHistory");
+
                     b.Navigation("Roles");
                 });
 

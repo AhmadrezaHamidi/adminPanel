@@ -26,5 +26,11 @@ public enum ESecurityEventType : byte
     SessionRevoked = 11,
 
     /// <summary>An admin activated or deactivated a panel user.</summary>
-    UserStatusChanged = 12
+    UserStatusChanged = 12,
+
+    /// <summary>A sensitive operation was submitted for a second admin's approval (maker-checker).</summary>
+    ApprovalSubmitted = 13,
+
+    /// <summary>An approval was approved and applied (success) or rejected / cancelled (failure); the reason holds the operation.</summary>
+    ApprovalDecided = 14
 }

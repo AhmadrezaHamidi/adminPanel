@@ -25,6 +25,8 @@ public sealed class PanelUserResponse
 
     public string? CompanyId { get; set; }
 
+    public Guid? ApplicationId { get; set; }
+
     public EPanelUserStatus Status { get; set; }
 
     public bool MustChangePassword { get; set; }

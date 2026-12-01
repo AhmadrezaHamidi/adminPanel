@@ -26,7 +26,9 @@ public static class PanelUserEntityProfile
             (EPanelUserStatus)entity.Status,
             entity.CreatedAt,
             entity.ModifiedAt,
-            entity.Roles.Select(role => PanelUserRole.Reconstitute(role.Id, role.RoleId, (ERoleKind)role.RoleKind)));
+            entity.Roles.Select(role => PanelUserRole.Reconstitute(role.Id, role.RoleId, (ERoleKind)role.RoleKind, role.ValidUntil)),
+            entity.PasswordHistory.OrderBy(row => row.Position).Select(row => PasswordHash.Of(row.PasswordHash)),
+            entity.ApplicationId);
 
     public static PanelUserEntity ToEntity(PanelUser model)
     {
@@ -54,11 +56,29 @@ public static class PanelUserEntityProfile
         entity.PasswordChangedAt = model.PasswordChangedAt;
         entity.LastLoginAt = model.LastLoginAt;
         entity.Status = (int)model.Status;
+        entity.ApplicationId = model.ApplicationId;
         entity.CreatedAt = model.CreatedAt;
         entity.ModifiedAt = model.ModifiedAt;
 
         entity.Roles.RemoveAll(row => model.Roles.All(current => current.RoleId != row.RoleId));
+        foreach (var row in entity.Roles)
+            row.ValidUntil = model.Roles.First(current => current.RoleId == row.RoleId).ValidUntil;
         foreach (var membership in model.Roles.Where(current => entity.Roles.All(row => row.RoleId != current.RoleId)))
-            entity.Roles.Add(new PanelUserRoleEntity { RoleId = membership.RoleId, RoleKind = (int)membership.RoleKind });
+            entity.Roles.Add(new PanelUserRoleEntity
+            {
+                RoleId = membership.RoleId, RoleKind = (int)membership.RoleKind, ValidUntil = membership.ValidUntil
+            });
+
+        // Password history: row i holds the i-th most recent previous hash.
+        var rows = entity.PasswordHistory.OrderBy(row => row.Position).ToList();
+        for (var i = 0; i < model.PasswordHistory.Count; i++)
+        {
+            if (i < rows.Count)
+                rows[i].PasswordHash = model.PasswordHistory[i].Value;
+            else
+                entity.PasswordHistory.Add(new PanelUserPasswordHistoryEntity { Position = i, PasswordHash = model.PasswordHistory[i].Value });
+        }
+        foreach (var extra in rows.Skip(model.PasswordHistory.Count))
+            entity.PasswordHistory.Remove(extra);
     }
 }

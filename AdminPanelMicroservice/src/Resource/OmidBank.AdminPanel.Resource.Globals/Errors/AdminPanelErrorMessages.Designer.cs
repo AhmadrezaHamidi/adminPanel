@@ -195,5 +195,40 @@ namespace OmidBank.AdminPanel.Resource.Globals.Errors {
                 return ResourceManager.GetString("SessionInvalid", resourceCulture)!;
             }
         }
+
+        /// <summary>درخواست تأیید پیدا نشد</summary>
+        public static string ApprovalNotFound {
+            get {
+                return ResourceManager.GetString("ApprovalNotFound", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این عملیات قابل ارسال برای تأیید نیست</summary>
+        public static string ApprovalHandlerMissing {
+            get {
+                return ResourceManager.GetString("ApprovalHandlerMissing", resourceCulture)!;
+            }
+        }
+
+        /// <summary>بازبینی دسترسی پیدا نشد</summary>
+        public static string AccessReviewNotFound {
+            get {
+                return ResourceManager.GetString("AccessReviewNotFound", resourceCulture)!;
+            }
+        }
+
+        /// <summary>Application مورد نظر پیدا نشد</summary>
+        public static string ApplicationNotFound {
+            get {
+                return ResourceManager.GetString("ApplicationNotFound", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این نام Application قبلاً ثبت شده است</summary>
+        public static string ApplicationNameDuplicated {
+            get {
+                return ResourceManager.GetString("ApplicationNameDuplicated", resourceCulture)!;
+            }
+        }
     }
 }

@@ -21,4 +21,7 @@ public interface IPanelUsersCommandRepository
     Task InsertAsync(PanelUser user, CancellationToken ct = default);
 
     Task UpdateAsync(PanelUser user, CancellationToken ct = default);
+
+    /// <summary>Active users whose last login (or creation, if never) is at or before <paramref name="lastSeenBefore"/>.</summary>
+    Task<IReadOnlyList<PanelUser>> RetrieveDormantAsync(DateTime lastSeenBefore, int take, CancellationToken ct = default);
 }
