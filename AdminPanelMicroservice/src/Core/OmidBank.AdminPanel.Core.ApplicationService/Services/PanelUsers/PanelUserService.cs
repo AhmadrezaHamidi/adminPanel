@@ -22,6 +22,7 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.Roles;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
+using OmidBank.AdminPanel.Core.DomainService.Policies;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelUsers;
@@ -37,7 +38,8 @@ public class PanelUserService(
     ISecurityEventLog securityLog,
     IOptions<PanelUserOptions> options,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : IPanelUserService
+    TimeProvider timeProvider,
+    SegregationOfDutiesPolicy<Guid> sod) : IPanelUserService
 {
     public async Task<Result<PanelUserResponse>> Create(CreatePanelUserRequest request, CancellationToken ct)
     {
@@ -65,6 +67,7 @@ public class PanelUserService(
                 request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName);
             var user = PanelUser.Register(userName, nationalCode, mobile, details, password, hasher, now);
             user.AssignRoles(assigned, request.CompanyId, now);
+            sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
 
             await users.InsertAsync(user, ct);
             return await SaveAsync(user, ct);
@@ -119,6 +122,7 @@ public class PanelUserService(
                 return RoleNotFound();
 
             user.AssignRoles(assigned, request.CompanyId, now, request.ValidUntil);
+            sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             return null;
         }, ct);

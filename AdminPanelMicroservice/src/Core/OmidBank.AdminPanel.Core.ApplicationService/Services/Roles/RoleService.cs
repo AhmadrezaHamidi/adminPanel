@@ -22,6 +22,7 @@ using OmidBank.AdminPanel.Core.Domain.Roles;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.AdminPanel.Core.DomainService.Policies;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Roles;
 
@@ -39,7 +40,8 @@ public class RoleService(
     ISecurityEventLog securityLog,
     IRequestContext requestContext,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : IRoleService
+    TimeProvider timeProvider,
+    SegregationOfDutiesPolicy<Guid> sod) : IRoleService
 {
     public async Task<Result<RoleDetailResponse>> Create(CreateRoleRequest request, CancellationToken ct)
     {
@@ -66,6 +68,7 @@ public class RoleService(
             foreach (var user in members)
             {
                 user.Join(role, await CurrentRolesAsync(user, ct), now, request.MembersValidUntil);
+                sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
                 await users.UpdateAsync(user, ct);
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
@@ -133,6 +136,7 @@ public class RoleService(
                 }
 
                 user.Join(role, await CurrentRolesAsync(user, ct), now, request.MembersValidUntil);
+                sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
                 await users.UpdateAsync(user, ct);
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }

@@ -15,6 +15,8 @@ using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 using OmidBank.AdminPanel.Core.DomainService.Permissions;
+using OmidBank.AdminPanel.Core.DomainService.Policies;
+using Microsoft.Extensions.Options;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService;
 
@@ -29,6 +31,9 @@ public static class DependencyInjectionExtension
         services.Configure<LoginOptions>(config.GetSection(LoginOptions.SectionName));
         services.Configure<PanelUserOptions>(config.GetSection(PanelUserOptions.SectionName));
         services.Configure<ApprovalOptions>(config.GetSection(ApprovalOptions.SectionName));
+        services.Configure<SodOptions>(config.GetSection(SodOptions.SectionName));
+        services.AddSingleton(sp => new SegregationOfDutiesPolicy<Guid>(
+            sp.GetRequiredService<IOptions<SodOptions>>().Value.Conflicts.Select(c => (c.First, c.Second))));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPanelSessionPolicy, PanelSessionPolicy>();
         services.AddSingleton<IPermissionHierarchyPolicy, PermissionHierarchyPolicy>();
