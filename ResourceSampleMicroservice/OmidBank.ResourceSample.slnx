@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OmidBank.AdminPanel.Client/OmidBank.AdminPanel.Client.csproj" />
+    <Project Path="src/OmidBank.ResourceSample.Api/OmidBank.ResourceSample.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OmidBank.ResourceSample.Tests/OmidBank.ResourceSample.Tests.csproj" />
+  </Folder>
+</Solution>

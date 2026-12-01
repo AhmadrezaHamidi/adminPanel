@@ -1,4 +1,4 @@
-# Local run: SQL Server + AdminPanel + Kong gateway (http://localhost:8000).
+# Local run: SQL Server + Redis + AdminPanel + ResourceSample + Kong gateway (http://localhost:8000).
 # Passwords and keys here are for these throwaway containers only; never reuse them anywhere else.
 services:
   sqlserver:
@@ -23,6 +23,30 @@ services:
       # Behind Kong: CORS is the gateway's job, and X-Forwarded-For is trusted from this network only.
       Cors__Origins__0: ""
       ForwardedHeaders__KnownNetworks__0: "172.28.0.0/16"
+      ConnectionStrings__Redis: "redis:6379"
+    expose:
+      - "8080"
+    networks: [identity]
+
+  redis:
+    image: redis:7-alpine
+    container_name: omidbank-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # cache only, nothing to persist
+    networks: [identity]
+
+  # Sample service: takes the AdminPanel token, validates it and caches the answer in Redis (../ResourceSampleMicroservice).
+  resource-sample:
+    build:
+      context: ../ResourceSampleMicroservice
+      dockerfile: src/OmidBank.ResourceSample.Api/Dockerfile
+    container_name: omidbank-resource-sample
+    depends_on: [admin-panel, redis]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Redis: "redis:6379"
+      AdminPanel__BaseUrl: "http://admin-panel:8080"
+      # Same key as AdminPanel's Development Jwt:SigningKey; on stage/prod both read it from the same secret.
+      AdminPanel__SigningKey: "development-only-signing-key-change-me-0123456789"
     expose:
       - "8080"
     networks: [identity]
@@ -30,7 +54,7 @@ services:
   kong:
     image: kong:3.9
     container_name: omidbank-kong
-    depends_on: [admin-panel]
+    depends_on: [admin-panel, resource-sample]
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /kong/kong.yml
