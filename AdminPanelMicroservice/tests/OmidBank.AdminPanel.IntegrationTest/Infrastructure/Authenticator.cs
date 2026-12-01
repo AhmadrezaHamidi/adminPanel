@@ -1,0 +1,70 @@
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection;
+using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
+using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
+
+namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+
+/// <summary>
+/// The panel login, step by step: captcha (its answer read from the real Redis) → password → [temporary password
+/// change] → SMS code (Otp:TestMode) → token.
+/// </summary>
+public sealed class Authenticator(AdminPanelApiFactory factory)
+{
+    /// <summary>Otp:TestCode: with Otp:TestMode every code is this one and no SMS goes out.</summary>
+    public const string OtpCode = "123456";
+
+    public async Task<(Guid Token, string Answer)> CaptchaAsync(ApiClient client)
+    {
+        var captcha = (await client.GetAsync<CaptchaResponse>(Routes.Auth.Captcha)).ShouldSucceed();
+        // Same key as the host's CaptchaStore; the cache adds its "admin-panel:" instance name.
+        var answer = await factory.Services.GetRequiredService<IDistributedCache>()
+            .GetStringAsync($"admin-panel:captcha:{captcha.Token:N}");
+        return (captcha.Token, answer!);
+    }
+
+    public async Task<ApiResponse<LoginResponse>> LoginAsync(ApiClient client, string userName, string password)
+    {
+        var (token, answer) = await CaptchaAsync(client);
+        return await client.PostAsync<LoginResponse>(Routes.Auth.Login, new LoginRequest
+        {
+            UserName = userName,
+            Password = password,
+            CaptchaToken = token,
+            CaptchaValue = answer
+        });
+    }
+
+    public Task<ApiResponse<LoginResponse>> ChangeTemporaryPasswordAsync(ApiClient client, Guid tracker, string newPassword) =>
+        client.PostAsync<LoginResponse>(Routes.Auth.LoginChangePassword,
+            new LoginChangePasswordRequest { OtpTracker = tracker, NewPassword = newPassword });
+
+    public Task<ApiResponse<LoginResponse>> VerifyOtpAsync(ApiClient client, Guid tracker, string code = OtpCode) =>
+        client.PostAsync<LoginResponse>(Routes.Auth.LoginOtp, new LoginOtpRequest { OtpTracker = tracker, Code = code });
+
+    /// <summary>A user whose password is already permanent.</summary>
+    public async Task<ApiClient> SignInAsync(string userName, string password, ApiClient? client = null)
+    {
+        client ??= factory.NewClient();
+        var step = (await LoginAsync(client, userName, password)).ShouldSucceed();
+        step.MustChangePassword.Should().BeFalse();
+        return await FinishAsync(client, step.OtpTracker!.Value);
+    }
+
+    /// <summary>A new or reset user: the temporary password is replaced with <paramref name="newPassword"/> on the way.</summary>
+    public async Task<ApiClient> SignInFirstTimeAsync(string userName, string temporaryPassword,
+        string newPassword = TestData.Password, ApiClient? client = null)
+    {
+        client ??= factory.NewClient();
+        var step = (await LoginAsync(client, userName, temporaryPassword)).ShouldSucceed();
+        step.MustChangePassword.Should().BeTrue();
+        (await ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, newPassword)).ShouldSucceed();
+        return await FinishAsync(client, step.OtpTracker.Value);
+    }
+
+    private async Task<ApiClient> FinishAsync(ApiClient client, Guid tracker)
+    {
+        var token = (await VerifyOtpAsync(client, tracker)).ShouldSucceed();
+        return client.WithToken(token.Token!);
+    }
+}

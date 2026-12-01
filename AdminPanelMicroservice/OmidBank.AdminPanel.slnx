@@ -29,6 +29,7 @@
     <Project Path="src/Resource/OmidBank.AdminPanel.Resource.Globals/OmidBank.AdminPanel.Resource.Globals.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/OmidBank.AdminPanel.IntegrationTest/OmidBank.AdminPanel.IntegrationTest.csproj" />
     <Project Path="tests/OmidBank.AdminPanel.UnitTest/OmidBank.AdminPanel.UnitTest.csproj" />
   </Folder>
 </Solution>

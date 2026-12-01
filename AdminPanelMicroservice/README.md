@@ -26,8 +26,16 @@ src/
     …WebApi                                       ← Controllerها، فیلتر دسترسی، Middleware رویداد امنیتی
     …Host                                         ← Program، تنظیمات، Health، --migrate، داده اولیه Development
   Resource/…Resource.Globals                      ← کد و متن خطاها
-tests/OmidBank.AdminPanel.UnitTest
+tests/OmidBank.AdminPanel.UnitTest           ← دامنه و سرویس‌ها، بدون دیتابیس
+tests/OmidBank.AdminPanel.IntegrationTest    ← API واقعی روی SQL Server و Redis واقعی (Testcontainers)
 ```
+
+### تست Integration
+
+به Docker نیاز دارد: `dotnet test tests/OmidBank.AdminPanel.IntegrationTest`.
+یک بار برای همه تست‌ها SQL Server (`mcr.microsoft.com/mssql/server:2022-latest`) و Redis (`redis:7.2`) بالا می‌آیند،
+Host با محیط Development همان Migration و ادمین اولیه را می‌سازد و هر تست با داده یکتای خودش کار می‌کند
+(جدول رویداد امنیتی پاک‌شدنی نیست). فقط شاهکار جعلی است؛ کد پیامک `123456` است (`Otp:TestMode`).
 
 ## مدل دامنه
 
