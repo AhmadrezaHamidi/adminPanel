@@ -1,13 +1,12 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
-using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.IoC;
+namespace OmidBank.Common.Requests;
 
 /// <summary>
 /// CurrentUser and RequestInfo are filled by the authorization filters after model validation.
 /// They stay off the JSON contract and must not fail <c>[ApiController]</c> as missing body fields.
 /// </summary>
-internal sealed class BaseRequestValidationSuppressor : IValidationMetadataProvider
+public sealed class BaseRequestValidationSuppressor : IValidationMetadataProvider
 {
     public void CreateValidationMetadata(ValidationMetadataProviderContext context)
     {

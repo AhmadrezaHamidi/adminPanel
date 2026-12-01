@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
+using OmidBank.Common.Models.Read.Results;
 
 namespace OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
 

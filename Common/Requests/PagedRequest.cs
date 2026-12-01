@@ -1,6 +1,4 @@
-using OmidBank.Common.Requests;
-
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Common.Request;
+namespace OmidBank.Common.Requests;
 
 public record PagedRequest : BaseRequest
 {

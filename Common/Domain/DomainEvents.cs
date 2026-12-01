@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.Common.Domain;
 
 /// <summary>Template: something that happened in an aggregate, published after the change is saved.</summary>
 public interface IDomainEvent

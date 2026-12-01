@@ -1,6 +1,7 @@
 using MediatR;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
 using OmidBank.AdminPanel.Core.Domain.PanelSessions;
+using OmidBank.Common.Domain;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
 

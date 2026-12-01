@@ -4,6 +4,7 @@ using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.PanelSessions;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
+using OmidBank.Common.Domain;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
 

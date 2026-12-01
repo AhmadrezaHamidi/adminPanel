@@ -1,5 +1,5 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Request;
 using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.Common.Requests;
 
 namespace OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
 

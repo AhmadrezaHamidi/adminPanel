@@ -5,6 +5,7 @@ using OmidBank.AdminPanel.Core.Domain.Common;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.Common.Text;
 
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 

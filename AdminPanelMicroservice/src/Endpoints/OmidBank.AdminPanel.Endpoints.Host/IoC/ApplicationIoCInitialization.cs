@@ -2,6 +2,7 @@ using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
 using OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
 using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
 using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.Common.Requests;
 
 namespace OmidBank.AdminPanel.Endpoints.Host.IoC;
 

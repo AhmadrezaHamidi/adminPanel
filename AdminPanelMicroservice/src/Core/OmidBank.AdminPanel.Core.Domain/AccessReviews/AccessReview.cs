@@ -1,5 +1,6 @@
 using OmidBank.AdminPanel.Core.Domain.AccessReviews.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.Common.Text;
 
 namespace OmidBank.AdminPanel.Core.Domain.AccessReviews;
 

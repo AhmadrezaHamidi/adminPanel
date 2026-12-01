@@ -3,7 +3,6 @@ using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
@@ -25,6 +24,7 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.Common.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
 

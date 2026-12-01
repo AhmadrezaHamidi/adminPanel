@@ -2,16 +2,15 @@ using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Permissions;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
 using OmidBank.AdminPanel.Core.DomainService.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
 using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.Permissions;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.Common.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Permissions;
 

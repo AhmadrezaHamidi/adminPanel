@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.DAL;
+namespace OmidBank.Common.Exceptions;
 
 /// <summary>
 /// Saving would have broken a uniqueness rule because another request stored the same record first.

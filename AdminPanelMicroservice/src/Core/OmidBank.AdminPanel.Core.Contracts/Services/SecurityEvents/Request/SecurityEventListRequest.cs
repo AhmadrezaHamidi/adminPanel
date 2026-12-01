@@ -1,5 +1,5 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Request;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.Common.Requests;
 
 namespace OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
 

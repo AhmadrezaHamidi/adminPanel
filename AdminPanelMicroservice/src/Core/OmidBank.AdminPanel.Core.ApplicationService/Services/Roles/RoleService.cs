@@ -3,13 +3,11 @@ using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Roles;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
 using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
@@ -23,6 +21,7 @@ using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
 using OmidBank.AdminPanel.Core.DomainService.Policies;
+using OmidBank.Common.Exceptions;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Roles;
 

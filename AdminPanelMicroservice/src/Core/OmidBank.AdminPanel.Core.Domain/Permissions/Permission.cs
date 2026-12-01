@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using OmidBank.AdminPanel.Core.Domain.Common;
 using OmidBank.AdminPanel.Core.Domain.Permissions.Exceptions;
+using OmidBank.Common.Text;
 
 namespace OmidBank.AdminPanel.Core.Domain.Permissions;
 

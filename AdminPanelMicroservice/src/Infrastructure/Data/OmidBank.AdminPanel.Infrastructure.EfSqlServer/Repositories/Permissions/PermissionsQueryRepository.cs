@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
 using OmidBank.AdminPanel.Core.Domain.Permissions;
 using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Common;
+using OmidBank.Common.Models.Read.Results;
 
 namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Permissions;
 

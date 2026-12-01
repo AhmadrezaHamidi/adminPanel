@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace OmidBank.Common.Observability.Middlewares;
 
-/// <summary>فقط بخشی که CryptographyMiddleware و Interceptorها لازم دارند.</summary>
+/// <summary>فقط بخشی که میان‌افزارها و Interceptorها لازم دارند.</summary>
 public static class MiddlewareUtility
 {
     private static readonly HashSet<string> AllowedHeaders = new(StringComparer.OrdinalIgnoreCase)
@@ -16,6 +16,15 @@ public static class MiddlewareUtility
     public static Dictionary<string, string[]> GetSafeHeaders(IEnumerable<KeyValuePair<string, IEnumerable<string>>> headers) =>
         headers.Where(x => AllowedHeaders.Contains(x.Key))
             .ToDictionary(x => x.Key, x => x.Value.Take(10).ToArray(), StringComparer.OrdinalIgnoreCase);
+
+    public static bool ShouldBufferResponse(HttpContext context) =>
+        !IsGrpc(context)
+        && !context.WebSockets.IsWebSocketRequest
+        && !context.Request.Headers.Accept.ToString().Contains("text/event-stream", StringComparison.OrdinalIgnoreCase);
+
+    public static bool CanReadBody(HttpRequest request) =>
+        request.ContentLength != 0
+        && Classify(GetMediaType(request.ContentType)) is HttpBodyKind.Json or HttpBodyKind.Text or HttpBodyKind.Xml or HttpBodyKind.Form;
 
     public static bool IsGrpc(HttpContext context) =>
         Classify(GetMediaType(context.Request.ContentType)) == HttpBodyKind.Grpc;

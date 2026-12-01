@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
+namespace OmidBank.Common.Models.Read.Results;
 
 public sealed class PagedResponse<T>
 {
