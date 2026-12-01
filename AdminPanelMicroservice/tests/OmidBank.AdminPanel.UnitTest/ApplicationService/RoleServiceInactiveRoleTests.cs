@@ -7,10 +7,12 @@ using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
 using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.AdminPanel.Core.Domain.Common;
 using OmidBank.AdminPanel.Core.Domain.PanelSessions;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Core.Domain.Permissions;
 using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.AdminPanel.Core.DomainService.Policies;
 using OmidBank.AdminPanel.UnitTest.TestData;
 
 namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
@@ -43,7 +45,7 @@ public class RoleServiceInactiveRoleTests
 
         _service = new RoleService(_roles, _rolesQuery, _permissions, _users, _revoker,
             Substitute.For<ISecurityEventLog>(), Substitute.For<IRequestContext>(), _unitOfWork,
-            new FixedTimeProvider(Make.Now.AddMinutes(10)));
+            new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]));
     }
 
     private static PanelUser UserNamed(string name) => PanelUser.Register(
