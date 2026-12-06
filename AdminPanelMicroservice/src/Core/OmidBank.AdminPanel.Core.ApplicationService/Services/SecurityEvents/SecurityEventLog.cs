@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Core.Contracts.DAL.SecurityEvents;
 using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
@@ -8,11 +7,11 @@ using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
 
 /// <summary>
-/// Writes to the append-only table and to the log (Serilog → Elastic), so an event survives a database outage
-/// in one of the two. Never throws into the business flow.
+/// Builds the event and hands it to every <see cref="ISecurityEventSink"/> adapter (log, then the append-only table),
+/// so an event survives a database outage in one of the two. <see cref="WriteNowAsync"/> never throws into the business flow.
 /// </summary>
 public sealed class SecurityEventLog(
-    ISecurityEventsCommandRepository repository,
+    IEnumerable<ISecurityEventSink> sinks,
     IRequestContext requestContext,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
@@ -27,7 +26,8 @@ public sealed class SecurityEventLog(
         CancellationToken ct)
     {
         var securityEvent = Create(type, success, panelUserId, userName, reason);
-        await repository.InsertAsync(securityEvent, ct);
+        foreach (var sink in sinks)
+            await sink.WriteAsync(securityEvent, ct);
     }
 
     public async Task WriteNowAsync(
@@ -56,14 +56,7 @@ public sealed class SecurityEventLog(
             requestContext.UserAgent,
             requestContext.Path,
             requestContext.CurrentUserId);
-        var securityEvent = SecurityEvent.Record(
+        return SecurityEvent.Record(
             type, success, panelUserId, userName, reason, context, timeProvider.GetLocalNow().DateTime);
-
-        logger.LogInformation(
-            "SecurityEvent {Type} Success={Success} User={PanelUserId} UserName={UserName} Actor={ActorUserId} Ip={Ip} Path={Path} Reason={Reason}",
-            securityEvent.Type, securityEvent.Success, securityEvent.PanelUserId, securityEvent.UserName,
-            securityEvent.ActorUserId, securityEvent.IpAddress, securityEvent.Path, securityEvent.Reason);
-
-        return securityEvent;
     }
 }

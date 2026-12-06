@@ -3,9 +3,8 @@ using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 namespace OmidBank.AdminPanel.Infrastructure.Services.Passwords;
 
 /// <summary>
-/// bcrypt with work factor 12 (pentest WSTG-CRYP-03). Old SHA hashes from the previous Identity are not verified
-/// here: the helper that made them lives in OmidBank.Common's private feed. Such users get a reset password
-/// (<c>PanelUser.ResetPassword</c>) or the old check is added in <see cref="VerifyLegacy"/>.
+/// bcrypt with work factor 12 (pentest WSTG-CRYP-03). Knows bcrypt only: a non-bcrypt hash never matches here.
+/// Old hashes from the previous Identity are handled by <see cref="UpgradingPasswordHasher"/>, which wraps this class.
 /// </summary>
 public sealed class BcryptPasswordHasher : IPasswordHasher
 {
@@ -22,7 +21,7 @@ public sealed class BcryptPasswordHasher : IPasswordHasher
         if (hash is null || !hash.IsBcrypt)
         {
             BCrypt.Net.BCrypt.Verify(password ?? string.Empty, DummyHash);
-            return hash is not null && !string.IsNullOrEmpty(password) && VerifyLegacy(password, hash);
+            return false;
         }
 
         if (string.IsNullOrEmpty(password))
@@ -40,7 +39,4 @@ public sealed class BcryptPasswordHasher : IPasswordHasher
 
     public bool NeedsRehash(PasswordHash hash) =>
         !hash.IsBcrypt || BCrypt.Net.BCrypt.PasswordNeedsRehash(hash.Value, WorkFactor);
-
-    /// <summary>The previous Identity's SHA check goes here when it is moved over; until then old hashes never match.</summary>
-    private static bool VerifyLegacy(string password, PasswordHash hash) => false;
 }

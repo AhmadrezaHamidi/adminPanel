@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
 using OmidBank.AdminPanel.Infrastructure.Services.Captcha;
 using OmidBank.AdminPanel.Infrastructure.Services.Captcha.Options;
@@ -11,11 +12,14 @@ using OmidBank.AdminPanel.Infrastructure.Services.Otp;
 using OmidBank.AdminPanel.Infrastructure.Services.Otp.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
 using OmidBank.AdminPanel.Infrastructure.Services.Passwords;
+using OmidBank.AdminPanel.Infrastructure.Services.SecurityEvents;
 using OmidBank.AdminPanel.Infrastructure.Services.Sessions;
 using OmidBank.AdminPanel.Infrastructure.Services.Sessions.Options;
 using OmidBank.AdminPanel.Infrastructure.Services.Shahkar;
 using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Options;
+using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Provider;
 using OmidBank.AdminPanel.Infrastructure.Services.Sms;
+using OmidBank.AdminPanel.Infrastructure.Services.Sms.OmidTech;
 using OmidBank.AdminPanel.Infrastructure.Services.Sms.Options;
 using OmidBank.AdminPanel.Infrastructure.Services.Tokens;
 using OmidBank.AdminPanel.Infrastructure.Services.Tokens.Options;
@@ -38,11 +42,23 @@ public static class DependencyInjectionExtension
         services.Configure<SessionRevocationOptions>(config.GetSection(SessionRevocationOptions.SectionName));
         services.AddDistributedMemoryCache();
 
-        services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+        // Adapter: رمز جدید bcrypt؛ هش قدیمی Identity با ILegacyPasswordVerifier چک و بعد از ورود bcrypt می‌شود.
+        services.AddSingleton<BcryptPasswordHasher>();
+        services.AddSingleton<ILegacyPasswordVerifier, Pbkdf2LegacyPasswordVerifier>();
+        services.AddSingleton<IPasswordHasher, UpgradingPasswordHasher>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         services.AddSingleton<IOtpCodeGenerator, OtpCodeGenerator>();
-        services.AddScoped<ISmsSender, SmsSender>();
+        // Adapter: پورت‌های ISmsSender و IIdentityVerifier روی کلاینت OmidTech و شاهکار.
+        services.AddScoped<OmidTechSmsClient>();
+        if (config.GetValue<bool>($"{OtpOptions.SectionName}:TestMode"))
+            services.AddScoped<ISmsSender, TestModeSmsSender>();
+        else
+            services.AddScoped<ISmsSender, OmidTechSmsSender>();
+        services.AddScoped<ShahkarClient>();
         services.AddScoped<IIdentityVerifier, ShahkarIdentityVerifier>();
+        // ترتیب مهم است: اول لاگ (هیچ‌وقت خطا نمی‌دهد)، بعد جدول append-only.
+        services.AddScoped<ISecurityEventSink, LogSecurityEventSink>();
+        services.AddScoped<ISecurityEventSink, DatabaseSecurityEventSink>();
         services.AddScoped<ICaptchaValidator, CaptchaValidator>();
         services.AddScoped<ICaptchaIssuer, CaptchaIssuer>();
         // TryAdd: اگر Host با ConnectionStrings:Redis نسخهٔ Redis را قبلاً ثبت کرده باشد، همان می‌ماند.

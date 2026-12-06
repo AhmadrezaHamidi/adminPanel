@@ -1,38 +1,23 @@
-using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Enums;
-using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Options;
+using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Provider;
 
 namespace OmidBank.AdminPanel.Infrastructure.Services.Shahkar;
 
-/// <summary>Does the mobile number belong to the national code? Any failure is <see cref="EIdentityMatch.Unavailable"/>.</summary>
+/// <summary>
+/// Adapter: <see cref="IIdentityVerifier"/> over <see cref="ShahkarClient"/>. Does the mobile number belong to the
+/// national code? Any failure is <see cref="EIdentityMatch.Unavailable"/>.
+/// </summary>
 public sealed class ShahkarIdentityVerifier(
-    IHttpClientFactory httpClientFactory,
-    IOptions<ShahkarOptions> options,
+    ShahkarClient client,
     ILogger<ShahkarIdentityVerifier> logger) : IIdentityVerifier
 {
     public async Task<EIdentityMatch> MatchAsync(string mobile, string nationalCode, CancellationToken ct)
     {
         try
         {
-            var client = httpClientFactory.CreateClient(ShahkarOptions.HttpClientName);
-            using var request = new HttpRequestMessage(HttpMethod.Post, options.Value.MatchPath.TrimStart('/'))
-            {
-                Content = JsonContent.Create(new { mobile, nationalCode })
-            };
-            if (!string.IsNullOrEmpty(options.Value.ApiKey))
-                request.Headers.Add("X-Api-Key", options.Value.ApiKey);
-
-            using var response = await client.SendAsync(request, ct);
-            if (!response.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Shahkar answered {StatusCode}", (int)response.StatusCode);
-                return EIdentityMatch.Unavailable;
-            }
-
-            var body = await response.Content.ReadFromJsonAsync<ShahkarMatchResponse>(ct);
+            var body = await client.MatchAsync(mobile, nationalCode, ct);
             return body is null ? EIdentityMatch.Unavailable
                 : body.IsMatched ? EIdentityMatch.Matched : EIdentityMatch.NotMatched;
         }
