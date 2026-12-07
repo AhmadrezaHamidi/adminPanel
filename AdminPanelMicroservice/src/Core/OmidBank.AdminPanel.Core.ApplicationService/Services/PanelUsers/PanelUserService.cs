@@ -5,6 +5,7 @@ using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.PanelUsers;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
+using OmidBank.AdminPanel.Core.Contracts.DAL.Branches;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
@@ -40,7 +41,8 @@ public class PanelUserService(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     SegregationOfDutiesPolicy<Guid> sod,
-    IApplicationsCommandRepository applications) : IPanelUserService
+    IApplicationsCommandRepository applications,
+    IBranchesCommandRepository branches) : IPanelUserService
 {
     public async Task<Result<PanelUserResponse>> Create(CreatePanelUserRequest request, CancellationToken ct)
     {
@@ -64,8 +66,12 @@ public class PanelUserService(
             if (assigned.Count != request.RoleIds.Distinct().Count())
                 return RoleNotFound();
 
+            var (branchName, branchMissing) = await ResolveBranchNameAsync(request.BranchCode, null, request.BranchName, ct);
+            if (branchMissing is not null)
+                return branchMissing;
+
             var details = PanelUserProfile.ToDetails(
-                request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName);
+                request.FullName, request.Email, request.UserCode, request.BranchCode, branchName);
             var user = PanelUser.Register(userName, nationalCode, mobile, details, password, hasher, now);
             user.AssignRoles(assigned, request.CompanyId, now);
             sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
@@ -94,8 +100,13 @@ public class PanelUserService(
                 user.Rename(userName, now);
             }
 
+            var (branchName, branchMissing) =
+                await ResolveBranchNameAsync(request.BranchCode, user.BranchCode?.Value, request.BranchName, ct);
+            if (branchMissing is not null)
+                return branchMissing;
+
             user.ChangeProfile(PanelUserProfile.ToDetails(
-                request.FullName, request.Email, request.UserCode, request.BranchCode, request.BranchName),
+                request.FullName, request.Email, request.UserCode, request.BranchCode, branchName),
                 await CurrentRolesAsync(user, ct), now);
             if (await AssignApplicationAsync(user, request.ApplicationId, now, ct) is { } missing)
                 return missing;
@@ -293,6 +304,29 @@ public class PanelUserService(
 
         user.AssignApplication(application, now);
         return null;
+    }
+
+    /// <summary>
+    /// کد شعبهٔ کاربر باید در فهرست مرجع شعب و فعال باشد؛ نام شعبه از همان فهرست گرفته می‌شود (نه از ورودی).
+    /// کد بدون تغییر (<paramref name="currentCode"/>) که هنوز در فهرست نیست رد نمی‌شود تا کاربرهای قدیمی ویرایش‌پذیر بمانند.
+    /// </summary>
+    private async Task<(string? Name, Result<PanelUserResponse>? Missing)> ResolveBranchNameAsync(string? code,
+        string? currentCode, string? requestedName, CancellationToken ct)
+    {
+        var branchCode = BranchCode.OfOptional(code);
+        if (branchCode is null)
+            return (null, null);
+
+        var branch = await branches.RetrieveByCodeAsync(branchCode.Value, ct);
+        if (branch is null)
+            return branchCode.Value == currentCode
+                ? (requestedName, null)
+                : (null, ServiceResults.NotFound<PanelUserResponse>(AdminPanelErrorCodes.BranchNotFound,
+                    AdminPanelErrorMessages.BranchNotFound));
+
+        if (branchCode.Value != currentCode)
+            branch.EnsureAcceptsUsers();
+        return (branch.Title, null);
     }
 
     private async Task<IReadOnlyCollection<Role>> CurrentRolesAsync(PanelUser user, CancellationToken ct) =>

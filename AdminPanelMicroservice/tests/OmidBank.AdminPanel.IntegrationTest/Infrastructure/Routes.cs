@@ -21,6 +21,7 @@ public static class Routes
     public const string RoleMatrix = "api/v1/roles/access-matrix";
     public const string Permissions = "api/v1/permissions";
     public const string Applications = "api/v1/applications";
+    public const string Branches = "api/v1/branches";
     public const string AccessReviews = "api/v1/access-reviews";
     public const string SecurityEvents = "api/v1/security-events";
 }
