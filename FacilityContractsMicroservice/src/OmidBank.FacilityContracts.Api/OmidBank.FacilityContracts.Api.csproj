@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <!-- همان کتابخانهٔ اعتبارسنجی توکن AdminPanel که ResourceSample دارد؛ بعداً می‌تواند NuGet شود. -->
+    <ProjectReference Include="..\..\..\ResourceSampleMicroservice\src\OmidBank.AdminPanel.Client\OmidBank.AdminPanel.Client.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OmidBank.FacilityContracts.Tests" />
+  </ItemGroup>
+</Project>
