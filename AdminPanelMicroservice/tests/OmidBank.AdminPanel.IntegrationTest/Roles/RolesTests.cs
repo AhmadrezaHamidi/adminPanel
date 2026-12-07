@@ -65,7 +65,7 @@ public class RolesTests(AdminPanelApiFactory factory) : ApiTest(factory)
     public async Task Create_refuses_a_member_whose_roles_would_mix_scopes()
     {
         var branchRole = await Given.RoleAsync(Build.Role([]) with { Scope = ERoleScope.Branch });
-        var member = await Given.UserAsync(Build.PanelUser(branchRole.Id) with { BranchCode = "1234" });
+        var member = await Given.UserAsync(Build.PanelUser(branchRole.Id) with { BranchCode = (await Given.BranchAsync()).Code });
 
         (await Create(Build.Role([], member.UserName) with { Scope = ERoleScope.Company }))
             .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RoleRejected);

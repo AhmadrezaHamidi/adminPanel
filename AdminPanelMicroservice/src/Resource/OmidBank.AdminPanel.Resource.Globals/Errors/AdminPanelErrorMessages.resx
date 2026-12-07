@@ -88,4 +88,10 @@
   <data name="ApplicationNameDuplicated" xml:space="preserve">
     <value>این نام Application قبلاً ثبت شده است</value>
   </data>
+  <data name="BranchNotFound" xml:space="preserve">
+    <value>شعبهٔ مورد نظر پیدا نشد</value>
+  </data>
+  <data name="BranchCodeDuplicated" xml:space="preserve">
+    <value>این کد شعبه قبلاً ثبت شده است</value>
+  </data>
 </root>

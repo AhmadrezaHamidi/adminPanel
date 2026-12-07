@@ -1,3 +1,5 @@
+using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
+using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Response;
 using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
@@ -23,6 +25,14 @@ public sealed class Given(AdminPanelApiFactory factory, Authenticator auth)
 
     public async Task<RoleDetailResponse> RoleAsync(CreateRoleRequest request) =>
         (await Admin.PostAsync<RoleDetailResponse>(Routes.Roles, request)).ShouldSucceed();
+
+    /// <summary>یک شعبهٔ تازه با کد یکتا در فهرست مرجع (کد شعبهٔ کاربر باید از این فهرست باشد).</summary>
+    public async Task<BranchResponse> BranchAsync(string title = "شعبه مرکزی") =>
+        (await Admin.PostAsync<BranchResponse>(Routes.Branches, new CreateBranchRequest
+        {
+            Code = Random.Shared.Next(100_000, 999_999).ToString(),
+            Title = title
+        })).ShouldSucceed();
 
     public async Task<PanelUserResponse> UserAsync(params string[] keys) =>
         await UserAsync(Build.PanelUser((await RoleAsync(keys)).Id));

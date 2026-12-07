@@ -175,6 +175,15 @@
   <data name="ApplicationInactiveException" xml:space="preserve">
     <value>این Application غیرفعال است و کاربر جدید نمی‌گیرد.</value>
   </data>
+  <data name="BranchCodeRequiredException" xml:space="preserve">
+    <value>کد شعبه الزامی است.</value>
+  </data>
+  <data name="BranchTitleInvalidException" xml:space="preserve">
+    <value>نام شعبه الزامی است و حداکثر ۱۰۰ نویسه دارد.</value>
+  </data>
+  <data name="BranchInactiveException" xml:space="preserve">
+    <value>این شعبه غیرفعال است و کاربر جدید نمی‌گیرد.</value>
+  </data>
   <data name="AccessReviewTitleInvalidException" xml:space="preserve">
     <value>عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد.</value>
   </data>
