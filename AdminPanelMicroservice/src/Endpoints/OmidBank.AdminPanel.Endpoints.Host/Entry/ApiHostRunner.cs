@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.HttpOverrides;
-using OmidBank.Common.Observability.Middlewares;
 using OmidBank.AdminPanel.Endpoints.Host.Development;
 using OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
 using OmidBank.AdminPanel.Endpoints.Host.IoC;
@@ -39,8 +38,6 @@ public static class ApiHostRunner
         app.UseHttpsRedirection();
         app.UseCors(IoCInitialization.CorsPolicy);
 
-        // Request logging and exception → status mapping from OmidBank.Common.
-        app.UseMiddleware<RequestSummaryMiddleware>();
         app.UseMiddleware<SecurityEventMiddleware>();
 
         app.MapControllers();

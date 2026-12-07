@@ -7,7 +7,7 @@
     <RootNamespace>OmidBank.Common</RootNamespace>
     <AssemblyName>OmidBank.Common</AssemblyName>
     <PackageId>OmidBank.Common</PackageId>
-    <Version>0.0.15-adminpanel.1</Version>
+    <Version>0.0.15-adminpanel.3</Version>
     <Authors>OmidBank.Common</Authors>
   </PropertyGroup>
 
@@ -17,14 +17,11 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
-    <PackageReference Include="Google.Protobuf" Version="3.36.2" />
-    <PackageReference Include="Grpc.AspNetCore.Server" Version="2.84.0" />
     <PackageReference Include="MediatR" Version="14.2.0" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Scrutor" Version="7.0.0" />
     <PackageReference Include="StackExchange.Redis" Version="3.4.0" />
-    <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
   </ItemGroup>
 
 </Project>

@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using OmidBank.Common.Cache.Abstraction;
 using OmidBank.Common.Cache.Enums;
-using OmidBank.Common.Observability.CommonLogging;
 using StackExchange.Redis;
 
 namespace OmidBank.Common.Cache.Service;
@@ -13,20 +12,13 @@ public class CacheService(
     ILogger<CacheService> logger,
     IEnumerable<IConnectionMultiplexer> redisServers) : ICacheService
 {
-    private const string CacheName = "distributed";
     private readonly IConnectionMultiplexer? _redis = redisServers.FirstOrDefault();
 
     public async Task<string?> ReadAsync(string cacheKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
 
-        var value = await cache.GetStringAsync(cacheKey);
-        if (value is null)
-            CommonCacheLog.CacheMiss(logger, CacheName, cacheKey);
-        else
-            CommonCacheLog.CacheHit(logger, CacheName, cacheKey);
-
-        return value;
+        return await cache.GetStringAsync(cacheKey);
     }
 
     public async Task<T?> ReadAsync<T>(string cacheKey)
@@ -56,15 +48,7 @@ public class CacheService(
 
         if (_redis is not null)
         {
-            try
-            {
-                return await _redis.GetDatabase().StringSetAsync(cacheKey, cacheValue, expiry, When.NotExists);
-            }
-            catch (Exception exception)
-            {
-                CommonCacheLog.CacheSetFailed(logger, CacheName, cacheKey, exception);
-                throw;
-            }
+            return await _redis.GetDatabase().StringSetAsync(cacheKey, cacheValue, expiry, When.NotExists);
         }
 
         if (await cache.GetStringAsync(cacheKey) is not null)
@@ -93,17 +77,9 @@ public class CacheService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
 
-        try
+        await cache.SetStringAsync(cacheKey, cacheValue, new DistributedCacheEntryOptions
         {
-            await cache.SetStringAsync(cacheKey, cacheValue, new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = expiration
-            });
-        }
-        catch (Exception exception)
-        {
-            CommonCacheLog.CacheSetFailed(logger, CacheName, cacheKey, exception);
-            throw;
-        }
+            AbsoluteExpirationRelativeToNow = expiration
+        });
     }
 }

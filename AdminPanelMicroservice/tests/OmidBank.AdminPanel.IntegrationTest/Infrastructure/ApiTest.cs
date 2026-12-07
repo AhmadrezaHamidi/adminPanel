@@ -1,4 +1,4 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Models;
+using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
 using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 

@@ -5,8 +5,6 @@ using OmidBank.Common.Controllers.Attributes;
 using OmidBank.Common.Cryptography;
 using OmidBank.Common.Cryptography.Abstraction;
 using OmidBank.Common.Helper.Http;
-using OmidBank.Common.Observability.Grpc;
-using OmidBank.Common.Observability.HttpClientHandler;
 
 namespace OmidBank.Common;
 
@@ -20,15 +18,6 @@ public static class DependencyInjection
             services.AddDistributedMemoryCache();
 
         services.AddSingleton<IEncryption, Encryption>();
-        services.AddSingleton<GrpcLoggingInterceptor>();
-        services.AddSingleton<GrpcCryptographyInterceptor>();
-        services.AddTransient<ExternalHttpLoggingHandler>();
-
-        services.AddGrpc(options =>
-        {
-            options.Interceptors.Add<GrpcCryptographyInterceptor>();
-            options.Interceptors.Add<GrpcLoggingInterceptor>();
-        });
 
         services.Scan(scan => scan
             .FromAssemblyOf<IHttpHelper>()
