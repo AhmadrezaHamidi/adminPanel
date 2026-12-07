@@ -216,5 +216,19 @@ namespace OmidBank.AdminPanel.Resource.Globals.Errors {
                 return ResourceManager.GetString("ApplicationNameDuplicated", resourceCulture)!;
             }
         }
+
+        /// <summary>شعبهٔ مورد نظر پیدا نشد</summary>
+        public static string BranchNotFound {
+            get {
+                return ResourceManager.GetString("BranchNotFound", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این کد شعبه قبلاً ثبت شده است</summary>
+        public static string BranchCodeDuplicated {
+            get {
+                return ResourceManager.GetString("BranchCodeDuplicated", resourceCulture)!;
+            }
+        }
     }
 }

@@ -420,6 +420,27 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
             }
         }
 
+        /// <summary>کد شعبه الزامی است.</summary>
+        internal static string BranchCodeRequiredException {
+            get {
+                return ResourceManager.GetString("BranchCodeRequiredException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>نام شعبه الزامی است و حداکثر ۱۰۰ نویسه دارد.</summary>
+        internal static string BranchTitleInvalidException {
+            get {
+                return ResourceManager.GetString("BranchTitleInvalidException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این شعبه غیرفعال است و کاربر جدید نمی‌گیرد.</summary>
+        internal static string BranchInactiveException {
+            get {
+                return ResourceManager.GetString("BranchInactiveException", resourceCulture)!;
+            }
+        }
+
         /// <summary>عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد.</summary>
         internal static string AccessReviewTitleInvalidException {
             get {

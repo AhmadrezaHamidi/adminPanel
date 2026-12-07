@@ -35,13 +35,14 @@ public class PanelAccessTests(AdminPanelApiFactory factory) : ApiTest(factory)
         {
             Scope = ERoleScope.Branch
         });
-        var user = await Given.UserAsync(Build.PanelUser(role.Id) with { BranchCode = "1234", BranchName = "شعبه مرکزی" });
+        var branch = await Given.BranchAsync("شعبه مرکزی");
+        var user = await Given.UserAsync(Build.PanelUser(role.Id) with { BranchCode = branch.Code });
         var client = await Auth.SignInFirstTimeAsync(user.UserName, TestData.TemporaryPassword);
 
         var me = (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed();
 
         me.ScopeType.Should().Be(ERoleScope.Branch);
-        me.ScopeId.Should().Be("1234");
+        me.ScopeId.Should().Be(branch.Code);
         me.BranchName.Should().Be("شعبه مرکزی");
     }
 

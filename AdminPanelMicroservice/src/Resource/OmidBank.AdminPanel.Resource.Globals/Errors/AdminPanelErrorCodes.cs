@@ -29,4 +29,7 @@ public static class AdminPanelErrorCodes
     public const string ApplicationNotFound = "Application-NotFound";
     public const string ApplicationDuplicated = "Application-Duplicate";
     public const string ApplicationRejected = "Application-Rejected";
+    public const string BranchNotFound = "Branch-NotFound";
+    public const string BranchDuplicated = "Branch-Duplicate";
+    public const string BranchRejected = "Branch-Rejected";
 }

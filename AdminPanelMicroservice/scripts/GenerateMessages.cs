@@ -93,6 +93,9 @@ var domain = new Catalog(
         Error("ApplicationNameInvalidException", "Applications", Kind.Invalid, "نام Application الزامی است: حداکثر ۵۰ نویسه از حروف کوچک انگلیسی، رقم، نقطه، خط تیره یا زیرخط."),
         Error("ApplicationTitleInvalidException", "Applications", Kind.Invalid, "عنوان Application الزامی است و حداکثر ۱۰۰ نویسه دارد."),
         Error("ApplicationInactiveException", "Applications", Kind.Rejected, "این Application غیرفعال است و کاربر جدید نمی‌گیرد."),
+        Error("BranchCodeRequiredException", "Branches", Kind.Invalid, "کد شعبه الزامی است."),
+        Error("BranchTitleInvalidException", "Branches", Kind.Invalid, "نام شعبه الزامی است و حداکثر ۱۰۰ نویسه دارد."),
+        Error("BranchInactiveException", "Branches", Kind.Rejected, "این شعبه غیرفعال است و کاربر جدید نمی‌گیرد."),
         Error("AccessReviewTitleInvalidException", "AccessReviews", Kind.Invalid, "عنوان بازبینی دسترسی الزامی است و حداکثر ۲۰۰ نویسه دارد."),
         Error("AccessReviewEmptyException", "AccessReviews", Kind.Invalid, "بازبینی دسترسی بدون عضویت نقش قابل شروع نیست."),
         Error("AccessReviewClosedException", "AccessReviews", Kind.Rejected, "این بازبینی دسترسی بسته شده است."),
@@ -132,6 +135,8 @@ var application = new Catalog(
         Label("AccessReviewNotFound", "بازبینی دسترسی پیدا نشد"),
         Label("ApplicationNotFound", "Application مورد نظر پیدا نشد"),
         Label("ApplicationNameDuplicated", "این نام Application قبلاً ثبت شده است"),
+        Label("BranchNotFound", "شعبهٔ مورد نظر پیدا نشد"),
+        Label("BranchCodeDuplicated", "این کد شعبه قبلاً ثبت شده است"),
     ]);
 
 const string DomainProject = "src/Core/OmidBank.AdminPanel.Core.Domain";
