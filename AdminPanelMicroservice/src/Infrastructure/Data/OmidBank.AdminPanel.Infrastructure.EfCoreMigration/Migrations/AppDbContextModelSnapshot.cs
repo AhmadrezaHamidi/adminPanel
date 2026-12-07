@@ -370,6 +370,9 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(45)");
 
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("ModifiedAt")
                         .HasColumnType("datetime2");
 

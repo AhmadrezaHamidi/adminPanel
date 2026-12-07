@@ -1,4 +1,7 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using OmidBank.Common.Data.Abstraction;
+using OmidBank.Common.Exceptions;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
 using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
@@ -6,12 +9,15 @@ using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
 using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
 using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Abstractions;
 using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.AdminPanel.Core.Domain.Common;
 using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
 using OmidBank.AdminPanel.Core.Domain.PanelSessions;
 using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
 using OmidBank.AdminPanel.Resource.Globals.Errors;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelAccess;
@@ -20,6 +26,8 @@ namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelAccess;
 /// Formerly PanelAccessProvider: keys = <see cref="Domain.Permissions.Permission.Key"/> of the active permissions of
 /// the user's active roles; scope from those roles (<see cref="PanelUser.ResolveScope"/>). No key while the
 /// password is temporary (AUTH-03). Every failure is the same 401; the reason goes to the log only.
+/// Idle timeout: a session idle for <see cref="LoginOptions.IdleTimeout"/> is ended here; a successful resolve
+/// moves <see cref="PanelSession.LastSeenAt"/> forward (at most once per <see cref="PanelSession.TouchInterval"/>).
 /// </summary>
 public class PanelAccessService(
     ISessionIdIssuer sessionIds,
@@ -27,6 +35,9 @@ public class PanelAccessService(
     IPanelUsersCommandRepository users,
     IRolesCommandRepository roles,
     IPermissionsQueryRepository permissionsQuery,
+    ISecurityEventLog securityLog,
+    IUnitOfWork unitOfWork,
+    IOptions<LoginOptions> options,
     TimeProvider timeProvider,
     ILogger<PanelAccessService> logger) : IPanelAccessService
 {
@@ -41,6 +52,17 @@ public class PanelAccessService(
             return Denied("no session for this id");
 
         var userId = session.PanelUserId;
+
+        if (session.EndIfIdle(options.Value.IdleTimeout, now))
+        {
+            await sessions.UpdateAsync([session], ct);
+            await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, session.PanelUserId, null,
+                $"{ESessionEndReason.IdleTimeout}: 1 session(s)", ct);
+            await SaveIgnoringConflictAsync(ct);
+            logger.LogWarning("Panel session {SessionId} refused: idle timeout", session.BusinessId);
+            return ServiceResults.Failure<PanelAccessResponse>(EErrorCategory.Unauthorized,
+                AdminPanelErrorCodes.SessionInvalid, AdminPanelErrorMessages.SessionInvalid);
+        }
 
         try
         {
@@ -80,6 +102,12 @@ public class PanelAccessService(
             return Denied("inconsistent scope");
         }
 
+        if (session.Touch(options.Value.IdleTimeout, now))
+        {
+            await sessions.UpdateAsync([session], ct);
+            await SaveIgnoringConflictAsync(ct);
+        }
+
         return ServiceResults.Success(new PanelAccessResponse
         {
             UserId = user.BusinessId,
@@ -96,6 +124,22 @@ public class PanelAccessService(
                 : keys.Select(key => key.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             MustChangePassword = user.MustChangePassword
         });
+    }
+
+    /// <summary>
+    /// Two parallel requests of one session can both touch it; the second save then hits RowVersion. Either write
+    /// is enough (LastSeenAt / the ended state is already stored), so the conflict is not the request's failure.
+    /// </summary>
+    private async Task SaveIgnoringConflictAsync(CancellationToken ct)
+    {
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            logger.LogDebug("Panel session touch skipped: saved by a parallel request");
+        }
     }
 
     private Result<PanelAccessResponse> Denied(string reason)
