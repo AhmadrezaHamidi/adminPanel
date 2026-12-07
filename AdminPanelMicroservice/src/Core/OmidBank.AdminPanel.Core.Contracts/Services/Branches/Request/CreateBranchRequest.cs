@@ -9,16 +9,3 @@ public record CreateBranchRequest : BaseRequest
 
     public string Title { get; set; } = null!;
 }
-
-/// <summary>کد شعبه بعد از ساخت تغییر نمی‌کند؛ فقط نام.</summary>
-public record UpdateBranchRequest : BaseRequest
-{
-    public Guid Id { get; set; }
-
-    public string Title { get; set; } = null!;
-}
-
-public record BranchListRequest : PagedRequest
-{
-    public bool? IsActive { get; set; }
-}

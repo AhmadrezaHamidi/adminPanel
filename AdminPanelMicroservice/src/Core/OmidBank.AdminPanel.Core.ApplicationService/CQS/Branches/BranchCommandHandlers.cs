@@ -6,16 +6,6 @@ using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Response;
 
 namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.Branches;
 
-public sealed record CreateBranchCommand(CreateBranchRequest Request) : IRequest<Result<BranchResponse>>;
-
-public sealed record UpdateBranchCommand(UpdateBranchRequest Request) : IRequest<Result<BranchResponse>>;
-
-public sealed record SetActiveBranchCommand(Guid Id, bool IsActive) : IRequest<Result<BranchResponse>>;
-
-public sealed record GetBranchQuery(Guid Id) : IRequest<Result<BranchResponse>>;
-
-public sealed record ListBranchesQuery(BranchListRequest Request) : IRequest<Result<PagedResponse<BranchResponse>>>;
-
 /// <summary>Every MediatR message of the Branch module; each goes straight to <see cref="IBranchCatalogService"/>.</summary>
 public sealed class BranchCommandHandlers(IBranchCatalogService service) :
     IRequestHandler<CreateBranchCommand, Result<BranchResponse>>,
