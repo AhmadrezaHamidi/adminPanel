@@ -1,6 +1,6 @@
 ﻿<#
   تست End-to-End صفحهٔ «دانلود قرارداد تسهیلات»: ورود واقعی هر کاربر به AdminPanel (کپچا → رمز → تغییر رمز موقت → پیامک)
-  و صدا زدن سرویس قرارداد با همان توکن. اول New-PanelRolesAndUsers.ps1 را اجرا کنید.
+  و صدا زدن سرویس قرارداد با همان نشست (کوکی، مثل مرورگر؛ توکنی وجود ندارد). اول New-PanelRolesAndUsers.ps1 را اجرا کنید.
 
     .\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200 -CaptchaFromRedis -OtpCode 123456
 
@@ -19,9 +19,19 @@ $ErrorActionPreference = "Stop"
 $script:failed = 0
 $script:passed = 0
 
-function Send([string]$Method, [string]$Url, [string]$UserAgent, [string]$Token, $Body = $null, [string]$OutFile) {
+# نشست = کوکی‌های __Host-AdminPanel.Sid و __Host-AdminPanel.Csrf که login/otp می‌گذارد. کوکی‌ها Secure هستند و
+# PowerShell آن‌ها را روی http نمی‌فرستد، پس مثل مرورگر روی HTTPS، دستی در هدر Cookie می‌فرستیم؛ X-CSRF-Token هم مثل Frontend.
+function SessionFrom($Headers) {
+    $raw = @($Headers["Set-Cookie"]) -join "`n"
+    $sid = [regex]::Match($raw, '__Host-AdminPanel\.Sid=([^;,\s]+)').Groups[1].Value
+    $csrf = [regex]::Match($raw, '__Host-AdminPanel\.Csrf=([^;,\s]+)').Groups[1].Value
+    if (-not $sid) { return $null }
+    return @{ cookie = "__Host-AdminPanel.Sid=$sid; __Host-AdminPanel.Csrf=$csrf"; csrf = $csrf; sid = $sid }
+}
+
+function Send([string]$Method, [string]$Url, [string]$UserAgent, $Session, $Body = $null, [string]$OutFile) {
     $req = @{ Method = $Method; Uri = $Url; UserAgent = $UserAgent; Headers = @{ "X-Client-User-Agent" = $UserAgent } }
-    if ($Token) { $req.Headers.Authorization = "Bearer $Token" }
+    if ($Session) { $req.Headers.Cookie = $Session.cookie; $req.Headers["X-CSRF-Token"] = $Session.csrf }
     if ($Body -ne $null) {
         $req.Body = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 5))
         $req.ContentType = "application/json; charset=utf-8"
@@ -31,7 +41,7 @@ function Send([string]$Method, [string]$Url, [string]$UserAgent, [string]$Token,
         $r = Invoke-WebRequest @req -UseBasicParsing
         $json = $null
         if ($r.Content -and ($r.Headers["Content-Type"] -join "") -match "json") { $json = $r.Content | ConvertFrom-Json }
-        return [pscustomobject]@{ status = [int]$r.StatusCode; json = $json }
+        return [pscustomobject]@{ status = [int]$r.StatusCode; json = $json; headers = $r.Headers; text = $r.Content }
     } catch {
         $code = 0
         if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
@@ -65,7 +75,12 @@ function Login([string]$UserName, [string]$UserAgent) {
         }
         $code = $OtpCode; if (-not $code) { $code = Read-Host "SMS code for $UserName" }
         $otp = Send POST "$api/login/otp" $UserAgent $null @{ otpTracker = $tracker; code = $code }
-        if ($otp.json.isSuccess) { return $otp.json.data.token }
+        if ($otp.json.isSuccess) {
+            Check "$($UserName): login/otp body has no token or session id" ($otp.text -notmatch '"(token|sessionId)"\s*:\s*"')
+            $session = SessionFrom $otp.headers
+            Check "$($UserName): login/otp set the session cookies" ($session -and $session.csrf)
+            return $session
+        }
     }
     throw "Login failed for $UserName"
 }
@@ -81,12 +96,15 @@ $cases = @(
     @{ user = "branch001.user"; scope = 1; scopeId = "001"; total = 2; branches = 1; otherBranchFile = 404 }
 )
 
-Check "no token -> 401" ((Send GET $fc "e2e" $null).status -eq 401)
+Check "no session -> 401" ((Send GET $fc "e2e" $null).status -eq 401)
 
 foreach ($c in $cases) {
     $ua = "E2E-Test/$($c.user)"
     Write-Host "--- $($c.user)" -ForegroundColor Cyan
     $token = Login $c.user $ua
+    $bearer = try { [int](Invoke-WebRequest -Uri $me -UserAgent $ua -Headers @{ Authorization = "Bearer $($token.sid)" } -UseBasicParsing).StatusCode }
+              catch { [int]$_.Exception.Response.StatusCode }
+    Check "$($c.user): Bearer header is ignored (session cookie only)" ($bearer -eq 401) "got $bearer"
 
     $access = (Send GET $me $ua $token).json.data
     $scopeOk = ($access.scopeType -eq $c.scope -or $access.scopeType -eq @("Global", "Branch")[$c.scope])

@@ -38,7 +38,6 @@ public static class HealthCheckExtension
     public static IServiceCollection AddHealthCheckExtension(this IServiceCollection services, IConfiguration configuration)
     {
         var sqlConnection = configuration.GetConnectionString("DefaultConnection");
-        var signingKey = configuration["Jwt:SigningKey"];
         var smsBaseUrl = configuration["Sms:BaseUrl"];
 
         var healthChecks = services.AddHealthChecks()
@@ -47,14 +46,12 @@ public static class HealthCheckExtension
                 var missing = new List<string>();
                 if (string.IsNullOrEmpty(sqlConnection))
                     missing.Add("'Sql connection string'");
-                if (string.IsNullOrEmpty(signingKey))
-                    missing.Add("'Jwt:SigningKey'");
                 if (string.IsNullOrEmpty(smsBaseUrl) && !configuration.GetValue<bool>("Otp:TestMode"))
                     missing.Add("'Sms:BaseUrl'");
 
                 return missing.Count > 0
                     ? HealthCheckResult.Unhealthy($"Missing configuration: {string.Join(',', missing)}")
-                    : HealthCheckResult.Healthy("Sql-server, JWT and SMS are configured");
+                    : HealthCheckResult.Healthy("Sql-server and SMS are configured");
             });
 
         if (!string.IsNullOrEmpty(sqlConnection))

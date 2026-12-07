@@ -10,9 +10,9 @@ public interface IRequestContext
 
     string? Path { get; }
 
-    /// <summary>Bearer header or the token cookie.</summary>
-    string? AccessToken { get; }
+    /// <summary>The session id from the HttpOnly session cookie (no Bearer token any more).</summary>
+    string? SessionId { get; }
 
-    /// <summary>The signed-in panel user, once the panel authorization filter resolved the token.</summary>
+    /// <summary>The signed-in panel user, once the panel authorization filter resolved the session.</summary>
     Guid? CurrentUserId { get; }
 }

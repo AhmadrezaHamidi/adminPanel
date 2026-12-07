@@ -1,11 +1,13 @@
 using System.Net.Http.Headers;
 using System.Text;
 using Newtonsoft.Json;
+using OmidBank.AdminPanel.Endpoints.WebApi.Security;
 
 namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
 
 /// <summary>
-/// HTTP client of the API, as the panel uses it: a fixed browser User-Agent and, once signed in, a Bearer token.
+/// HTTP client of the API, as the panel uses it: a fixed browser User-Agent and, once signed in, the session cookies
+/// (kept by the factory's cookie container) plus the CSRF header on every POST/PUT/DELETE.
 /// Bodies go through Newtonsoft, like the host's own formatters.
 /// </summary>
 public sealed class ApiClient
@@ -23,14 +25,39 @@ public sealed class ApiClient
 
     public HttpClient Http { get; }
 
-    public string? Token { get; private set; }
+    /// <summary>The HttpOnly session cookie's value (tests only: a browser's script never sees it).</summary>
+    public string? SessionId { get; private set; }
 
-    public ApiClient WithToken(string token)
+    /// <summary>The CSRF cookie's value, sent back as <c>X-CSRF-Token</c>, like the frontend does.</summary>
+    public string? Csrf { get; private set; }
+
+    /// <summary>Remembers the cookies that login/otp set; the cookie container already sends them.</summary>
+    public ApiClient Remember(HttpResponseHeaders loginAnswer)
     {
-        Token = token;
-        Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        SessionId = CookieValue(loginAnswer, PanelSessionCookies.SessionName);
+        Csrf = CookieValue(loginAnswer, PanelSessionCookies.CsrfName);
         return this;
     }
+
+    /// <summary>Sends another client's session cookie by hand (a stolen cookie, or a service forwarding it).</summary>
+    public ApiClient WithSession(string sessionId, string? csrf = null)
+    {
+        SessionId = sessionId;
+        Csrf = csrf;
+        var cookie = $"{PanelSessionCookies.SessionName}={sessionId}";
+        if (csrf is not null)
+            cookie += $"; {PanelSessionCookies.CsrfName}={csrf}";
+        Http.DefaultRequestHeaders.Remove("Cookie");
+        Http.DefaultRequestHeaders.Add("Cookie", cookie);
+        return this;
+    }
+
+    public static string? CookieValue(HttpResponseHeaders headers, string name) =>
+        headers.TryGetValues("Set-Cookie", out var cookies)
+            ? cookies.Where(c => c.StartsWith(name + "=", StringComparison.Ordinal))
+                .Select(c => c[(name.Length + 1)..].Split(';')[0])
+                .LastOrDefault(v => v.Length > 0)
+            : null;
 
     public Task<ApiResponse<T>> GetAsync<T>(string url) => SendAsync<T>(HttpMethod.Get, url, null);
 
@@ -41,6 +68,8 @@ public sealed class ApiClient
     public async Task<ApiResponse<T>> SendAsync<T>(HttpMethod method, string url, object? body)
     {
         using var request = new HttpRequestMessage(method, url);
+        if (Csrf is not null && method != HttpMethod.Get)
+            request.Headers.Add(PanelSessionCookies.CsrfHeader, Csrf);
         if (body is not null)
             request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
 

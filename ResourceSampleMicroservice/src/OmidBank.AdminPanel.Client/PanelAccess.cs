@@ -23,8 +23,11 @@ public sealed record PanelAccess(
     IReadOnlyList<string> Keys,
     bool MustChangePassword);
 
-/// <summary>آنچه در کش می‌ماند: یا دسترسی، یا «رد شد» (نشست بسته یا توکن نامعتبر در AdminPanel).</summary>
-public sealed record CachedAccess(PanelAccess? Access)
+/// <summary>
+/// آنچه در کش می‌ماند: یا دسترسی، یا «رد شد» (نشست بسته یا نامعتبر در AdminPanel). <see cref="CreatedAt"/> برای
+/// کنار گذاشتن مدخل‌های ساخته‌شده پیش از پیام لغو نشست است.
+/// </summary>
+public sealed record CachedAccess(PanelAccess? Access, DateTimeOffset CreatedAt = default)
 {
     public static readonly CachedAccess Denied = new((PanelAccess?)null);
 }

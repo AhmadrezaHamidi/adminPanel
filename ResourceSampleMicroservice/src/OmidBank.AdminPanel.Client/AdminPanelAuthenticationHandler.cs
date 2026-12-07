@@ -10,7 +10,8 @@ namespace OmidBank.AdminPanel.Client;
 
 /// <summary>
 /// Authentication scheme «AdminPanel»:
-/// ۱) خواندن توکن (Bearer یا کوکی)، ۲) اعتبارسنجی محلی JWT، ۳) گرفتن دسترسی از کش یا AdminPanel، ۴) ساخت ClaimsPrincipal.
+/// ۱) خواندن شناسهٔ نشست از کوکی HttpOnly، ۲) بررسی شکل آن و CSRF (برای POST/PUT/PATCH/DELETE)، ۳) گرفتن دسترسی از کش
+/// یا AdminPanel، ۴) ساخت ClaimsPrincipal. بدون هدر CSRF درست پاسخ 403 است.
 /// اگر AdminPanel در دسترس نباشد، پاسخ 503 است نه 401، تا Frontend کاربر را بی‌دلیل از سیستم بیرون نیندازد.
 /// </summary>
 public sealed class AdminPanelAuthenticationHandler(
@@ -18,28 +19,34 @@ public sealed class AdminPanelAuthenticationHandler(
     ILoggerFactory loggerFactory,
     UrlEncoder encoder,
     IOptions<AdminPanelAuthOptions> panelOptions,
-    LocalTokenValidator validator,
     PanelAccessCache accessCache)
     : AuthenticationHandler<AuthenticationSchemeOptions>(schemeOptions, loggerFactory, encoder)
 {
     public const string SchemeName = "AdminPanel";
     private const string UnavailableItem = "AdminPanel.Unavailable";
+    private const string CsrfItem = "AdminPanel.CsrfRejected";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var token = IncomingToken.Read(Request, panelOptions.Value.CookieName);
-        if (token is null)
+        var o = panelOptions.Value;
+        var sessionId = IncomingSession.Read(Request, o.CookieName);
+        if (sessionId is null)
             return AuthenticateResult.NoResult();
 
-        var valid = await validator.ValidateAsync(token);
-        if (valid is null)
-            return AuthenticateResult.Fail("Invalid token.");
+        if (!IncomingSession.IsWellFormed(sessionId))
+            return AuthenticateResult.Fail("Malformed session id.");
+
+        if (!IncomingSession.CsrfAllows(Request, o.CsrfCookieName, o.CsrfHeaderName))
+        {
+            Context.Items[CsrfItem] = true;
+            return AuthenticateResult.Fail("Missing or wrong CSRF header.");
+        }
 
         CachedAccess cached;
         try
         {
-            cached = await accessCache.GetAsync(token, valid.Value, IncomingToken.ClientUserAgent(Request),
-                Request.Headers[IncomingToken.CorrelationHeader].ToString(), Context.RequestAborted);
+            cached = await accessCache.GetAsync(sessionId, IncomingSession.ClientUserAgent(Request),
+                Request.Headers[IncomingSession.CorrelationHeader].ToString(), Context.RequestAborted);
         }
         catch (AdminPanelUnavailableException ex)
         {
@@ -48,7 +55,7 @@ public sealed class AdminPanelAuthenticationHandler(
             return AuthenticateResult.Fail(ex);
         }
 
-        if (cached.Access is not { } access || access.UserId != valid.Value.UserId)
+        if (cached.Access is not { } access)
             return AuthenticateResult.Fail("Session ended.");
 
         return AuthenticateResult.Success(new AuthenticationTicket(ToPrincipal(access), SchemeName));
@@ -68,8 +75,9 @@ public sealed class AdminPanelAuthenticationHandler(
             return;
         }
 
-        Response.StatusCode = StatusCodes.Status401Unauthorized;
-        Response.Headers.WWWAuthenticate = "Bearer";
+        Response.StatusCode = Context.Items.ContainsKey(CsrfItem)
+            ? StatusCodes.Status403Forbidden
+            : StatusCodes.Status401Unauthorized;
     }
 
     internal static ClaimsPrincipal ToPrincipal(PanelAccess access)

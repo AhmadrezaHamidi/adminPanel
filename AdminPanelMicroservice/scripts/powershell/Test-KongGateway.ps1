@@ -73,6 +73,9 @@ $pre = @{ Origin = $AllowedOrigin; "Access-Control-Request-Method" = "POST"; "Ac
 $r = Send OPTIONS "/gateway/adminpanel/api/v1/authentication/login" $pre
 Check "CORS preflight from allowed origin" (($r.status -eq 200 -or $r.status -eq 204) -and (Header $r "Access-Control-Allow-Origin") -eq $AllowedOrigin) "got $($r.status) $(Header $r 'Access-Control-Allow-Origin')"
 Check "CORS allows credentials" ((Header $r "Access-Control-Allow-Credentials") -eq "true")
+$pre["Access-Control-Request-Headers"] = "content-type,x-csrf-token"
+$r = Send OPTIONS "/gateway/adminpanel/api/v1/roles" $pre
+Check "CORS allows the X-CSRF-Token header (session cookies)" ((Header $r "Access-Control-Allow-Headers") -match "X-CSRF-Token") (Header $r "Access-Control-Allow-Headers")
 $pre.Origin = "https://evil.example"
 $r = Send OPTIONS "/gateway/adminpanel/api/v1/authentication/login" $pre
 Check "CORS preflight from other origin not allowed" ((Header $r "Access-Control-Allow-Origin") -ne "https://evil.example") (Header $r "Access-Control-Allow-Origin")

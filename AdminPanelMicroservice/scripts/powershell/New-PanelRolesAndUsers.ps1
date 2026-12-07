@@ -5,8 +5,9 @@
   اجرا (کاربر باید admin.permissions.write، admin.roles.write و admin.users.write داشته باشد):
     .\New-PanelRolesAndUsers.ps1 -BaseUrl http://localhost:7095 -UserName panel.owner -Password "<رمز>"
       → کپچا در یک فایل PNG ذخیره می‌شود و مقدارش را می‌پرسد؛ اگر رمز موقت باشد رمز جدید و بعد کد پیامک را می‌پرسد.
-    یا با توکن آماده (همان مرورگر/UserAgent که توکن را گرفته، چون نشست به دستگاه بسته است: SESS-07):
-    .\New-PanelRolesAndUsers.ps1 -BaseUrl http://localhost:7095 -Token "<access token>" -UserAgent "<User-Agent همان کلاینت>"
+    یا با نشست آماده (مقدار کوکی‌های __Host-AdminPanel.Sid و __Host-AdminPanel.Csrf از DevTools مرورگر، با همان UserAgent
+    چون نشست به دستگاه بسته است: SESS-07):
+    .\New-PanelRolesAndUsers.ps1 -BaseUrl http://localhost:7095 -SessionId "<Sid>" -Csrf "<Csrf>" -UserAgent "<User-Agent همان مرورگر>"
     روی سیستم توسعه با Redis محلی: -CaptchaFromRedis (کپچا را از redis-cli می‌خواند).
 
   نقش‌ها:
@@ -17,7 +18,8 @@
 #>
 param(
     [string]$BaseUrl = "http://localhost:7095",
-    [string]$Token,
+    [string]$SessionId,
+    [string]$Csrf,
     [string]$UserName,
     [string]$Password,
     [string]$NewPassword,
@@ -69,16 +71,24 @@ function Login() {
         if ($c.data.otpTracker) { $tracker = $c.data.otpTracker }
     }
     if (-not $OtpCode) { $OtpCode = Read-Host "SMS code (TestMode: 123456)" }
-    $o = Call POST "authentication/login/otp" @{ otpTracker = $tracker; code = $OtpCode }
-    if (-not $o.isSuccess) { throw "otp failed: $($o.error)" }
-    return $o.data.token
+    # login/otp فقط کوکی می‌دهد (Session-based، بدون توکن)، پس Set-Cookie را از هدر پاسخ می‌خوانیم.
+    $o = Invoke-WebRequest -Method POST -Uri "$api/authentication/login/otp" -Headers $headers -UserAgent $UserAgent -UseBasicParsing `
+        -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes((@{ otpTracker = $tracker; code = $OtpCode } | ConvertTo-Json)))
+    if (-not ($o.Content | ConvertFrom-Json).isSuccess) { throw "otp failed: $($o.Content)" }
+    $raw = @($o.Headers["Set-Cookie"]) -join "`n"
+    return @(
+        [regex]::Match($raw, '__Host-AdminPanel\.Sid=([^;,\s]+)').Groups[1].Value,
+        [regex]::Match($raw, '__Host-AdminPanel\.Csrf=([^;,\s]+)').Groups[1].Value)
 }
 
-if (-not $Token) {
-    if (-not $UserName -or -not $Password) { throw "Give -Token, or -UserName and -Password." }
-    $Token = Login
+if (-not $SessionId) {
+    if (-not $UserName -or -not $Password) { throw "Give -SessionId and -Csrf, or -UserName and -Password." }
+    $SessionId, $Csrf = Login
+    if (-not $SessionId) { throw "login/otp did not set the session cookie." }
 }
-$headers.Authorization = "Bearer $Token"
+# مثل مرورگر: کوکی‌های Secure را دستی می‌فرستیم (PowerShell آن‌ها را روی http نمی‌فرستد) و X-CSRF-Token برای POST/PUT.
+$headers.Cookie = "__Host-AdminPanel.Sid=$SessionId; __Host-AdminPanel.Csrf=$Csrf"
+$headers["X-CSRF-Token"] = $Csrf
 
 function AllPermissions() {
     $r = Call GET "permissions?Page=1&PageSize=200"

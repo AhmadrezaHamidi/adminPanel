@@ -28,20 +28,8 @@ public sealed class HttpRequestContext(IHttpContextAccessor accessor) : IRequest
 
     public string? Path => Http?.Request.Path.Value;
 
-    public string? AccessToken
-    {
-        get
-        {
-            if (Http is null)
-                return null;
-
-            var header = Http.Request.Headers.Authorization.ToString();
-            if (header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                return header["Bearer ".Length..].Trim();
-
-            return Http.Request.Cookies.TryGetValue(PanelTokenCookie.Name, out var cookie) ? cookie : null;
-        }
-    }
+    /// <summary>Only the HttpOnly session cookie; an Authorization header is ignored (session-based login).</summary>
+    public string? SessionId => Http is null ? null : PanelSessionCookies.ReadSessionId(Http.Request);
 
     public Guid? CurrentUserId => (Http?.Items[AccessItemKey] as PanelAccessResponse)?.UserId;
 }

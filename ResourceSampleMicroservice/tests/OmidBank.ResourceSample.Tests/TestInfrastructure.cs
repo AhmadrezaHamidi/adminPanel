@@ -8,41 +8,23 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
 using OmidBank.AdminPanel.Client;
 
 namespace OmidBank.ResourceSample.Tests;
 
-/// <summary>توکن‌هایی مثل JwtAccessTokenIssuer در AdminPanel.</summary>
+/// <summary>شناسه‌های نشست مثل RandomSessionIdIssuer در AdminPanel (۳۲ بایت تصادفی، Base64Url).</summary>
 internal static class TestTokens
 {
-    public const string Key = "test-only-signing-key-0123456789-abcdefghij";
-    public const string Issuer = "OmidBank.AdminPanel";
-    public const string Audience = "OmidBank.Panel";
+    public const string CookieName = "__Host-AdminPanel.Sid";
+    public const string CsrfCookieName = "__Host-AdminPanel.Csrf";
+    public const string CsrfHeader = "X-CSRF-Token";
 
-    public static string Issue(Guid userId, TimeSpan? lifetime = null, string key = Key, string issuer = Issuer)
-    {
-        var now = DateTime.UtcNow;
-        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
-        {
-            Issuer = issuer,
-            Audience = Audience,
-            Subject = new ClaimsIdentity([
-                new Claim("sub", userId.ToString()),
-                new Claim("jti", Guid.NewGuid().ToString("N")),
-                new Claim("unique_name", "tester")
-            ]),
-            NotBefore = now.AddMinutes(-1),
-            IssuedAt = now.AddMinutes(-1),
-            Expires = now.Add(lifetime ?? TimeSpan.FromHours(1)),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
-                SecurityAlgorithms.HmacSha256)
-        });
-    }
+    /// <summary><paramref name="userId"/> فقط برای خوانایی تست است؛ شناسهٔ نشست چیزی از کاربر ندارد.</summary>
+    public static string Issue(Guid userId) => System.Buffers.Text.Base64Url.EncodeToString(
+        System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
 }
 
-/// <summary>AdminPanel ساختگی: برای هر توکن یک پاسخ، و شمارش تماس‌ها.</summary>
+/// <summary>AdminPanel ساختگی: برای هر شناسهٔ نشست (کوکی) یک پاسخ، و شمارش تماس‌ها.</summary>
 internal sealed class FakeAdminPanel : HttpMessageHandler
 {
     private readonly ConcurrentDictionary<string, Func<HttpResponseMessage>> _answers = new();
@@ -50,6 +32,7 @@ internal sealed class FakeAdminPanel : HttpMessageHandler
 
     public int Calls => _calls;
     public string? LastClientUserAgent { get; private set; }
+    public string? LastCookie { get; private set; }
     public HttpStatusCode? FailWith { get; set; }
 
     public void Allow(string token, PanelAccess access) => _answers[token] = () => Json(new { isSuccess = true, data = access, statusCode = 1 });
@@ -66,7 +49,9 @@ internal sealed class FakeAdminPanel : HttpMessageHandler
         if (FailWith is { } status)
             return Task.FromResult(new HttpResponseMessage(status));
 
-        var token = request.Headers.Authorization?.Parameter ?? string.Empty;
+        LastCookie = request.Headers.TryGetValues("Cookie", out var cookies) ? string.Join("; ", cookies) : null;
+        var prefix = TestTokens.CookieName + "=";
+        var token = LastCookie is { } c && c.StartsWith(prefix, StringComparison.Ordinal) ? c[prefix.Length..] : string.Empty;
         return Task.FromResult(_answers.TryGetValue(token, out var answer)
             ? answer()
             : new HttpResponseMessage(HttpStatusCode.Unauthorized));
@@ -90,19 +75,27 @@ internal sealed class SampleApp(FakeAdminPanel adminPanel, string? redis = null,
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Redis", redis ?? string.Empty);
         builder.UseSetting("AdminPanel:BaseUrl", "http://admin-panel.test");
-        builder.UseSetting("AdminPanel:SigningKey", TestTokens.Key);
         builder.UseSetting("AdminPanel:RevocationChannel", $"test:revoked:{instance}");
         builder.UseSetting("AdminPanel:Resilience:Retry:Delay", "00:00:00.010");
         builder.ConfigureTestServices(services =>
             services.AddHttpClient<AdminPanelAccessClient>().ConfigurePrimaryHttpMessageHandler(() => AdminPanel));
     }
 
-    public HttpClient ClientWith(string? token, string userAgent = "Mozilla/5.0 test")
+    /// <summary>مثل مرورگر: کوکی نشست و کوکی CSRF؛ <paramref name="csrfHeader"/> همان چیزی است که Frontend در هدر می‌فرستد.</summary>
+    public HttpClient ClientWith(string? token, string userAgent = "Mozilla/5.0 test", string? csrf = "csrf-value",
+        string? csrfHeader = "csrf-value")
     {
         var client = CreateClient();
         client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
         if (token is not null)
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        {
+            var cookie = $"{TestTokens.CookieName}={token}";
+            if (csrf is not null)
+                cookie += $"; {TestTokens.CsrfCookieName}={csrf}";
+            client.DefaultRequestHeaders.Add("Cookie", cookie);
+        }
+        if (csrfHeader is not null)
+            client.DefaultRequestHeaders.Add(TestTokens.CsrfHeader, csrfHeader);
         return client;
     }
 }

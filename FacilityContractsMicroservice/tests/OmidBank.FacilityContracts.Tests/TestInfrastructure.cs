@@ -8,41 +8,21 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
 using OmidBank.AdminPanel.Client;
 
 namespace OmidBank.FacilityContracts.Tests;
 
-/// <summary>توکن‌هایی مثل JwtAccessTokenIssuer در AdminPanel.</summary>
+/// <summary>شناسه‌های نشست مثل RandomSessionIdIssuer در AdminPanel (۳۲ بایت تصادفی، Base64Url).</summary>
 internal static class TestTokens
 {
-    public const string Key = "test-only-signing-key-0123456789-abcdefghij";
-    public const string Issuer = "OmidBank.AdminPanel";
-    public const string Audience = "OmidBank.Panel";
+    public const string CookieName = "__Host-AdminPanel.Sid";
 
-    public static string Issue(Guid userId, TimeSpan? lifetime = null, string key = Key, string issuer = Issuer)
-    {
-        var now = DateTime.UtcNow;
-        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
-        {
-            Issuer = issuer,
-            Audience = Audience,
-            Subject = new ClaimsIdentity([
-                new Claim("sub", userId.ToString()),
-                new Claim("jti", Guid.NewGuid().ToString("N")),
-                new Claim("unique_name", "tester")
-            ]),
-            NotBefore = now.AddMinutes(-1),
-            IssuedAt = now.AddMinutes(-1),
-            Expires = now.Add(lifetime ?? TimeSpan.FromHours(1)),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
-                SecurityAlgorithms.HmacSha256)
-        });
-    }
+    /// <summary><paramref name="userId"/> فقط برای خوانایی تست است؛ شناسهٔ نشست چیزی از کاربر ندارد.</summary>
+    public static string Issue(Guid userId) => System.Buffers.Text.Base64Url.EncodeToString(
+        System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
 }
 
-/// <summary>AdminPanel ساختگی: برای هر توکن یک پاسخ، و شمارش تماس‌ها.</summary>
+/// <summary>AdminPanel ساختگی: برای هر شناسهٔ نشست (کوکی) یک پاسخ، و شمارش تماس‌ها.</summary>
 internal sealed class FakeAdminPanel : HttpMessageHandler
 {
     private readonly ConcurrentDictionary<string, Func<HttpResponseMessage>> _answers = new();
@@ -66,7 +46,9 @@ internal sealed class FakeAdminPanel : HttpMessageHandler
         if (FailWith is { } status)
             return Task.FromResult(new HttpResponseMessage(status));
 
-        var token = request.Headers.Authorization?.Parameter ?? string.Empty;
+        var cookie = request.Headers.TryGetValues("Cookie", out var cookies) ? string.Join("; ", cookies) : string.Empty;
+        var prefix = TestTokens.CookieName + "=";
+        var token = cookie.StartsWith(prefix, StringComparison.Ordinal) ? cookie[prefix.Length..] : string.Empty;
         return Task.FromResult(_answers.TryGetValue(token, out var answer)
             ? answer()
             : new HttpResponseMessage(HttpStatusCode.Unauthorized));
@@ -88,7 +70,6 @@ internal sealed class ContractsApp(FakeAdminPanel adminPanel, int maxFiles = 50,
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Redis", string.Empty);
         builder.UseSetting("AdminPanel:BaseUrl", "http://admin-panel.test");
-        builder.UseSetting("AdminPanel:SigningKey", TestTokens.Key);
         builder.UseSetting("AdminPanel:Resilience:Retry:Delay", "00:00:00.010");
         builder.UseSetting("FacilityContracts:UseSampleSource", "true");
         builder.UseSetting("FacilityContracts:MaxFilesPerArchive", maxFiles.ToString());
@@ -97,7 +78,7 @@ internal sealed class ContractsApp(FakeAdminPanel adminPanel, int maxFiles = 50,
             services.AddHttpClient<AdminPanelAccessClient>().ConfigurePrimaryHttpMessageHandler(() => adminPanel));
     }
 
-    /// <summary>کاربری با این محدوده و کلیدها، و کلاینتی که توکنش را می‌فرستد.</summary>
+    /// <summary>کاربری با این محدوده و کلیدها، و کلاینتی که کوکی نشستش را می‌فرستد.</summary>
     public static (ContractsApp App, HttpClient Client) For(PanelScope scope, string? scopeId, int maxFiles = 50,
         int downloadsPerMinute = 30, params string[] keys)
     {
@@ -108,7 +89,7 @@ internal sealed class ContractsApp(FakeAdminPanel adminPanel, int maxFiles = 50,
         var app = new ContractsApp(fake, maxFiles, downloadsPerMinute);
         var client = app.CreateClient();
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 test");
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.Add("Cookie", $"{TestTokens.CookieName}={token}");
         return (app, client);
     }
 }

@@ -34,7 +34,7 @@ internal sealed class AuthenticationHarness
     public ICaptchaValidator Captcha { get; } = Substitute.For<ICaptchaValidator>();
     public ISmsSender Sms { get; } = Substitute.For<ISmsSender>();
     public IOtpCodeGenerator OtpCodes { get; } = Substitute.For<IOtpCodeGenerator>();
-    public IAccessTokenIssuer TokenIssuer { get; } = Substitute.For<IAccessTokenIssuer>();
+    public ISessionIdIssuer SessionIds { get; } = Substitute.For<ISessionIdIssuer>();
     public ISecurityEventLog SecurityLog { get; } = Substitute.For<ISecurityEventLog>();
     public IRequestContext RequestContext { get; } = Substitute.For<IRequestContext>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
@@ -48,13 +48,14 @@ internal sealed class AuthenticationHarness
         OtpCodes.Next().Returns(OtpCode.Of(RightCode));
         Sessions.RetrieveActiveAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<PanelSession>());
-        TokenIssuer.Issue(Arg.Any<PanelUser>(), Arg.Any<TimeSpan>(), Arg.Any<DateTime>())
-            .Returns(new IssuedToken("token-value", Make.Now.AddHours(24)));
+        SessionIds.Issue(Arg.Any<TimeSpan>(), Arg.Any<DateTime>())
+            .Returns(new IssuedSession("session-id-value", Make.Now.AddHours(24)));
+        SessionIds.IsWellFormed(Arg.Any<string?>()).Returns(call => !string.IsNullOrEmpty(call.Arg<string?>()));
 
         var policy = new PanelSessionPolicy();
         Service = new AuthenticationService(
             Users, Throttles, Challenges, Sessions, policy, new PanelSessionRevoker(Sessions, policy, SecurityLog),
-            Captcha, Sms, OtpCodes, TokenIssuer, Make.Hasher, SecurityLog, RequestContext,
+            Captcha, Sms, OtpCodes, SessionIds, Make.Hasher, SecurityLog, RequestContext,
             Options.Create(new LoginOptions()), UnitOfWork, new FixedTimeProvider(Make.Now),
             Options.Create(new PasswordOptions()));
     }

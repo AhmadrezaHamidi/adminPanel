@@ -123,13 +123,15 @@ services:
 
 plugins:
   # CORS only here: the services leave Cors:Origins empty behind Kong, so the header is never sent twice.
-  # Exact origins only (never "*"): credentials are allowed.
+  # Session-based login: the browser sends the __Host- session cookies itself, so credentials must be allowed and the
+  # origins must be exact (never "*"). Best: frontend and /gateway on one origin (nginx), then CORS is not used at all.
+  # X-CSRF-Token: the frontend copies the CSRF cookie into it on POST/PUT/PATCH/DELETE. No Authorization: no tokens.
   - name: cors
     config:
       origins:
         - http://localhost:5173
       methods: [GET, POST, PUT, DELETE, OPTIONS]
-      headers: [Authorization, Content-Type, X-Client-User-Agent, X-Correlation-ID]
+      headers: [Content-Type, X-CSRF-Token, X-Client-User-Agent, X-Correlation-ID]
       exposed_headers: [Content-Disposition, X-Correlation-ID]
       credentials: true
       max_age: 600
