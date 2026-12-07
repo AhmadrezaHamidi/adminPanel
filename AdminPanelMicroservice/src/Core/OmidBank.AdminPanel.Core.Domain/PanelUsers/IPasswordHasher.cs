@@ -7,11 +7,8 @@ public interface IPasswordHasher
     PasswordHash Hash(PlainPassword password);
 
     /// <summary>
-    /// برای رمز خالی <c>false</c>. اگر هش نباشد (کاربر ناموجود) باز هم به اندازه یک بررسی واقعی زمان می‌برد تا
+    /// برای رمز خالی یا هشی که bcrypt نیست (هش قدیمی SHA) <c>false</c>. اگر هش نباشد (کاربر ناموجود) باز هم به اندازه یک بررسی واقعی زمان می‌برد تا
     /// از زمان پاسخ نتوان فهمید نام کاربری وجود دارد یا نه.
     /// </summary>
     bool Verify(string? password, PasswordHash? hash);
-
-    /// <summary>برای هش قدیمی (غیر bcrypt) <c>true</c> است؛ بعد از ورود موفق باید جایگزین شود.</summary>
-    bool NeedsRehash(PasswordHash hash);
 }

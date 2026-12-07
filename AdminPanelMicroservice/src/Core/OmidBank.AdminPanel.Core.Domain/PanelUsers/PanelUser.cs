@@ -85,7 +85,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
     /// <summary>شناسه شرکت در Facility؛ فقط تا وقتی کاربر نقش شرکتی دارد نگه داشته می‌شود.</summary>
     public CompanyId? CompanyId { get; private set; }
 
-    /// <summary>هش رمز (bcrypt یا SHA قدیمی که در ورود ارتقا می‌یابد).</summary>
+    /// <summary>هش bcrypt رمز.</summary>
     public PasswordHash PasswordHash { get; private set; } = default!;
 
     /// <summary>پنتست WSTG-AUTH-03: بعد از ساخت کاربر یا ریست رمز توسط ادمین، تا کاربر رمز جدید انتخاب نکند هیچ دسترسی‌ای کار نمی‌کند.</summary>
@@ -307,18 +307,8 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         }
     }
 
-    /// <summary>بررسی رمز وارد‌شده با هش ذخیره‌شده (bcrypt یا SHA قدیمی).</summary>
+    /// <summary>بررسی رمز وارد‌شده با هش bcrypt ذخیره‌شده.</summary>
     public bool VerifyPassword(string? password, IPasswordHasher hasher) => hasher.Verify(password, PasswordHash);
-
-    /// <summary>بعد از ورود موفق با هش قدیمی SHA، همان رمز را bcrypt ذخیره می‌کند؛ اگر هش bcrypt است یا رمز غلط است کاری نمی‌کند.</summary>
-    public void UpgradePasswordHash(string password, IPasswordHasher hasher, DateTime now)
-    {
-        if (!hasher.NeedsRehash(PasswordHash) || !hasher.Verify(password, PasswordHash))
-            return;
-
-        PasswordHash = hasher.Hash(PlainPassword.Existing(password));
-        ModifiedAt = now;
-    }
 
     /// <summary>«تغییر رمز من»: رمز فعلی لازم است و رمز جدید باید با آن فرق کند. <see cref="MustChangePassword"/> برداشته می‌شود.</summary>
     public void ChangePassword(string? currentPassword, PlainPassword newPassword, IPasswordHasher hasher, DateTime now)

@@ -1,8 +1,8 @@
 namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
 
 /// <summary>
-/// هش ذخیره‌شده رمز. هش‌های جدید bcrypt هستند (پنتست WSTG-CRYP-03)؛ هش‌های قدیمی SHA در اولین ورود موفق
-/// به bcrypt ارتقا پیدا می‌کنند. <see cref="ToString"/> عمداً <c>***</c> است تا هش در لاگ نیاید.
+/// هش ذخیره‌شده رمز؛ فقط bcrypt پذیرفته می‌شود (پنتست WSTG-CRYP-03). هش قدیمی SHA هرگز تأیید نمی‌شود
+/// و کاربرش باید رمز را با ریست ادمین عوض کند. <see cref="ToString"/> عمداً <c>***</c> است تا هش در لاگ نیاید.
 /// </summary>
 public sealed record PasswordHash
 {

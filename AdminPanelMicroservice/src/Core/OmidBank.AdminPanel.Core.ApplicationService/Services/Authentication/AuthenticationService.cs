@@ -105,7 +105,6 @@ public class AuthenticationService(
             await throttles.UpdateAsync(throttle, ct);
         }
 
-        user.UpgradePasswordHash(request.Password, hasher, now);
         // Password expiry: an old password sends the login through the change-password step, like a temporary one.
         user.RequirePasswordChangeIfExpired(passwordOptions.Value.ToPolicy(), now);
         await users.UpdateAsync(user, ct);
