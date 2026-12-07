@@ -1,0 +1,57 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.Extensions.Options;
+using OmidBank.AdminPanel.Client;
+using OmidBank.FacilityContracts.Api.Contracts;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddProblemDetails();
+builder.Services.AddAdminPanelAuthentication(builder.Configuration);
+
+builder.Services.AddOptions<ContractDownloadOptions>()
+    .Bind(builder.Configuration.GetSection(ContractDownloadOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// منبع واقعی (adapter سامانهٔ قرارداد) هنوز نیست؛ بدون UseSampleSource سرویس بالا نمی‌آید.
+if (builder.Configuration.GetValue<bool>($"{ContractDownloadOptions.SectionName}:UseSampleSource"))
+    builder.Services.AddSingleton<IFacilityContractSource, SampleFacilityContractSource>();
+else
+    throw new InvalidOperationException("Facility contract source is not configured (FacilityContracts:UseSampleSource=false and no adapter).");
+
+builder.Services.AddScoped<FacilityContractService>();
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(ContractEndpoints.DownloadRateLimit, context =>
+    {
+        var limit = context.RequestServices.GetRequiredService<IOptions<ContractDownloadOptions>>().Value.DownloadsPerMinute;
+        var user = context.User.FindFirstValue(PanelClaimTypes.UserId) ?? "anonymous";
+        return RateLimitPartition.GetFixedWindowLimiter(user, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+});
+
+builder.Services.AddHealthChecks();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapHealthChecks("/health/live").AllowAnonymous();
+app.MapContractEndpoints();
+
+app.Run();
+
+/// <summary>برای WebApplicationFactory در تست‌ها.</summary>
+public partial class Program;
