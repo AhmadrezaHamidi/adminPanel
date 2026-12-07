@@ -35,7 +35,7 @@ public sealed class CaptchaIssuer(IDistributedCache cache, IOptions<CaptchaOptio
         canvas.Clear(SKColors.White);
 
         using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true };
-        using var font = new SKFont { Size = 40, Typeface = SKTypeface.Default };
+        using var font = new SKFont { Size = 40, Typeface = CaptchaFont.Typeface };
         for (var i = 0; i < text.Length; i++)
         {
             canvas.Save();
