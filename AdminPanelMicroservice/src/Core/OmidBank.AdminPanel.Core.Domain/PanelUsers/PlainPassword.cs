@@ -28,11 +28,5 @@ public sealed class PlainPassword
         return new PlainPassword(value);
     }
 
-    /// <summary>
-    /// رمزی که همین الان ورود موفق داشته، بدون بررسی قواعد قدرت؛ فقط برای ارتقای هش قدیمی SHA به bcrypt
-    /// (رمزهای قدیمی ممکن است با قواعد امروز ضعیف حساب شوند).
-    /// </summary>
-    internal static PlainPassword Existing(string value) => new(value);
-
     public override string ToString() => "***";
 }

@@ -12,6 +12,13 @@
     </ItemGroup>
 
     <ItemGroup>
+      <!-- Captcha font inside the dll: Docker images have no system fonts (DejaVu license: Captcha/Fonts/DejaVu-LICENSE.txt). -->
+      <EmbeddedResource Include="Captcha\Fonts\DejaVuSans-Bold.ttf" LogicalName="OmidBank.AdminPanel.Infrastructure.Services.Captcha.Fonts.DejaVuSans-Bold.ttf" />
+      <None Include="Captcha\Fonts\DejaVu-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\DejaVu-LICENSE.txt" />
+      <InternalsVisibleTo Include="OmidBank.AdminPanel.UnitTest" />
+    </ItemGroup>
+
+    <ItemGroup>
       <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
       <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.12" />
       <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.12" />
@@ -23,7 +30,6 @@
       <PackageReference Include="SkiaSharp" Version="3.119.1" />
       <PackageReference Include="StackExchange.Redis" Version="3.4.0" />
       <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.1" />
-      <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.0" />
     </ItemGroup>
 
 </Project>

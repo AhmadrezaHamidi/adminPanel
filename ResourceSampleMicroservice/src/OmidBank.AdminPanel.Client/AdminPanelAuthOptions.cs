@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace OmidBank.AdminPanel.Client;
 
 /// <summary>
-/// بخش «AdminPanel» در appsettings. <see cref="SigningKey"/> همان Jwt:SigningKey سرویس AdminPanel است و از Secret
-/// خوانده می‌شود، نه از appsettings.json.
+/// بخش «AdminPanel» در appsettings. ورود Session-based است: کلید امضا یا JWT وجود ندارد؛ هر نشست را خود AdminPanel
+/// (GET panel-access/me) تأیید می‌کند.
 /// </summary>
 public sealed class AdminPanelAuthOptions
 {
@@ -15,19 +15,6 @@ public sealed class AdminPanelAuthOptions
     public string BaseUrl { get; set; } = string.Empty;
 
     public string AccessPath { get; set; } = "api/v1/panel-access/me";
-
-    [Required]
-    public string Issuer { get; set; } = "OmidBank.AdminPanel";
-
-    [Required]
-    public string Audience { get; set; } = "OmidBank.Panel";
-
-    /// <summary>کلید HMAC-SHA256، حداقل ۳۲ بایت.</summary>
-    [Required, MinLength(32)]
-    public string SigningKey { get; set; } = string.Empty;
-
-    [Range(0, 300)]
-    public int ClockSkewSeconds { get; set; } = 30;
 
     /// <summary>
     /// عمر کش نتیجهٔ AdminPanel در Redis (L2). بیشترین تأخیر اعمال خروج یا تغییر دسترسی، وقتی پیام لغو نشست نرسد.
@@ -42,6 +29,12 @@ public sealed class AdminPanelAuthOptions
     /// <summary>کانال Redis برای پیام «نشست‌های این کاربر بسته شد» (بدنه = شناسه کاربر). خالی = خاموش.</summary>
     public string? RevocationChannel { get; set; } = "admin-panel:sessions:revoked";
 
-    /// <summary>نام کوکی توکن در AdminPanel (PanelTokenCookie.Name).</summary>
-    public string CookieName { get; set; } = "AdminPanel.Token";
+    /// <summary>نام کوکی نشست در AdminPanel (PanelSessionCookies.SessionName).</summary>
+    public string CookieName { get; set; } = "__Host-AdminPanel.Sid";
+
+    /// <summary>نام کوکی CSRF در AdminPanel (PanelSessionCookies.CsrfName).</summary>
+    public string CsrfCookieName { get; set; } = "__Host-AdminPanel.Csrf";
+
+    /// <summary>هدری که Frontend مقدار کوکی CSRF را در POST/PUT/PATCH/DELETE در آن می‌فرستد.</summary>
+    public string CsrfHeaderName { get; set; } = "X-CSRF-Token";
 }

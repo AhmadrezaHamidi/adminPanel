@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -18,16 +17,17 @@ public sealed class AdminPanelAccessClient(HttpClient http, IOptions<AdminPanelA
         Converters = { new JsonStringEnumConverter() } // AdminPanel عدد می‌فرستد؛ این هر دو را می‌پذیرد.
     };
 
-    /// <returns>دسترسی، یا <see cref="CachedAccess.Denied"/> وقتی AdminPanel توکن را رد کرد (401/403/404).</returns>
+    /// <returns>دسترسی، یا <see cref="CachedAccess.Denied"/> وقتی AdminPanel نشست را رد کرد (401/403/404).</returns>
     /// <exception cref="AdminPanelUnavailableException">AdminPanel جواب درست نداد.</exception>
-    public async Task<CachedAccess> ResolveAsync(string token, string clientUserAgent, string? correlationId,
+    public async Task<CachedAccess> ResolveAsync(string sessionId, string clientUserAgent, string? correlationId,
         CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, options.Value.AccessPath);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        request.Headers.TryAddWithoutValidation(IncomingToken.ClientUserAgentHeader, clientUserAgent);
+        // همان کوکی مرورگر را جلو می‌بریم؛ HttpClient کوکی خودش را نگه نمی‌دارد (UseCookies=false در ServiceCollectionExtensions).
+        request.Headers.TryAddWithoutValidation("Cookie", $"{options.Value.CookieName}={sessionId}");
+        request.Headers.TryAddWithoutValidation(IncomingSession.ClientUserAgentHeader, clientUserAgent);
         if (!string.IsNullOrEmpty(correlationId))
-            request.Headers.TryAddWithoutValidation(IncomingToken.CorrelationHeader, correlationId);
+            request.Headers.TryAddWithoutValidation(IncomingSession.CorrelationHeader, correlationId);
 
         HttpResponseMessage response;
         try

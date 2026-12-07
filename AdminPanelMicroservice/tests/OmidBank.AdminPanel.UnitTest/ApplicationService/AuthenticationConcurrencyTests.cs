@@ -103,7 +103,7 @@ public class AuthenticationConcurrencyTests
         var result = await _service.VerifyOtp(OtpRequest(challenge, RightCode), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Data!.Token.Should().Be("token-value");
+        result.Data!.SessionId.Should().Be("session-id-value");
     }
 
     // ── Login ────────────────────────────────────────────────────────────────

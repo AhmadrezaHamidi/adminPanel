@@ -1,38 +1,46 @@
 ﻿<#
   تست End-to-End صفحهٔ «دانلود قرارداد تسهیلات»: ورود واقعی هر کاربر به AdminPanel (کپچا → رمز → تغییر رمز موقت → پیامک)
-  و صدا زدن سرویس قرارداد با همان نشست. اول AdminPanelMicroservice/scripts/powershell/New-PanelRolesAndUsers.ps1 را اجرا کنید.
+  و صدا زدن سرویس قرارداد با همان نشست (کوکی، مثل مرورگر؛ توکنی وجود ندارد). اول
+  AdminPanelMicroservice/scripts/powershell/New-PanelRolesAndUsers.ps1 را اجرا کنید.
 
-    از طریق Kong و با کوکی نشست (مثل مرورگر):
-      .\Test-FacilityContractsE2E.ps1 -GatewayUrl http://localhost:8000 -UseCookie
-    مستقیم به سرویس‌ها و با Bearer:
-      .\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200
+    از طریق Kong (/gateway/adminpanel و /gateway/facility-contracts):
+      .\Test-FacilityContractsE2E.ps1 -GatewayUrl http://localhost:8000 -CaptchaFromRedis -OtpCode 123456
+    مستقیم به سرویس‌ها:
+      .\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200 -CaptchaFromRedis -OtpCode 123456
 
-  روی سیستم توسعه با Redis محلی: -CaptchaFromRedis -OtpCode 123456 (بدون آن‌ها کپچا و کد پیامک را می‌پرسد).
+  بدون -CaptchaFromRedis کپچا و کد پیامک را برای هر کاربر می‌پرسد.
   انتظارها از روی دادهٔ خود سرویس (فهرست کامل کاربر سراسری) حساب می‌شوند، پس با دادهٔ mock یا واقعی کار می‌کند.
 #>
 param(
     [string]$GatewayUrl,
     [string]$AdminPanelUrl = "http://localhost:7095",
     [string]$ContractsUrl = "http://localhost:7200",
-    [switch]$UseCookie,
     [string]$TempPassword = "Temp1234ab",
     [string]$NewPassword = "Strong1234x",
     [string]$OtpCode,
     [switch]$CaptchaFromRedis
 )
 $ErrorActionPreference = "Stop"
-if ($GatewayUrl) { $AdminPanelUrl = $GatewayUrl; $ContractsUrl = $GatewayUrl }
+if ($GatewayUrl) {
+    $AdminPanelUrl = $GatewayUrl.TrimEnd('/') + "/gateway/adminpanel"
+    $ContractsUrl = $GatewayUrl.TrimEnd('/') + "/gateway/facility-contracts"
+}
 $script:failed = 0
 $script:passed = 0
-$CookieName = "AdminPanel.Token"
 
-# $Auth: @{ token = ...; cookie = $true/$false }. کوکی Secure است و روی http فرستاده نمی‌شود، پس دستی در هدر Cookie می‌گذاریم.
-function Send([string]$Method, [string]$Url, [string]$UserAgent, $Auth, $Body = $null, [string]$OutFile) {
+# نشست = کوکی‌های __Host-AdminPanel.Sid و __Host-AdminPanel.Csrf که login/otp می‌گذارد. کوکی‌ها Secure هستند و
+# PowerShell آن‌ها را روی http نمی‌فرستد، پس مثل مرورگر روی HTTPS، دستی در هدر Cookie می‌فرستیم؛ X-CSRF-Token هم مثل Frontend.
+function SessionFrom($Headers) {
+    $raw = @($Headers["Set-Cookie"]) -join "`n"
+    $sid = [regex]::Match($raw, '__Host-AdminPanel\.Sid=([^;,\s]+)').Groups[1].Value
+    $csrf = [regex]::Match($raw, '__Host-AdminPanel\.Csrf=([^;,\s]+)').Groups[1].Value
+    if (-not $sid) { return $null }
+    return @{ cookie = "__Host-AdminPanel.Sid=$sid; __Host-AdminPanel.Csrf=$csrf"; csrf = $csrf; sid = $sid }
+}
+
+function Send([string]$Method, [string]$Url, [string]$UserAgent, $Session, $Body = $null, [string]$OutFile) {
     $req = @{ Method = $Method; Uri = $Url; UserAgent = $UserAgent; Headers = @{ "X-Client-User-Agent" = $UserAgent } }
-    if ($Auth) {
-        if ($Auth.cookie) { $req.Headers.Cookie = "$CookieName=$($Auth.token)" }
-        else { $req.Headers.Authorization = "Bearer $($Auth.token)" }
-    }
+    if ($Session) { $req.Headers.Cookie = $Session.cookie; $req.Headers["X-CSRF-Token"] = $Session.csrf }
     if ($Body -ne $null) {
         $req.Body = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 5))
         $req.ContentType = "application/json; charset=utf-8"
@@ -42,7 +50,7 @@ function Send([string]$Method, [string]$Url, [string]$UserAgent, $Auth, $Body = 
         $r = Invoke-WebRequest @req -UseBasicParsing
         $json = $null
         if ($r.Content -and ($r.Headers["Content-Type"] -join "") -match "json") { $json = $r.Content | ConvertFrom-Json }
-        return [pscustomobject]@{ status = [int]$r.StatusCode; json = $json; headers = $r.Headers }
+        return [pscustomobject]@{ status = [int]$r.StatusCode; json = $json; headers = $r.Headers; text = $r.Content }
     } catch {
         $code = 0
         if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
@@ -55,18 +63,11 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail = "") {
     else { $script:failed++; Write-Host "FAIL  $Name  $Detail" -ForegroundColor Red }
 }
 
-function CaptchaValue($cap) {
+function CaptchaValue($cap, [string]$UserAgent) {
     if ($CaptchaFromRedis) { return (& redis-cli hget ("admin-panel:admin-panel:captcha:" + $cap.token.Replace("-", "")) data) }
     $png = Join-Path ([IO.Path]::GetTempPath()) "panel-captcha.png"
     [IO.File]::WriteAllBytes($png, [Convert]::FromBase64String($cap.image))
     return (Read-Host "Captcha ($png)")
-}
-
-function CookieToken($headers) {
-    foreach ($line in @($headers["Set-Cookie"])) {
-        if ($line -match "$([regex]::Escape($CookieName))=([^;]+)") { return $Matches[1] }
-    }
-    return $null
 }
 
 # ورود کامل؛ رمز جدید اول امتحان می‌شود (اجرای دوباره)، بعد رمز موقت + تغییر رمز.
@@ -74,7 +75,7 @@ function Login([string]$UserName, [string]$UserAgent) {
     $api = $AdminPanelUrl.TrimEnd('/') + "/api/v1/authentication"
     foreach ($password in @($NewPassword, $TempPassword)) {
         $cap = (Send GET "$api/captcha" $UserAgent $null).json.data
-        $login = Send POST "$api/login" $UserAgent $null @{ userName = $UserName; password = $password; captchaToken = $cap.token; captchaValue = (CaptchaValue $cap) }
+        $login = Send POST "$api/login" $UserAgent $null @{ userName = $UserName; password = $password; captchaToken = $cap.token; captchaValue = (CaptchaValue $cap $UserAgent) }
         if ($login.status -ne 200 -or -not $login.json.isSuccess) { continue }
         $tracker = $login.json.data.otpTracker
         if ($login.json.data.mustChangePassword) {
@@ -83,13 +84,12 @@ function Login([string]$UserName, [string]$UserAgent) {
         }
         $code = $OtpCode; if (-not $code) { $code = Read-Host "SMS code for $UserName" }
         $otp = Send POST "$api/login/otp" $UserAgent $null @{ otpTracker = $tracker; code = $code }
-        if (-not $otp.json.isSuccess) { continue }
-        if ($UseCookie) {
-            $cookie = CookieToken $otp.headers
-            Check "${UserName}: login sets the $CookieName cookie" ([bool]$cookie)
-            return @{ token = $cookie; cookie = $true }
+        if ($otp.json.isSuccess) {
+            Check "$($UserName): login/otp body has no token or session id" ($otp.text -notmatch '"(token|sessionId)"\s*:\s*"')
+            $session = SessionFrom $otp.headers
+            Check "$($UserName): login/otp set the session cookies" ($session -and $session.csrf)
+            return $session
         }
-        return @{ token = $otp.json.data.token; cookie = $false }
     }
     throw "Login failed for $UserName"
 }
@@ -99,8 +99,8 @@ $fc = $ContractsUrl.TrimEnd('/') + "/api/v1/facility-contracts"
 $tmp = [IO.Path]::GetTempPath()
 function List([string]$Query, [string]$UserAgent, $Auth) { Send GET "$($fc)?pageSize=100&$Query" $UserAgent $Auth }
 
-Check "no token -> 401" ((Send GET $fc "e2e" $null).status -eq 401)
-Check "bad token -> 401" ((Send GET $fc "e2e" @{ token = "not-a-token"; cookie = [bool]$UseCookie }).status -eq 401)
+Check "no session -> 401" ((Send GET $fc "e2e" $null).status -eq 401)
+Check "bad session -> 401" ((Send GET $fc "e2e" @{ cookie = "__Host-AdminPanel.Sid=not-a-session"; csrf = "x" }).status -eq 401)
 
 # همهٔ داده از دید کاربر سراسری؛ انتظارهای بقیه از همین حساب می‌شود.
 $superUa = "E2E-Test/super.panel"
@@ -143,6 +143,10 @@ foreach ($c in $cases) {
     Write-Host "--- $($c.user)" -ForegroundColor Cyan
     $auth = if ($c.user -eq "super.panel") { $superAuth } else { Login $c.user $ua }
     $visible = if ($c.branch) { @($all | Where-Object { $_.branchCode -eq $c.branch }) } else { $all }
+
+    $bearer = try { [int](Invoke-WebRequest -Uri $me -UserAgent $ua -Headers @{ Authorization = "Bearer $($auth.sid)" } -UseBasicParsing).StatusCode }
+              catch { [int]$_.Exception.Response.StatusCode }
+    Check "$($c.user): Bearer header is ignored (session cookie only)" ($bearer -eq 401) "got $bearer"
 
     $access = (Send GET $me $ua $auth).json.data
     $expectedScope = if ($c.branch) { 1 } else { 0 }

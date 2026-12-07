@@ -9,5 +9,5 @@ public sealed class ResolvePanelAccessQueryHandler(IPanelAccessService service)
     : IRequestHandler<ResolvePanelAccessQuery, Result<PanelAccessResponse>>
 {
     public Task<Result<PanelAccessResponse>> Handle(ResolvePanelAccessQuery query, CancellationToken cancellationToken) =>
-        service.Resolve(query.Token, query.UserAgent, cancellationToken);
+        service.Resolve(query.SessionId, query.UserAgent, cancellationToken);
 }

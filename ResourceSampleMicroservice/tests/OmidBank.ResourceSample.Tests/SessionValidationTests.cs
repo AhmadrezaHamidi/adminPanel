@@ -6,7 +6,7 @@ using OmidBank.ResourceSample.Api.Reports;
 
 namespace OmidBank.ResourceSample.Tests;
 
-public class TokenValidationTests
+public class SessionValidationTests
 {
     private static readonly string[] Read = [ReportEndpoints.ReadKey];
 
@@ -21,20 +21,13 @@ public class TokenValidationTests
     }
 
     [Theory]
-    [InlineData("wrong-key")]
-    [InlineData("wrong-issuer")]
-    [InlineData("expired")]
-    [InlineData("garbage")]
-    public async Task Bad_token_is_rejected_locally_without_calling_AdminPanel(string kind)
+    [InlineData("not.a.session")]
+    [InlineData("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
+    public async Task Malformed_session_id_is_rejected_locally_without_calling_AdminPanel(string token)
     {
         var user = Guid.NewGuid();
-        var token = kind switch
-        {
-            "wrong-key" => TestTokens.Issue(user, key: "another-key-that-is-long-enough-0123456789"),
-            "wrong-issuer" => TestTokens.Issue(user, issuer: "Someone.Else"),
-            "expired" => TestTokens.Issue(user, TimeSpan.FromMinutes(-5)),
-            _ => "not.a.jwt"
-        };
         var fake = new FakeAdminPanel();
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
@@ -109,17 +102,6 @@ public class TokenValidationTests
     }
 
     [Fact]
-    public async Task Token_of_another_user_in_AdminPanel_answer_is_rejected()
-    {
-        var token = TestTokens.Issue(Guid.NewGuid());
-        var fake = new FakeAdminPanel();
-        fake.Allow(token, Access.Of(Guid.NewGuid(), keys: Read));
-        using var app = new SampleApp(fake);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, (await app.ClientWith(token).GetAsync("api/v1/me")).StatusCode);
-    }
-
-    [Fact]
     public async Task AdminPanel_down_is_503_not_cached_and_recovers()
     {
         var user = Guid.NewGuid();
@@ -139,7 +121,7 @@ public class TokenValidationTests
     }
 
     [Fact]
-    public async Task Token_in_cookie_works_like_bearer()
+    public async Task Bearer_header_is_ignored_session_cookie_only()
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
@@ -147,9 +129,55 @@ public class TokenValidationTests
         fake.Allow(token, Access.Of(user));
         using var app = new SampleApp(fake);
         var client = app.ClientWith(null);
-        client.DefaultRequestHeaders.Add("Cookie", $"AdminPanel.Token={token}");
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/v1/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("api/v1/me")).StatusCode);
+        Assert.Equal(0, fake.Calls);
+    }
+
+    [Fact]
+    public async Task Session_cookie_alone_is_forwarded_to_AdminPanel()
+    {
+        var user = Guid.NewGuid();
+        var token = TestTokens.Issue(user);
+        var fake = new FakeAdminPanel();
+        fake.Allow(token, Access.Of(user));
+        using var app = new SampleApp(fake);
+
+        Assert.Equal(HttpStatusCode.OK, (await app.ClientWith(token).GetAsync("api/v1/me")).StatusCode);
+        Assert.Equal($"{TestTokens.CookieName}={token}", fake.LastCookie);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("wrong-value")]
+    public async Task Post_without_the_matching_csrf_header_is_403_and_AdminPanel_is_not_called(string? header)
+    {
+        var user = Guid.NewGuid();
+        var token = TestTokens.Issue(user);
+        var fake = new FakeAdminPanel();
+        fake.Allow(token, Access.Of(user, keys: Read));
+        using var app = new SampleApp(fake);
+
+        var response = await app.ClientWith(token, csrfHeader: header).PostAsync("api/v1/reports/branches/refresh", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(0, fake.Calls);
+    }
+
+    [Fact]
+    public async Task Post_with_the_matching_csrf_header_reaches_the_permission_check()
+    {
+        var user = Guid.NewGuid();
+        var token = TestTokens.Issue(user);
+        var fake = new FakeAdminPanel();
+        fake.Allow(token, Access.Of(user, keys: Read));
+        using var app = new SampleApp(fake);
+
+        var response = await app.ClientWith(token).PostAsync("api/v1/reports/branches/refresh", null);
+
+        Assert.Equal(1, fake.Calls);
+        Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

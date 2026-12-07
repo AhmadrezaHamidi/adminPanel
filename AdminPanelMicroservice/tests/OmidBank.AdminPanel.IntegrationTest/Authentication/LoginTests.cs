@@ -24,7 +24,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task First_login_replaces_the_temporary_password_then_sends_the_code_then_issues_a_token()
+    public async Task First_login_replaces_the_temporary_password_then_sends_the_code_then_opens_a_session()
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
         var client = Anonymous();
@@ -38,11 +38,13 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
         changed.MustChangePassword.Should().BeFalse();
         changed.OtpExpireTime.Should().BeAfter(DateTime.Now);
 
-        var token = (await Auth.VerifyOtpAsync(client, password.OtpTracker.Value)).ShouldSucceed();
-        token.Token.Should().NotBeNullOrEmpty();
-        token.TokenExpiresAt.Should().BeAfter(DateTime.Now);
+        var answer = await Auth.VerifyOtpAsync(client, password.OtpTracker.Value);
+        var session = answer.ShouldSucceed();
+        session.SessionId.Should().BeNull("session-based: the session id is only in the HttpOnly cookie");
+        session.SessionExpiresAt.Should().BeAfter(DateTime.Now);
+        client.Remember(answer.Headers).SessionId.Should().NotBeNullOrEmpty();
 
-        var me = (await client.WithToken(token.Token!).GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed();
+        var me = (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed();
         me.UserId.Should().Be(user.Id);
         me.Keys.Should().Equal(PanelPermissionKeys.UsersRead);
         (await SecurityEventsAsync(ESecurityEventType.LoginSuccess, user.Id)).Should().ContainSingle();
@@ -50,7 +52,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Token_cookie_is_http_only_secure_strict_and_opens_the_session_on_its_own()
+    public async Task Session_cookie_is_http_only_secure_strict_and_opens_the_session_on_its_own()
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
         var client = Anonymous();
@@ -59,8 +61,12 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
 
         var answer = await Auth.VerifyOtpAsync(client, step.OtpTracker.Value);
 
-        answer.Headers.GetValues("Set-Cookie").Should().ContainSingle(cookie => cookie.StartsWith(PanelTokenCookie.Name + "="))
-            .Which.Should().ContainAll("httponly", "secure", "samesite=strict");
+        var cookies = answer.Headers.GetValues("Set-Cookie").ToList();
+        cookies.Should().ContainSingle(cookie => cookie.StartsWith(PanelSessionCookies.SessionName + "="))
+            .Which.Should().ContainAll("httponly", "secure", "samesite=strict", "path=/");
+        cookies.Should().ContainSingle(cookie => cookie.StartsWith(PanelSessionCookies.CsrfName + "="))
+            .Which.Should().ContainAll("secure", "samesite=strict", "path=/").And.NotContain("httponly");
+        cookies.Should().NotContain(cookie => cookie.Contains("domain=", StringComparison.OrdinalIgnoreCase), "__Host- cookies have no Domain");
         (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed().UserId.Should().Be(user.Id);
     }
 

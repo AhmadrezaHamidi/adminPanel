@@ -26,6 +26,12 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
 
     public const int IpAddressMaxLength = 45;
 
+    /// <summary>
+    /// <see cref="LastSeenAt"/> حداکثر یک بار در این بازه (یا یک‌چهارم idle timeout اگر کوتاه‌تر باشد) جلو می‌رود تا
+    /// برای هر درخواست یک write به دیتابیس نزنیم. پس بیکاری واقعی تا این مقدار کمتر از تنظیمات حساب می‌شود.
+    /// </summary>
+    public static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(1);
+
     /// <summary>BusinessId کاربر صاحب نشست.</summary>
     public Guid PanelUserId { get; private set; }
 
@@ -42,6 +48,9 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
 
     /// <summary>پایان عمر نشست: زمان شروع + lifetime تنظیمات.</summary>
     public DateTime ExpiresAt { get; private set; }
+
+    /// <summary>آخرین درخواست موفق (idle timeout)؛ هنگام ورود = <see cref="StartedAt"/>.</summary>
+    public DateTime LastSeenAt { get; private set; }
 
     public EPanelSessionStatus Status { get; private set; }
 
@@ -78,6 +87,7 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
             IpAddress = ipAddress is { Length: > IpAddressMaxLength } ip ? ip[..IpAddressMaxLength] : ipAddress,
             StartedAt = now,
             ExpiresAt = now.Add(lifetime),
+            LastSeenAt = now,
             Status = EPanelSessionStatus.Active,
             CreatedAt = now,
             ModifiedAt = now
@@ -94,6 +104,7 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
         string? ipAddress,
         DateTime startedAt,
         DateTime expiresAt,
+        DateTime lastSeenAt,
         EPanelSessionStatus status,
         DateTime? endedAt,
         ESessionEndReason? endReason,
@@ -109,6 +120,7 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
             IpAddress = ipAddress,
             StartedAt = startedAt,
             ExpiresAt = expiresAt,
+            LastSeenAt = lastSeenAt,
             Status = status,
             EndedAt = endedAt,
             EndReason = endReason,
@@ -132,6 +144,33 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
             throw new PanelSessionExpiredException();
         if (device != Device)
             throw new PanelSessionDeviceMismatchException();
+    }
+
+    /// <summary>
+    /// پنتست: idle timeout. اگر نشست باز از <see cref="LastSeenAt"/> به اندازهٔ <paramref name="idleTimeout"/> بیکار
+    /// مانده، با علت <see cref="ESessionEndReason.IdleTimeout"/> بسته می‌شود و <c>true</c> برمی‌گرداند.
+    /// <paramref name="idleTimeout"/> صفر یا منفی یعنی خاموش.
+    /// </summary>
+    public bool EndIfIdle(TimeSpan idleTimeout, DateTime now) =>
+        idleTimeout > TimeSpan.Zero
+        && Status == EPanelSessionStatus.Active
+        && now - LastSeenAt >= idleTimeout
+        && End(ESessionEndReason.IdleTimeout, now);
+
+    /// <summary>
+    /// ثبت فعالیت بعد از یک درخواست موفق. فقط وقتی <see cref="LastSeenAt"/> را جلو می‌برد که بیش از
+    /// <see cref="TouchInterval"/> (و برای idle timeout کوتاه، بیش از یک‌چهارم آن) گذشته باشد؛ وگرنه با idle timeout
+    /// یک دقیقه‌ای، کاربر فعال هم بیرون می‌افتاد. <c>true</c> یعنی تغییر کرد و باید ذخیره شود.
+    /// </summary>
+    public bool Touch(TimeSpan idleTimeout, DateTime now)
+    {
+        var interval = idleTimeout > TimeSpan.Zero && idleTimeout / 4 < TouchInterval ? idleTimeout / 4 : TouchInterval;
+        if (Status != EPanelSessionStatus.Active || now - LastSeenAt < interval)
+            return false;
+
+        LastSeenAt = now;
+        ModifiedAt = now;
+        return true;
     }
 
     /// <summary>

@@ -32,7 +32,7 @@ namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
 /// Panel login. Step 1 <see cref="Login"/>: throttle (AUTH-01), captcha (AUTH-02), password (bcrypt, CRYP-03) →
 /// a <see cref="LoginChallenge"/>. A temporary password (AUTH-03) is changed on the challenge with
 /// <see cref="ChangeTemporaryPassword"/>. Step 2 <see cref="VerifyOtp"/>: the SMS code (AUTH-06) → a session
-/// (SESS-07 device, SESS-09 concurrent limit) and its token. Every step writes a security event (LOG-02).
+/// (SESS-07 device, SESS-09 concurrent limit) and its session id (cookie only). Every step writes a security event (LOG-02).
 /// </summary>
 public class AuthenticationService(
     IPanelUsersCommandRepository users,
@@ -44,7 +44,7 @@ public class AuthenticationService(
     ICaptchaValidator captcha,
     ISmsSender sms,
     IOtpCodeGenerator otpCodes,
-    IAccessTokenIssuer tokenIssuer,
+    ISessionIdIssuer sessionIds,
     IPasswordHasher hasher,
     ISecurityEventLog securityLog,
     IRequestContext requestContext,
@@ -105,7 +105,6 @@ public class AuthenticationService(
             await throttles.UpdateAsync(throttle, ct);
         }
 
-        user.UpgradePasswordHash(request.Password, hasher, now);
         // Password expiry: an old password sends the login through the change-password step, like a temporary one.
         user.RequirePasswordChangeIfExpired(passwordOptions.Value.ToPolicy(), now);
         await users.UpdateAsync(user, ct);
@@ -199,9 +198,9 @@ public class AuthenticationService(
         }
 
         var lifetime = options.Value.SessionLifetime;
-        var token = tokenIssuer.Issue(user, lifetime, now);
+        var issued = sessionIds.Issue(lifetime, now);
         var opening = sessionPolicy.Open(user, await sessions.RetrieveActiveAsync(user.BusinessId, now, ct),
-            TokenHash.Of(token.Token), device, requestContext.IpAddress, lifetime, options.Value.MaxSessions, now);
+            TokenHash.Of(issued.SessionId), device, requestContext.IpAddress, lifetime, options.Value.MaxSessions, now);
 
         await sessions.InsertAsync(opening.Session, ct);
         if (opening.Ended.Count > 0)
@@ -218,8 +217,8 @@ public class AuthenticationService(
 
         return ServiceResults.Success(new LoginResponse
         {
-            Token = token.Token,
-            TokenExpiresAt = token.ExpiresAt,
+            SessionId = issued.SessionId,
+            SessionExpiresAt = issued.ExpiresAt,
             MustChangePassword = false
         });
     }
@@ -249,11 +248,11 @@ public class AuthenticationService(
 
     public async Task<Result<bool>> Logout(CancellationToken ct)
     {
-        var token = requestContext.AccessToken;
-        if (string.IsNullOrWhiteSpace(token))
+        var sessionId = requestContext.SessionId;
+        if (!sessionIds.IsWellFormed(sessionId))
             return ServiceResults.Success(true);
 
-        var session = await sessions.RetrieveByTokenAsync(TokenHash.Of(token), ct);
+        var session = await sessions.RetrieveByTokenAsync(TokenHash.Of(sessionId!), ct);
         if (session is null || !session.End(ESessionEndReason.LoggedOut, Now()))
             return ServiceResults.Success(true);
 

@@ -21,9 +21,29 @@ public class SessionTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var answer = await client.PostAsync<bool>(Routes.Auth.Logout);
 
         answer.ShouldSucceed().Should().BeTrue();
-        answer.Headers.GetValues("Set-Cookie").Should().Contain(cookie => cookie.StartsWith(PanelTokenCookie.Name + "=;"));
+        answer.Headers.GetValues("Set-Cookie").Should().Contain(cookie => cookie.StartsWith(PanelSessionCookies.SessionName + "=;"))
+            .And.Contain(cookie => cookie.StartsWith(PanelSessionCookies.CsrfName + "=;"));
         (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized);
         (await SecurityEventsAsync(ESecurityEventType.Logout, user.Id)).Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("wrong-value")]
+    public async Task Post_without_the_matching_csrf_header_is_forbidden_and_changes_nothing(string? header)
+    {
+        var (user, client) = await Given.SignedInUserAsync(PanelPermissionKeys.UsersRead);
+        var forged = Anonymous().WithSession(client.SessionId!, client.Csrf);
+        forged.Http.DefaultRequestHeaders.Remove(PanelSessionCookies.CsrfHeader);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, Routes.Auth.Logout);
+        request.Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        if (header is not null)
+            request.Headers.Add(PanelSessionCookies.CsrfHeader, header);
+        var answer = await forged.Http.SendAsync(request);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed().UserId.Should().Be(user.Id);
     }
 
     [Fact]

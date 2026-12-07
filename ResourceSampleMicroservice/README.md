@@ -12,10 +12,10 @@ app.MapGet("api/v1/reports/branches", ...).RequirePermission("sample.reports.rea
 ## جریان
 
 ```
-Frontend ──login──▶ Kong ──▶ AdminPanel  (captcha → login → otp → token)
-Frontend ──Bearer token──▶ Kong ──▶ ResourceSample
-   1. خواندن توکن (Authorization: Bearer یا کوکی AdminPanel.Token)
-   2. اعتبارسنجی محلی JWT (امضا HS256، issuer، audience، exp) — بدون شبکه؛ توکن جعلی همین‌جا 401
+Frontend ──login──▶ Kong ──▶ AdminPanel  (captcha → login → otp → کوکی‌های نشست، بدون توکن)
+Frontend ──کوکی نشست (+ X-CSRF-Token در POST)──▶ Kong ──▶ ResourceSample
+   1. خواندن شناسهٔ نشست فقط از کوکی __Host-AdminPanel.Sid (هدر Authorization خوانده نمی‌شود)
+   2. بررسی محلی شکل شناسه (۴۳ نویسهٔ Base64Url) و CSRF برای POST/PUT/PATCH/DELETE — بدون شبکه؛ مقدار جعلی 401 و CSRF غلط 403
    3. HybridCache: L1 حافظه (۵ ثانیه) → L2 Redis (۳۰ ثانیه) → در نبودِ هر دو: GET AdminPanel api/v1/panel-access/me
       (با X-Client-User-Agent برای بررسی دستگاه SESS-07 و X-Correlation-ID)
    4. ClaimsPrincipal: sub, name, sid, perm×N, scope_type, scope_id
@@ -26,14 +26,14 @@ Frontend ──Bearer token──▶ Kong ──▶ ResourceSample
 
 | موضوع | تصمیم | چرا |
 |---|---|---|
-| اعتبارسنجی | دو مرحله: JWT محلی + AdminPanel | JWT به‌تنهایی خروج و غیرفعال‌سازی را نمی‌فهمد؛ فقط AdminPanel ابطال نشست را می‌داند |
-| کلید کش | `SHA-256(token + User-Agent)` | توکن خام هرگز در Redis نیست؛ مرورگر دیگر با همان توکن دوباره بررسی می‌شود |
-| عمر کش | `min(30s, عمر باقی توکن)`، L1 پنج ثانیه | سقف تأخیر اعمال خروج اگر پیام لغو نرسد |
-| هم‌زمانی | HybridCache (stampede protection) | ۲۰ درخواست هم‌زمان با یک توکن = ۱ تماس با AdminPanel (تست دارد) |
+| اعتبارسنجی | فقط AdminPanel (کوکی نشست را جلو می‌بریم) | Session-based: شناسهٔ نشست چیزی ندارد؛ فقط AdminPanel نشست را می‌شناسد |
+| کلید کش | `SHA-256(sessionId + User-Agent)` | شناسهٔ خام هرگز در Redis نیست؛ مرورگر دیگر با همان کوکی دوباره بررسی می‌شود |
+| عمر کش | ۳۰ ثانیه، L1 پنج ثانیه | سقف تأخیر اعمال خروج یا انقضا اگر پیام لغو نرسد |
+| هم‌زمانی | HybridCache (stampede protection) | ۲۰ درخواست هم‌زمان با یک نشست = ۱ تماس با AdminPanel (تست دارد) |
 | ردشده | کش می‌شود | نشست بسته دوباره باز نمی‌شود |
 | خطای AdminPanel | کش نمی‌شود، 503 + Retry-After | کاربر بی‌دلیل بیرون انداخته نمی‌شود |
 | Resilience | AddStandardResilienceHandler: timeout ۲s/۵s، ۲ retry، circuit breaker | GET است و تکرارش بی‌خطر |
-| ابطال فوری | Redis Pub/Sub کانال `admin-panel:sessions:revoked` → `RemoveByTag(panel-user:{id})` | همهٔ نمونه‌ها در کمتر از یک ثانیه |
+| ابطال فوری | Redis Pub/Sub کانال `admin-panel:sessions:revoked` → زمان لغو کاربر نگه داشته می‌شود و مدخل‌های قدیمی‌تر کنار می‌روند | همهٔ نمونه‌ها در کمتر از یک ثانیه |
 | Redis قطع | `AbortOnConnectFail=false` | سرویس بالا می‌ماند و با L1 کار می‌کند؛ `/health/ready` قرمز می‌شود |
 | داده | گزارش به ازای هر محدوده کش می‌شود (برچسب `reports:branch-summary`) | کاربرهای یک شعبه یک مدخل مشترک دارند |
 
@@ -46,10 +46,9 @@ dotnet run --project src/OmidBank.ResourceSample.Api                      # Deve
 ```
 
 با Docker همه‌چیز از پوشهٔ `AdminPanelMicroservice`: `docker compose up -d --build` و بعد از Kong روی
-`http://localhost:8000/api/v1/reports/branches`.
+`http://localhost:8000/gateway/resource-sample/api/v1/reports/branches`.
 
-تنظیمات stage/prod: `ConnectionStrings:Redis`، `AdminPanel:BaseUrl` (آدرس داخلی)، `AdminPanel:SigningKey`
-(همان Secret که AdminPanel دارد).
+تنظیمات stage/prod: `ConnectionStrings:Redis`، `AdminPanel:BaseUrl` (آدرس داخلی). کلید امضا لازم نیست (توکنی نداریم).
 
 ## ابطال فوری از طرف AdminPanel
 

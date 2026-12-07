@@ -3,6 +3,7 @@ using OmidBank.AdminPanel.Endpoints.Host.Development;
 using OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
 using OmidBank.AdminPanel.Endpoints.Host.IoC;
 using OmidBank.AdminPanel.Endpoints.Host.Jobs;
+using OmidBank.AdminPanel.Endpoints.Host.RateLimiting;
 using OmidBank.AdminPanel.Endpoints.WebApi.Security;
 using Scalar.AspNetCore;
 
@@ -22,6 +23,7 @@ public static class ApiHostRunner
         builder.Services.Initialize(builder.Configuration);
         builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(MaintenanceOptions.SectionName));
         builder.Services.AddHostedService<MaintenanceJob>();
+        builder.Services.AddLoginRateLimit(builder.Configuration);
         if (builder.Environment.IsDevelopment())
             builder.Services.AddDevelopmentTools(builder.Configuration);
     }
@@ -37,6 +39,7 @@ public static class ApiHostRunner
 
         app.UseHttpsRedirection();
         app.UseCors(IoCInitialization.CorsPolicy);
+        app.UseRateLimiter();
 
         app.UseMiddleware<SecurityEventMiddleware>();
 

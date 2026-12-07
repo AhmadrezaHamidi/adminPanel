@@ -15,7 +15,6 @@ public class BcryptPasswordHasherTests
         hash.IsBcrypt.Should().BeTrue();
         _hasher.Verify("Secret123", hash).Should().BeTrue();
         _hasher.Verify("Secret124", hash).Should().BeFalse();
-        _hasher.NeedsRehash(hash).Should().BeFalse();
     }
 
     [Fact]
@@ -26,9 +25,11 @@ public class BcryptPasswordHasherTests
     }
 
     [Fact]
-    public void an_old_sha_hash_needs_a_rehash()
+    public void an_old_sha_hash_never_matches()
     {
-        _hasher.NeedsRehash(PasswordHash.Of("5E884898DA28047151D0E56F8DC6292773603D0D6AABBDD62A11EF721D1542D8"))
-            .Should().BeTrue();
+        // SHA-256 of "password": the previous Identity's format is no longer supported.
+        var oldHash = PasswordHash.Of("5E884898DA28047151D0E56F8DC6292773603D0D6AABBDD62A11EF721D1542D8");
+
+        _hasher.Verify("password", oldHash).Should().BeFalse();
     }
 }

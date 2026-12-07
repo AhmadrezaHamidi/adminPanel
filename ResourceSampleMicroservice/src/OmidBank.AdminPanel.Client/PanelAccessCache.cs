@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -8,11 +9,14 @@ namespace OmidBank.AdminPanel.Client;
 /// <summary>
 /// کش دو لایه (HybridCache): L1 در حافظهٔ همین نمونه، L2 در Redis و مشترک بین همهٔ نمونه‌ها.
 /// <list type="bullet">
-/// <item>کلید = SHA-256 توکن و User-Agent؛ خود توکن هرگز در Redis نوشته نمی‌شود.</item>
-/// <item>چند درخواست هم‌زمان با یک توکن فقط یک بار AdminPanel را صدا می‌زنند (stampede protection).</item>
+/// <item>کلید = SHA-256 شناسهٔ نشست و User-Agent؛ خود شناسه هرگز در Redis نوشته نمی‌شود.</item>
+/// <item>چند درخواست هم‌زمان با یک نشست فقط یک بار AdminPanel را صدا می‌زنند (stampede protection).</item>
 /// <item>«رد شد» هم کش می‌شود: نشست بسته‌شده دوباره باز نمی‌شود.</item>
 /// <item>خطای AdminPanel کش نمی‌شود؛ درخواست بعدی دوباره امتحان می‌کند.</item>
-/// <item>هر مدخل برچسب «panel-user:{id}» دارد تا با پیام لغو نشست، همهٔ مدخل‌های آن کاربر پاک شوند.</item>
+/// <item>پیام لغو نشست فقط شناسهٔ کاربر را دارد و شناسهٔ نشست چیزی از کاربر نمی‌گوید، پس برچسب از قبل معلوم نیست:
+/// زمان لغو هر کاربر نگه داشته می‌شود و هر مدخل آن کاربر که قبل از آن ساخته شده، کنار گذاشته و دوباره پرسیده می‌شود.</item>
+/// <item>زمان پایان نشست را این سرویس نمی‌داند؛ نشست منقضی حداکثر <see cref="AdminPanelAuthOptions.CacheSeconds"/> ثانیه
+/// بیشتر از کش جواب می‌گیرد (مثل خروجی که پیام لغوش نرسد).</item>
 /// </list>
 /// </summary>
 public sealed class PanelAccessCache(
@@ -23,36 +27,57 @@ public sealed class PanelAccessCache(
 {
     public const string KeyPrefix = "admin-panel:access:v1:";
 
-    public static string UserTag(Guid userId) => $"panel-user:{userId:N}";
+    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _revokedAt = new();
 
-    public async Task<CachedAccess> GetAsync(string token, ValidToken valid, string clientUserAgent,
-        string? correlationId, CancellationToken ct)
+    public async Task<CachedAccess> GetAsync(string sessionId, string clientUserAgent, string? correlationId,
+        CancellationToken ct)
     {
         var o = options.Value;
+        var l2 = TimeSpan.FromSeconds(o.CacheSeconds);
+        var entry = new HybridCacheEntryOptions { Expiration = l2, LocalCacheExpiration = Min(TimeSpan.FromSeconds(o.LocalCacheSeconds), l2) };
+        var key = KeyOf(sessionId, clientUserAgent);
 
-        // بیش از عمر باقی‌ماندهٔ توکن کش نکن.
-        var left = valid.ExpiresAtUtc - clock.GetUtcNow().UtcDateTime;
-        var l2 = Min(TimeSpan.FromSeconds(o.CacheSeconds), left);
-        var l1 = Min(TimeSpan.FromSeconds(o.LocalCacheSeconds), l2);
-        if (l1 <= TimeSpan.Zero)
-            return CachedAccess.Denied;
+        var result = await GetOrResolveAsync(key, sessionId, clientUserAgent, correlationId, entry, ct);
+        if (!IsRevoked(result))
+            return result;
 
-        return await cache.GetOrCreateAsync(
-            KeyOf(token, clientUserAgent),
-            (client, token, clientUserAgent, correlationId),
-            static (s, c) => new ValueTask<CachedAccess>(s.client.ResolveAsync(s.token, s.clientUserAgent, s.correlationId, c)),
-            new HybridCacheEntryOptions { Expiration = l2, LocalCacheExpiration = l1 },
-            [UserTag(valid.UserId)],
-            ct);
+        // ساخته‌شده پیش از لغو نشست‌های این کاربر: از L1 و L2 پاک کن و دوباره از AdminPanel بپرس.
+        await cache.RemoveAsync(key, ct);
+        return await GetOrResolveAsync(key, sessionId, clientUserAgent, correlationId, entry, ct);
     }
 
     /// <summary>با پیام لغو نشست (یا خروج) صدا زده می‌شود.</summary>
-    public ValueTask ForgetUserAsync(Guid userId, CancellationToken ct = default) =>
-        cache.RemoveByTagAsync(UserTag(userId), ct);
-
-    internal static string KeyOf(string token, string clientUserAgent)
+    public ValueTask ForgetUserAsync(Guid userId, CancellationToken ct = default)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{token}\n{clientUserAgent}"));
+        var now = clock.GetUtcNow();
+        _revokedAt[userId] = now;
+
+        // بعد از عمر L2 دیگر مدخل قدیمی‌ای نمانده که لازم باشد کنار گذاشته شود.
+        var keep = TimeSpan.FromSeconds(options.Value.CacheSeconds) + TimeSpan.FromSeconds(5);
+        foreach (var (user, at) in _revokedAt)
+            if (now - at > keep)
+                _revokedAt.TryRemove(user, out _);
+
+        return ValueTask.CompletedTask;
+    }
+
+    private ValueTask<CachedAccess> GetOrResolveAsync(string key, string sessionId, string clientUserAgent,
+        string? correlationId, HybridCacheEntryOptions entry, CancellationToken ct) =>
+        cache.GetOrCreateAsync(
+            key,
+            (client, clock, sessionId, clientUserAgent, correlationId),
+            static async (s, c) => (await s.client.ResolveAsync(s.sessionId, s.clientUserAgent, s.correlationId, c))
+                with { CreatedAt = s.clock.GetUtcNow() },
+            entry,
+            null,
+            ct);
+
+    private bool IsRevoked(CachedAccess cached) =>
+        cached.Access is { } access && _revokedAt.TryGetValue(access.UserId, out var at) && cached.CreatedAt <= at;
+
+    internal static string KeyOf(string sessionId, string clientUserAgent)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{sessionId}\n{clientUserAgent}"));
         return KeyPrefix + Convert.ToHexStringLower(hash);
     }
 

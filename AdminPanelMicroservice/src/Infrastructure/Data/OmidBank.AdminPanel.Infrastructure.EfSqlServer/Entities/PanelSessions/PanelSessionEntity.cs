@@ -10,6 +10,7 @@ public class PanelSessionEntity : IHasBusinessId
     public string? IpAddress { get; set; }
     public DateTime StartedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
     public int Status { get; set; }
     public DateTime? EndedAt { get; set; }
     public int? EndReason { get; set; }
