@@ -3,21 +3,6 @@ using Microsoft.Extensions.Options;
 
 namespace OmidBank.FacilityContracts.Api.Contracts;
 
-/// <summary>فیلترهای صفحه، همان‌طور که از Query String می‌آیند.</summary>
-public sealed record ContractFilter(
-    string? FacilityType,
-    string? BranchCode,
-    string? NationalCode,
-    string? Mobile,
-    string? FacilityNumber,
-    int? Page,
-    int? PageSize);
-
-public sealed record ArchiveRefusal(string Message);
-
-/// <summary>یک zip آماده برای stream: فهرست قراردادها و نام فایل خروجی.</summary>
-public sealed record ContractArchive(IReadOnlyList<FacilityContract> Contracts, string FileName);
-
 public sealed class FacilityContractService(
     IFacilityContractSource source,
     IOptions<ContractDownloadOptions> options,
