@@ -7,7 +7,7 @@ namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
 
 /// <summary>
 /// The panel login, step by step: captcha (its answer read from the real Redis) → password → [temporary password
-/// change] → SMS code (Otp:TestMode) → token.
+/// change] → SMS code (Otp:TestMode) → session cookies.
 /// </summary>
 public sealed class Authenticator(AdminPanelApiFactory factory)
 {
@@ -64,7 +64,8 @@ public sealed class Authenticator(AdminPanelApiFactory factory)
 
     private async Task<ApiClient> FinishAsync(ApiClient client, Guid tracker)
     {
-        var token = (await VerifyOtpAsync(client, tracker)).ShouldSucceed();
-        return client.WithToken(token.Token!);
+        var answer = await VerifyOtpAsync(client, tracker);
+        answer.ShouldSucceed();
+        return client.Remember(answer.Headers);
     }
 }

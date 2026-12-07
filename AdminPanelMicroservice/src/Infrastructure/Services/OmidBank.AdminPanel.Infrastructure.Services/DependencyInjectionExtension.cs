@@ -17,8 +17,6 @@ using OmidBank.AdminPanel.Infrastructure.Services.Shahkar;
 using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Options;
 using OmidBank.AdminPanel.Infrastructure.Services.Sms;
 using OmidBank.AdminPanel.Infrastructure.Services.Sms.Options;
-using OmidBank.AdminPanel.Infrastructure.Services.Tokens;
-using OmidBank.AdminPanel.Infrastructure.Services.Tokens.Options;
 
 namespace OmidBank.AdminPanel.Infrastructure.Services;
 
@@ -30,7 +28,6 @@ public static class DependencyInjectionExtension
     /// </summary>
     public static IServiceCollection AddThirdPartyServices(this IServiceCollection services, IConfiguration config)
     {
-        services.Configure<JwtOptions>(config.GetSection(JwtOptions.SectionName));
         services.Configure<OtpOptions>(config.GetSection(OtpOptions.SectionName));
         services.Configure<SmsOptions>(config.GetSection(SmsOptions.SectionName));
         services.Configure<ShahkarOptions>(config.GetSection(ShahkarOptions.SectionName));
@@ -39,7 +36,7 @@ public static class DependencyInjectionExtension
         services.AddDistributedMemoryCache();
 
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
-        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        services.AddSingleton<ISessionIdIssuer, RandomSessionIdIssuer>();
         services.AddSingleton<IOtpCodeGenerator, OtpCodeGenerator>();
         services.AddScoped<ISmsSender, SmsSender>();
         services.AddScoped<IIdentityVerifier, ShahkarIdentityVerifier>();

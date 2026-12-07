@@ -32,5 +32,5 @@ dotnet test FacilityContractsMicroservice/OmidBank.FacilityContracts.slnx
 
 تست End-to-End با AdminPanel واقعی (ورود کامل هر کاربر و صدا زدن همهٔ endpointها):
 1. AdminPanel را در Development اجرا کنید و `AdminPanelMicroservice/scripts/powershell/New-PanelRolesAndUsers.ps1` را بزنید.
-2. این سرویس را با `AdminPanel__BaseUrl` و `AdminPanel__SigningKey` همان AdminPanel اجرا کنید (Development = منبع نمونه).
+2. این سرویس را با `AdminPanel__BaseUrl` همان AdminPanel اجرا کنید (Development = منبع نمونه). ورود Session-based است: کلید امضا لازم نیست.
 3. `scripts/Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200`

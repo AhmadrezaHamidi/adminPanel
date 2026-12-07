@@ -37,7 +37,7 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no"]   # cache only, nothing to persist
     networks: [identity]
 
-  # Sample service: takes the AdminPanel token, validates it and caches the answer in Redis (../ResourceSampleMicroservice).
+  # Sample service: takes the AdminPanel session cookie, checks it with AdminPanel and caches the answer in Redis (../ResourceSampleMicroservice).
   resource-sample:
     build:
       context: ../ResourceSampleMicroservice
@@ -48,8 +48,6 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Redis: "redis:6379"
       AdminPanel__BaseUrl: "http://admin-panel:8080"
-      # Same key as AdminPanel's Development Jwt:SigningKey; on stage/prod both read it from the same secret.
-      AdminPanel__SigningKey: "development-only-signing-key-change-me-0123456789"
     expose:
       - "8080"
     networks: [identity]
@@ -65,7 +63,6 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Redis: "redis:6379"
       AdminPanel__BaseUrl: "http://admin-panel:8080"
-      AdminPanel__SigningKey: "development-only-signing-key-change-me-0123456789"
     expose:
       - "8080"
     networks: [identity]

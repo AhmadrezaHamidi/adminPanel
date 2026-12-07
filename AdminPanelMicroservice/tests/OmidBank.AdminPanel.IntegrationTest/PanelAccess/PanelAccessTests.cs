@@ -48,22 +48,23 @@ public class PanelAccessTests(AdminPanelApiFactory factory) : ApiTest(factory)
 
     [Theory]
     [InlineData(null)]
-    [InlineData("not-a-jwt")]
-    public async Task Missing_or_malformed_token_is_unauthorized(string? token)
+    [InlineData("not-a-session-id")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    public async Task Missing_malformed_or_unknown_session_is_unauthorized(string? sessionId)
     {
         var client = Anonymous();
-        if (token is not null)
-            client.WithToken(token);
+        if (sessionId is not null)
+            client.WithSession(sessionId);
 
         (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.Unauthorized);
     }
 
     [Fact]
-    public async Task Token_from_another_browser_is_refused()
+    public async Task Session_cookie_from_another_browser_is_refused()
     {
         var (_, client) = await Given.SignedInUserAsync(PanelPermissionKeys.UsersRead);
 
-        var stolen = Anonymous("Another browser").WithToken(client.Token!);
+        var stolen = Anonymous("Another browser").WithSession(client.SessionId!);
 
         (await stolen.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.SessionInvalid);
     }
@@ -72,10 +73,21 @@ public class PanelAccessTests(AdminPanelApiFactory factory) : ApiTest(factory)
     public async Task Facility_may_forward_the_browser_user_agent()
     {
         var (_, client) = await Given.SignedInUserAsync(PanelPermissionKeys.UsersRead);
-        var facility = Anonymous("Facility server").WithToken(client.Token!);
+        var facility = Anonymous("Facility server").WithSession(client.SessionId!);
         facility.Http.DefaultRequestHeaders.Add(HttpRequestContext.ClientUserAgentHeader, ApiClient.DefaultUserAgent);
 
         (await facility.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed();
+    }
+
+    [Fact]
+    public async Task Bearer_header_is_ignored_session_cookie_only()
+    {
+        var (_, client) = await Given.SignedInUserAsync(PanelPermissionKeys.UsersRead);
+        var bearer = Anonymous();
+        bearer.Http.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", client.SessionId!);
+
+        (await bearer.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.Unauthorized);
     }
 
     [Fact]

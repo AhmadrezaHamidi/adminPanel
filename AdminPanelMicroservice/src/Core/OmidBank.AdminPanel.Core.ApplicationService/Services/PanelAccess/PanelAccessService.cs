@@ -22,7 +22,7 @@ namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelAccess;
 /// password is temporary (AUTH-03). Every failure is the same 401; the reason goes to the log only.
 /// </summary>
 public class PanelAccessService(
-    IAccessTokenIssuer tokenIssuer,
+    ISessionIdIssuer sessionIds,
     IPanelSessionsCommandRepository sessions,
     IPanelUsersCommandRepository users,
     IRolesCommandRepository roles,
@@ -30,15 +30,17 @@ public class PanelAccessService(
     TimeProvider timeProvider,
     ILogger<PanelAccessService> logger) : IPanelAccessService
 {
-    public async Task<Result<PanelAccessResponse>> Resolve(string? token, string? userAgent, CancellationToken ct)
+    public async Task<Result<PanelAccessResponse>> Resolve(string? sessionId, string? userAgent, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(token) || tokenIssuer.ReadUserId(token) is not { } userId)
-            return Denied("no valid token");
+        if (!sessionIds.IsWellFormed(sessionId))
+            return Denied("no valid session id");
 
         var now = timeProvider.GetLocalNow().DateTime;
-        var session = await sessions.RetrieveByTokenAsync(TokenHash.Of(token), ct);
-        if (session is null || session.PanelUserId != userId)
-            return Denied("no session for token");
+        var session = await sessions.RetrieveByTokenAsync(TokenHash.Of(sessionId!), ct);
+        if (session is null)
+            return Denied("no session for this id");
+
+        var userId = session.PanelUserId;
 
         try
         {

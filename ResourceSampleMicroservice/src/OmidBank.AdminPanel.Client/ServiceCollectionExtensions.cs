@@ -22,7 +22,6 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<LocalTokenValidator>();
         services.AddSingleton<PanelAccessCache>();
 
         var redis = configuration.GetConnectionString("Redis");
@@ -53,6 +52,8 @@ public static class ServiceCollectionExtensions
                 var o = sp.GetRequiredService<IOptions<AdminPanelAuthOptions>>().Value;
                 http.BaseAddress = new Uri(o.BaseUrl.TrimEnd('/') + "/");
             })
+            // کوکی هر درخواست دستی فرستاده می‌شود؛ ظرف کوکی مشترک باعث می‌شد نشست یک کاربر برای کاربر دیگر فرستاده شود.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false })
             .AddStandardResilienceHandler(configuration.GetSection($"{AdminPanelAuthOptions.SectionName}:Resilience"));
 
         services.AddAuthentication(AdminPanelAuthenticationHandler.SchemeName)

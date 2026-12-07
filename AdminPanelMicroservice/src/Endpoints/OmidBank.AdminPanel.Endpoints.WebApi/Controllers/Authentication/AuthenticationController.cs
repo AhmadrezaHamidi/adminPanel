@@ -8,7 +8,8 @@ using OmidBank.AdminPanel.Endpoints.WebApi.Security;
 namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Authentication;
 
 /// <summary>
-/// Panel login: captcha → login (password) → [login/change-password] → login/otp (SMS code) → token (body + HttpOnly cookie).
+/// Panel login: captcha → login (password) → [login/change-password] → login/otp (SMS code) → session cookies.
+/// Session-based: the session id is only in the HttpOnly cookie, never in the body; see <see cref="PanelSessionCookies"/>.
 /// </summary>
 [Route("api/v1/authentication")]
 public class AuthenticationController(ISender sender) : AdminPanelController
@@ -30,8 +31,8 @@ public class AuthenticationController(ISender sender) : AdminPanelController
     public async Task<IActionResult> LoginOtp([FromBody] LoginOtpRequest request, CancellationToken ct)
     {
         var result = await sender.Send(new LoginOtpCommand(request), ct);
-        if (result is { IsSuccess: true, Data.Token: not null, Data.TokenExpiresAt: not null })
-            PanelTokenCookie.Write(Response, result.Data.Token, result.Data.TokenExpiresAt.Value);
+        if (result is { IsSuccess: true, Data.SessionId: not null, Data.SessionExpiresAt: not null })
+            PanelSessionCookies.Write(Response, result.Data.SessionId, result.Data.SessionExpiresAt.Value);
 
         return Respond(result);
     }
@@ -45,7 +46,7 @@ public class AuthenticationController(ISender sender) : AdminPanelController
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
         var result = await sender.Send(new LogoutCommand(), ct);
-        PanelTokenCookie.Clear(Response);
+        PanelSessionCookies.Clear(Response);
         return Respond(result);
     }
 
@@ -56,7 +57,7 @@ public class AuthenticationController(ISender sender) : AdminPanelController
     {
         var result = await sender.Send(new ChangeMyPasswordCommand(request), ct);
         if (result.IsSuccess)
-            PanelTokenCookie.Clear(Response);
+            PanelSessionCookies.Clear(Response);
 
         return Respond(result);
     }
