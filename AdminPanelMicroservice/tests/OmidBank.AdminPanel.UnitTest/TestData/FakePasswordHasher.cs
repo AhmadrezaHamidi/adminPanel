@@ -9,6 +9,4 @@ internal sealed class FakePasswordHasher : IPasswordHasher
 
     public bool Verify(string? password, PasswordHash? hash) =>
         !string.IsNullOrEmpty(password) && hash is not null && hash.Value == "$2fake$" + password;
-
-    public bool NeedsRehash(PasswordHash hash) => !hash.IsBcrypt;
 }
