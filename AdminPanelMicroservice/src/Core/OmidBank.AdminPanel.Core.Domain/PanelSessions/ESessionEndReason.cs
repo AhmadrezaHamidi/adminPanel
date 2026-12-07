@@ -22,5 +22,8 @@ public enum ESessionEndReason
     AccessChanged = 6,
 
     /// <summary>«خروج اجباری» توسط ادمین.</summary>
-    RevokedByAdmin = 7
+    RevokedByAdmin = 7,
+
+    /// <summary>پنتست: کاربر بیش از <c>Login:IdleTimeoutMinutes</c> درخواستی نفرستاد (idle timeout).</summary>
+    IdleTimeout = 8
 }

@@ -15,6 +15,7 @@ public static class PanelSessionEntityProfile
             entity.IpAddress,
             entity.StartedAt,
             entity.ExpiresAt,
+            entity.LastSeenAt,
             (EPanelSessionStatus)entity.Status,
             entity.EndedAt,
             entity.EndReason is { } reason ? (ESessionEndReason)reason : null,
@@ -37,6 +38,7 @@ public static class PanelSessionEntityProfile
         entity.IpAddress = model.IpAddress;
         entity.StartedAt = model.StartedAt;
         entity.ExpiresAt = model.ExpiresAt;
+        entity.LastSeenAt = model.LastSeenAt;
         entity.Status = (int)model.Status;
         entity.EndedAt = model.EndedAt;
         entity.EndReason = model.EndReason is { } reason ? (int)reason : null;

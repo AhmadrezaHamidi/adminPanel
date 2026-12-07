@@ -10,4 +10,9 @@ public sealed class LoginOptions
     public int SessionLifetimeHours { get; set; } = 24;
 
     public TimeSpan SessionLifetime => TimeSpan.FromHours(SessionLifetimeHours);
+
+    /// <summary>Idle timeout: a session with no request for this many minutes ends. 0 turns it off.</summary>
+    public int IdleTimeoutMinutes { get; set; } = 15;
+
+    public TimeSpan IdleTimeout => TimeSpan.FromMinutes(IdleTimeoutMinutes);
 }
