@@ -34,3 +34,4 @@ dotnet test FacilityContractsMicroservice/OmidBank.FacilityContracts.slnx
 1. AdminPanel را در Development اجرا کنید و `AdminPanelMicroservice/scripts/powershell/New-PanelRolesAndUsers.ps1` را بزنید.
 2. این سرویس را با `AdminPanel__BaseUrl` و `AdminPanel__SigningKey` همان AdminPanel اجرا کنید (Development = منبع نمونه).
 3. `scripts/Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200`
+4. از طریق Kong با کوکی جلسه: `scripts/Test-FacilityContractsE2E.ps1 -GatewayUrl http://localhost:8000 -UseCookie`

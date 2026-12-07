@@ -1,5 +1,5 @@
 # Kong in DB-less mode: this file is the whole gateway configuration.
-# AdminPanel and the ResourceSample service; Facility can be added as another service the same way.
+# AdminPanel, the ResourceSample service and FacilityContracts; Facility can be added as another service the same way.
 _format_version: "3.0"
 _transform: true
 
@@ -54,6 +54,26 @@ services:
         paths:
           - /api/v1/reports
           - ~/api/v1/me$
+        strip_path: false
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 300
+              limit_by: ip
+              policy: local
+              hide_client_headers: true
+
+  # «دانلود قرارداد تسهیلات»: validates the AdminPanel token (Bearer or the AdminPanel.Token cookie) itself, so Kong only routes.
+  - name: facility-contracts
+    url: http://facility-contracts:8080
+    connect_timeout: 5000
+    read_timeout: 60000            # «دانلود همه» builds a zip
+    write_timeout: 60000
+    retries: 0
+    routes:
+      - name: facility-contracts-api
+        paths:
+          - /api/v1/facility-contracts
         strip_path: false
         plugins:
           - name: rate-limiting

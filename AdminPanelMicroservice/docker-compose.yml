@@ -1,4 +1,4 @@
-# Local run: SQL Server + Redis + AdminPanel + ResourceSample + Kong gateway (http://localhost:8000).
+# Local run: SQL Server + Redis + AdminPanel + ResourceSample + FacilityContracts + Kong gateway (http://localhost:8000).
 # Passwords and keys here are for these throwaway containers only; never reuse them anywhere else.
 services:
   sqlserver:
@@ -51,10 +51,27 @@ services:
       - "8080"
     networks: [identity]
 
+  # «دانلود قرارداد تسهیلات» (../FacilityContractsMicroservice) with its sample (mock) contract data.
+  facility-contracts:
+    build:
+      context: ..
+      dockerfile: FacilityContractsMicroservice/src/OmidBank.FacilityContracts.Api/Dockerfile
+    container_name: omidbank-facility-contracts
+    depends_on: [admin-panel, redis]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      FacilityContracts__UseSampleSource: "true"   # mock data until the contract system's adapter exists
+      ConnectionStrings__Redis: "redis:6379"
+      AdminPanel__BaseUrl: "http://admin-panel:8080"
+      AdminPanel__SigningKey: "development-only-signing-key-change-me-0123456789"
+    expose:
+      - "8080"
+    networks: [identity]
+
   kong:
     image: kong:3.9
     container_name: omidbank-kong
-    depends_on: [admin-panel, resource-sample]
+    depends_on: [admin-panel, resource-sample, facility-contracts]
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /kong/kong.yml
