@@ -1,5 +1,19 @@
 # Kong in DB-less mode: this file is the whole gateway configuration.
-# AdminPanel and the ResourceSample service; Facility can be added as another service the same way.
+#
+# Every public path is /gateway/<microservice>/<the service's own path>; Kong removes /gateway/<microservice> before
+# forwarding, so the services keep their routes unchanged:
+#   /gateway/adminpanel/api/v1/roles                          -> admin-panel        /api/v1/roles
+#   /gateway/facility-contracts/api/v1/facility-contracts     -> facility-contracts /api/v1/facility-contracts
+#   /gateway/resource-sample/api/v1/reports/branches          -> resource-sample    /api/v1/reports/branches
+#
+# Kong only does edge work (rate limits, CORS, size limit, security headers, correlation id). Who may do what
+# (roles, permission keys, branch scope) is decided by each service, never here.
+#
+# Rate limits count per client IP (policy local = per Kong node). Kong is the edge here; if nginx sits in front,
+# set KONG_TRUSTED_IPS to nginx's address only, otherwise every client shares nginx's IP.
+#
+# No proxy-cache: every GET (branches, facility-types too) needs a logged-in user, and Kong's cache key does not
+# include the session, so a cached answer could be served to someone who is not allowed to see it, or after logout.
 _format_version: "3.0"
 _transform: true
 
@@ -11,29 +25,76 @@ services:
     write_timeout: 30000
     retries: 0                     # never repeat a POST (a second SMS, a second login)
     routes:
+      # Pentest WSTG-AUTH-01/AUTH-03: brute force on every login step, per client IP, on top of the per-user throttle
+      # in the service. (?i): ASP.NET routes ignore case, so /Authentication/Login must not escape this limit.
       - name: admin-panel-login
         paths:
-          - ~/api/v1/authentication/login$   # exact: login/otp and login/change-password use the general route
-        methods: [POST, OPTIONS]
+          - "~/(?i)gateway/adminpanel(?P<upstream>/api/v1/authentication/(login|login/otp|login/otp/resend|login/change-password|captcha))/?$"
+        methods: [GET, POST, OPTIONS]
         strip_path: false
         plugins:
-          # Pentest WSTG-AUTH-01: brute force per client IP, on top of the per-user throttle in the service.
+          - name: request-transformer
+            config:
+              replace:
+                uri: "$(uri_captures.upstream)"
           - name: rate-limiting
             config:
-              minute: 10
-              hour: 60
+              minute: 60           # one login = 4-6 calls; staff of a branch often share one NAT address
+              hour: 600
               limit_by: ip
               policy: local
               hide_client_headers: true
-      - name: admin-panel-api
+      - name: admin-panel-read
+        paths: [/gateway/adminpanel/]
+        methods: [GET, HEAD]
+        strip_path: true
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 300
+              limit_by: ip
+              policy: local
+              hide_client_headers: true
+      - name: admin-panel-write
+        paths: [/gateway/adminpanel/]
+        methods: [POST, PUT, PATCH, DELETE, OPTIONS]
+        strip_path: true
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 60
+              limit_by: ip
+              policy: local
+              hide_client_headers: true
+
+  # Validates the AdminPanel session itself (OmidBank.AdminPanel.Client); Kong only routes.
+  - name: facility-contracts
+    url: http://facility-contracts:8080
+    connect_timeout: 5000
+    read_timeout: 120000           # zip of all contracts of one person (max 50 files / 100 MB)
+    write_timeout: 30000
+    retries: 0
+    routes:
+      # Files: the service also limits each user (DownloadsPerMinute); this stops one IP from draining it.
+      - name: facility-contracts-download
         paths:
-          - /api/v1/authentication
-          - /api/v1/panel-users
-          - /api/v1/roles
-          - /api/v1/permissions
-          - /api/v1/panel-access
-          - /api/v1/security-events
+          - "~/(?i)gateway/facility-contracts(?P<upstream>/api/v1/facility-contracts/([^/]+/file|archive))/?$"
+        methods: [GET, OPTIONS]
         strip_path: false
+        plugins:
+          - name: request-transformer
+            config:
+              replace:
+                uri: "$(uri_captures.upstream)"
+          - name: rate-limiting
+            config:
+              minute: 30
+              limit_by: ip
+              policy: local
+              hide_client_headers: true
+      - name: facility-contracts-api
+        paths: [/gateway/facility-contracts/]
+        strip_path: true
         plugins:
           - name: rate-limiting
             config:
@@ -42,7 +103,6 @@ services:
               policy: local
               hide_client_headers: true
 
-  # Sample service: validates the AdminPanel token itself (local JWT check + cached panel-access/me), so Kong only routes.
   - name: resource-sample
     url: http://resource-sample:8080
     connect_timeout: 5000
@@ -51,10 +111,8 @@ services:
     retries: 0
     routes:
       - name: resource-sample-api
-        paths:
-          - /api/v1/reports
-          - ~/api/v1/me$
-        strip_path: false
+        paths: [/gateway/resource-sample/]
+        strip_path: true
         plugins:
           - name: rate-limiting
             config:
@@ -64,33 +122,41 @@ services:
               hide_client_headers: true
 
 plugins:
-  # CORS only here: the service leaves Cors:Origins empty behind Kong, so the header is never sent twice.
+  # CORS only here: the services leave Cors:Origins empty behind Kong, so the header is never sent twice.
+  # Exact origins only (never "*"): credentials are allowed.
   - name: cors
     config:
       origins:
         - http://localhost:5173
       methods: [GET, POST, PUT, DELETE, OPTIONS]
       headers: [Authorization, Content-Type, X-Client-User-Agent, X-Correlation-ID]
+      exposed_headers: [Content-Disposition, X-Correlation-ID]
       credentials: true
       max_age: 600
   - name: request-size-limiting
     config:
       allowed_payload_size: 1
       size_unit: megabytes
+      require_content_length: false
   - name: correlation-id
     config:
       header_name: X-Correlation-ID
       generator: uuid
       echo_downstream: true
-  # Pentest WSTG-CONF-01/CONF-07: security headers on every answer.
+  # Pentest WSTG-CONF-01/CONF-07: security headers on every answer, Server/X-Powered-By removed.
   - name: response-transformer
     config:
       remove:
         headers: [Server, X-Powered-By]
       add:
         headers:
-          - "X-Content-Type-Options: nosniff"
-          - "X-Frame-Options: DENY"
-          - "Referrer-Policy: no-referrer"
-          - "Strict-Transport-Security: max-age=31536000; includeSubDomains"
-          - "Content-Security-Policy: default-src 'none'; frame-ancestors 'none'"
+          - "X-Content-Type-Options:nosniff"
+          - "X-Frame-Options:DENY"
+          - "Referrer-Policy:no-referrer"
+          - "Strict-Transport-Security:max-age=31536000; includeSubDomains"
+          - "Content-Security-Policy:default-src 'none'; frame-ancestors 'none'"
+          - "Cache-Control:no-store"
+  # Optional: allow only the bank's networks (uncomment and fill in on stage/prod).
+  # - name: ip-restriction
+  #   config:
+  #     allow: [10.0.0.0/8]

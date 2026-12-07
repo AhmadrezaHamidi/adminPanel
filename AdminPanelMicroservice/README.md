@@ -90,18 +90,37 @@ dotnet run --project src/Endpoints/OmidBank.AdminPanel.Endpoints.Host -- --migra
 Gateway این سرویس Kong است (به‌جای Ocelot)، در حالت DB-less و با یک فایل: `gateway/kong/kong.yml`.
 
 ```bash
-docker compose up -d --build     # SQL Server + AdminPanel + Kong
-# همه درخواست‌ها از http://localhost:8000 می‌روند، مثلاً:
-curl http://localhost:8000/api/v1/authentication/captcha
+docker compose up -d --build     # SQL Server + Redis + AdminPanel + ResourceSample + FacilityContracts + Kong
+# همه درخواست‌ها از http://localhost:8000/gateway/<نام-سرویس>/... می‌روند، مثلاً:
+curl http://localhost:8000/gateway/adminpanel/api/v1/authentication/captcha
 ```
 
-- مسیرها: `api/v1/authentication`، `panel-users`، `roles`، `permissions`، `panel-access`، `security-events` به سرویس `admin-panel:8080` می‌روند (`strip_path: false`).
-- `POST api/v1/authentication/login`: محدودیت ۱۰ در دقیقه و ۶۰ در ساعت برای هر IP (علاوه بر `LoginThrottle` برای هر نام کاربری). بقیه APIها ۳۰۰ در دقیقه.
-- CORS فقط در Kong است (`cors`)، پس `Cors:Origins` سرویس پشت Kong خالی می‌ماند تا هدر دوبار فرستاده نشود.
-- هدرهای امنیتی (`response-transformer`)، حذف `Server`، `KONG_HEADERS=off`، سقف حجم درخواست ۱ مگابایت، `X-Correlation-ID`.
+| مسیر عمومی | سرویس | مسیر در سرویس |
+|---|---|---|
+| `/gateway/adminpanel/...` | `admin-panel:8080` | `/...` (مثلاً `/api/v1/roles`) |
+| `/gateway/facility-contracts/...` | `facility-contracts:8080` | `/...` |
+| `/gateway/resource-sample/...` | `resource-sample:8080` | `/...` |
+
+Kong بخش `/gateway/<نام-سرویس>` را برمی‌دارد (`strip_path`)، پس مسیرهای خود سرویس‌ها عوض نمی‌شوند.
+
+- محدودیت درخواست برای هر IP: مراحل ورود (`captcha`، `login`، `login/otp`، `login/otp/resend`، `login/change-password`) ۶۰ در دقیقه و ۶۰۰ در ساعت (هر ورود ۴ تا ۶ درخواست است و کارکنان یک شعبه معمولاً پشت یک IP هستند) (علاوه بر `LoginThrottle` هر نام کاربری)؛
+  خواندن (GET) AdminPanel ۳۰۰ و نوشتن ۶۰ در دقیقه؛ دانلود قرارداد (`{id}/file`، `archive`) ۳۰ در دقیقه؛ بقیه ۳۰۰ در دقیقه.
+  مسیرهای ورود و دانلود با regex بدون حساسیت به حروف بزرگ و کوچک گرفته می‌شوند تا با `/Authentication/Login` دور زده نشوند.
+- CORS فقط در Kong است (`cors`، origin دقیق، `credentials: true`)، پس `Cors:Origins` سرویس پشت Kong خالی می‌ماند تا هدر دوبار فرستاده نشود.
+- هدرهای امنیتی و `Cache-Control: no-store` (`response-transformer`)، حذف `Server`، `KONG_HEADERS=off`، سقف حجم درخواست ۱ مگابایت، `X-Correlation-ID`.
+- `proxy-cache` عمداً نیست: همهٔ GETها کاربر واردشده می‌خواهند و کلید کش Kong نشست را نمی‌شناسد.
+- مجوزها (نقش، کلید دسترسی، شعبه) فقط در خود سرویس‌ها بررسی می‌شوند، نه در Kong.
 - `retries: 0`: Kong هیچ درخواستی را تکرار نمی‌کند (پیامک یا لاگین دوباره).
 - سرویس فقط از شبکه Kong به `X-Forwarded-For` اعتماد می‌کند (`ForwardedHeaders:KnownNetworks`). Admin API کونگ بسته است.
-- برای Facility یک `service` دیگر با routeهای خودش در همین فایل اضافه می‌شود.
+  اگر nginx جلوی Kong است، `KONG_TRUSTED_IPS` فقط آدرس nginx باشد.
+- سرویس جدید: یک `service` با `url` خودش و route با `paths: [/gateway/<نام-سرویس>/]` و `strip_path: true`.
+
+اسکریپت‌ها از پشت Kong:
+
+```powershell
+.\scripts\powershell\New-PanelRolesAndUsers.ps1 -BaseUrl http://localhost:8000/gateway/adminpanel -UserName panel.owner -Password "<رمز>"
+..\FacilityContractsMicroservice\scripts\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:8000/gateway/adminpanel -ContractsUrl http://localhost:8000/gateway/facility-contracts
+```
 
 ## کارهای باز
 

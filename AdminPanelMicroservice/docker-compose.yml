@@ -1,4 +1,5 @@
-# Local run: SQL Server + Redis + AdminPanel + ResourceSample + Kong gateway (http://localhost:8000).
+# Local run: SQL Server + Redis + AdminPanel + ResourceSample + FacilityContracts + Kong gateway (http://localhost:8000).
+# Every call goes through Kong as /gateway/<microservice>/..., e.g. http://localhost:8000/gateway/adminpanel/api/v1/authentication/captcha
 # Passwords and keys here are for these throwaway containers only; never reuse them anywhere else.
 services:
   sqlserver:
@@ -19,6 +20,8 @@ services:
     depends_on: [sqlserver]
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      # appsettings.json pins Kestrel to localhost:7095 (local run); in the container it must listen on 8080 for Kong.
+      Kestrel__Endpoints__Http__Url: "http://+:8080"
       ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=OmidBank.AdminPanel;User Id=sa;Password=OmidBank_Dev_2026!;TrustServerCertificate=True;MultipleActiveResultSets=True"
       # Behind Kong: CORS is the gateway's job, and X-Forwarded-For is trusted from this network only.
       Cors__Origins__0: ""
@@ -51,10 +54,26 @@ services:
       - "8080"
     networks: [identity]
 
+  # «دانلود قرارداد تسهیلات» (../FacilityContractsMicroservice). Development = sample contract source.
+  facility-contracts:
+    build:
+      context: ..
+      dockerfile: FacilityContractsMicroservice/src/OmidBank.FacilityContracts.Api/Dockerfile
+    container_name: omidbank-facility-contracts
+    depends_on: [admin-panel, redis]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Redis: "redis:6379"
+      AdminPanel__BaseUrl: "http://admin-panel:8080"
+      AdminPanel__SigningKey: "development-only-signing-key-change-me-0123456789"
+    expose:
+      - "8080"
+    networks: [identity]
+
   kong:
     image: kong:3.9
     container_name: omidbank-kong
-    depends_on: [admin-panel, resource-sample]
+    depends_on: [admin-panel, resource-sample, facility-contracts]
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /kong/kong.yml
