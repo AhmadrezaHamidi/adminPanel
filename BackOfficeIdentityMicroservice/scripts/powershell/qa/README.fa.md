@@ -25,4 +25,4 @@ cd scripts/powershell/qa
 - idle timeout: BackOfficeIdentity را با `Login__IdleTimeoutMinutes=1` اجرا کنید، بعد `-Sections idle -IdleMinutes 1`
 - `-ResetKong` بین مجموعه‌ها Kong را restart می‌کند تا سقف ساعتی مراحل ورود (۶۰۰) پر نشود.
 - هر `FAIL` یک یافته است؛ `INFO` فقط رفتار را ثبت می‌کند. خروجی هر بخش `qa-*.json` است.
-- بعد از `-Destructive`، panel.owner هم نقشش را از دست می‌دهد (یافتهٔ F-03 گزارش)؛ برای اجرای بعدی دیتابیس را از نو بسازید (`docker compose down -v`).
+- بعد از `-Destructive` عضویت‌های تأییدنشدهٔ کاربران QA حذف می‌شوند؛ panel.owner (بازکنندهٔ بازبینی) از F-03 به بعد نقشش را نگه می‌دارد. برای دادهٔ تمیز دیتابیس را از نو بسازید (`docker compose down -v`).

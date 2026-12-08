@@ -475,5 +475,26 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Resources {
                 return ResourceManager.GetString("AccessReviewSelfDecisionException", resourceCulture)!;
             }
         }
+
+        /// <summary>نمی‌توانید نقشی بدهید که دسترسی‌هایی بیش از دسترسی‌های خودتان دارد.</summary>
+        internal static string AccessGrantBeyondOwnException {
+            get {
+                return ResourceManager.GetString("AccessGrantBeyondOwnException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این کاربر دسترسی‌هایی دارد که شما ندارید؛ فقط کاربری با همین دسترسی‌ها می‌تواند حساب او را تغییر دهد.</summary>
+        internal static string PanelUserOutranksActorException {
+            get {
+                return ResourceManager.GetString("PanelUserOutranksActorException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این تغییر را نمی‌توانید روی حساب خودتان انجام دهید.</summary>
+        internal static string PanelUserSelfChangeException {
+            get {
+                return ResourceManager.GetString("PanelUserSelfChangeException", resourceCulture)!;
+            }
+        }
     }
 }

@@ -101,6 +101,11 @@ var domain = new Catalog(
         Error("AccessReviewClosedException", "AccessReviews", Kind.Rejected, "این بازبینی دسترسی بسته شده است."),
         Error("AccessReviewItemNotFoundException", "AccessReviews", Kind.Rejected, "این عضویت نقش در بازبینی وجود ندارد."),
         Error("AccessReviewSelfDecisionException", "AccessReviews", Kind.Rejected, "بازبین نمی‌تواند درباره دسترسی خودش تصمیم بگیرد."),
+
+        // Access authority (QA F-01..F-04): nobody grants or manages more access than they hold
+        Error("AccessGrantBeyondOwnException", "PanelUsers", Kind.Rejected, "نمی‌توانید نقشی بدهید که دسترسی‌هایی بیش از دسترسی‌های خودتان دارد."),
+        Error("PanelUserOutranksActorException", "PanelUsers", Kind.Rejected, "این کاربر دسترسی‌هایی دارد که شما ندارید؛ فقط کاربری با همین دسترسی‌ها می‌تواند حساب او را تغییر دهد."),
+        Error("PanelUserSelfChangeException", "PanelUsers", Kind.Rejected, "این تغییر را نمی‌توانید روی حساب خودتان انجام دهید."),
     ]);
 
 var application = new Catalog(

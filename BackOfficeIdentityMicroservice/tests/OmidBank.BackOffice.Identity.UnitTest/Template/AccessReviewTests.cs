@@ -128,4 +128,17 @@ public class AccessReviewTests
         entity.Items.Single(i => i.PanelUserId == Bob).Decision.Should().Be((int)EAccessReviewDecision.Confirmed);
         AccessReviewEntityProfile.ToDomain(entity).Should().BeEquivalentTo(review);
     }
+
+    [Fact]
+    public void closing_keeps_the_openers_own_items_pending_so_the_reviewer_is_not_locked_out()
+    {
+        // QA F-03 / ARV-08: the reviewer could not decide on their own access, so closing must not revoke it.
+        var review = AccessReview.Open("t", [(Reviewer, Admin), (Alice, Admin)], Reviewer, Duration, Make.Now);
+
+        review.Close(Make.Now.AddDays(1));
+
+        review.Items.Single(i => i.PanelUserId == Reviewer).Decision.Should().Be(EAccessReviewDecision.Pending);
+        review.Items.Single(i => i.PanelUserId == Alice).Decision.Should().Be(EAccessReviewDecision.Revoked);
+        review.RevokedItems.Should().OnlyContain(i => i.PanelUserId != Reviewer);
+    }
 }

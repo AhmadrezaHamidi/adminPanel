@@ -3,6 +3,11 @@ using OmidBank.Common.Models.Read.Results;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.AccessReviews;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Abstractions;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Response;
@@ -24,9 +29,13 @@ namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.AccessRe
 public class AccessReviewService(
     IAccessReviewsCommandRepository reviews,
     IPanelUsersCommandRepository users,
+    IPanelUsersQueryRepository usersQuery,
+    IPermissionsQueryRepository permissionsQuery,
     IRequestContext requestContext,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider) : IAccessReviewService
+    TimeProvider timeProvider,
+    AccessAuthority authority,
+    ISecurityEventLog securityLog) : IAccessReviewService
 {
     private const int DueBatchSize = 20;
 
@@ -59,10 +68,14 @@ public class AccessReviewService(
         }, ct);
 
     public Task<Result<AccessReviewResponse>> Revoke(AccessReviewDecisionRequest request, CancellationToken ct) =>
-        Change(request.Id, (review, actor, now) =>
+        Change(request.Id, async (review, actor, now) =>
         {
+            // QA F-03: revoking needs the same authority as changing the user's roles directly.
+            var target = await users.RetrieveAsync(request.PanelUserId, ct);
+            if (target is not null && await authority.ActorAsync(now, ct) is { } me)
+                AccessAuthorityPolicy.EnsureMayManage(me.Keys, await authority.KeysOfAsync(target, now, ct));
+
             review.Revoke(request.PanelUserId, request.RoleId, actor, now);
-            return Task.CompletedTask;
         }, ct);
 
     public Task<Result<AccessReviewResponse>> Close(Guid id, CancellationToken ct) =>
@@ -111,20 +124,48 @@ public class AccessReviewService(
         return closed;
     }
 
-    /// <summary>Closes the review and removes every revoked membership from its user.</summary>
+    /// <summary>
+    /// Closes the review and removes every revoked membership from its user. QA F-03: a removal that would leave no
+    /// active user with <see cref="AccessAuthorityPolicy.AccessAdminKeys"/> is skipped (and logged), so a review can
+    /// never lock everyone out of the panel.
+    /// </summary>
     private async Task CloseAndApplyAsync(AccessReview review, DateTime now, CancellationToken ct)
     {
         review.Close(now);
+        var keys = AccessAuthorityPolicy.AccessAdminKeys;
+        var admins = (await usersQuery.ActiveHolderIdsAsync(keys, now, ct)).ToHashSet();
         foreach (var byUser in review.RevokedItems.GroupBy(item => item.PanelUserId))
         {
             var user = await users.RetrieveAsync(byUser.Key, ct);
             if (user is null)
                 continue;
 
-            foreach (var item in byUser)
-                user.Leave(item.RoleId, now);
+            var removed = byUser.Select(item => item.RoleId).ToHashSet();
+            if (admins.Contains(user.BusinessId) && !await StillHoldsAsync(user, removed, keys, now, ct))
+            {
+                if (admins.Count == 1)
+                {
+                    await securityLog.AddAsync(ESecurityEventType.AdminAction, false, user.BusinessId, user.UserName.Value,
+                        $"access review {review.BusinessId}: kept, last user with {string.Join(" + ", keys)}", ct);
+                    continue;
+                }
+
+                admins.Remove(user.BusinessId);
+            }
+
+            foreach (var roleId in removed)
+                user.Leave(roleId, now);
             await users.UpdateAsync(user, ct);
         }
+    }
+
+    private async Task<bool> StillHoldsAsync(PanelUser user, IReadOnlySet<Guid> removedRoleIds,
+        IReadOnlyCollection<string> keys, DateTime now, CancellationToken ct)
+    {
+        var remaining = user.ActiveRoleIdsAt(now).Where(id => !removedRoleIds.Contains(id)).ToList();
+        var held = (await permissionsQuery.ActiveKeysAsync(remaining, ct)).Select(key => key.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return keys.All(held.Contains);
     }
 
     private async Task<Result<AccessReviewResponse>> Change(
