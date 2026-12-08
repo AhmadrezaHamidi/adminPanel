@@ -9,7 +9,7 @@ cd Common
 dotnet build
 ```
 
-- `Diamond/` فایل‌های `OmidBank.Common.Diamond` است (Clock، Jalali، TehranClock) که همراه همین کدها فرستاده شد؛ فعلاً در همین پروژه است.
+- `Calendar/` فایل‌های `OmidBank.Common.Calendar` است (Clock، Jalali، TehranClock) که همراه همین کدها فرستاده شد؛ فعلاً در همین پروژه است.
 - پوشهٔ `Observability` (لاگ، middlewareها، interceptorهای gRPC و handler لاگ HTTP) به درخواست مهسا کامل حذف شده است.
 - `BackOfficeIdentityMicroservice` همچنان از NuGet استفاده می‌کند: نسخهٔ `0.0.15-adminpanel.3` همین پوشه pack شده و در
   `BackOfficeIdentityMicroservice/nupkgs/` است. بعد از هر تغییر، `<Version>` را بالا ببرید و دوباره pack کنید:

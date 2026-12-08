@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace OmidBank.Common.Diamond;
+namespace OmidBank.Common.Calendar;
 
 /// <summary>Solar Hijri (Jalali) dates for monthly due dates. Stored dates are always Gregorian.</summary>
 public static class Jalali

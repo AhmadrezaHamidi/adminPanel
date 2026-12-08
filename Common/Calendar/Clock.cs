@@ -1,4 +1,4 @@
-namespace OmidBank.Common.Diamond;
+namespace OmidBank.Common.Calendar;
 
 /// <summary>
 /// Time as the services use it. Every stored time is UTC, and "today" (for due dates and

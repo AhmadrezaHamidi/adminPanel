@@ -1,4 +1,4 @@
-namespace OmidBank.Common.Diamond;
+namespace OmidBank.Common.Calendar;
 
 /// <summary>"Today" in Tehran time: due dates and daily penalties follow the Iranian calendar day.</summary>
 public static class TehranClock
