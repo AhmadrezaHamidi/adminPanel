@@ -78,7 +78,34 @@ internal sealed class SampleFacilityContractSource : IFacilityContractSource
 
     public Task<IReadOnlyList<Branch>> BranchesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Branch>>(Branches);
 
-    internal static byte[] Pdf(string id) => Encoding.ASCII.GetBytes($"%PDF-1.4\n% sample contract {id}\n%%EOF\n");
+    /// <summary>یک PDF یک‌صفحه‌ای معتبر (با جدول xref درست) که شناسهٔ قرارداد را نشان می‌دهد.</summary>
+    internal static byte[] Pdf(string id)
+    {
+        var text = $"BT /F1 18 Tf 72 720 Td (Sample facility contract {id}) Tj ET";
+        string[] objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {text.Length} >>\nstream\n{text}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        ];
+
+        var pdf = new StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objects.Length; i++)
+        {
+            offsets.Add(pdf.Length);
+            pdf.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+        }
+
+        var xref = pdf.Length;
+        pdf.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets)
+            pdf.Append($"{offset:D10} 00000 n \n");
+        pdf.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(pdf.ToString());
+    }
 
     private static FacilityContract Row(string id, string nationalCode, string mobile, string first, string last,
         string facilityNumber, int type, int branch, decimal amount, string contractNumber) =>

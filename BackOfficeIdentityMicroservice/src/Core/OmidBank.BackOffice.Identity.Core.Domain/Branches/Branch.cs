@@ -75,7 +75,7 @@ public class Branch : AggregateRoot<long>
 
     private static string CleanTitle(string? title)
     {
-        var text = TextRules.Clean(title);
+        var text = TextRules.Clean(PlainText.Ensure(title));
         if (text is null || text.Length > TitleMaxLength)
             throw new BranchTitleInvalidException();
         return text;

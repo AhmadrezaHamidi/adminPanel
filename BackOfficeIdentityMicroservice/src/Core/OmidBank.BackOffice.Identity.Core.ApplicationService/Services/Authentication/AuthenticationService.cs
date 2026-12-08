@@ -56,6 +56,11 @@ public class AuthenticationService(
     public async Task<Result<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
     {
         var now = Now();
+        // QA AUT-77: the captcha comes first, so without a solved captcha nobody learns that a user name is throttled.
+        if (!await captcha.ValidateAsync(request.CaptchaToken, request.CaptchaValue, ct))
+            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.CaptchaInvalid,
+                BackOfficeIdentityErrorMessages.CaptchaInvalid);
+
         var throttleKey = LoginThrottle.Normalize(request.UserName);
         var throttle = await throttles.RetrieveAsync(throttleKey, ct);
         try
@@ -66,10 +71,6 @@ public class AuthenticationService(
         {
             return ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled, exception.Message);
         }
-
-        if (!await captcha.ValidateAsync(request.CaptchaToken, request.CaptchaValue, ct))
-            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.CaptchaInvalid,
-                BackOfficeIdentityErrorMessages.CaptchaInvalid);
 
         var user = await users.RetrieveByUserNameAsync(UserName.Normalize(request.UserName), ct);
 

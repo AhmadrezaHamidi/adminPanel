@@ -194,6 +194,33 @@ public class ContractEndpointTests
         }
     }
 
+    /// <summary>QA FCN-09: the sample file is a real PDF whose cross-reference table points at its objects.</summary>
+    [Fact]
+    public void Sample_file_is_a_valid_pdf()
+    {
+        var text = System.Text.Encoding.ASCII.GetString(SampleFacilityContractSource.Pdf("c-1"));
+
+        Assert.StartsWith("%PDF-1.4\n", text);
+        Assert.EndsWith("%%EOF\n", text);
+        Assert.Contains("(Sample facility contract c-1)", text);
+        var xref = int.Parse(text.Split("startxref\n")[1].Split('\n')[0]);
+        Assert.StartsWith("xref\n0 6\n", text[xref..]);
+        var offsets = text[xref..].Split('\n').Skip(3).Take(5).Select(line => int.Parse(line[..10])).ToList();
+        Assert.All(offsets.Select((offset, i) => (offset, i)), o => Assert.StartsWith($"{o.i + 1} 0 obj\n", text[o.offset..]));
+    }
+
+    /// <summary>QA EDG-10: readiness is mapped like in the other services, without sign-in.</summary>
+    [Fact]
+    public async Task Ready_health_answers_without_sign_in()
+    {
+        using var app = new ContractsApp(new FakeBackOfficeIdentity());
+        using var client = app.CreateClient();
+
+        var response = await client.GetAsync("health/ready");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("CN-1/2", "CN-1_2.pdf")]
     [InlineData("..", "contract.pdf")]

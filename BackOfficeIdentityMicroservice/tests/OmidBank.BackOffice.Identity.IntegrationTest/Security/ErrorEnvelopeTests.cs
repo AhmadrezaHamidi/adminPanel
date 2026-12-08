@@ -74,6 +74,29 @@ public class ErrorEnvelopeTests(BackOfficeIdentityApiFactory factory) : ApiTest(
             .And.NotContain(nameof(ThrowingCaptchaIssuer));
     }
 
+    [Theory]
+    [InlineData("{ \"userName\": ")]
+    [InlineData("{ \"userName\": [1, 2] }")]
+    public async Task Body_that_does_not_bind_answers_400_in_the_envelope_without_parser_details(string body)
+    {
+        using var client = HttpsClient(Factory);
+
+        var response = await client.PostAsync(Routes.Auth.Login, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+
+        var text = await ShouldBeEnvelopeAsync(response, HttpStatusCode.BadRequest, EErrorCategory.Validation, "AdminPanel-RequestInvalid");
+        text.Should().NotContain("Newtonsoft").And.NotContain("Path").And.NotContain("position");
+    }
+
+    [Fact]
+    public async Task Ready_health_tells_only_the_status()
+    {
+        using var client = HttpsClient(Factory);
+
+        var text = await (await client.GetAsync("health/ready")).Content.ReadAsStringAsync();
+
+        text.Should().MatchRegex("^\\{\"status\":\"\\w+\"\\}$");
+    }
+
     private static HttpClient HttpsClient<TEntryPoint>(WebApplicationFactory<TEntryPoint> host) where TEntryPoint : class =>
         host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 

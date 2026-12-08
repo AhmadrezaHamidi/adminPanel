@@ -1,3 +1,4 @@
+using OmidBank.BackOffice.Identity.Endpoints.Host.ErrorHandling;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
 using OmidBank.BackOffice.Identity.Endpoints.Host.HealthCheck;
 using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
@@ -46,7 +47,8 @@ public static class ApplicationIoCInitialization
                 options.Filters.Add<AdminActionAuditFilter>();
             })
             .AddApplicationPart(typeof(BackOfficeIdentityServiceController).Assembly)
-            .AddNewtonsoftJson();
+            .AddNewtonsoftJson()
+            .AddBadInputEnvelope();
         return services;
     }
 }
