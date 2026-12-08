@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
 
 #nullable disable
 
-namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     [Migration("20261201100000_AddApplication")]
@@ -26,7 +26,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -79,7 +79,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("AccessReview", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewItemEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewItemEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -116,7 +116,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("AccessReviewItem", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications.ApplicationEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications.ApplicationEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -164,7 +164,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("Application", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Approvals.ApprovalRequestEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Approvals.ApprovalRequestEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -234,7 +234,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("ApprovalRequest", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges.LoginChallengeEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges.LoginChallengeEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -314,7 +314,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("LoginChallenge", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginThrottles.LoginThrottleEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginThrottles.LoginThrottleEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -362,7 +362,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("LoginThrottle", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions.PanelSessionEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions.PanelSessionEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -433,7 +433,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("PanelSession", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -547,7 +547,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("PanelUser", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -575,7 +575,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("PanelUserPasswordHistory", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -605,7 +605,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("PanelUserRole", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Permissions.PermissionEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions.PermissionEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -681,7 +681,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("Permission", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles.RoleEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.RoleEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -741,7 +741,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("Role", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles.RolePermissionEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.RolePermissionEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -765,7 +765,7 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("RolePermission", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.SecurityEvents.SecurityEventEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents.SecurityEventEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -826,55 +826,55 @@ namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("SecurityEvent", "admin");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewItemEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewItemEntity", b =>
                 {
-                    b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", null)
+                    b.HasOne("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", null)
                         .WithMany("Items")
                         .HasForeignKey("AccessReviewId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserPasswordHistoryEntity", b =>
                 {
-                    b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
+                    b.HasOne("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
                         .WithMany("PasswordHistory")
                         .HasForeignKey("PanelUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserRoleEntity", b =>
                 {
-                    b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
+                    b.HasOne("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", null)
                         .WithMany("Roles")
                         .HasForeignKey("PanelUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles.RolePermissionEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.RolePermissionEntity", b =>
                 {
-                    b.HasOne("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles.RoleEntity", null)
+                    b.HasOne("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.RoleEntity", null)
                         .WithMany("Permissions")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", b =>
                 {
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", b =>
                 {
                     b.Navigation("PasswordHistory");
 
                     b.Navigation("Roles");
                 });
 
-            modelBuilder.Entity("OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles.RoleEntity", b =>
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.RoleEntity", b =>
                 {
                     b.Navigation("Permissions");
                 });

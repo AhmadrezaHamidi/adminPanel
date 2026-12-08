@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Options;
 
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
 /// <summary>
 /// سیاست «perm:{key}» بدون ثبت تک‌تک: endpoint فقط می‌نویسد <c>.RequirePermission("facility.reports.read")</c>.
@@ -37,7 +37,7 @@ public sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> opti
         if (!policyName.StartsWith(Prefix, StringComparison.Ordinal))
             return await base.GetPolicyAsync(policyName);
 
-        return new AuthorizationPolicyBuilder(AdminPanelAuthenticationHandler.SchemeName)
+        return new AuthorizationPolicyBuilder(BackOfficeIdentityAuthenticationHandler.SchemeName)
             .RequireAuthenticatedUser()
             .AddRequirements(new PermissionRequirement(policyName[Prefix.Length..]))
             .Build();

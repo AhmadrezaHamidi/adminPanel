@@ -1,11 +1,11 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Enums;
-using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Enums;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Shahkar.Options;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Shahkar;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Shahkar;
 
 /// <summary>Does the mobile number belong to the national code? Any failure is <see cref="EIdentityMatch.Unavailable"/>.</summary>
 public sealed class ShahkarIdentityVerifier(

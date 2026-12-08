@@ -1,10 +1,10 @@
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
-using OmidBank.AdminPanel.Core.Domain.AccessReviews.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.MappingProfile;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.MappingProfile;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>Template: periodic access review; no answer by the deadline means the access is revoked.</summary>
 public class AccessReviewTests

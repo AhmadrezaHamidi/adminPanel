@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.MappingProfile;
 
 public static class RoleEntityProfile
 {

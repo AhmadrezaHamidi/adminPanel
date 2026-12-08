@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>
 /// رمز جدید پیش از هش شدن. قاعده: ۸ تا ۶۴ کاراکتر، دست‌کم یک حرف و یک رقم.

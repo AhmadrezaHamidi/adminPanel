@@ -1,15 +1,15 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>
 /// The panel login, step by step: captcha (its answer read from the real Redis) → password → [temporary password
 /// change] → SMS code (Otp:TestMode) → session cookies.
 /// </summary>
-public sealed class Authenticator(AdminPanelApiFactory factory)
+public sealed class Authenticator(BackOfficeIdentityApiFactory factory)
 {
     /// <summary>Otp:TestCode: with Otp:TestMode every code is this one and no SMS goes out.</summary>
     public const string OtpCode = "123456";

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.UnitTest.TestData;
+namespace OmidBank.BackOffice.Identity.UnitTest.TestData;
 
 /// <summary>A clock that always reads <see cref="Make.Now"/> (or a time set by the test), with local time equal to UTC.</summary>
 internal sealed class FixedTimeProvider(DateTime now) : TimeProvider

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
+namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 
 /// <summary>وضعیت مرحله دوم ورود.</summary>
 public enum ELoginChallengeStatus

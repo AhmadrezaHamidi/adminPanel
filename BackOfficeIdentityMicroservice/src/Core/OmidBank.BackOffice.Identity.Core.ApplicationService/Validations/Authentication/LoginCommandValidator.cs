@@ -1,7 +1,7 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.Authentication;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Authentication;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Authentication;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.Authentication;
 
 public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {

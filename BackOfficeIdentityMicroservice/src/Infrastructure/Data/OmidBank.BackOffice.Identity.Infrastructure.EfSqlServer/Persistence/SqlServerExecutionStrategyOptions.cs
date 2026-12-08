@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Configuration;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
 
 public class SqlServerExecutionStrategyOptions
 {

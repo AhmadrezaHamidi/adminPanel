@@ -7,6 +7,6 @@ public enum AppEnum : byte
     Pwa = 2,
     Ios = 3,
     Owp = 4,
-    AdminPanel = 5,
+    BackOfficeIdentity = 5,
     InternalService = 6
 }

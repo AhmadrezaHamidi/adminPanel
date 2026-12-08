@@ -1,17 +1,17 @@
 using System.Net;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.PanelAccess;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.PanelAccess;
 
 /// <summary>ResolvePanelAccessQuery (panel-access/me): token → session → device → user → roles → keys and scope.</summary>
-public class PanelAccessTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class PanelAccessTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Me_answers_the_user_its_keys_and_a_global_scope()
@@ -56,7 +56,7 @@ public class PanelAccessTests(AdminPanelApiFactory factory) : ApiTest(factory)
         if (sessionId is not null)
             client.WithSession(sessionId);
 
-        (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.Unauthorized);
+        (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, BackOfficeIdentityErrorCodes.Unauthorized);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class PanelAccessTests(AdminPanelApiFactory factory) : ApiTest(factory)
 
         var stolen = Anonymous("Another browser").WithSession(client.SessionId!);
 
-        (await stolen.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.SessionInvalid);
+        (await stolen.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, BackOfficeIdentityErrorCodes.SessionInvalid);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class PanelAccessTests(AdminPanelApiFactory factory) : ApiTest(factory)
         bearer.Http.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", client.SessionId!);
 
-        (await bearer.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.Unauthorized);
+        (await bearer.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, BackOfficeIdentityErrorCodes.Unauthorized);
     }
 
     [Fact]

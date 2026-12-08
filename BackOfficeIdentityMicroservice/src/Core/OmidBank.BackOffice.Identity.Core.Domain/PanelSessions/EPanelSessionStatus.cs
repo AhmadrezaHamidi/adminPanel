@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 
 /// <summary>وضعیت نشست. نشست بسته‌شده دوباره باز نمی‌شود.</summary>
 public enum EPanelSessionStatus

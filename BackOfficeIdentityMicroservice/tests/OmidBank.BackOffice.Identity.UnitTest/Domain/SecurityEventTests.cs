@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Domain;
+namespace OmidBank.BackOffice.Identity.UnitTest.Domain;
 
 public class SecurityEventTests
 {

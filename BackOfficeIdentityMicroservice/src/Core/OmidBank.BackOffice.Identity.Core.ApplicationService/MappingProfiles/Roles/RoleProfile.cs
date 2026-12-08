@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Roles;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.MappingProfiles.Roles;
 
 public static class RoleProfile
 {

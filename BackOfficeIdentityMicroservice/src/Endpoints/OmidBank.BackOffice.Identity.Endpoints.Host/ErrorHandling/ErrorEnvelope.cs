@@ -3,14 +3,14 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.ErrorHandling;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.ErrorHandling;
 
 /// <summary>
 /// 404 (no such route), 405 (wrong method), 429 (rate limit) and an unhandled exception (500) answer with the same
-/// <see cref="Result{T}"/> envelope as every other AdminPanel error, instead of an empty body. A 500 never carries the
+/// <see cref="Result{T}"/> envelope as every other BackOfficeIdentity error, instead of an empty body. A 500 never carries the
 /// exception's message or stack trace: the exception handler middleware logs it.
 /// </summary>
 public static class ErrorEnvelope
@@ -21,7 +21,7 @@ public static class ErrorEnvelope
         {
             ExceptionHandler = context =>
                 WriteAsync(context, StatusCodes.Status500InternalServerError, EErrorCategory.Internal,
-                    AdminPanelErrorCodes.InternalError, AdminPanelErrorMessages.InternalError),
+                    BackOfficeIdentityErrorCodes.InternalError, BackOfficeIdentityErrorMessages.InternalError),
             // Without this the handler's own 404 would be rethrown as the original exception.
             StatusCodeSelector = _ => StatusCodes.Status500InternalServerError
         });
@@ -33,11 +33,11 @@ public static class ErrorEnvelope
             return http.Response.StatusCode switch
             {
                 StatusCodes.Status404NotFound => WriteAsync(http, StatusCodes.Status404NotFound, EErrorCategory.NotFound,
-                    AdminPanelErrorCodes.RouteNotFound, AdminPanelErrorMessages.RouteNotFound),
+                    BackOfficeIdentityErrorCodes.RouteNotFound, BackOfficeIdentityErrorMessages.RouteNotFound),
                 StatusCodes.Status405MethodNotAllowed => WriteAsync(http, StatusCodes.Status405MethodNotAllowed,
-                    EErrorCategory.Validation, AdminPanelErrorCodes.MethodNotAllowed, AdminPanelErrorMessages.MethodNotAllowed),
+                    EErrorCategory.Validation, BackOfficeIdentityErrorCodes.MethodNotAllowed, BackOfficeIdentityErrorMessages.MethodNotAllowed),
                 StatusCodes.Status429TooManyRequests => WriteAsync(http, StatusCodes.Status429TooManyRequests,
-                    EErrorCategory.Business, AdminPanelErrorCodes.TooManyRequests, AdminPanelErrorMessages.TooManyRequests),
+                    EErrorCategory.Business, BackOfficeIdentityErrorCodes.TooManyRequests, BackOfficeIdentityErrorMessages.TooManyRequests),
                 _ => Task.CompletedTask
             };
         });

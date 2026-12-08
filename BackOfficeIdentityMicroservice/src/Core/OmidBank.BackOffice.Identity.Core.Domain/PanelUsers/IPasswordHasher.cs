@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>پورت دامنه برای هش رمز؛ پیاده‌سازی bcrypt (cost 12) در Infrastructure.Services است.</summary>
 public interface IPasswordHasher

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
 
 public interface IOtpCodeGenerator
 {

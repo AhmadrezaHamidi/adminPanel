@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.Services.Otp.Options;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Otp.Options;
 
 /// <summary>The "Otp" section.</summary>
 public class OtpOptions

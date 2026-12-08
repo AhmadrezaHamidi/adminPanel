@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications;
 
 public class ApplicationEntity : IHasBusinessId
 {

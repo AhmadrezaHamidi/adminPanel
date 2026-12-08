@@ -8,11 +8,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 
 namespace OmidBank.FacilityContracts.Tests;
 
-/// <summary>شناسه‌های نشست مثل RandomSessionIdIssuer در AdminPanel (۳۲ بایت تصادفی، Base64Url).</summary>
+/// <summary>شناسه‌های نشست مثل RandomSessionIdIssuer در BackOfficeIdentity (۳۲ بایت تصادفی، Base64Url).</summary>
 internal static class TestTokens
 {
     public const string CookieName = "__Host-AdminPanel.Sid";
@@ -22,8 +22,8 @@ internal static class TestTokens
         System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
 }
 
-/// <summary>AdminPanel ساختگی: برای هر شناسهٔ نشست (کوکی) یک پاسخ، و شمارش تماس‌ها.</summary>
-internal sealed class FakeAdminPanel : HttpMessageHandler
+/// <summary>BackOfficeIdentity ساختگی: برای هر شناسهٔ نشست (کوکی) یک پاسخ، و شمارش تماس‌ها.</summary>
+internal sealed class FakeBackOfficeIdentity : HttpMessageHandler
 {
     private readonly ConcurrentDictionary<string, Func<HttpResponseMessage>> _answers = new();
     private int _calls;
@@ -34,7 +34,7 @@ internal sealed class FakeAdminPanel : HttpMessageHandler
 
     public void Allow(string token, PanelAccess access) => _answers[token] = () => Json(new { isSuccess = true, data = access, statusCode = 1 });
 
-    /// <summary>همان شکلی که AdminPanel (Newtonsoft) می‌فرستد: enum عددی.</summary>
+    /// <summary>همان شکلی که BackOfficeIdentity (Newtonsoft) می‌فرستد: enum عددی.</summary>
     public void AllowRaw(string token, object data) => _answers[token] = () => Json(new { isSuccess = true, data, statusCode = 1 });
 
     public void Deny(string token) => _answers[token] = () => new HttpResponseMessage(HttpStatusCode.Unauthorized);
@@ -61,21 +61,21 @@ internal sealed class FakeAdminPanel : HttpMessageHandler
     };
 }
 
-/// <summary>سرویس قرارداد در حافظه با منبع نمونه و AdminPanel ساختگی.</summary>
-internal sealed class ContractsApp(FakeAdminPanel adminPanel, int maxFiles = 50, int downloadsPerMinute = 30)
+/// <summary>سرویس قرارداد در حافظه با منبع نمونه و BackOfficeIdentity ساختگی.</summary>
+internal sealed class ContractsApp(FakeBackOfficeIdentity backOfficeIdentity, int maxFiles = 50, int downloadsPerMinute = 30)
     : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Redis", string.Empty);
-        builder.UseSetting("AdminPanel:BaseUrl", "http://admin-panel.test");
-        builder.UseSetting("AdminPanel:Resilience:Retry:Delay", "00:00:00.010");
+        builder.UseSetting("BackOfficeIdentity:BaseUrl", "http://backoffice-identity.test");
+        builder.UseSetting("BackOfficeIdentity:Resilience:Retry:Delay", "00:00:00.010");
         builder.UseSetting("FacilityContracts:UseSampleSource", "true");
         builder.UseSetting("FacilityContracts:MaxFilesPerArchive", maxFiles.ToString());
         builder.UseSetting("FacilityContracts:DownloadsPerMinute", downloadsPerMinute.ToString());
         builder.ConfigureTestServices(services =>
-            services.AddHttpClient<AdminPanelAccessClient>().ConfigurePrimaryHttpMessageHandler(() => adminPanel));
+            services.AddHttpClient<BackOfficeIdentityAccessClient>().ConfigurePrimaryHttpMessageHandler(() => backOfficeIdentity));
     }
 
     /// <summary>کاربری با این محدوده و کلیدها، و کلاینتی که کوکی نشستش را می‌فرستد.</summary>
@@ -84,7 +84,7 @@ internal sealed class ContractsApp(FakeAdminPanel adminPanel, int maxFiles = 50,
     {
         var userId = Guid.NewGuid();
         var token = TestTokens.Issue(userId);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, new PanelAccess(userId, Guid.NewGuid(), "tester", "Test User", scopeId, scope, scopeId, keys, false));
         var app = new ContractsApp(fake, maxFiles, downloadsPerMinute);
         var client = app.CreateClient();

@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Request;
 
 public record SecurityEventListRequest : PagedRequest
 {

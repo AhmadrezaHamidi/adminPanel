@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
 
 public interface IRolesCommandRepository
 {

@@ -3,24 +3,24 @@ using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Exceptions;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelAccess;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelAccess;
 
 /// <summary>
 /// Formerly PanelAccessProvider: keys = <see cref="Domain.Permissions.Permission.Key"/> of the active permissions of
@@ -61,7 +61,7 @@ public class PanelAccessService(
             await SaveIgnoringConflictAsync(ct);
             logger.LogWarning("Panel session {SessionId} refused: idle timeout", session.BusinessId);
             return ServiceResults.Failure<PanelAccessResponse>(EErrorCategory.Unauthorized,
-                AdminPanelErrorCodes.SessionInvalid, AdminPanelErrorMessages.SessionInvalid);
+                BackOfficeIdentityErrorCodes.SessionInvalid, BackOfficeIdentityErrorMessages.SessionInvalid);
         }
 
         try
@@ -72,7 +72,7 @@ public class PanelAccessService(
         {
             logger.LogWarning("Panel session {SessionId} refused: {Reason}", session.BusinessId, exception.GetType().Name);
             return ServiceResults.Failure<PanelAccessResponse>(EErrorCategory.Unauthorized,
-                AdminPanelErrorCodes.SessionInvalid, exception.Message);
+                BackOfficeIdentityErrorCodes.SessionInvalid, exception.Message);
         }
 
         var user = await users.RetrieveAsync(userId, ct);
@@ -145,6 +145,6 @@ public class PanelAccessService(
     private Result<PanelAccessResponse> Denied(string reason)
     {
         logger.LogInformation("Panel access denied: {Reason}", reason);
-        return ServiceResults.Unauthorized<PanelAccessResponse>(AdminPanelErrorMessages.SessionInvalid);
+        return ServiceResults.Unauthorized<PanelAccessResponse>(BackOfficeIdentityErrorMessages.SessionInvalid);
     }
 }

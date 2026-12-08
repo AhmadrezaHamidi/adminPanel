@@ -1,6 +1,6 @@
-# OmidBank.AdminPanel
+# OmidBank.BackOffice.Identity
 
-سرویس «مدیریت کاربران پنل» (Admin Panel) به سبک DDD، با همان ساختار و قراردادهای
+سرویس «مدیریت کاربران پنل» (BackOffice.Identity) به سبک DDD، با همان ساختار و قراردادهای
 [ProductAndOrderMicroservice](https://github.com/AhmadrezaHamidi/ProductAndOrderMicroservice).
 فقط بخش Admin.Api سرویس Identity (کاربر پنل، نقش، گروه، دسترسی، ورود و نشست) اینجا آمده است.
 
@@ -13,10 +13,10 @@
 ```
 src/
   Core/
-    OmidBank.AdminPanel.Core.Domain            ← Aggregateها، Value Objectها، قوانین
-    OmidBank.AdminPanel.Core.DomainService     ← IPanelSessionPolicy (کاربر + نشست‌ها)
-    OmidBank.AdminPanel.Core.Contracts         ← Request/Response، Optionها، Repository interfaceها، Portها
-    OmidBank.AdminPanel.Core.ApplicationService← سرویس‌های Facade، MediatR، Validatorها
+    OmidBank.BackOffice.Identity.Core.Domain            ← Aggregateها، Value Objectها، قوانین
+    OmidBank.BackOffice.Identity.Core.DomainService     ← IPanelSessionPolicy (کاربر + نشست‌ها)
+    OmidBank.BackOffice.Identity.Core.Contracts         ← Request/Response، Optionها، Repository interfaceها، Portها
+    OmidBank.BackOffice.Identity.Core.ApplicationService← سرویس‌های Facade، MediatR، Validatorها
   Infrastructure/
     Data/…EfSqlServer                             ← Entityها، Repositoryها، AppDbContext (schema: admin)
     Data/…EfCoreMigration                         ← Migration اولیه + Trigger فقط‌افزودنی
@@ -26,13 +26,13 @@ src/
     …WebApi                                       ← Controllerها، فیلتر دسترسی، Middleware رویداد امنیتی
     …Host                                         ← Program، تنظیمات، Health، --migrate، داده اولیه Development
   Resource/…Resource.Globals                      ← کد و متن خطاها
-tests/OmidBank.AdminPanel.UnitTest           ← دامنه و سرویس‌ها، بدون دیتابیس
-tests/OmidBank.AdminPanel.IntegrationTest    ← API واقعی روی SQL Server و Redis واقعی (Testcontainers)
+tests/OmidBank.BackOffice.Identity.UnitTest           ← دامنه و سرویس‌ها، بدون دیتابیس
+tests/OmidBank.BackOffice.Identity.IntegrationTest    ← API واقعی روی SQL Server و Redis واقعی (Testcontainers)
 ```
 
 ### تست Integration
 
-به Docker نیاز دارد: `dotnet test tests/OmidBank.AdminPanel.IntegrationTest`.
+به Docker نیاز دارد: `dotnet test tests/OmidBank.BackOffice.Identity.IntegrationTest`.
 یک بار برای همه تست‌ها SQL Server (`mcr.microsoft.com/mssql/server:2022-latest`) و Redis (`redis:7.2`) بالا می‌آیند،
 Host با محیط Development همان Migration و ادمین اولیه را می‌سازد و هر تست با داده یکتای خودش کار می‌کند
 (جدول رویداد امنیتی پاک‌شدنی نیست). فقط شاهکار جعلی است؛ کد پیامک `123456` است (`Otp:TestMode`).
@@ -63,7 +63,7 @@ Host با محیط Development همان Migration و ادمین اولیه را 
      (بدون آن 403). هدر `Authorization` دیگر خوانده نمی‌شود.
 5. `POST api/v1/authentication/login/otp/resend`، `POST …/logout`، `POST …/my-password`
 
-سرویس‌های دیگر (`OmidBank.AdminPanel.Client`) با `GET api/v1/panel-access/me` (همان کوکی نشست مرورگر و `X-Client-User-Agent`) کاربر، کلیدهای دسترسی و محدوده داده را می‌گیرند.
+سرویس‌های دیگر (`OmidBank.BackOffice.Identity.Client`) با `GET api/v1/panel-access/me` (همان کوکی نشست مرورگر و `X-Client-User-Agent`) کاربر، کلیدهای دسترسی و محدوده داده را می‌گیرند.
 
 ## APIهای مدیریت
 
@@ -78,8 +78,8 @@ Host با محیط Development همان Migration و ادمین اولیه را 
 
 ```bash
 docker compose up -d                      # SQL Server محلی
-dotnet run --project src/Endpoints/OmidBank.AdminPanel.Endpoints.Host   # Development: Migration + ادمین اولیه
-dotnet run --project src/Endpoints/OmidBank.AdminPanel.Endpoints.Host -- --migrate   # فقط Migration (stage/prod)
+dotnet run --project src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host   # Development: Migration + ادمین اولیه
+dotnet run --project src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host -- --migrate   # فقط Migration (stage/prod)
 ```
 
 در Development یک کاربر `panel.owner` با رمز موقت `Change1234` ساخته می‌شود (اولین ورود رمز جدید می‌خواهد)
@@ -93,21 +93,21 @@ dotnet run --project src/Endpoints/OmidBank.AdminPanel.Endpoints.Host -- --migra
 Gateway این سرویس Kong است (به‌جای Ocelot)، در حالت DB-less و با یک فایل: `gateway/kong/kong.yml`.
 
 ```bash
-docker compose up -d --build     # SQL Server + Redis + AdminPanel + ResourceSample + FacilityContracts + Kong
+docker compose up -d --build     # SQL Server + Redis + BackOfficeIdentity + ResourceSample + FacilityContracts + Kong
 # همه درخواست‌ها از http://localhost:8000/gateway/<نام-سرویس>/... می‌روند، مثلاً:
 curl http://localhost:8000/gateway/adminpanel/api/v1/authentication/captcha
 ```
 
 | مسیر عمومی | سرویس | مسیر در سرویس |
 |---|---|---|
-| `/gateway/adminpanel/...` | `admin-panel:8080` | `/...` (مثلاً `/api/v1/roles`) |
+| `/gateway/adminpanel/...` | `backoffice-identity:8080` | `/...` (مثلاً `/api/v1/roles`) |
 | `/gateway/facility-contracts/...` | `facility-contracts:8080` | `/...` |
 | `/gateway/resource-sample/...` | `resource-sample:8080` | `/...` |
 
 Kong بخش `/gateway/<نام-سرویس>` را برمی‌دارد (`strip_path`)، پس مسیرهای خود سرویس‌ها عوض نمی‌شوند.
 
 - محدودیت درخواست برای هر IP: مراحل ورود (`captcha`، `login`، `login/otp`، `login/otp/resend`، `login/change-password`) ۶۰ در دقیقه و ۶۰۰ در ساعت (هر ورود ۴ تا ۶ درخواست است و کارکنان یک شعبه معمولاً پشت یک IP هستند) (علاوه بر `LoginThrottle` هر نام کاربری)؛
-  خواندن (GET) AdminPanel ۳۰۰ و نوشتن ۶۰ در دقیقه؛ دانلود قرارداد (`{id}/file`، `archive`) ۳۰ در دقیقه؛ بقیه ۳۰۰ در دقیقه.
+  خواندن (GET) BackOfficeIdentity ۳۰۰ و نوشتن ۶۰ در دقیقه؛ دانلود قرارداد (`{id}/file`، `archive`) ۳۰ در دقیقه؛ بقیه ۳۰۰ در دقیقه.
   مسیرهای ورود و دانلود با regex بدون حساسیت به حروف بزرگ و کوچک گرفته می‌شوند تا با `/Authentication/Login` دور زده نشوند.
 - CORS فقط در Kong است (`cors`، origin دقیق، `credentials: true`)، پس `Cors:Origins` سرویس پشت Kong خالی می‌ماند تا هدر دوبار فرستاده نشود.
 - هدرهای امنیتی و `Cache-Control: no-store` (`response-transformer`)، حذف `Server`، `KONG_HEADERS=off`، سقف حجم درخواست ۱ مگابایت، `X-Correlation-ID`.
@@ -126,7 +126,7 @@ Kong بخش `/gateway/<نام-سرویس>` را برمی‌دارد (`strip_path
 
 ```powershell
 .\scripts\powershell\New-PanelRolesAndUsers.ps1 -BaseUrl http://localhost:8000/gateway/adminpanel -UserName panel.owner -Password "<رمز>"
-..\FacilityContractsMicroservice\scripts\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:8000/gateway/adminpanel -ContractsUrl http://localhost:8000/gateway/facility-contracts
+..\FacilityContractsMicroservice\scripts\Test-FacilityContractsE2E.ps1 -BackOfficeIdentityUrl http://localhost:8000/gateway/adminpanel -ContractsUrl http://localhost:8000/gateway/facility-contracts
 ```
 
 ## کارهای باز

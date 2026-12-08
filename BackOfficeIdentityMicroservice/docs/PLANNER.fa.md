@@ -1,4 +1,4 @@
-# Planner دامنه AdminPanel
+# Planner دامنه BackOfficeIdentity
 
 این فایل را Claude در هر اجرای زمان‌بندی‌شده می‌خواند، اولین کار باز (`[ ]`) را انجام می‌دهد و تیک می‌زند (`[x]`). هر کار یک commit جدا است.
 
@@ -9,10 +9,10 @@
 - پیام‌های خطای جدید در کاتالوگ `scripts/GenerateMessages.cs` و در فایل‌های تولیدشده (resx، Designer و Exception) با همان فرمت اضافه شوند.
 - شاخه: `feature/adminpanel-domain-template` (PR #50، base: `fix/adminpanel-domain-weaknesses`). هر کار روی همین شاخه commit و push می‌شود.
 - dotnet در cloud نیست؛ کد با خواندن دقیق بررسی می‌شود و در پیام نهایی گفته می‌شود که کامپایل نشده است.
-- بعد از هر اجرا یک پیام کوتاه فارسی به مهسا در ترد «QA review AdminPanel domain fixes» داده می‌شود.
+- بعد از هر اجرا یک پیام کوتاه فارسی به مهسا در ترد «QA review BackOfficeIdentity domain fixes» داده می‌شود.
 - هیچ‌چیز merge نمی‌شود، مگر مهسا بگوید.
 - **گام بررسی پیش از هر بخش (کم‌هزینه):** فقط فایل‌های نام‌برده در همان بخش و یک نمونه مشابه موجود (مثلاً `LoginThrottle` برای Entity، Configuration، Profile و Repository، و `20261130100000_InitialCreate` برای migration) با grep یا sed خوانده شوند؛ بعد کد نوشته شود. هر بخش حداکثر یک بار مرور پس از نوشتن داشته باشد.
-- این فایل در repo هم هست: `AdminPanelMicroservice/docs/PLANNER.fa.md` (هر دو نسخه با هم به‌روز می‌شوند).
+- این فایل در repo هم هست: `BackOfficeIdentityMicroservice/docs/PLANNER.fa.md` (هر دو نسخه با هم به‌روز می‌شوند).
 
 ## وضعیت
 

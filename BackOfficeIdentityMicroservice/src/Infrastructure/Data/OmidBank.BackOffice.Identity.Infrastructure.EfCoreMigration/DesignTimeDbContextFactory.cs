@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration;
 
 public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
@@ -31,7 +31,7 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<App
             throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
 
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-        optionsBuilder.UseAdminPanelSqlServer(connectionString, SqlServerExecutionStrategyOptions.From(configuration));
+        optionsBuilder.UseBackOfficeIdentitySqlServer(connectionString, SqlServerExecutionStrategyOptions.From(configuration));
 
         return new AppDbContext(optionsBuilder.Options);
     }

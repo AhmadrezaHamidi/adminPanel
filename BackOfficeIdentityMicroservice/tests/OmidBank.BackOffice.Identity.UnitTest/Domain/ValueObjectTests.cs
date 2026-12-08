@@ -1,9 +1,9 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 
-namespace OmidBank.AdminPanel.UnitTest.Domain;
+namespace OmidBank.BackOffice.Identity.UnitTest.Domain;
 
 public class ValueObjectTests
 {

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Roles.Models;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Models;
 
 public sealed class MatrixPermissionModel
 {

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges;
 
 public class LoginChallengeEntity : IHasBusinessId
 {

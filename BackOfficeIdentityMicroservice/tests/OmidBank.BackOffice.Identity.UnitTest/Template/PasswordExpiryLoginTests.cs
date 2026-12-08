@@ -1,9 +1,9 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>Template: Password:MaxAgeDays; an expired password turns the login into the change-password step.</summary>
 public class PasswordExpiryLoginTests

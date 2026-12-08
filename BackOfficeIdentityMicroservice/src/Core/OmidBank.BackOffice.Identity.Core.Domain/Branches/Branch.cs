@@ -1,9 +1,9 @@
-using OmidBank.AdminPanel.Core.Domain.Branches.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.Common.Text;
 
-namespace OmidBank.AdminPanel.Core.Domain.Branches;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Branches;
 
 /// <summary>
 /// شعبهٔ بانک (فهرست مرجع): <see cref="Code"/> یکتا و ثابت، <see cref="Title"/> نام نمایشی مثل «شعبه مرکزی».

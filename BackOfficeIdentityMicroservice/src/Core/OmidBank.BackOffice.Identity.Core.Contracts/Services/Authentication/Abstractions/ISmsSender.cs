@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
 
 public interface ISmsSender
 {

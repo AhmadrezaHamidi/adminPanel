@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Core.Domain.Applications;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Applications;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Applications;
 
 public sealed class ApplicationEntityConfiguration : IEntityTypeConfiguration<ApplicationEntity>
 {

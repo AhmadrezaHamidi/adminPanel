@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
 
 /// <remarks>
 /// Template: after a successful save the events of the aggregates the repositories registered in

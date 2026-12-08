@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Endpoints.Host.RateLimiting;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.RateLimiting;
 
 /// <summary>The "RateLimiting" section: the service's own limit on the login steps, per client IP.</summary>
 public class LoginRateLimitOptions

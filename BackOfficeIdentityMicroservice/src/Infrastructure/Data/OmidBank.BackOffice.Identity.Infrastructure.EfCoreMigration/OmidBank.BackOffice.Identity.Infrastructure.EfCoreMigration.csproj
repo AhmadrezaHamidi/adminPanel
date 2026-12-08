@@ -24,7 +24,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\OmidBank.AdminPanel.Infrastructure.EfSqlServer\OmidBank.AdminPanel.Infrastructure.EfSqlServer.csproj" />
+      <ProjectReference Include="..\OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer\OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.csproj" />
     </ItemGroup>
 
 </Project>

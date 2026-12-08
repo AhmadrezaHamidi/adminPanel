@@ -1,10 +1,10 @@
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
-using OmidBank.AdminPanel.Core.DomainService.Policies;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>Template: user lifecycle (StateMachine), dormant users, password expiry, segregation of duties.</summary>
 public class PanelUserLifecycleTests

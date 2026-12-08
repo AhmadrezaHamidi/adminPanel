@@ -1,14 +1,14 @@
 using System.Net;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Response;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Applications;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Applications;
 
 /// <summary>Every application command and query: create, update the title, activate, get, list.</summary>
-public class ApplicationsTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class ApplicationsTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Create_registers_an_active_application_with_a_normalized_name()
@@ -28,11 +28,11 @@ public class ApplicationsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var existing = (await Create(Build.Application())).ShouldSucceed();
 
         (await Create(Build.Application() with { ApplicationName = existing.ApplicationName }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.ApplicationDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.ApplicationDuplicated);
         (await Create(Build.Application() with { ApplicationName = "bad name" }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await Create(Build.Application() with { Title = " " }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Fact]
@@ -43,8 +43,8 @@ public class ApplicationsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var updated = (await Update(application.Id, "عنوان تازه")).ShouldSucceed();
 
         updated.Should().BeEquivalentTo(new { application.ApplicationName, Title = "عنوان تازه" });
-        (await Update(application.Id, "")).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
-        (await Update(Guid.NewGuid(), "عنوان")).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.ApplicationNotFound);
+        (await Update(application.Id, "")).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
+        (await Update(Guid.NewGuid(), "عنوان")).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.ApplicationNotFound);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class ApplicationsTests(AdminPanelApiFactory factory) : ApiTest(factory)
 
         (await SetActive(application.Id, false)).ShouldSucceed().IsActive.Should().BeFalse();
         (await SetActive(application.Id, true)).ShouldSucceed().IsActive.Should().BeTrue();
-        (await SetActive(Guid.NewGuid(), true)).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.ApplicationNotFound);
+        (await SetActive(Guid.NewGuid(), true)).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.ApplicationNotFound);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class ApplicationsTests(AdminPanelApiFactory factory) : ApiTest(factory)
 
         (await List($"term={application.ApplicationName}&isActive=false")).Items.Should().ContainSingle();
         (await List($"term={application.ApplicationName}&isActive=true")).Items.Should().BeEmpty();
-        (await Get(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.ApplicationNotFound);
+        (await Get(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.ApplicationNotFound);
     }
 
     private Task<ApiResponse<ApplicationResponse>> Create(CreateApplicationRequest request) =>

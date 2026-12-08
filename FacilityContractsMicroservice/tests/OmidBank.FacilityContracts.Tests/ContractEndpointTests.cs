@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 using OmidBank.FacilityContracts.Api.Contracts;
 
 namespace OmidBank.FacilityContracts.Tests;

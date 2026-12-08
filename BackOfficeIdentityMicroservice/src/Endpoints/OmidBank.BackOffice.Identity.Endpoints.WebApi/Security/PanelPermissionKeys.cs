@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
 /// <summary>The permission keys this service checks. Each must exist as an active Permission granted to a role.</summary>
 public static class PanelPermissionKeys

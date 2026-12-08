@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
-using OmidBank.AdminPanel.Infrastructure.Services;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
+using OmidBank.BackOffice.Identity.Infrastructure.Services;
 
-namespace OmidBank.AdminPanel.Infrastructure.InversionOfControl;
+namespace OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl;
 
 public static class DependencyInjectionExtension
 {

@@ -6,10 +6,10 @@ using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
 /// <summary>
 /// هر کار ادمین مستقیم انجام می‌شود (بدون درخواست تأیید) ولی لاگ می‌خورد: هر درخواست غیر GET به یک Endpoint با

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>One HTTP answer: the status, the <see cref="ApiResult{T}"/> body (when there is one) and the headers.</summary>
 public sealed record ApiResponse<T>(HttpStatusCode Status, ApiResult<T>? Body, HttpResponseHeaders Headers)

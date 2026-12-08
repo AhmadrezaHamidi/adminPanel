@@ -2,11 +2,11 @@ using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.PanelAccess;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.PanelAccess;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
 /// <summary>
 /// Resolves the session cookie once per request (session, device, roles → keys) and keeps the result for

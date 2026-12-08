@@ -95,7 +95,7 @@ if (-not $SkipRateLimit) {
     }
     Check "login steps limited per IP (429 before 70 calls, mixed case counted together)" $got429 "429 after $i calls"
     $r = Send GET "/gateway/adminpanel/api/v1/roles"
-    Check "other AdminPanel routes still open while login is limited" ($r.status -eq 401) "got $($r.status)"
+    Check "other BackOfficeIdentity routes still open while login is limited" ($r.status -eq 401) "got $($r.status)"
 }
 
 Write-Host ""

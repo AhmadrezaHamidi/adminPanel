@@ -1,24 +1,24 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Response;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Enums;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Enums;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using StackExchange.Redis;
 
-namespace OmidBank.AdminPanel.IntegrationTest.PanelUsers;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.PanelUsers;
 
 /// <summary>Every panel user command and query: create, update, roles, activate, reset password, revoke sessions, get, list.</summary>
-public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class PanelUsersTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     // ── CreatePanelUserCommand ───────────────────────────────────────────
 
@@ -54,7 +54,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
             _ => request with { NationalCode = existing.NationalCode }
         };
 
-        (await Create(request)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PanelUserDuplicated);
+        (await Create(request)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PanelUserDuplicated);
     }
 
     [Theory]
@@ -72,20 +72,20 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
             MobileNumber = mobile ?? request.MobileNumber
         };
 
-        (await Create(request)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await Create(request)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Fact]
     public async Task Create_refuses_a_weak_password_and_a_user_without_roles()
     {
         (await Create(Build.PanelUser(await RoleIdAsync()) with { Password = "12345678" }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
-        (await Create(Build.PanelUser())).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
+        (await Create(Build.PanelUser())).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Theory]
-    [InlineData(EIdentityMatch.NotMatched, AdminPanelErrorCodes.ShahkarMismatch)]
-    [InlineData(EIdentityMatch.Unavailable, AdminPanelErrorCodes.ShahkarUnavailable)]
+    [InlineData(EIdentityMatch.NotMatched, BackOfficeIdentityErrorCodes.ShahkarMismatch)]
+    [InlineData(EIdentityMatch.Unavailable, BackOfficeIdentityErrorCodes.ShahkarUnavailable)]
     public async Task Create_needs_shahkar_to_match_the_mobile_to_the_national_code(EIdentityMatch match, string code)
     {
         var request = Build.PanelUser(await RoleIdAsync());
@@ -97,13 +97,13 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     [Fact]
     public async Task Create_refuses_unknown_inactive_or_group_roles()
     {
-        (await Create(Build.PanelUser(Guid.NewGuid()))).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.RoleNotFound);
+        (await Create(Build.PanelUser(Guid.NewGuid()))).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.RoleNotFound);
 
         var inactive = await Given.RoleAsync(Build.Role([]) with { IsActive = false });
-        (await Create(Build.PanelUser(inactive.Id))).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PanelUserRejected);
+        (await Create(Build.PanelUser(inactive.Id))).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PanelUserRejected);
 
         var group = await Given.RoleAsync(Build.Role([]) with { Kind = ERoleKind.Group });
-        (await Create(Build.PanelUser(group.Id))).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await Create(Build.PanelUser(group.Id))).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     {
         var branchRole = await Given.RoleAsync(Build.Role([]) with { Scope = ERoleScope.Branch });
 
-        (await Create(Build.PanelUser(branchRole.Id))).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await Create(Build.PanelUser(branchRole.Id))).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Fact]
@@ -123,11 +123,11 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
         (await Create(Build.PanelUser(roleId) with { ApplicationId = application.Id })).ShouldSucceed()
             .ApplicationId.Should().Be(application.Id);
         (await Create(Build.PanelUser(roleId) with { ApplicationId = Guid.NewGuid() }))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.ApplicationNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.ApplicationNotFound);
 
         (await Admin.PostAsync<ApplicationResponse>($"{Routes.Applications}/{application.Id}/deactivate")).ShouldSucceed();
         (await Create(Build.PanelUser(roleId) with { ApplicationId = application.Id }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PanelUserRejected);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PanelUserRejected);
     }
 
     // ── UpdatePanelUserCommand ───────────────────────────────────────────
@@ -156,16 +156,16 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var other = await Given.UserAsync(PanelPermissionKeys.UsersRead);
 
         (await Update(UpdateOf(user) with { UserName = other.UserName }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PanelUserDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PanelUserDuplicated);
         (await Update(UpdateOf(user) with { UserName = "root" }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await Update(UpdateOf(user) with { MobileNumber = other.MobileNumber }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PanelUserDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PanelUserDuplicated);
 
         var mobile = TestData.Mobile();
         Factory.Shahkar.Answer(mobile, EIdentityMatch.NotMatched);
         (await Update(UpdateOf(user) with { MobileNumber = mobile }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.ShahkarMismatch);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.ShahkarMismatch);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     {
         var request = UpdateOf(await Given.UserAsync(PanelPermissionKeys.UsersRead)) with { Id = Guid.NewGuid() };
 
-        (await Update(request)).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+        (await Update(request)).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 
     // ── ChangePanelUserRolesCommand ──────────────────────────────────────
@@ -198,12 +198,12 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
 
-        (await ChangeRoles(user.Id, Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.RoleNotFound);
-        (await ChangeRoles(user.Id)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await ChangeRoles(user.Id, Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.RoleNotFound);
+        (await ChangeRoles(user.Id)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await Admin.PutAsync<PanelUserResponse>($"{Routes.PanelUsers}/{user.Id}/roles",
                 new ChangePanelUserRolesRequest { RoleIds = [user.Roles[0].RoleId], ValidUntil = DateTime.Now.AddDays(-1) }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
-        (await ChangeRoles(Guid.NewGuid(), user.Roles[0].RoleId)).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
+        (await ChangeRoles(Guid.NewGuid(), user.Roles[0].RoleId)).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 
     // ── SetActivePanelUserCommand ────────────────────────────────────────
@@ -216,7 +216,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
         (await SetActive(user.Id, false)).ShouldSucceed().Status.Should().Be(EPanelUserStatus.Inactive);
         (await SetActive(user.Id, false)).ShouldSucceed();
         (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized);
-        (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.Password)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginFailed);
+        (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.Password)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginFailed);
 
         (await SetActive(user.Id, true)).ShouldSucceed().Status.Should().Be(EPanelUserStatus.Active);
         await Auth.SignInAsync(user.UserName, TestData.Password);
@@ -227,7 +227,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     [Fact]
     public async Task Set_active_of_an_unknown_user_is_not_found()
     {
-        (await SetActive(Guid.NewGuid(), false)).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+        (await SetActive(Guid.NewGuid(), false)).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 
     // ── ResetPanelUserPasswordCommand ────────────────────────────────────
@@ -249,8 +249,8 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
 
-        (await ResetPassword(user.Id, "weak")).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
-        (await ResetPassword(Guid.NewGuid(), "Reset1234pass")).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+        (await ResetPassword(user.Id, "weak")).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
+        (await ResetPassword(Guid.NewGuid(), "Reset1234pass")).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 
     // ── RevokePanelUserSessionsCommand ───────────────────────────────────
@@ -272,7 +272,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     public async Task Revoke_sessions_of_an_unknown_user_is_not_found()
     {
         (await Admin.PostAsync<int>($"{Routes.PanelUsers}/{Guid.NewGuid()}/revoke-sessions"))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 
     // ── GetPanelUserQuery / ListPanelUsersQuery ──────────────────────────
@@ -280,7 +280,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     [Fact]
     public async Task Get_of_an_unknown_user_is_not_found()
     {
-        (await Get(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+        (await Get(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public class PanelUsersTests(AdminPanelApiFactory factory) : ApiTest(factory)
     public async Task List_refuses_a_page_size_beyond_the_limit()
     {
         (await Admin.GetAsync<PagedResponse<PanelUserResponse>>($"{Routes.PanelUsers}?pageSize=1000"))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     private async Task<Guid> RoleIdAsync() => (await Given.RoleAsync(PanelPermissionKeys.UsersRead)).Id;

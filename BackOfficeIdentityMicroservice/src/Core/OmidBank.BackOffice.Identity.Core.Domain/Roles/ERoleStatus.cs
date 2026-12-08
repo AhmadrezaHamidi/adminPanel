@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.Roles;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
 /// <summary>وضعیت نقش یا گروه.</summary>
 public enum ERoleStatus

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 /// <summary>
 /// Template: ماشین حالت عمومی برای هر enum وضعیت. انتقال‌های مجاز یک بار (static) تعریف می‌شوند و هر Aggregate پیش از

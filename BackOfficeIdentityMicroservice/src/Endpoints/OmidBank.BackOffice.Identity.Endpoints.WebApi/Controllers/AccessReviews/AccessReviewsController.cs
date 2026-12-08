@@ -1,18 +1,18 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.AccessReviews;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.AccessReviews;
 
 /// <summary>
 /// Periodic access review: open (snapshot of every valid membership), confirm or revoke each (user, role), close.
 /// Closing, or the deadline passing, revokes what nobody confirmed and removes those memberships.
 /// </summary>
 [Route("api/v1/access-reviews")]
-public class AccessReviewsController(ISender sender) : AdminPanelController
+public class AccessReviewsController(ISender sender) : BackOfficeIdentityController
 {
     [PanelAuthorize(PanelPermissionKeys.AccessReviewsRead)]
     [HttpGet("")]

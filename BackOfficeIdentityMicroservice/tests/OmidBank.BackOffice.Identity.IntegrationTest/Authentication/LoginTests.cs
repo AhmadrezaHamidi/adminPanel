@@ -1,17 +1,17 @@
 using System.Net;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Authentication;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Authentication;
 
 /// <summary>IssueCaptchaQuery, LoginCommand and LoginChangePasswordCommand: the password step of the login.</summary>
-public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class LoginTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Captcha_is_a_png_whose_answer_is_kept_in_redis()
@@ -78,7 +78,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var (token, answer) = await Auth.CaptchaAsync(client);
 
         (await client.PostAsync<LoginResponse>(Routes.Auth.Login, LoginRequest(user.UserName, token, answer + "1")))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.CaptchaInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.CaptchaInvalid);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
         await client.PostAsync<LoginResponse>(Routes.Auth.Login, LoginRequest(user.UserName, token, answer));
 
         (await client.PostAsync<LoginResponse>(Routes.Auth.Login, LoginRequest(user.UserName, token, answer)))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.CaptchaInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.CaptchaInvalid);
     }
 
     [Theory]
@@ -110,8 +110,8 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
             _ => (user.UserName, TestData.TemporaryPassword)
         };
 
-        (await Auth.LoginAsync(Anonymous(), userName, password)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginFailed)
-            .Body!.Error!.Message.Should().Be(AdminPanelErrorMessages.LoginFailed);
+        (await Auth.LoginAsync(Anonymous(), userName, password)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginFailed)
+            .Body!.Error!.Message.Should().Be(BackOfficeIdentityErrorMessages.LoginFailed);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
             await Auth.LoginAsync(Anonymous(), user.UserName, "Wrong1234pass");
 
         (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.TemporaryPassword))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginThrottled);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginThrottled);
         (await SecurityEventsAsync(ESecurityEventType.UserLocked, user.Id)).Should().ContainSingle();
         (await SecurityEventsAsync(ESecurityEventType.LoginFailed, user.Id)).Should().HaveCount(5);
     }
@@ -156,7 +156,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var request = LoginRequest("someone", Guid.Empty, "12345");
 
         (await Anonymous().PostAsync<LoginResponse>(Routes.Auth.Login, request))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Fact]
@@ -167,9 +167,9 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
 
         (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, "weak"))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, TestData.TemporaryPassword))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
         (await SecurityEventsAsync(ESecurityEventType.PasswordChangeFailed, user.Id)).Should().HaveCount(2);
     }
 
@@ -182,7 +182,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
         step.MustChangePassword.Should().BeFalse();
 
         (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, "Other1234pass"))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class LoginTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var step = (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
 
         (await Auth.ChangeTemporaryPasswordAsync(Anonymous("Another browser"), step.OtpTracker!.Value, TestData.Password))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
     }
 
     private static LoginRequest LoginRequest(string userName, Guid captchaToken, string captchaValue) => new()

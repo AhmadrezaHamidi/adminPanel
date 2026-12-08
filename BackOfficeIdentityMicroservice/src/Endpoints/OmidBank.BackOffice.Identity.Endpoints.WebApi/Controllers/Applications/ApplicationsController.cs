@@ -1,15 +1,15 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.Applications;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Applications;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Request;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Applications;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Applications;
 
 /// <summary>Applications a panel user belongs to (ApplicationName is fixed after creation; the title can change).</summary>
 [Route("api/v1/applications")]
-public class ApplicationsController(ISender sender) : AdminPanelController
+public class ApplicationsController(ISender sender) : BackOfficeIdentityController
 {
     [PanelAuthorize(PanelPermissionKeys.ApplicationsRead)]
     [HttpGet("")]

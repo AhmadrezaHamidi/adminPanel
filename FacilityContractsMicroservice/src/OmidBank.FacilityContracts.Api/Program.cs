@@ -1,13 +1,13 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 using OmidBank.FacilityContracts.Api.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
-builder.Services.AddAdminPanelAuthentication(builder.Configuration);
+builder.Services.AddBackOfficeIdentityAuthentication(builder.Configuration);
 
 builder.Services.AddOptions<ContractDownloadOptions>()
     .Bind(builder.Configuration.GetSection(ContractDownloadOptions.SectionName))

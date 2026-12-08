@@ -15,11 +15,11 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\..\Core\OmidBank.AdminPanel.Core.ApplicationService\OmidBank.AdminPanel.Core.ApplicationService.csproj" />
-      <ProjectReference Include="..\..\Infrastructure\Data\OmidBank.AdminPanel.Infrastructure.EfSqlServer\OmidBank.AdminPanel.Infrastructure.EfSqlServer.csproj" />
-      <ProjectReference Include="..\OmidBank.AdminPanel.Endpoints.WebApi\OmidBank.AdminPanel.Endpoints.WebApi.csproj" />
-      <ProjectReference Include="..\..\Infrastructure\OmidBank.AdminPanel.Infrastructure.InversionOfControl\OmidBank.AdminPanel.Infrastructure.InversionOfControl.csproj" />
-      <ProjectReference Include="..\..\Infrastructure\Data\OmidBank.AdminPanel.Infrastructure.EfCoreMigration\OmidBank.AdminPanel.Infrastructure.EfCoreMigration.csproj" />
+      <ProjectReference Include="..\..\Core\OmidBank.BackOffice.Identity.Core.ApplicationService\OmidBank.BackOffice.Identity.Core.ApplicationService.csproj" />
+      <ProjectReference Include="..\..\Infrastructure\Data\OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer\OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.csproj" />
+      <ProjectReference Include="..\OmidBank.BackOffice.Identity.Endpoints.WebApi\OmidBank.BackOffice.Identity.Endpoints.WebApi.csproj" />
+      <ProjectReference Include="..\..\Infrastructure\OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl\OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl.csproj" />
+      <ProjectReference Include="..\..\Infrastructure\Data\OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration\OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.csproj" />
     </ItemGroup>
 
 </Project>

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginThrottles.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginThrottles.MappingProfile;
 
 public static class LoginThrottleEntityProfile
 {

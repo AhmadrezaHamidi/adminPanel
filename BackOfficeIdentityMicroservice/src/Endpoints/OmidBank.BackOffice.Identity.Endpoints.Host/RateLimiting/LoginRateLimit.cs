@@ -1,7 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.RateLimiting;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.RateLimiting;
 
 /// <summary>
 /// Pentest WSTG-AUTH-01/AUTH-03, second line: Kong limits the login steps per IP (gateway/kong/kong.yml); this limits

@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Infrastructure.Services.Captcha;
-using OmidBank.AdminPanel.Infrastructure.Services.Captcha.Options;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Options;
 using SkiaSharp;
 
-namespace OmidBank.AdminPanel.UnitTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.UnitTest.Infrastructure;
 
 /// <summary>
 /// The captcha font comes from the assembly, not from the OS. On Linux SkiaSharp.NativeAssets.Linux.NoDependencies has

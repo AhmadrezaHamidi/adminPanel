@@ -1,15 +1,15 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.Branches;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Branches;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Request;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Branches;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Branches;
 
 /// <summary>فهرست مرجع شعب (کد بعد از ثبت ثابت است؛ نام قابل تغییر). کد شعبهٔ کاربر پنل باید از همین فهرست باشد.</summary>
 [Route("api/v1/branches")]
-public class BranchesController(ISender sender) : AdminPanelController
+public class BranchesController(ISender sender) : BackOfficeIdentityController
 {
     [PanelAuthorize(PanelPermissionKeys.BranchesRead)]
     [HttpGet("")]

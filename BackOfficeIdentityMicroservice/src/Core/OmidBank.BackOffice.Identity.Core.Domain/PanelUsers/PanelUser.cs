@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
-using OmidBank.AdminPanel.Core.Domain.Applications;
-using OmidBank.AdminPanel.Core.Domain.Applications.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Events;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 using OmidBank.Common.Text;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>
 /// کاربر پنل مدیریت (Aggregate Root). مالک اطلاعات ورود (هش bcrypt و MustChangePassword)، هویت (کد ملی و موبایل که

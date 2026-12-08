@@ -1,7 +1,7 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Abstractions;
 
 /// <summary>Session id → who, which permission keys, which data scope. Used by this service's filter and by Facility (Resolve).</summary>
 public interface IPanelAccessService

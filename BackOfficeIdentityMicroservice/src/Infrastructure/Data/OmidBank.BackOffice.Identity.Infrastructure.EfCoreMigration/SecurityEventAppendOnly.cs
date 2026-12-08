@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration;
 
 /// <summary>
 /// Pentest LOG-03: SQL Server refuses UPDATE and DELETE on the security log, also for a DBA or a script.

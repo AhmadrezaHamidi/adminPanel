@@ -1,8 +1,8 @@
 ﻿<#
-  تست end-to-end «idle timeout» نشست در AdminPanel (v3). PowerShell 5.1 سازگار.
+  تست end-to-end «idle timeout» نشست در BackOfficeIdentity (v3). PowerShell 5.1 سازگار.
 
   سرویس را با idle timeout کوتاه اجرا کنید تا تست چند دقیقه طول نکشد، مثلاً:
-    $env:Login__IdleTimeoutMinutes = "1"; dotnet run --project src/Endpoints/OmidBank.AdminPanel.Endpoints.Host
+    $env:Login__IdleTimeoutMinutes = "1"; dotnet run --project src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host
   بعد:
     .\Test-IdleTimeout.ps1 -BaseUrl http://localhost:7095 -UserName panel.owner -Password "<رمز>" -IdleMinutes 1
       → کپچا در یک فایل PNG ذخیره می‌شود و مقدارش را می‌پرسد؛ روی سیستم توسعه با Redis محلی: -CaptchaFromRedis

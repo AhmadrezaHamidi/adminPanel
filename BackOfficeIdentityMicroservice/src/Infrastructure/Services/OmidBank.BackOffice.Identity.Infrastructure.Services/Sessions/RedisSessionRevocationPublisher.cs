@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
-using OmidBank.AdminPanel.Infrastructure.Services.Sessions.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelSessions.Abstractions;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions.Options;
 using StackExchange.Redis;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Sessions;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
 
 /// <summary>Redis Pub/Sub؛ بدنهٔ پیام فقط شناسهٔ کاربر است (نه توکن).</summary>
 public sealed class RedisSessionRevocationPublisher(IConnectionMultiplexer redis, IOptions<SessionRevocationOptions> options)

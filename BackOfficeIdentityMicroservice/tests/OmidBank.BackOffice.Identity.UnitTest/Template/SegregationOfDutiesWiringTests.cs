@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Configuration;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Core.DomainService.Policies;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>Template: SoD pairs come from <c>Sod:Conflicts</c> and are checked on the user's valid memberships.</summary>
 public class SegregationOfDutiesWiringTests

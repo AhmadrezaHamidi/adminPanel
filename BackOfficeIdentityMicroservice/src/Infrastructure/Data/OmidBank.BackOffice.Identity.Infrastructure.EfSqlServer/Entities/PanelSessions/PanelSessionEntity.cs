@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions;
 
 public class PanelSessionEntity : IHasBusinessId
 {

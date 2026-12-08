@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 /// <summary>
 /// اثر انگشت دستگاه (پنتست WSTG-SESS-07): نشست و مرحله دوم ورود به دستگاهی تعلق دارند که آن‌ها را شروع کرده.

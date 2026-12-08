@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
 
 internal static class DatabaseSchemas
 {

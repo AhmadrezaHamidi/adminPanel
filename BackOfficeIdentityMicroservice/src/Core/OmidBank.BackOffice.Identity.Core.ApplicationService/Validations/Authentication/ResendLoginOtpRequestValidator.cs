@@ -1,7 +1,7 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Authentication;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.Authentication;
 
 public sealed class ResendLoginOtpRequestValidator : AbstractValidator<ResendLoginOtpRequest>
 {

@@ -1,10 +1,10 @@
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Response;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.Branches;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Branches;
 
 /// <summary>Every MediatR message of the Branch module; each goes straight to <see cref="IBranchCatalogService"/>.</summary>
 public sealed class BranchCommandHandlers(IBranchCatalogService service) :

@@ -1,15 +1,15 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.PanelUsers;
 
 /// <summary>Panel users: create (Shahkar check), edit, roles and groups, activate/deactivate, password reset, forced logout.</summary>
 [Route("api/v1/panel-users")]
-public class PanelUsersController(ISender sender) : AdminPanelController
+public class PanelUsersController(ISender sender) : BackOfficeIdentityController
 {
     [PanelAuthorize(PanelPermissionKeys.UsersRead)]
     [HttpGet("")]

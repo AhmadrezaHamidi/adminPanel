@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Permissions.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions.MappingProfile;
 
 public static class PermissionEntityProfile
 {

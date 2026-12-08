@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.HttpOverrides;
-using OmidBank.AdminPanel.Endpoints.Host.Development;
-using OmidBank.AdminPanel.Endpoints.Host.ErrorHandling;
-using OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
-using OmidBank.AdminPanel.Endpoints.Host.IoC;
-using OmidBank.AdminPanel.Endpoints.Host.Jobs;
-using OmidBank.AdminPanel.Endpoints.Host.RateLimiting;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Endpoints.Host.Development;
+using OmidBank.BackOffice.Identity.Endpoints.Host.ErrorHandling;
+using OmidBank.BackOffice.Identity.Endpoints.Host.HealthCheck;
+using OmidBank.BackOffice.Identity.Endpoints.Host.IoC;
+using OmidBank.BackOffice.Identity.Endpoints.Host.Jobs;
+using OmidBank.BackOffice.Identity.Endpoints.Host.RateLimiting;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 using Scalar.AspNetCore;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.Entry;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.Entry;
 
 /// <summary>
 /// API pipeline helpers. <see cref="WebApplication.CreateBuilder"/> must stay in Program entry for WebApplicationFactory.

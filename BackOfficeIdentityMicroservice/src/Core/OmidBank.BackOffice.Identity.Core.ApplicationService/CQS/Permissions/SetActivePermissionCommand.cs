@@ -1,7 +1,7 @@
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Permissions;
 
 public sealed record SetActivePermissionCommand(Guid Id, bool IsActive) : IRequest<Result<PermissionResponse>>;

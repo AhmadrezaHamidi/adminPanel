@@ -1,17 +1,17 @@
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
-using OmidBank.AdminPanel.Core.Domain.Applications;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Applications;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using OmidBank.Common.Exceptions;
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Applications;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Applications;
 
 /// <summary>Applications (systems) a panel user can be defined for: create, rename the title, activate, list.</summary>
 public class ApplicationCatalogService(
@@ -110,13 +110,13 @@ public class ApplicationCatalogService(
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
     private static Result<ApplicationResponse> NotFound() =>
-        ServiceResults.NotFound<ApplicationResponse>(AdminPanelErrorCodes.ApplicationNotFound,
-            AdminPanelErrorMessages.ApplicationNotFound);
+        ServiceResults.NotFound<ApplicationResponse>(BackOfficeIdentityErrorCodes.ApplicationNotFound,
+            BackOfficeIdentityErrorMessages.ApplicationNotFound);
 
     private static Result<ApplicationResponse> Duplicated() =>
-        ServiceResults.Duplicated<ApplicationResponse>(AdminPanelErrorCodes.ApplicationDuplicated,
-            AdminPanelErrorMessages.ApplicationNameDuplicated);
+        ServiceResults.Duplicated<ApplicationResponse>(BackOfficeIdentityErrorCodes.ApplicationDuplicated,
+            BackOfficeIdentityErrorMessages.ApplicationNameDuplicated);
 
     private static Result<ApplicationResponse> Failed(BusinessException exception) =>
-        ServiceResults.Failed<ApplicationResponse>(exception, AdminPanelErrorCodes.ApplicationRejected);
+        ServiceResults.Failed<ApplicationResponse>(exception, BackOfficeIdentityErrorCodes.ApplicationRejected);
 }

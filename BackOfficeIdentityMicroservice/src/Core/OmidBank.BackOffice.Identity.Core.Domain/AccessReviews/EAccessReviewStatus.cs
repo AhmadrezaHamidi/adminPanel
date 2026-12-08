@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 
 public enum EAccessReviewStatus
 {

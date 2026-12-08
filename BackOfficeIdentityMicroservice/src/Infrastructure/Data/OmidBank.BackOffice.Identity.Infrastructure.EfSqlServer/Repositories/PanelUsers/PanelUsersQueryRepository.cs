@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Models;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Models;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Common;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.PanelUsers;
 
 public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQueryRepository
 {

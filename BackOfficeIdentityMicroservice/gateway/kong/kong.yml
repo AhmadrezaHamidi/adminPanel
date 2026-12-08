@@ -2,9 +2,11 @@
 #
 # Every public path is /gateway/<microservice>/<the service's own path>; Kong removes /gateway/<microservice> before
 # forwarding (strip_path, Kong's default), so the services keep their routes unchanged:
-#   /gateway/adminpanel/api/v1/roles                          -> admin-panel        /api/v1/roles
+#   /gateway/adminpanel/api/v1/roles                          -> backoffice-identity /api/v1/roles
 #   /gateway/facility-contracts/api/v1/facility-contracts     -> facility-contracts /api/v1/facility-contracts
 #   /gateway/resource-sample/api/v1/reports/branches          -> resource-sample    /api/v1/reports/branches
+# The public prefix /gateway/adminpanel/ was kept when the service was renamed to OmidBank.BackOffice.Identity,
+# so the frontend and existing clients keep working.
 # Like Ocelot's /gateway/{service}/{everything}: one prefix route per microservice catches all of its paths. Extra
 # routes exist only where a rule really differs (login steps, writes, downloads).
 #
@@ -47,20 +49,20 @@ services:
   #     plugins: [*limit-default]
   #     routes: [{ name: my-service-api, paths: [/gateway/my-service/] }]
 
-  - name: admin-panel
-    url: http://admin-panel:8080
+  - name: backoffice-identity
+    url: http://backoffice-identity:8080
     <<: *service-defaults
     plugins: [*limit-default]
     routes:
-      - name: admin-panel-login
+      - name: backoffice-identity-login
         paths: ["~/(?i)gateway/adminpanel(?P<upstream>/api/v1/authentication/(login|login/otp|login/otp/resend|login/change-password|captcha))/?$"]
         methods: [GET, POST, OPTIONS]
         strip_path: false
         plugins: [*forward-upstream, *limit-login]
-      - { name: admin-panel-read,  paths: [/gateway/adminpanel/], methods: [GET, HEAD] }
-      - { name: admin-panel-write, paths: [/gateway/adminpanel/], methods: [POST, PUT, PATCH, DELETE, OPTIONS], plugins: [*limit-writes] }
+      - { name: backoffice-identity-read,  paths: [/gateway/adminpanel/], methods: [GET, HEAD] }
+      - { name: backoffice-identity-write, paths: [/gateway/adminpanel/], methods: [POST, PUT, PATCH, DELETE, OPTIONS], plugins: [*limit-writes] }
 
-  # Validates the AdminPanel session itself (OmidBank.AdminPanel.Client); Kong only routes.
+  # Validates the BackOfficeIdentity session itself (OmidBank.BackOffice.Identity.Client); Kong only routes.
   - name: facility-contracts
     url: http://facility-contracts:8080
     <<: *service-defaults

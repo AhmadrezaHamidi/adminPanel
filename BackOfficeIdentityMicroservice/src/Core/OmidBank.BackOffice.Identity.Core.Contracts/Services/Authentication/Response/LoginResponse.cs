@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
 
 /// <summary>
 /// One shape for every login step. Password step: <see cref="OtpTracker"/>, and either the code was sent

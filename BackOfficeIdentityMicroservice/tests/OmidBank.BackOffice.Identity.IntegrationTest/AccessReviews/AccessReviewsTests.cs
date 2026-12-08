@@ -1,18 +1,18 @@
 using System.Net;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Response;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.AccessReviews;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.AccessReviews;
 
 /// <summary>Every access review command and query: open, confirm, revoke, close, get, list.</summary>
-public class AccessReviewsTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class AccessReviewsTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Open_takes_a_snapshot_of_every_valid_membership()
@@ -59,7 +59,7 @@ public class AccessReviewsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var own = review.Items.First(item => item.PanelUserId == admin.UserId);
 
         (await Decide(review.Id, "confirm", own.PanelUserId, own.RoleId))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.AccessReviewRejected);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.AccessReviewRejected);
     }
 
     [Fact]
@@ -68,9 +68,9 @@ public class AccessReviewsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var review = (await Open(Build.AccessReview())).ShouldSucceed();
 
         (await Decide(review.Id, "confirm", Guid.NewGuid(), Guid.NewGuid()))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.AccessReviewRejected);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.AccessReviewRejected);
         (await Decide(Guid.NewGuid(), "revoke", Guid.NewGuid(), Guid.NewGuid()))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.AccessReviewNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.AccessReviewNotFound);
     }
 
     [Fact]
@@ -98,14 +98,14 @@ public class AccessReviewsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         (await undecidedClient.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized);
         (await reviewerClient.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed();
 
-        (await Close(review.Id)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.AccessReviewRejected);
-        (await Decide(review.Id, "confirm", revoked)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.AccessReviewRejected);
+        (await Close(review.Id)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.AccessReviewRejected);
+        (await Decide(review.Id, "confirm", revoked)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.AccessReviewRejected);
     }
 
     [Fact]
     public async Task Close_of_an_unknown_review_is_not_found()
     {
-        (await Close(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.AccessReviewNotFound);
+        (await Close(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.AccessReviewNotFound);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class AccessReviewsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         (await List("status=Open")).Should().Contain(r => r.Id == review.Id);
         (await List("status=Closed")).Should().NotContain(r => r.Id == review.Id);
         (await Admin.GetAsync<AccessReviewResponse>($"{Routes.AccessReviews}/{Guid.NewGuid()}"))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.AccessReviewNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.AccessReviewNotFound);
     }
 
     private Task<ApiResponse<AccessReviewResponse>> Open(OpenAccessReviewRequest request) =>

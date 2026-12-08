@@ -1,7 +1,7 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.PanelUsers;
 
 public sealed class ChangePanelUserRolesRequestValidator : AbstractValidator<ChangePanelUserRolesRequest>
 {

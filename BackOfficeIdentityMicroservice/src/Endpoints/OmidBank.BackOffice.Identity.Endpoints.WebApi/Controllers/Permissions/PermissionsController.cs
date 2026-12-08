@@ -1,15 +1,15 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Permissions;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Permissions;
 
 /// <summary>Permissions: menu items and API keys (admin.users.read, ...).</summary>
 [Route("api/v1/permissions")]
-public class PermissionsController(ISender sender) : AdminPanelController
+public class PermissionsController(ISender sender) : BackOfficeIdentityController
 {
     [PanelAuthorize(PanelPermissionKeys.PermissionsRead)]
     [HttpGet("")]

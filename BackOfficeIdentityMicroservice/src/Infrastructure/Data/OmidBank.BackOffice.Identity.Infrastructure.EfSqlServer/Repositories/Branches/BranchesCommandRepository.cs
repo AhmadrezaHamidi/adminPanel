@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Branches;
-using OmidBank.AdminPanel.Core.Domain.Branches;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Branches.MappingProfile;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branches.MappingProfile;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Branches;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Branches;
 
 public class BranchesCommandRepository(AppDbContext dbContext) : IBranchesCommandRepository
 {

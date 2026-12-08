@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 /// <summary>
 /// شماره موبایل ایران؛ همیشه ۱۱ رقم که با <c>09</c> شروع می‌شود (مثل 09121234567).

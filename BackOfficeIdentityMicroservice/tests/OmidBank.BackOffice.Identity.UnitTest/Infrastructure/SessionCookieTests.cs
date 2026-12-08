@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Http;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.Infrastructure.Services.Sessions;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
 
-namespace OmidBank.AdminPanel.UnitTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.UnitTest.Infrastructure;
 
 /// <summary>Session-based login: the random session id and the CSRF double-submit check.</summary>
 public class SessionCookieTests

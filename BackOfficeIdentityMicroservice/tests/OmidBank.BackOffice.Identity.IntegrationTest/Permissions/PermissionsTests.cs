@@ -1,15 +1,15 @@
 using System.Net;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Permissions;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Permissions;
 
 /// <summary>Every permission command and query: create, update, activate, get, list.</summary>
-public class PermissionsTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class PermissionsTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Create_registers_a_menu_item_under_its_parent()
@@ -33,18 +33,18 @@ public class PermissionsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var existing = await CreatedAsync(Build.Permission());
 
         (await Create(Build.Permission() with { Title = existing.Title }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PermissionDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PermissionDuplicated);
         (await Create(Build.Permission() with { Key = existing.Key }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PermissionDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PermissionDuplicated);
     }
 
     [Fact]
     public async Task Create_refuses_an_invalid_key_an_empty_title_and_an_unknown_parent()
     {
-        (await Create(Build.Permission() with { Key = "bad key!" })).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
-        (await Create(Build.Permission() with { Title = "" })).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await Create(Build.Permission() with { Key = "bad key!" })).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
+        (await Create(Build.Permission() with { Title = "" })).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await Create(Build.Permission() with { ParentId = Guid.NewGuid() }))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PermissionNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PermissionNotFound);
     }
 
     [Fact]
@@ -63,9 +63,9 @@ public class PermissionsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var child = await CreatedAsync(Build.Permission() with { ParentId = parent.Id });
 
         (await Update(UpdateOf(parent) with { ParentId = parent.Id }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await Update(UpdateOf(parent) with { ParentId = child.Id }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Fact]
@@ -75,9 +75,9 @@ public class PermissionsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var other = await CreatedAsync(Build.Permission());
 
         (await Update(UpdateOf(permission) with { Title = other.Title }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.PermissionDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.PermissionDuplicated);
         (await Update(UpdateOf(permission) with { Id = Guid.NewGuid() }))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PermissionNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PermissionNotFound);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class PermissionsTests(AdminPanelApiFactory factory) : ApiTest(factory)
         (await SetActive(permission.Id, false)).ShouldSucceed().Status.Should().Be(EPermissionStatus.Inactive);
         (await SetActive(permission.Id, false)).ShouldSucceed().Status.Should().Be(EPermissionStatus.Inactive);
         (await SetActive(permission.Id, true)).ShouldSucceed().Status.Should().Be(EPermissionStatus.Active);
-        (await SetActive(Guid.NewGuid(), true)).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PermissionNotFound);
+        (await SetActive(Guid.NewGuid(), true)).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PermissionNotFound);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class PermissionsTests(AdminPanelApiFactory factory) : ApiTest(factory)
 
         (await Admin.GetAsync<PagedResponse<PermissionResponse>>($"{Routes.Permissions}?term={permission.Key}"))
             .ShouldSucceed().Items.Should().ContainSingle().Which.Id.Should().Be(permission.Id);
-        (await Get(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PermissionNotFound);
+        (await Get(Guid.NewGuid())).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PermissionNotFound);
     }
 
     private async Task<PermissionResponse> CreatedAsync(CreatePermissionRequest request) => (await Create(request)).ShouldSucceed();

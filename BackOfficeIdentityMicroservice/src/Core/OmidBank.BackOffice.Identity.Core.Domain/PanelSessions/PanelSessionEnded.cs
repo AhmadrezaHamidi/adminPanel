@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 
 /// <summary>
 /// نشست بسته شد (خروج، ورود جدید، تغییر رمز، غیرفعال‌سازی، تغییر دسترسی یا ادمین). بعد از ذخیره منتشر می‌شود تا

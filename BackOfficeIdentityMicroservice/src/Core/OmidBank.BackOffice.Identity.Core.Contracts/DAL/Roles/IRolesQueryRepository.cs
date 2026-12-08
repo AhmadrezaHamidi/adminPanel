@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
 
 public interface IRolesQueryRepository
 {

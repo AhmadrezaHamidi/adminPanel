@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.PanelUsers;
 
 public sealed class PanelUserRoleEntityConfiguration : IEntityTypeConfiguration<PanelUserRoleEntity>
 {

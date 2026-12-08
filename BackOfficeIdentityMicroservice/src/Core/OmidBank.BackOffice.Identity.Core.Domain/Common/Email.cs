@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 /// <summary>ایمیل کاربر (اختیاری): Trim، حداکثر <see cref="MaxLength"/> کاراکتر و شکل کلی <c>x@y.z</c>.</summary>
 public sealed partial record Email

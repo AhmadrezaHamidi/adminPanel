@@ -1,11 +1,11 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>Valid, unique request bodies; a test changes only what it is about with <c>with { ... }</c>.</summary>
 public static class Build

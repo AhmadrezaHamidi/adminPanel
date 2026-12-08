@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>
 /// Template: سیاست قابل تنظیم رمز (مثل <c>Policies</c> در پروژه Order) به‌جای عدد ثابت در کد. لایه Application آن را

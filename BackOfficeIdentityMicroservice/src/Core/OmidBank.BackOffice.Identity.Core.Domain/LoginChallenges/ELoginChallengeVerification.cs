@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
+namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 
 /// <summary>
 /// نتیجه <see cref="LoginChallenge.Verify"/>. کد اشتباه به صورت نتیجه برمی‌گردد نه exception، چون شمارنده

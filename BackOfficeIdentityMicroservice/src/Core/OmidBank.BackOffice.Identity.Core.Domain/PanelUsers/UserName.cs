@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>
 /// نام کاربری ورود به پنل (Value Object).

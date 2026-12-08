@@ -1,6 +1,6 @@
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
-/// <summary>محدودهٔ داده (همان ERoleScope در AdminPanel).</summary>
+/// <summary>محدودهٔ داده (همان ERoleScope در BackOfficeIdentity).</summary>
 public enum PanelScope
 {
     Global = 0,
@@ -9,7 +9,7 @@ public enum PanelScope
 }
 
 /// <summary>
-/// پاسخ AdminPanel برای GET api/v1/panel-access/me (فقط فیلدهایی که سرویس‌ها لازم دارند).
+/// پاسخ BackOfficeIdentity برای GET api/v1/panel-access/me (فقط فیلدهایی که سرویس‌ها لازم دارند).
 /// <see cref="Keys"/> وقتی <see cref="MustChangePassword"/> است خالی است.
 /// </summary>
 public sealed record PanelAccess(
@@ -24,7 +24,7 @@ public sealed record PanelAccess(
     bool MustChangePassword);
 
 /// <summary>
-/// آنچه در کش می‌ماند: یا دسترسی، یا «رد شد» (نشست بسته یا نامعتبر در AdminPanel). <see cref="CreatedAt"/> برای
+/// آنچه در کش می‌ماند: یا دسترسی، یا «رد شد» (نشست بسته یا نامعتبر در BackOfficeIdentity). <see cref="CreatedAt"/> برای
 /// کنار گذاشتن مدخل‌های ساخته‌شده پیش از پیام لغو نشست است.
 /// </summary>
 public sealed record CachedAccess(PanelAccess? Access, DateTimeOffset CreatedAt = default)
@@ -32,5 +32,5 @@ public sealed record CachedAccess(PanelAccess? Access, DateTimeOffset CreatedAt 
     public static readonly CachedAccess Denied = new((PanelAccess?)null);
 }
 
-/// <summary>AdminPanel در دسترس نیست (Timeout، 5xx، Circuit باز). نتیجه کش نمی‌شود و درخواست 503 می‌گیرد.</summary>
-public sealed class AdminPanelUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
+/// <summary>BackOfficeIdentity در دسترس نیست (Timeout، 5xx، Circuit باز). نتیجه کش نمی‌شود و درخواست 503 می‌گیرد.</summary>
+public sealed class BackOfficeIdentityUnavailableException(string message, Exception? inner = null) : Exception(message, inner);

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Endpoints.Host.Entry;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.Entry;
 
 public static class ArgumentParser
 {

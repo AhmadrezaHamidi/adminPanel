@@ -1,13 +1,13 @@
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
+namespace OmidBank.BackOffice.Identity.UnitTest.ApplicationService;
 
 /// <summary>Domain fix 5: one place ends a user's sessions and records it.</summary>
 public class PanelSessionRevokerTests

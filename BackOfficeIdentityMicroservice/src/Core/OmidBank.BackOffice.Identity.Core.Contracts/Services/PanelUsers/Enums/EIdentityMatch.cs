@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Enums;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Enums;
 
 public enum EIdentityMatch
 {

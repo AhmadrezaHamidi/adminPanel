@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
 
 public sealed class PanelUserOptions
 {

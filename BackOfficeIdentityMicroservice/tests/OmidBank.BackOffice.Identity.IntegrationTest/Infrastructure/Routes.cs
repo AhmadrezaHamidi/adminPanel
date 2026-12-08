@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>The API routes, in one place.</summary>
 public static class Routes

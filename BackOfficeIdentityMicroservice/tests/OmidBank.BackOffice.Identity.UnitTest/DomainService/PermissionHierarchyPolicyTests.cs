@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.Permissions.Exceptions;
-using OmidBank.AdminPanel.Core.DomainService.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions.Exceptions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Permissions;
 
-namespace OmidBank.AdminPanel.UnitTest.DomainService;
+namespace OmidBank.BackOffice.Identity.UnitTest.DomainService;
 
 /// <summary>Domain fix 6: the permission (menu) tree has no cycles.</summary>
 public class PermissionHierarchyPolicyTests

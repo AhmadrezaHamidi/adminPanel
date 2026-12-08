@@ -1,10 +1,10 @@
 ﻿<#
-  تست QA کامل v3 فقط از طریق Kong: AdminPanel، FacilityContracts و ResourceSample.
+  تست QA کامل v3 فقط از طریق Kong: BackOfficeIdentity، FacilityContracts و ResourceSample.
   فرض: هیچ چیز کار نمی‌کند تا خلافش دیده شود. هر FAIL یک یافته است. PowerShell 5.1 و 7 سازگار.
 
     .\Test-QAGateway.ps1 -Gateway http://localhost:8000 -OwnerUser panel.owner -OwnerPassword "<رمز>" -RedisContainer omidbank-redis
 
-  پیش‌نیاز: docker compose (AdminPanelMicroservice/docker-compose.yml) بالا باشد، Otp:TestMode=true (کد 123456)،
+  پیش‌نیاز: docker compose (BackOfficeIdentityMicroservice/docker-compose.yml) بالا باشد، Otp:TestMode=true (کد 123456)،
   New-PanelRolesAndUsers.ps1 یک بار اجرا شده باشد (نقش سوپرادمین و شعبهٔ 001). کپچا از Redis خوانده می‌شود.
   هر اجرا کاربر/نقش/شعبهٔ تازه با پسوند RunId می‌سازد، پس تکرارپذیر است.
 
@@ -718,7 +718,7 @@ if (Want "escalation") {
 
 # ═════════════════════════════════════════════════════════════════════════════
 if (Want "revocation") {
-    Set-QaArea "revocation across services (AdminPanel -> Redis -> RS/FC)"
+    Set-QaArea "revocation across services (BackOfficeIdentity -> Redis -> RS/FC)"
     $s = Login-Panel $users.global.userName $Strong $null "QA-global/1.0"
     $users.global.session = $s
     $a = Send GET "$Rs/me" -Session $s; $b = Send GET "$Fc/facility-types" -Session $s
@@ -820,7 +820,7 @@ if (Want "contracts") {
 if (Want "sample") {
     Set-QaArea "resource sample"
     $r = Send GET "$Rs/me" -Session $users.branch.session
-    Check "RSM-01" "RS /me shows Branch scope 001 and keys from AdminPanel" ($r.status -eq 200 -and $r.json.scopeType -eq "Branch" -and $r.json.scopeId -eq "001") (Brief $r)
+    Check "RSM-01" "RS /me shows Branch scope 001 and keys from BackOfficeIdentity" ($r.status -eq 200 -and $r.json.scopeType -eq "Branch" -and $r.json.scopeId -eq "001") (Brief $r)
     $r = Send GET "$Rs/reports/branches" -Session $users.branch.session
     Check "RSM-02" "branch report only branch 001" ($r.status -eq 200 -and -not @($r.json | Where-Object { $_.branchCode -ne "001" }).Count) (Brief $r) "high"
     $r = Send GET "$Rs/reports/branches" -Session $users.global.session
@@ -835,7 +835,7 @@ if (Want "sample") {
 
 # ═════════════════════════════════════════════════════════════════════════════
 if (Want "paging") {
-    Set-QaArea "paging edge cases (AdminPanel lists)"
+    Set-QaArea "paging edge cases (BackOfficeIdentity lists)"
     foreach ($list in @("panel-users", "roles", "permissions", "branches", "applications", "security-events", "access-reviews")) {
         $r = Send GET "$Ap/$($list)?Page=0" -Session $owner
         Check "PAG-$list-1" "$list Page=0 -> 400" ($r.status -eq 400) (Brief $r) "low"
@@ -935,9 +935,9 @@ if (Want "concurrency") {
 if (Want "envelope") {
     Set-QaArea "error envelopes"
     $r = Send GET "$Ap/no-such-route" -Session $owner
-    Check "ENV-01" "AdminPanel 404 has a JSON body" ($r.status -eq 404 -and $r.text) "body='$($r.text)'" "low"
+    Check "ENV-01" "BackOfficeIdentity 404 has a JSON body" ($r.status -eq 404 -and $r.text) "body='$($r.text)'" "low"
     $r = Send DELETE "$Ap/roles" -Session $owner
-    Check "ENV-02" "AdminPanel 405 has a JSON body" ($r.status -eq 405 -and $r.text) "body='$($r.text)'" "low"
+    Check "ENV-02" "BackOfficeIdentity 405 has a JSON body" ($r.status -eq 405 -and $r.text) "body='$($r.text)'" "low"
     $r = Send POST "$Ap/roles" -Session $owner -RawBody "not json"
     Check "ENV-03" "malformed JSON -> 400 in the same envelope as other errors (isSuccess/error)" ($r.status -eq 400 -and $r.json.PSObject.Properties.Name -contains "isSuccess") (Brief $r) "low"
     Check "ENV-04" "malformed JSON answer does not leak parser internals" ($r.text -notmatch 'Unexpected character|Path ''|line \d+, position') (Brief $r) "info"
@@ -991,14 +991,14 @@ if ((Want "access-review") -and $Destructive) {
 # ═════════════════════════════════════════════════════════════════════════════
 if (Want "ratelimit") {
     Set-QaArea "rate limits (Kong + services)"
-    # Kong admin-panel-write: 60/min per IP
+    # Kong backoffice-identity-write: 60/min per IP
     $wait = 61 - [DateTime]::UtcNow.Second; Start-Sleep -Seconds $wait
     $hit = 0; $first = 0
     for ($i = 1; $i -le 70; $i++) {
         $r = Send POST "$Ap/authentication/logout" -NoPace
         if ($r.status -eq 429) { $hit = $i; break }
     }
-    Check "RL-01" "AdminPanel writes limited to ~60/min per IP" ($hit -gt 0 -and $hit -le 62) "429 at call $hit"
+    Check "RL-01" "BackOfficeIdentity writes limited to ~60/min per IP" ($hit -gt 0 -and $hit -le 62) "429 at call $hit"
     if ($hit) { Check "RL-02" "Kong 429 has a JSON body and security headers" ($r.text -and (Header $r "X-Frame-Options") -eq "DENY") (Brief $r) "low" }
     $spoof = Send POST "$Ap/authentication/logout" -NoPace -Headers @{ "X-Forwarded-For" = "10.9.9.9"; "X-Real-IP" = "10.9.9.9" }
     Check "RL-03" "X-Forwarded-For / X-Real-IP spoofing does not reset the limit" ($spoof.status -eq 429) (Brief $spoof) "high"
@@ -1022,19 +1022,19 @@ if (Want "ratelimit") {
 }
 
 # ═════════════════════════════════════════════════════════════════════════════
-# Only when AdminPanel runs with a short Login:IdleTimeoutMinutes (give the same value in -IdleMinutes).
+# Only when BackOfficeIdentity runs with a short Login:IdleTimeoutMinutes (give the same value in -IdleMinutes).
 if ((Want "idle") -and $IdleMinutes -gt 0) {
     Set-QaArea "idle timeout seen from the other services"
     $s = Login-Panel $users.global.userName $Strong $null "QA-idle/1.0"
     $codes = @()
     $until = (Get-Date).AddMinutes($IdleMinutes * 2)
     while ((Get-Date) -lt $until) { $codes += (Send GET "$Fc/facility-types" -Session $s).status; Start-Sleep -Seconds 20 }
-    Check "IDL-01" "work only in FacilityContracts keeps the AdminPanel session alive (all 200 for 2x idle)" (-not @($codes | Where-Object { $_ -ne 200 }).Count) ($codes -join ",") "medium"
+    Check "IDL-01" "work only in FacilityContracts keeps the BackOfficeIdentity session alive (all 200 for 2x idle)" (-not @($codes | Where-Object { $_ -ne 200 }).Count) ($codes -join ",") "medium"
     Start-Sleep -Seconds ($IdleMinutes * 60 + 15)
     $fcR = Send GET "$Fc/facility-types" -Session $s; $rsR = Send GET "$Rs/me" -Session $s
     Check "IDL-02" "after the idle time FC and RS answer 401 (not from their cache)" ($fcR.status -eq 401 -and $rsR.status -eq 401) "fc=$($fcR.status) rs=$($rsR.status)" "high"
     $r = Send GET "$Ap/panel-access/me" -Session $s
-    Check "IDL-03" "AdminPanel agrees: 401" ($r.status -eq 401) (Brief $r)
+    Check "IDL-03" "BackOfficeIdentity agrees: 401" ($r.status -eq 401) (Brief $r)
 }
 
 [void](Save-QaResults $OutFile)

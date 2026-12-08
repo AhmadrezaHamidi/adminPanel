@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Models;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Models;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
 
 /// <summary>
 /// Session-based login: the browser only gets a random session id in an HttpOnly cookie; there is no token.

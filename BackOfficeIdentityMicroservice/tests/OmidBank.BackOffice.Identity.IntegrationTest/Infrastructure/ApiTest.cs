@@ -1,21 +1,21 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>Base of every test class: the shared host, its admin, the login steps and the arrange steps.</summary>
-[Collection(AdminPanelCollection.Name)]
+[Collection(BackOfficeIdentityCollection.Name)]
 public abstract class ApiTest
 {
-    protected ApiTest(AdminPanelApiFactory factory)
+    protected ApiTest(BackOfficeIdentityApiFactory factory)
     {
         Factory = factory;
         Auth = new Authenticator(factory);
         Given = new Given(factory, Auth);
     }
 
-    protected AdminPanelApiFactory Factory { get; }
+    protected BackOfficeIdentityApiFactory Factory { get; }
 
     protected ApiClient Admin => Factory.Admin;
 

@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.DomainService.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
 
 /// <summary>
 /// Domain Service برای قواعدی که بین کاربر و نشست‌هایش مشترک است. فراخواننده کاربر و همه نشست‌های برگشتی را در یک

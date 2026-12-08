@@ -1,8 +1,8 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Roles.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Abstractions;
 
 public interface IRoleService
 {

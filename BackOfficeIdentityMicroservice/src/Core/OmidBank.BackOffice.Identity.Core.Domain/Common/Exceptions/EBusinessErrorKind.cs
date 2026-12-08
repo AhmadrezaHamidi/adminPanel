@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 
 /// <summary>دسته خطای دامنه.</summary>
 public enum EBusinessErrorKind

@@ -1,18 +1,18 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.Authentication;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Authentication;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Authentication;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Authentication;
 
 /// <summary>
 /// Panel login: captcha → login (password) → [login/change-password] → login/otp (SMS code) → session cookies.
 /// Session-based: the session id is only in the HttpOnly cookie, never in the body; see <see cref="PanelSessionCookies"/>.
 /// </summary>
 [Route("api/v1/authentication")]
-public class AuthenticationController(ISender sender) : AdminPanelController
+public class AuthenticationController(ISender sender) : BackOfficeIdentityController
 {
     [HttpGet("captcha")]
     public async Task<IActionResult> Captcha(CancellationToken ct) =>

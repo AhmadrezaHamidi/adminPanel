@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Models;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Models;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Common;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Roles;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Roles;
 
 public class RolesQueryRepository(AppDbContext dbContext) : IRolesQueryRepository
 {

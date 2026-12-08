@@ -1,6 +1,6 @@
-namespace OmidBank.AdminPanel.Infrastructure.Services.Sessions.Options;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions.Options;
 
-/// <summary>بخش «SessionRevocation». کانال باید با AdminPanel:RevocationChannel سرویس‌های دیگر یکی باشد.</summary>
+/// <summary>بخش «SessionRevocation». کانال باید با BackOfficeIdentity:RevocationChannel سرویس‌های دیگر یکی باشد.</summary>
 public class SessionRevocationOptions
 {
     public const string SectionName = "SessionRevocation";

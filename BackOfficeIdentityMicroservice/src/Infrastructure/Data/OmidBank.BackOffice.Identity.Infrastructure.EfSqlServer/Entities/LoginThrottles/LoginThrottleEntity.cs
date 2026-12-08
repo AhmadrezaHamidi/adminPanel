@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginThrottles;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginThrottles;
 
 public class LoginThrottleEntity : IHasBusinessId
 {

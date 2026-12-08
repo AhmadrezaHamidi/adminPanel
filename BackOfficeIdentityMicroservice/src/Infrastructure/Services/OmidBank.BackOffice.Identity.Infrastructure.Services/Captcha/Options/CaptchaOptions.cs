@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.Services.Captcha.Options;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Options;
 
 /// <summary>The "Captcha" section.</summary>
 public class CaptchaOptions

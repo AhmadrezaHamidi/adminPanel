@@ -1,18 +1,18 @@
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Permissions;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.DomainService.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.MappingProfiles.Permissions;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using OmidBank.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Permissions;
 
 /// <summary>
 /// Tab «مدیریت دسترسی‌ها». Keys are read on every request (PanelAccessService), so a change applies at once and
@@ -102,11 +102,11 @@ public class PermissionService(
         CancellationToken ct)
     {
         if (await permissions.TitleExistsAsync(title.Trim(), exceptId, ct))
-            return Duplicated(AdminPanelErrorMessages.PermissionTitleDuplicated);
+            return Duplicated(BackOfficeIdentityErrorMessages.PermissionTitleDuplicated);
 
         var normalizedKey = Permission.NormalizeKey(key);
         if (normalizedKey is not null && await permissions.KeyExistsAsync(normalizedKey, exceptId, ct))
-            return Duplicated(AdminPanelErrorMessages.PermissionKeyDuplicated);
+            return Duplicated(BackOfficeIdentityErrorMessages.PermissionKeyDuplicated);
 
         if (parentId is { } parent && parent != exceptId && await permissions.RetrieveAsync(parent, ct) is null)
             return NotFound();
@@ -122,7 +122,7 @@ public class PermissionService(
         }
         catch (DuplicateRecordException)
         {
-            return Duplicated(AdminPanelErrorMessages.PermissionTitleDuplicated);
+            return Duplicated(BackOfficeIdentityErrorMessages.PermissionTitleDuplicated);
         }
         catch (ConcurrencyConflictException)
         {
@@ -135,11 +135,11 @@ public class PermissionService(
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
     private static Result<PermissionResponse> NotFound() =>
-        ServiceResults.NotFound<PermissionResponse>(AdminPanelErrorCodes.PermissionNotFound, AdminPanelErrorMessages.PermissionNotFound);
+        ServiceResults.NotFound<PermissionResponse>(BackOfficeIdentityErrorCodes.PermissionNotFound, BackOfficeIdentityErrorMessages.PermissionNotFound);
 
     private static Result<PermissionResponse> Duplicated(string message) =>
-        ServiceResults.Duplicated<PermissionResponse>(AdminPanelErrorCodes.PermissionDuplicated, message);
+        ServiceResults.Duplicated<PermissionResponse>(BackOfficeIdentityErrorCodes.PermissionDuplicated, message);
 
     private static Result<PermissionResponse> Failed(BusinessException exception) =>
-        ServiceResults.Failed<PermissionResponse>(exception, AdminPanelErrorCodes.PermissionRejected);
+        ServiceResults.Failed<PermissionResponse>(exception, BackOfficeIdentityErrorCodes.PermissionRejected);
 }

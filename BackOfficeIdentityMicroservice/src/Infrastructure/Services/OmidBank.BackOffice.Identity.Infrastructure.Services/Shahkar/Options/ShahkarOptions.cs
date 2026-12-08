@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Options;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Shahkar.Options;
 
 /// <summary>The "Shahkar" section. Turned on per environment by PanelUsers:ShahkarEnabled.</summary>
 public class ShahkarOptions

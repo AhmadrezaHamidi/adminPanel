@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Endpoints.Host.IoC;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
+using OmidBank.BackOffice.Identity.Endpoints.Host.IoC;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.Entry;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.Entry;
 
 public static class MigrationRunner
 {

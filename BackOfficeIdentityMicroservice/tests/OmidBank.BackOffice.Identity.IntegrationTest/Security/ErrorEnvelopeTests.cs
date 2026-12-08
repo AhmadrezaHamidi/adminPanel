@@ -4,14 +4,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Security;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Security;
 
 /// <summary>404, 405, 429 and an unhandled 500 answer with the same JSON envelope as the other errors.</summary>
-public class ErrorEnvelopeTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class ErrorEnvelopeTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Unknown_route_answers_404_in_the_envelope()

@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
 /// <summary>
 /// Pentest WSTG-LOG: every 401/403 (AccessDenied) and 429 (IpLocked) leaves a security event. Login failures are

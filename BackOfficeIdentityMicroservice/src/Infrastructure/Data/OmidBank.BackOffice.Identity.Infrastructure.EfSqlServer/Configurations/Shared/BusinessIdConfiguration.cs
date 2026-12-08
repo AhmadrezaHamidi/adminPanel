@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OmidBank.Common.Domain;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
 
 public static class BusinessIdConfiguration
 {

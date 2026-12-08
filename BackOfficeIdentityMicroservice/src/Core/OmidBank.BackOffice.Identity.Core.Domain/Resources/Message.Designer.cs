@@ -7,10 +7,10 @@
 
 #nullable enable
 
-namespace OmidBank.AdminPanel.Core.Domain.Resources {
+namespace OmidBank.BackOffice.Identity.Core.Domain.Resources {
     using System;
 
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("OmidBank.AdminPanel.Scripts.GenerateMessages", "1.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("OmidBank.BackOffice.Identity.Scripts.GenerateMessages", "1.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class Message {
@@ -25,7 +25,7 @@ namespace OmidBank.AdminPanel.Core.Domain.Resources {
         internal static global::System.Resources.ResourceManager ResourceManager {
             get {
                 if (object.ReferenceEquals(resourceMan, null)) {
-                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("OmidBank.AdminPanel.Core.Domain.Resources.Message", typeof(Message).Assembly);
+                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("OmidBank.BackOffice.Identity.Core.Domain.Resources.Message", typeof(Message).Assembly);
                     resourceMan = temp;
                 }
                 return resourceMan;

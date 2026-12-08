@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Branches.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branches.MappingProfile;
 
 public static class BranchEntityProfile
 {

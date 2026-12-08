@@ -1,8 +1,8 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Abstractions;
 
 public interface IPermissionService
 {

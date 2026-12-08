@@ -1,9 +1,9 @@
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.MappingProfile;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.MappingProfile;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>Template: none of the last 5 passwords (the current one included) can be chosen again.</summary>
 public class PasswordHistoryTests

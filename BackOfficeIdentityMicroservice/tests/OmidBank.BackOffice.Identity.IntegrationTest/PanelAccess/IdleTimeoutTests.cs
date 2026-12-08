@@ -1,19 +1,19 @@
 using System.Net;
 using Microsoft.Data.SqlClient;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.PanelAccess;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.PanelAccess;
 
 /// <summary>
 /// Idle timeout (Login:IdleTimeoutMinutes, 15 by default): a session with no request for that long ends. The tests move
 /// the session's LastSeenAt back in the database instead of waiting.
 /// </summary>
-public class IdleTimeoutTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class IdleTimeoutTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task An_idle_session_is_refused_ended_and_logged()
@@ -21,13 +21,13 @@ public class IdleTimeoutTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var (user, client) = await Given.SignedInUserAsync(PanelPermissionKeys.UsersRead);
         await SetLastSeenAsync(user.Id, DateTime.Now.AddMinutes(-16));
 
-        (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.SessionInvalid);
+        (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, BackOfficeIdentityErrorCodes.SessionInvalid);
 
         (await EndReasonAsync(user.Id)).Should().Be((int)ESessionEndReason.IdleTimeout);
         (await SecurityEventsAsync(ESecurityEventType.SessionRevoked, user.Id))
             .Should().Contain(e => e.Reason == "IdleTimeout: 1 session(s)");
         // ended for good: activity after the 401 does not bring it back
-        (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, AdminPanelErrorCodes.SessionInvalid);
+        (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized, BackOfficeIdentityErrorCodes.SessionInvalid);
     }
 
     [Fact]

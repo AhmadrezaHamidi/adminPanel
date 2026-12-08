@@ -1,10 +1,10 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.DAL.SecurityEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Response;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.SecurityEvents;
 
 public class SecurityEventService(ISecurityEventsQueryRepository queryRepository) : ISecurityEventService
 {

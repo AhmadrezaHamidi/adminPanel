@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.SecurityEvents;
 
 /// <summary>Append-only (pentest LOG-03): insert, nothing else.</summary>
 public interface ISecurityEventsCommandRepository

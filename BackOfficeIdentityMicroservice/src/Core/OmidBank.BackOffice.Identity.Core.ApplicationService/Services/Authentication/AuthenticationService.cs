@@ -1,32 +1,32 @@
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
-using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles;
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using OmidBank.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authentication;
 
 /// <summary>
 /// Panel login. Step 1 <see cref="Login"/>: throttle (AUTH-01), captcha (AUTH-02), password (bcrypt, CRYP-03) →
@@ -64,12 +64,12 @@ public class AuthenticationService(
         }
         catch (LoginThrottledException exception)
         {
-            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, AdminPanelErrorCodes.LoginThrottled, exception.Message);
+            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled, exception.Message);
         }
 
         if (!await captcha.ValidateAsync(request.CaptchaToken, request.CaptchaValue, ct))
-            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.CaptchaInvalid,
-                AdminPanelErrorMessages.CaptchaInvalid);
+            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.CaptchaInvalid,
+                BackOfficeIdentityErrorMessages.CaptchaInvalid);
 
         var user = await users.RetrieveByUserNameAsync(UserName.Normalize(request.UserName), ct);
 
@@ -139,7 +139,7 @@ public class AuthenticationService(
         {
             await securityLog.WriteNowAsync(ESecurityEventType.PasswordChangeFailed, false, user.BusinessId,
                 user.UserName.Value, exception.Message, ct);
-            return ServiceResults.Failed<LoginResponse>(exception, AdminPanelErrorCodes.LoginRejected);
+            return ServiceResults.Failed<LoginResponse>(exception, BackOfficeIdentityErrorCodes.LoginRejected);
         }
 
         if (!await SendCodeAsync(challenge, device, now, ct))
@@ -170,7 +170,7 @@ public class AuthenticationService(
         }
         catch (BusinessException exception)
         {
-            return ServiceResults.Failed<LoginResponse>(exception, AdminPanelErrorCodes.LoginRejected);
+            return ServiceResults.Failed<LoginResponse>(exception, BackOfficeIdentityErrorCodes.LoginRejected);
         }
 
         await challenges.UpdateAsync(challenge, ct);
@@ -182,8 +182,8 @@ public class AuthenticationService(
             if (!await TrySaveAsync(ct))
                 return ServiceResults.Conflict<LoginResponse>();
             return locked
-                ? ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, AdminPanelErrorCodes.OtpLocked, AdminPanelErrorMessages.OtpLocked)
-                : ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.OtpWrong, AdminPanelErrorMessages.OtpWrong);
+                ? ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.OtpLocked, BackOfficeIdentityErrorMessages.OtpLocked)
+                : ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.OtpWrong, BackOfficeIdentityErrorMessages.OtpWrong);
         }
 
         // Read again: the user may have been deactivated, or got a new password, since the password step.
@@ -237,7 +237,7 @@ public class AuthenticationService(
         }
         catch (BusinessException exception)
         {
-            return ServiceResults.Failed<LoginResponse>(exception, AdminPanelErrorCodes.LoginRejected);
+            return ServiceResults.Failed<LoginResponse>(exception, BackOfficeIdentityErrorCodes.LoginRejected);
         }
 
         await challenges.UpdateAsync(challenge, ct);
@@ -281,7 +281,7 @@ public class AuthenticationService(
         {
             await securityLog.WriteNowAsync(ESecurityEventType.PasswordChangeFailed, false, user.BusinessId,
                 user.UserName.Value, exception.Message, ct);
-            return ServiceResults.Failed<bool>(exception, AdminPanelErrorCodes.PanelUserRejected);
+            return ServiceResults.Failed<bool>(exception, BackOfficeIdentityErrorCodes.PanelUserRejected);
         }
 
         await users.UpdateAsync(user, ct);
@@ -347,13 +347,13 @@ public class AuthenticationService(
 
     /// <summary>یک پیام برای نام اشتباه، رمز اشتباه و کاربر غیرفعال، تا از پاسخ نتوان فهمید کدام بوده.</summary>
     private static Result<LoginResponse> LoginFailed() =>
-        ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, AdminPanelErrorCodes.LoginFailed,
-            AdminPanelErrorMessages.LoginFailed);
+        ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.LoginFailed,
+            BackOfficeIdentityErrorMessages.LoginFailed);
 
     private static Result<LoginResponse> ChallengeExpired() =>
-        ServiceResults.Failed<LoginResponse>(new LoginChallengeExpiredException(), AdminPanelErrorCodes.LoginRejected);
+        ServiceResults.Failed<LoginResponse>(new LoginChallengeExpiredException(), BackOfficeIdentityErrorCodes.LoginRejected);
 
     private static Result<LoginResponse> OtpSendFailed() =>
-        ServiceResults.Failure<LoginResponse>(EErrorCategory.ExternalService, AdminPanelErrorCodes.OtpSendFailed,
-            AdminPanelErrorMessages.OtpSendFailed);
+        ServiceResults.Failure<LoginResponse>(EErrorCategory.ExternalService, BackOfficeIdentityErrorCodes.OtpSendFailed,
+            BackOfficeIdentityErrorMessages.OtpSendFailed);
 }

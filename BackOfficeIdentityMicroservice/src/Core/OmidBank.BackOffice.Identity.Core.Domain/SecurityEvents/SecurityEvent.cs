@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
 /// <summary>
 /// رویداد امنیتی؛ لاگ فقط‌افزودنی (append-only) طبق پنتست LOG-03.

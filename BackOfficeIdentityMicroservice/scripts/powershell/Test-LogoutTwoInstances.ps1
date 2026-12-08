@@ -15,7 +15,7 @@
     4) هر دو نمونه برای همان کوکی حداکثر در MaxSeconds ثانیه 401 می‌دهند (پیام لغو Redis Pub/Sub به هر دو رسیده)
     5) از طریق Kong هم 401؛ و بعد از عمر کش L1 هم 401 می‌ماند
 
-  اگر پیام لغو نرسد (مثلاً AdminPanel بدون Redis = NoSessionRevocationPublisher) نمونه‌ها تا عمر کش (L1 5s / L2 30s)
+  اگر پیام لغو نرسد (مثلاً BackOfficeIdentity بدون Redis = NoSessionRevocationPublisher) نمونه‌ها تا عمر کش (L1 5s / L2 30s)
   هنوز 200 می‌دهند و مرحلهٔ 4 FAIL می‌شود.
   کوکی‌های Secure را دستی در هدر Cookie می‌فرستیم، چون PowerShell آن‌ها را روی http نمی‌فرستد.
 #>

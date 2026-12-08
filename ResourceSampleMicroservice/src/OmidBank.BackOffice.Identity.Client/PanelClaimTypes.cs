@@ -1,6 +1,6 @@
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
-/// <summary>Claimهایی که از نتیجهٔ AdminPanel ساخته می‌شوند.</summary>
+/// <summary>Claimهایی که از نتیجهٔ BackOfficeIdentity ساخته می‌شوند.</summary>
 public static class PanelClaimTypes
 {
     public const string UserId = "sub";

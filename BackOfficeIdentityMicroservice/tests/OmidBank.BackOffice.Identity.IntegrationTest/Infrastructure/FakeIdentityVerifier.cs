@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Enums;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Enums;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>Shahkar stand-in: every pair matches, except the mobile numbers a test marks.</summary>
 public sealed class FakeIdentityVerifier : IIdentityVerifier

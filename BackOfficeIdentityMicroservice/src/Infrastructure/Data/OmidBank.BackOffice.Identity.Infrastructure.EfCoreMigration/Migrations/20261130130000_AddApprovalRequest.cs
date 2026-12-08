@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace OmidBank.AdminPanel.Infrastructure.EfCoreMigration.Migrations
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 {
     /// <inheritdoc />
     public partial class AddApprovalRequest : Migration

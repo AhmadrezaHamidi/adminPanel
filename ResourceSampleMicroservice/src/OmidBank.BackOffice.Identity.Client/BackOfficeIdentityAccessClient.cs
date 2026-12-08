@@ -4,21 +4,21 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
 /// <summary>
-/// HttpClient نوع‌دار برای AdminPanel. Retry، Timeout و Circuit Breaker را AddStandardResilienceHandler می‌دهد؛
+/// HttpClient نوع‌دار برای BackOfficeIdentity. Retry، Timeout و Circuit Breaker را AddStandardResilienceHandler می‌دهد؛
 /// این متد GET است و تکرارش بی‌خطر است.
 /// </summary>
-public sealed class AdminPanelAccessClient(HttpClient http, IOptions<AdminPanelAuthOptions> options)
+public sealed class BackOfficeIdentityAccessClient(HttpClient http, IOptions<BackOfficeIdentityAuthOptions> options)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
-        Converters = { new JsonStringEnumConverter() } // AdminPanel عدد می‌فرستد؛ این هر دو را می‌پذیرد.
+        Converters = { new JsonStringEnumConverter() } // BackOfficeIdentity عدد می‌فرستد؛ این هر دو را می‌پذیرد.
     };
 
-    /// <returns>دسترسی، یا <see cref="CachedAccess.Denied"/> وقتی AdminPanel نشست را رد کرد (401/403/404).</returns>
-    /// <exception cref="AdminPanelUnavailableException">AdminPanel جواب درست نداد.</exception>
+    /// <returns>دسترسی، یا <see cref="CachedAccess.Denied"/> وقتی BackOfficeIdentity نشست را رد کرد (401/403/404).</returns>
+    /// <exception cref="BackOfficeIdentityUnavailableException">BackOfficeIdentity جواب درست نداد.</exception>
     public async Task<CachedAccess> ResolveAsync(string sessionId, string clientUserAgent, string? correlationId,
         CancellationToken ct)
     {
@@ -38,7 +38,7 @@ public sealed class AdminPanelAccessClient(HttpClient http, IOptions<AdminPanelA
                                        or Polly.CircuitBreaker.BrokenCircuitException
                                        or Polly.Timeout.TimeoutRejectedException && !ct.IsCancellationRequested)
         {
-            throw new AdminPanelUnavailableException("AdminPanel did not answer.", ex);
+            throw new BackOfficeIdentityUnavailableException("BackOfficeIdentity did not answer.", ex);
         }
 
         using (response)
@@ -47,7 +47,7 @@ public sealed class AdminPanelAccessClient(HttpClient http, IOptions<AdminPanelA
                 return CachedAccess.Denied;
 
             if (!response.IsSuccessStatusCode)
-                throw new AdminPanelUnavailableException($"AdminPanel answered {(int)response.StatusCode}.");
+                throw new BackOfficeIdentityUnavailableException($"BackOfficeIdentity answered {(int)response.StatusCode}.");
 
             var envelope = await response.Content.ReadFromJsonAsync<Envelope>(Json, ct);
             return envelope is { IsSuccess: true, Data: { } data } ? new CachedAccess(data) : CachedAccess.Denied;

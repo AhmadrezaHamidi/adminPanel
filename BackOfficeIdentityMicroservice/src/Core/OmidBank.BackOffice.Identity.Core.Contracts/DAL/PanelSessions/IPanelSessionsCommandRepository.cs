@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
 
 public interface IPanelSessionsCommandRepository
 {

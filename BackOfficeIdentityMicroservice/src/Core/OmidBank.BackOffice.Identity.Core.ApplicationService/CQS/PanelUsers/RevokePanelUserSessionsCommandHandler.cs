@@ -1,8 +1,8 @@
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.PanelUsers;
 
 public sealed class RevokePanelUserSessionsCommandHandler(IPanelUserService service)
     : IRequestHandler<RevokePanelUserSessionsCommand, Result<int>>

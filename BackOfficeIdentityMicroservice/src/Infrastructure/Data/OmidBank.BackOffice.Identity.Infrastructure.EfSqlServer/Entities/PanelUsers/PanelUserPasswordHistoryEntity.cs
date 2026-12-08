@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers;
 
 /// <summary>A previous password hash of a user; <see cref="Position"/> 0 is the most recent.</summary>
 public class PanelUserPasswordHistoryEntity

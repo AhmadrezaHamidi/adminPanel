@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Core.Domain.Branches;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branches;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Branches;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Branches;
 
 public sealed class BranchEntityConfiguration : IEntityTypeConfiguration<BranchEntity>
 {

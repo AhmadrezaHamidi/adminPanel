@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
 
 public interface IPermissionsQueryRepository
 {

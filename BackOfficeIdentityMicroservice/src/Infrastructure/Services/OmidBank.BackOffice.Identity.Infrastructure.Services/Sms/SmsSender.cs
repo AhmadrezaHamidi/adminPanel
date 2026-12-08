@@ -1,11 +1,11 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Infrastructure.Services.Otp.Options;
-using OmidBank.AdminPanel.Infrastructure.Services.Sms.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp.Options;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sms.Options;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Sms;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sms;
 
 /// <summary>Sends the login code. The code and the full number are never logged.</summary>
 public sealed class SmsSender(

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>
 /// Unique and valid values. The database lives as long as the test run, so a counter keeps tests apart without

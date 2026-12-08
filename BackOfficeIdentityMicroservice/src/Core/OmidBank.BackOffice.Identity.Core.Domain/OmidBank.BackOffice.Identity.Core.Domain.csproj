@@ -16,8 +16,8 @@
 
     <ItemGroup>
       <!-- Domain fix 10: Reconstitute (rebuild from stored data, no rules checked) is internal; only the EF mapping and the tests use it. -->
-      <InternalsVisibleTo Include="OmidBank.AdminPanel.Infrastructure.EfSqlServer" />
-      <InternalsVisibleTo Include="OmidBank.AdminPanel.UnitTest" />
+      <InternalsVisibleTo Include="OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer" />
+      <InternalsVisibleTo Include="OmidBank.BackOffice.Identity.UnitTest" />
     </ItemGroup>
 
 </Project>

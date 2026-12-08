@@ -1,8 +1,8 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Authentication;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.Authentication;
 
 public sealed class ChangeMyPasswordRequestValidator : AbstractValidator<ChangeMyPasswordRequest>
 {

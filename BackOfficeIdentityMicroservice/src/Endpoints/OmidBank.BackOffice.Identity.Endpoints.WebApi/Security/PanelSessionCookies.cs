@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
 /// <summary>
 /// Session-based login (no token for the frontend). Two cookies, both Secure, SameSite=Strict, Path=/ and with the
@@ -13,10 +13,11 @@ namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
 /// <item><see cref="CsrfName"/>: random, readable by the frontend, which sends it back in <see cref="CsrfHeader"/> on
 /// every POST/PUT/PATCH/DELETE (double submit, WSTG-SESS-05). Another site can neither read it nor set the header.</item>
 /// </list>
-/// The same names are used by OmidBank.AdminPanel.Client in the other services.
+/// The same names are used by OmidBank.BackOffice.Identity.Client in the other services.
 /// </summary>
 public static class PanelSessionCookies
 {
+    // Names kept from before the rename to BackOffice.Identity: changing them would log every user out.
     public const string SessionName = "__Host-AdminPanel.Sid";
     public const string CsrfName = "__Host-AdminPanel.Csrf";
     public const string CsrfHeader = "X-CSRF-Token";

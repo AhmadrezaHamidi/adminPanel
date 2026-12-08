@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
 
 public sealed class LoginOptions
 {

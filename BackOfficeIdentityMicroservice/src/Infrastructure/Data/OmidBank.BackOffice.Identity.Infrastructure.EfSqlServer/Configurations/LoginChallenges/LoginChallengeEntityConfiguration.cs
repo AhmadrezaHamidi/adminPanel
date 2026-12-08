@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.LoginChallenges;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.LoginChallenges;
 
 public sealed class LoginChallengeEntityConfiguration : IEntityTypeConfiguration<LoginChallengeEntity>
 {

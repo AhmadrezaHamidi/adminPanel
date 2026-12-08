@@ -12,8 +12,8 @@
 
     <ItemGroup>
       <FrameworkReference Include="Microsoft.AspNetCore.App" />
-      <InternalsVisibleTo Include="OmidBank.AdminPanel.UnitTest" />
-      <ProjectReference Include="..\..\Core\OmidBank.AdminPanel.Core.ApplicationService\OmidBank.AdminPanel.Core.ApplicationService.csproj" />
+      <InternalsVisibleTo Include="OmidBank.BackOffice.Identity.UnitTest" />
+      <ProjectReference Include="..\..\Core\OmidBank.BackOffice.Identity.Core.ApplicationService\OmidBank.BackOffice.Identity.Core.ApplicationService.csproj" />
     </ItemGroup>
 
 </Project>

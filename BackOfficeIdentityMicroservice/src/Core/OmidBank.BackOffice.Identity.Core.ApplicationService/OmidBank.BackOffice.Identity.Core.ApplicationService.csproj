@@ -17,14 +17,14 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\OmidBank.AdminPanel.Core.Contracts\OmidBank.AdminPanel.Core.Contracts.csproj" />
-      <ProjectReference Include="..\OmidBank.AdminPanel.Core.Domain\OmidBank.AdminPanel.Core.Domain.csproj" />
-      <ProjectReference Include="..\OmidBank.AdminPanel.Core.DomainService\OmidBank.AdminPanel.Core.DomainService.csproj" />
-      <ProjectReference Include="..\..\Resource\OmidBank.AdminPanel.Resource.Globals\OmidBank.AdminPanel.Resource.Globals.csproj" />
+      <ProjectReference Include="..\OmidBank.BackOffice.Identity.Core.Contracts\OmidBank.BackOffice.Identity.Core.Contracts.csproj" />
+      <ProjectReference Include="..\OmidBank.BackOffice.Identity.Core.Domain\OmidBank.BackOffice.Identity.Core.Domain.csproj" />
+      <ProjectReference Include="..\OmidBank.BackOffice.Identity.Core.DomainService\OmidBank.BackOffice.Identity.Core.DomainService.csproj" />
+      <ProjectReference Include="..\..\Resource\OmidBank.BackOffice.Identity.Resource.Globals\OmidBank.BackOffice.Identity.Resource.Globals.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-      <InternalsVisibleTo Include="OmidBank.AdminPanel.UnitTest" />
+      <InternalsVisibleTo Include="OmidBank.BackOffice.Identity.UnitTest" />
     </ItemGroup>
 
 </Project>

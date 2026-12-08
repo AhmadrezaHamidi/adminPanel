@@ -2,19 +2,19 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Exceptions;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelAccess;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelAccess;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
+namespace OmidBank.BackOffice.Identity.UnitTest.ApplicationService;
 
 /// <summary>Idle timeout in <see cref="PanelAccessService.Resolve"/>: idle sessions end there, with an event.</summary>
 public class PanelAccessIdleTimeoutTests

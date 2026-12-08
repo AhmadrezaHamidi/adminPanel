@@ -13,7 +13,7 @@ param(
     [string]$OwnerUser = "panel.owner",
     [string]$OwnerPassword = "Owner5678qa",
     [string]$OtpCode = "123456",
-    [string]$SqlContainer = "omidbank-admin-panel-sql",
+    [string]$SqlContainer = "omidbank-backoffice-identity-sql",
     [string]$RedisContainer = "omidbank-redis",
     [string]$ResourceSampleContainer = "omidbank-resource-sample",
     [string]$OutFile = "qa-resilience.json"
@@ -54,7 +54,7 @@ try {
     & docker start $SqlContainer | Out-Null
 }
 $back = Wait-Healthy "/gateway/adminpanel/health/ready" 180
-Check "RES-05" "SQL back: AdminPanel ready again without restart" $back ""
+Check "RES-05" "SQL back: BackOfficeIdentity ready again without restart" $back ""
 $r = Send GET "$Ap/panel-access/me" -Session $owner -NoPace
 Check "RES-06" "SQL back: the same session works again" ($r.status -eq 200) (Brief $r)
 
@@ -66,7 +66,7 @@ try {
     $r = Send GET "$Rs/me" -Session $s -NoPace
     Check "RES-10" "Redis down: RS still serves a valid session" ($r.status -eq 200) (Brief $r)
     $r = Send POST "$Ap/authentication/logout" -Session $s -NoPace
-    Check "RES-11" "Redis down: logout in AdminPanel still succeeds" ($r.status -eq 200) (Brief $r)
+    Check "RES-11" "Redis down: logout in BackOfficeIdentity still succeeds" ($r.status -eq 200) (Brief $r)
     $codes = @(); $t0 = Get-Date
     for ($i = 0; $i -lt 12; $i++) { $codes += (Send GET "$Rs/me" -Session $s -NoPace).status; Start-Sleep -Seconds 3 }
     $firstOk = [array]::IndexOf($codes, 200)

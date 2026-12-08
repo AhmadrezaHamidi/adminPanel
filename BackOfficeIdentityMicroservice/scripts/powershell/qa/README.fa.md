@@ -12,7 +12,7 @@
 ## اجرا
 
 ```powershell
-cd AdminPanelMicroservice
+cd BackOfficeIdentityMicroservice
 docker compose -f docker-compose.yml -f docker-compose.two-instances.yml up -d --build   # دیتابیس تازه: panel.owner / Change1234
 cd scripts/powershell/qa
 .\Invoke-QAFullRun.ps1 -OwnerNewPassword "Owner5678qa" -ResetKong              # بدون access review
@@ -22,7 +22,7 @@ cd scripts/powershell/qa
 
 - فقط چند بخش: `.\Test-QAGateway.ps1 -OwnerPassword "Owner5678qa" -Sections auth,escalation`
 - قفل ۳۰ دقیقه‌ای بعد از ۲۰ رمز اشتباه (حدود ۱۷ دقیقه): `-Sections auth -Slow`
-- idle timeout: AdminPanel را با `Login__IdleTimeoutMinutes=1` اجرا کنید، بعد `-Sections idle -IdleMinutes 1`
+- idle timeout: BackOfficeIdentity را با `Login__IdleTimeoutMinutes=1` اجرا کنید، بعد `-Sections idle -IdleMinutes 1`
 - `-ResetKong` بین مجموعه‌ها Kong را restart می‌کند تا سقف ساعتی مراحل ورود (۶۰۰) پر نشود.
 - هر `FAIL` یک یافته است؛ `INFO` فقط رفتار را ثبت می‌کند. خروجی هر بخش `qa-*.json` است.
 - بعد از `-Destructive`، panel.owner هم نقشش را از دست می‌دهد (یافتهٔ F-03 گزارش)؛ برای اجرای بعدی دیتابیس را از نو بسازید (`docker compose down -v`).

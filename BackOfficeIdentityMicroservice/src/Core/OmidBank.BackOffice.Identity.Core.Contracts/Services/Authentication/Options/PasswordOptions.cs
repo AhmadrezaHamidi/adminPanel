@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
 
 /// <summary>Password expiry (section <c>Password</c>).</summary>
 public sealed class PasswordOptions

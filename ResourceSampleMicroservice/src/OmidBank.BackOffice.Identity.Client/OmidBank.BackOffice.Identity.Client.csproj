@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- کتابخانهٔ قابل استفاده در هر سرویس (Facility و ...): اعتبارسنجی نشست (کوکی) AdminPanel + کش Redis. -->
+  <!-- کتابخانهٔ قابل استفاده در هر سرویس (Facility و ...): اعتبارسنجی نشست (کوکی) BackOfficeIdentity + کش Redis. -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>

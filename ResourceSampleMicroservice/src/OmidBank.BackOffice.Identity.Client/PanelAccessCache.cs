@@ -4,25 +4,25 @@ using System.Text;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
 /// <summary>
 /// کش دو لایه (HybridCache): L1 در حافظهٔ همین نمونه، L2 در Redis و مشترک بین همهٔ نمونه‌ها.
 /// <list type="bullet">
 /// <item>کلید = SHA-256 شناسهٔ نشست و User-Agent؛ خود شناسه هرگز در Redis نوشته نمی‌شود.</item>
-/// <item>چند درخواست هم‌زمان با یک نشست فقط یک بار AdminPanel را صدا می‌زنند (stampede protection).</item>
+/// <item>چند درخواست هم‌زمان با یک نشست فقط یک بار BackOfficeIdentity را صدا می‌زنند (stampede protection).</item>
 /// <item>«رد شد» هم کش می‌شود: نشست بسته‌شده دوباره باز نمی‌شود.</item>
-/// <item>خطای AdminPanel کش نمی‌شود؛ درخواست بعدی دوباره امتحان می‌کند.</item>
+/// <item>خطای BackOfficeIdentity کش نمی‌شود؛ درخواست بعدی دوباره امتحان می‌کند.</item>
 /// <item>پیام لغو نشست فقط شناسهٔ کاربر را دارد و شناسهٔ نشست چیزی از کاربر نمی‌گوید، پس برچسب از قبل معلوم نیست:
 /// زمان لغو هر کاربر نگه داشته می‌شود و هر مدخل آن کاربر که قبل از آن ساخته شده، کنار گذاشته و دوباره پرسیده می‌شود.</item>
-/// <item>زمان پایان نشست را این سرویس نمی‌داند؛ نشست منقضی حداکثر <see cref="AdminPanelAuthOptions.CacheSeconds"/> ثانیه
+/// <item>زمان پایان نشست را این سرویس نمی‌داند؛ نشست منقضی حداکثر <see cref="BackOfficeIdentityAuthOptions.CacheSeconds"/> ثانیه
 /// بیشتر از کش جواب می‌گیرد (مثل خروجی که پیام لغوش نرسد).</item>
 /// </list>
 /// </summary>
 public sealed class PanelAccessCache(
     HybridCache cache,
-    AdminPanelAccessClient client,
-    IOptions<AdminPanelAuthOptions> options,
+    BackOfficeIdentityAccessClient client,
+    IOptions<BackOfficeIdentityAuthOptions> options,
     TimeProvider clock)
 {
     public const string KeyPrefix = "admin-panel:access:v1:";
@@ -41,7 +41,7 @@ public sealed class PanelAccessCache(
         if (!IsRevoked(result))
             return result;
 
-        // ساخته‌شده پیش از لغو نشست‌های این کاربر: از L1 و L2 پاک کن و دوباره از AdminPanel بپرس.
+        // ساخته‌شده پیش از لغو نشست‌های این کاربر: از L1 و L2 پاک کن و دوباره از BackOfficeIdentity بپرس.
         await cache.RemoveAsync(key, ct);
         return await GetOrResolveAsync(key, sessionId, clientUserAgent, correlationId, entry, ct);
     }

@@ -1,8 +1,8 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.PanelUsers;
 
 /// <summary>Shape only; the domain value objects check the formats (user name, national code, mobile, password).</summary>
 public sealed class CreatePanelUserRequestValidator : AbstractValidator<CreatePanelUserRequest>

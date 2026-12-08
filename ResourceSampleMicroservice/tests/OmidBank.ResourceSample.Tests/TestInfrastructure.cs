@@ -8,11 +8,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 
 namespace OmidBank.ResourceSample.Tests;
 
-/// <summary>شناسه‌های نشست مثل RandomSessionIdIssuer در AdminPanel (۳۲ بایت تصادفی، Base64Url).</summary>
+/// <summary>شناسه‌های نشست مثل RandomSessionIdIssuer در BackOfficeIdentity (۳۲ بایت تصادفی، Base64Url).</summary>
 internal static class TestTokens
 {
     public const string CookieName = "__Host-AdminPanel.Sid";
@@ -24,8 +24,8 @@ internal static class TestTokens
         System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
 }
 
-/// <summary>AdminPanel ساختگی: برای هر شناسهٔ نشست (کوکی) یک پاسخ، و شمارش تماس‌ها.</summary>
-internal sealed class FakeAdminPanel : HttpMessageHandler
+/// <summary>BackOfficeIdentity ساختگی: برای هر شناسهٔ نشست (کوکی) یک پاسخ، و شمارش تماس‌ها.</summary>
+internal sealed class FakeBackOfficeIdentity : HttpMessageHandler
 {
     private readonly ConcurrentDictionary<string, Func<HttpResponseMessage>> _answers = new();
     private int _calls;
@@ -37,7 +37,7 @@ internal sealed class FakeAdminPanel : HttpMessageHandler
 
     public void Allow(string token, PanelAccess access) => _answers[token] = () => Json(new { isSuccess = true, data = access, statusCode = 1 });
 
-    /// <summary>همان شکلی که AdminPanel (Newtonsoft) می‌فرستد: enum عددی.</summary>
+    /// <summary>همان شکلی که BackOfficeIdentity (Newtonsoft) می‌فرستد: enum عددی.</summary>
     public void AllowRaw(string token, object data) => _answers[token] = () => Json(new { isSuccess = true, data, statusCode = 1 });
 
     public void Deny(string token) => _answers[token] = () => new HttpResponseMessage(HttpStatusCode.Unauthorized);
@@ -64,21 +64,21 @@ internal sealed class FakeAdminPanel : HttpMessageHandler
     };
 }
 
-/// <summary>سرویس نمونه در حافظه، با AdminPanel ساختگی. <paramref name="redis"/> خالی = فقط L1.</summary>
-internal sealed class SampleApp(FakeAdminPanel adminPanel, string? redis = null, string? instance = null)
+/// <summary>سرویس نمونه در حافظه، با BackOfficeIdentity ساختگی. <paramref name="redis"/> خالی = فقط L1.</summary>
+internal sealed class SampleApp(FakeBackOfficeIdentity backOfficeIdentity, string? redis = null, string? instance = null)
     : WebApplicationFactory<Program>
 {
-    public FakeAdminPanel AdminPanel { get; } = adminPanel;
+    public FakeBackOfficeIdentity BackOfficeIdentity { get; } = backOfficeIdentity;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Redis", redis ?? string.Empty);
-        builder.UseSetting("AdminPanel:BaseUrl", "http://admin-panel.test");
-        builder.UseSetting("AdminPanel:RevocationChannel", $"test:revoked:{instance}");
-        builder.UseSetting("AdminPanel:Resilience:Retry:Delay", "00:00:00.010");
+        builder.UseSetting("BackOfficeIdentity:BaseUrl", "http://backoffice-identity.test");
+        builder.UseSetting("BackOfficeIdentity:RevocationChannel", $"test:revoked:{instance}");
+        builder.UseSetting("BackOfficeIdentity:Resilience:Retry:Delay", "00:00:00.010");
         builder.ConfigureTestServices(services =>
-            services.AddHttpClient<AdminPanelAccessClient>().ConfigurePrimaryHttpMessageHandler(() => AdminPanel));
+            services.AddHttpClient<BackOfficeIdentityAccessClient>().ConfigurePrimaryHttpMessageHandler(() => BackOfficeIdentity));
     }
 
     /// <summary>مثل مرورگر: کوکی نشست و کوکی CSRF؛ <paramref name="csrfHeader"/> همان چیزی است که Frontend در هدر می‌فرستد.</summary>

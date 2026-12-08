@@ -1,20 +1,20 @@
 using NSubstitute.ExceptionExtensions;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
-using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
-using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authentication;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 using OmidBank.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
+namespace OmidBank.BackOffice.Identity.UnitTest.ApplicationService;
 
 /// <summary>
 /// Domain fix 1: when another request saved the same challenge, throttle or user first (RowVersion), or stored the
@@ -92,7 +92,7 @@ public class AuthenticationConcurrencyTests
         var result = await _service.VerifyOtp(OtpRequest(challenge, "000000"), CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
-        result.Error!.Code.Should().Be(AdminPanelErrorCodes.OtpWrong);
+        result.Error!.Code.Should().Be(BackOfficeIdentityErrorCodes.OtpWrong);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class AuthenticationConcurrencyTests
     {
         result.IsSuccess.Should().BeFalse();
         result.Error!.Category.Should().Be(EErrorCategory.Business);
-        result.Error.Code.Should().Be(AdminPanelErrorCodes.ConcurrencyConflict);
-        result.Error.Message.Should().Be(AdminPanelErrorMessages.ConcurrencyConflict);
+        result.Error.Code.Should().Be(BackOfficeIdentityErrorCodes.ConcurrencyConflict);
+        result.Error.Message.Should().Be(BackOfficeIdentityErrorMessages.ConcurrencyConflict);
     }
 }

@@ -1,6 +1,6 @@
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Request;
 
 public record CreateApplicationRequest : BaseRequest
 {

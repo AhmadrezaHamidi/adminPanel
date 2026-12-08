@@ -1,17 +1,17 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Branches;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginThrottles;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Permissions;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.SecurityEvents;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branches;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginThrottles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

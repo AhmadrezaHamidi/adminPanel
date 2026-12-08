@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Captcha;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
 
 /// <summary>
 /// The captcha's font, embedded in this assembly (Captcha/Fonts/DejaVuSans-Bold.ttf, license next to it), so the
@@ -9,7 +9,7 @@ namespace OmidBank.AdminPanel.Infrastructure.Services.Captcha;
 /// </summary>
 internal static class CaptchaFont
 {
-    internal const string ResourceName = "OmidBank.AdminPanel.Infrastructure.Services.Captcha.Fonts.DejaVuSans-Bold.ttf";
+    internal const string ResourceName = "OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Fonts.DejaVuSans-Bold.ttf";
 
     private static readonly Lazy<SKTypeface> Instance = new(Load);
 

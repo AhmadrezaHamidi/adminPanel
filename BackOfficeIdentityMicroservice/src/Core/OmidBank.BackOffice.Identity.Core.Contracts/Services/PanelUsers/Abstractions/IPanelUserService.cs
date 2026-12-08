@@ -1,8 +1,8 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
 
 public interface IPanelUserService
 {

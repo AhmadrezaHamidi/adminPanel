@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Branches;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branches;
 
 public class BranchEntity : IHasBusinessId
 {

@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Core.Contracts.DAL.SecurityEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.SecurityEvents;
 
 /// <summary>
 /// Writes to the append-only table and to the log (Serilog → Elastic), so an event survives a database outage

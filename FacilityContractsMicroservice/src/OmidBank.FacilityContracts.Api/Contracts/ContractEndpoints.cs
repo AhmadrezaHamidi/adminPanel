@@ -1,13 +1,13 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 
 namespace OmidBank.FacilityContracts.Api.Contracts;
 
 /// <summary>صفحهٔ «دانلود قرارداد تسهیلات» (کتگوری تسهیلات).</summary>
 public static class ContractEndpoints
 {
-    /// <summary>کلیدهای مجوز؛ باید در AdminPanel به‌عنوان Permission تعریف و به نقش‌ها داده شوند.</summary>
+    /// <summary>کلیدهای مجوز؛ باید در BackOfficeIdentity به‌عنوان Permission تعریف و به نقش‌ها داده شوند.</summary>
     public const string ViewKey = "facility.contracts.view";
     public const string DownloadKey = "facility.contracts.download";
 

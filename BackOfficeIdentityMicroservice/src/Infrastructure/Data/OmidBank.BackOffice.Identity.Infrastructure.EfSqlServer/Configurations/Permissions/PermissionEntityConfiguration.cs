@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Permissions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Permissions;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Permissions;
 
 public sealed class PermissionEntityConfiguration : IEntityTypeConfiguration<PermissionEntity>
 {

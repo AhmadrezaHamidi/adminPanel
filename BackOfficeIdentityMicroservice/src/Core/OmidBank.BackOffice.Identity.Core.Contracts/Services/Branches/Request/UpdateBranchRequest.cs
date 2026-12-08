@@ -1,6 +1,6 @@
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Request;
 
 /// <summary>کد شعبه بعد از ساخت تغییر نمی‌کند؛ فقط نام.</summary>
 public record UpdateBranchRequest : BaseRequest

@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.PanelSessions;
 
 public sealed class PanelSessionEntityConfiguration : IEntityTypeConfiguration<PanelSessionEntity>
 {

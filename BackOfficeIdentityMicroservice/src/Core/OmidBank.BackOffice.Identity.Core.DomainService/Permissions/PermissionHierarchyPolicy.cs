@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Permissions.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.DomainService.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.DomainService.Permissions;
 
 /// <summary>پیاده‌سازی <see cref="IPermissionHierarchyPolicy"/> با پیمایش رو به بالا از والد جدید.</summary>
 public sealed class PermissionHierarchyPolicy : IPermissionHierarchyPolicy

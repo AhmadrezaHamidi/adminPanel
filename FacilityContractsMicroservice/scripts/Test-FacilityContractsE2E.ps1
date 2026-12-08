@@ -1,19 +1,20 @@
 ﻿<#
-  تست End-to-End صفحهٔ «دانلود قرارداد تسهیلات»: ورود واقعی هر کاربر به AdminPanel (کپچا → رمز → تغییر رمز موقت → پیامک)
+  تست End-to-End صفحهٔ «دانلود قرارداد تسهیلات»: ورود واقعی هر کاربر به BackOfficeIdentity (کپچا → رمز → تغییر رمز موقت → پیامک)
   و صدا زدن سرویس قرارداد با همان نشست (کوکی، مثل مرورگر؛ توکنی وجود ندارد). اول
-  AdminPanelMicroservice/scripts/powershell/New-PanelRolesAndUsers.ps1 را اجرا کنید.
+  BackOfficeIdentityMicroservice/scripts/powershell/New-PanelRolesAndUsers.ps1 را اجرا کنید.
 
     از طریق Kong (/gateway/adminpanel و /gateway/facility-contracts):
       .\Test-FacilityContractsE2E.ps1 -GatewayUrl http://localhost:8000 -CaptchaFromRedis -OtpCode 123456
     مستقیم به سرویس‌ها:
-      .\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200 -CaptchaFromRedis -OtpCode 123456
+      .\Test-FacilityContractsE2E.ps1 -BackOfficeIdentityUrl http://localhost:7095 -ContractsUrl http://localhost:7200 -CaptchaFromRedis -OtpCode 123456
 
   بدون -CaptchaFromRedis کپچا و کد پیامک را برای هر کاربر می‌پرسد.
   انتظارها از روی دادهٔ خود سرویس (فهرست کامل کاربر سراسری) حساب می‌شوند، پس با دادهٔ mock یا واقعی کار می‌کند.
 #>
 param(
     [string]$GatewayUrl,
-    [string]$AdminPanelUrl = "http://localhost:7095",
+    [Alias("AdminPanelUrl")]   # old name, still accepted
+    [string]$BackOfficeIdentityUrl = "http://localhost:7095",
     [string]$ContractsUrl = "http://localhost:7200",
     [string]$TempPassword = "Temp1234ab",
     [string]$NewPassword = "Strong1234x",
@@ -22,7 +23,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if ($GatewayUrl) {
-    $AdminPanelUrl = $GatewayUrl.TrimEnd('/') + "/gateway/adminpanel"
+    $BackOfficeIdentityUrl = $GatewayUrl.TrimEnd('/') + "/gateway/adminpanel"
     $ContractsUrl = $GatewayUrl.TrimEnd('/') + "/gateway/facility-contracts"
 }
 $script:failed = 0
@@ -72,7 +73,7 @@ function CaptchaValue($cap, [string]$UserAgent) {
 
 # ورود کامل؛ رمز جدید اول امتحان می‌شود (اجرای دوباره)، بعد رمز موقت + تغییر رمز.
 function Login([string]$UserName, [string]$UserAgent) {
-    $api = $AdminPanelUrl.TrimEnd('/') + "/api/v1/authentication"
+    $api = $BackOfficeIdentityUrl.TrimEnd('/') + "/api/v1/authentication"
     foreach ($password in @($NewPassword, $TempPassword)) {
         $cap = (Send GET "$api/captcha" $UserAgent $null).json.data
         $login = Send POST "$api/login" $UserAgent $null @{ userName = $UserName; password = $password; captchaToken = $cap.token; captchaValue = (CaptchaValue $cap $UserAgent) }
@@ -94,7 +95,7 @@ function Login([string]$UserName, [string]$UserAgent) {
     throw "Login failed for $UserName"
 }
 
-$me = $AdminPanelUrl.TrimEnd('/') + "/api/v1/panel-access/me"
+$me = $BackOfficeIdentityUrl.TrimEnd('/') + "/api/v1/panel-access/me"
 $fc = $ContractsUrl.TrimEnd('/') + "/api/v1/facility-contracts"
 $tmp = [IO.Path]::GetTempPath()
 function List([string]$Query, [string]$UserAgent, $Auth) { Send GET "$($fc)?pageSize=100&$Query" $UserAgent $Auth }
@@ -150,7 +151,7 @@ foreach ($c in $cases) {
 
     $access = (Send GET $me $ua $auth).json.data
     $expectedScope = if ($c.branch) { 1 } else { 0 }
-    Check "$($c.user): AdminPanel scope" (($access.scopeType -eq $expectedScope -or $access.scopeType -eq @("Global", "Branch")[$expectedScope]) -and $access.scopeId -eq $c.branch) "scopeType=$($access.scopeType) scopeId=$($access.scopeId)"
+    Check "$($c.user): BackOfficeIdentity scope" (($access.scopeType -eq $expectedScope -or $access.scopeType -eq @("Global", "Branch")[$expectedScope]) -and $access.scopeId -eq $c.branch) "scopeType=$($access.scopeType) scopeId=$($access.scopeId)"
 
     $list = List "" $ua $auth
     Check "$($c.user): list total = $($visible.Count)" ($list.status -eq 200 -and $list.json.total -eq $visible.Count) "status=$($list.status) total=$($list.json.total)"

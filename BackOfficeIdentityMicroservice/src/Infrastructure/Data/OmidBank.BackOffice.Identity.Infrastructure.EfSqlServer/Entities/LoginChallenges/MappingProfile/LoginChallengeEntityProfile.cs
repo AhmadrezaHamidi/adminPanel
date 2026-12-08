@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges.MappingProfile;
 
 public static class LoginChallengeEntityProfile
 {

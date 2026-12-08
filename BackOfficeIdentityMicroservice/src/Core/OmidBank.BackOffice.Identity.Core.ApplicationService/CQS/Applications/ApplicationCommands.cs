@@ -1,10 +1,10 @@
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Response;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.Applications;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Applications;
 
 public sealed record CreateApplicationCommand(CreateApplicationRequest Request) : IRequest<Result<ApplicationResponse>>;
 

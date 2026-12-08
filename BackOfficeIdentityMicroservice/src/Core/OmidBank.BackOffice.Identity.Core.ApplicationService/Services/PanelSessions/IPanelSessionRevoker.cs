@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
 
 /// <summary>
 /// Domain fix 5: the one place that ends a user's sessions after a change to the user's password, status or access,

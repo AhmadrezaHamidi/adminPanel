@@ -1,7 +1,8 @@
-namespace OmidBank.AdminPanel.Resource.Globals.Errors;
+namespace OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-public static class AdminPanelErrorCodes
+public static class BackOfficeIdentityErrorCodes
 {
+    // Code values kept from before the rename to BackOffice.Identity: clients may already match on them.
     public const string RequestInvalid = "AdminPanel-RequestInvalid";
     public const string Unauthorized = "AdminPanel-Unauthorized";
     public const string ConcurrencyConflict = "AdminPanel-Conflict";

@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.MappingProfiles.Permissions;
 
 public static class PermissionProfile
 {

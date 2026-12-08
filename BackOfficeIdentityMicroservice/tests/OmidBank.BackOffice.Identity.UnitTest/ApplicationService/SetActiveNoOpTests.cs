@@ -1,26 +1,26 @@
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelUsers;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Branches;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Core.DomainService.Permissions;
-using OmidBank.AdminPanel.Core.DomainService.Policies;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Applications;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Branches;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.DomainService.Permissions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
+namespace OmidBank.BackOffice.Identity.UnitTest.ApplicationService;
 
 /// <summary>Domain fix 9 in the services: setting the same status again logs nothing, ends no session and saves nothing.</summary>
 public class SetActiveNoOpTests

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Endpoints.Host.Development;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.Development;
 
 /// <summary>The "Development" section. Read only when the environment is Development.</summary>
 public class DevelopmentOptions

@@ -7,11 +7,11 @@ namespace OmidBank.ResourceSample.Tests;
 public class RedisTests
 {
     [RedisFact]
-    public async Task Second_instance_reads_the_shared_cache_without_calling_AdminPanel()
+    public async Task Second_instance_reads_the_shared_cache_without_calling_BackOfficeIdentity()
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user));
         using var first = new SampleApp(fake, RedisFact.Connection, "a");
         using var second = new SampleApp(fake, RedisFact.Connection, "a");
@@ -27,7 +27,7 @@ public class RedisTests
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user));
         var channel = Guid.NewGuid().ToString("N");
         using var first = new SampleApp(fake, RedisFact.Connection, channel);
@@ -36,7 +36,7 @@ public class RedisTests
         await second.ClientWith(token).GetAsync("api/v1/me");
         Assert.Equal(1, fake.Calls);
 
-        // کاری که AdminPanel بعد از خروج یا غیرفعال‌سازی می‌کند.
+        // کاری که BackOfficeIdentity بعد از خروج یا غیرفعال‌سازی می‌کند.
         fake.Deny(token);
         await using (var redis = await ConnectionMultiplexer.ConnectAsync(RedisFact.Connection!))
             await redis.GetSubscriber().PublishAsync(RedisChannel.Literal($"test:revoked:{channel}"), user.ToString());
@@ -51,7 +51,7 @@ public class RedisTests
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user));
         using var app = new SampleApp(fake, RedisFact.Connection, "raw");
         await app.ClientWith(token).GetAsync("api/v1/me");

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginThrottles;
 
 public interface ILoginThrottlesCommandRepository
 {

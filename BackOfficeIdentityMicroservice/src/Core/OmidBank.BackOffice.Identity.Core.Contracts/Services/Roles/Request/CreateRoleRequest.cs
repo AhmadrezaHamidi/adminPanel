@@ -1,7 +1,7 @@
 using OmidBank.Common.Requests;
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
 
 /// <summary>One form for both tabs: «مدیریت مجوزها» (Kind = Role) and «مدیریت گروه‌ها» (Kind = Group).</summary>
 public record CreateRoleRequest : BaseRequest

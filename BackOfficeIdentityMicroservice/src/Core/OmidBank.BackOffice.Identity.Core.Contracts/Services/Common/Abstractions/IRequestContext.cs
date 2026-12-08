@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
 
 /// <summary>The current HTTP request, as the application needs it. Implemented in WebApi.</summary>
 public interface IRequestContext

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
 
 public interface IPermissionsCommandRepository
 {

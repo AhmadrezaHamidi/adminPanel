@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
-using OmidBank.AdminPanel.Infrastructure.Services.Captcha.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Options;
 using SkiaSharp;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Captcha;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
 
 /// <summary>A random numeric captcha drawn as a PNG; the answer is kept in the distributed cache for one use.</summary>
 public sealed class CaptchaIssuer(IDistributedCache cache, IOptions<CaptchaOptions> options) : ICaptchaIssuer

@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Infrastructure.Services.Otp.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp.Options;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Otp;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Otp;
 
 public sealed class OtpCodeGenerator(IOptions<OtpOptions> options) : IOtpCodeGenerator
 {

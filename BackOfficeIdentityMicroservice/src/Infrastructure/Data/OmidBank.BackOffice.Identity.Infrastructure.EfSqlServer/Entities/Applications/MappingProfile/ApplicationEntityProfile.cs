@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications.MappingProfile;
 
 public static class ApplicationEntityProfile
 {

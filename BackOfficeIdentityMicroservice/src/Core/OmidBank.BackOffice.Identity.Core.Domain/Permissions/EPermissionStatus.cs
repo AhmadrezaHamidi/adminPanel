@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 
 /// <summary>وضعیت دسترسی.</summary>
 public enum EPermissionStatus

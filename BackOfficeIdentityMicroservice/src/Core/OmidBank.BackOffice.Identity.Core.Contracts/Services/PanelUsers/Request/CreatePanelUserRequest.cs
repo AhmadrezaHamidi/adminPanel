@@ -1,6 +1,6 @@
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
 
 /// <summary>«تعریف کاربر».</summary>
 public record CreatePanelUserRequest : BaseRequest

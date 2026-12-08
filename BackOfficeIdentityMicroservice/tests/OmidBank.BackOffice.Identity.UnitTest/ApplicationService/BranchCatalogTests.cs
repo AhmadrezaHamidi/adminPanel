@@ -1,24 +1,24 @@
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Branches;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.Branches;
-using OmidBank.AdminPanel.Core.Domain.Branches.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Core.DomainService.Policies;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Applications;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Branches;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
+namespace OmidBank.BackOffice.Identity.UnitTest.ApplicationService;
 
 /// <summary>فهرست مرجع شعب، و اینکه کد شعبهٔ کاربر پنل از همین فهرست باشد و نامش از آن پر شود.</summary>
 public class BranchCatalogTests
@@ -76,7 +76,7 @@ public class BranchCatalogTests
         var result = await _service.Update(Edit(user, "999", null), CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
-        result.Error!.Code.Should().Be(AdminPanelErrorCodes.BranchNotFound);
+        result.Error!.Code.Should().Be(BackOfficeIdentityErrorCodes.BranchNotFound);
         user.BranchCode.Should().BeNull();
     }
 

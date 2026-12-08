@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.AccessReviews;
 
 public sealed class AccessReviewEntityConfiguration : IEntityTypeConfiguration<AccessReviewEntity>
 {

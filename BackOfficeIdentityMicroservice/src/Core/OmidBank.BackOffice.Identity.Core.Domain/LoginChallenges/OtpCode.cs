@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
+namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 
 /// <summary>
 /// کد پیامکی ورود: ۴ تا ۸ رقم. فقط هش آن روی <see cref="LoginChallenge"/> ذخیره می‌شود و

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Response;
 
 public sealed class AccessReviewResponse
 {

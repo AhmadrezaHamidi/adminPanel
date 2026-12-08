@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.LoginThrottles;
+namespace OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 
 /// <summary>
 /// شمارنده رمز اشتباه برای هر نام کاربری، حتی نام‌هایی که وجود ندارند (پنتست WSTG-AUTH-01)، با تأخیر رو به افزایش

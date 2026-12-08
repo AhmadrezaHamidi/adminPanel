@@ -1,15 +1,15 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.SecurityEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Request;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.SecurityEvents;
 
 /// <summary>Read-only: the security event log has no edit or delete (pentest WSTG-LOG).</summary>
 [Route("api/v1/security-events")]
-public class SecurityEventsController(ISender sender) : AdminPanelController
+public class SecurityEventsController(ISender sender) : BackOfficeIdentityController
 {
     [PanelAuthorize(PanelPermissionKeys.SecurityEventsRead)]
     [HttpGet("")]

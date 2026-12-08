@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 using OmidBank.Common.Text;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>
 /// کد شعبه (Domain fix 7). نقش با محدوده شعبه فقط شرکت‌های این شعبه را می‌بیند، پس کد یک بار و همین‌جا Trim و

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
 
 /// <summary>Grid row: ردیف، نام، تاریخ ایجاد، کاربر ایجادکننده.</summary>
 public class RoleResponse

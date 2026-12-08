@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.Services.Captcha;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
 
 internal static class CaptchaStore
 {

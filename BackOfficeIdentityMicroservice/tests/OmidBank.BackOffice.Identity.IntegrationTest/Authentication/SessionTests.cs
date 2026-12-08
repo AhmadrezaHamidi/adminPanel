@@ -1,15 +1,15 @@
 using System.Net;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Authentication;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Authentication;
 
 /// <summary>LogoutCommand, ChangeMyPasswordCommand and the concurrent session limit (SESS-09).</summary>
-public class SessionTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class SessionTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     private const string NewPassword = "Next1234pass";
 
@@ -73,16 +73,16 @@ public class SessionTests(AdminPanelApiFactory factory) : ApiTest(factory)
         (await ChangeMyPassword(client, TestData.Password, NewPassword)).ShouldSucceed().Should().BeTrue();
 
         (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized);
-        (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.Password)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginFailed);
+        (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.Password)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginFailed);
         await Auth.SignInAsync(user.UserName, NewPassword);
         (await SecurityEventsAsync(ESecurityEventType.PasswordChanged, user.Id)).Should().HaveCount(2);
     }
 
     [Theory]
-    [InlineData("Wrong1234pass", NewPassword, AdminPanelErrorCodes.PanelUserRejected)]
-    [InlineData(TestData.Password, TestData.Password, AdminPanelErrorCodes.PanelUserRejected)]
-    [InlineData(TestData.Password, TestData.TemporaryPassword, AdminPanelErrorCodes.PanelUserRejected)]
-    [InlineData(TestData.Password, "weak", AdminPanelErrorCodes.RequestInvalid)]
+    [InlineData("Wrong1234pass", NewPassword, BackOfficeIdentityErrorCodes.PanelUserRejected)]
+    [InlineData(TestData.Password, TestData.Password, BackOfficeIdentityErrorCodes.PanelUserRejected)]
+    [InlineData(TestData.Password, TestData.TemporaryPassword, BackOfficeIdentityErrorCodes.PanelUserRejected)]
+    [InlineData(TestData.Password, "weak", BackOfficeIdentityErrorCodes.RequestInvalid)]
     public async Task Changing_my_password_is_refused(string current, string next, string code)
     {
         var (user, client) = await Given.SignedInUserAsync(PanelPermissionKeys.UsersRead);

@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Caching.Hybrid;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 
 namespace OmidBank.ResourceSample.Api.Reports;
 

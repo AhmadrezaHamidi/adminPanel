@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.Roles;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
 /// <summary>محدوده داده نقش: همه چیز، شعبه کاربر، یا شرکت کاربر (در Facility).</summary>
 public enum ERoleScope

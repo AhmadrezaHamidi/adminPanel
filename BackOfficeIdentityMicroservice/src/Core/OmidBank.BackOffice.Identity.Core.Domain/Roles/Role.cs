@@ -1,9 +1,9 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
-using OmidBank.AdminPanel.Core.Domain.Roles.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles.Exceptions;
 using OmidBank.Common.Text;
 
-namespace OmidBank.AdminPanel.Core.Domain.Roles;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
 /// <summary>
 /// نقش یا گروه (Aggregate Root): مجموعه‌ای نام‌دار از دسترسی‌ها با یک محدوده داده. کاربران از طریق

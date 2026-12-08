@@ -6,18 +6,18 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// همه‌چیز در یک خط: <c>builder.Services.AddAdminPanelAuthentication(builder.Configuration);</c>
+    /// همه‌چیز در یک خط: <c>builder.Services.AddBackOfficeIdentityAuthentication(builder.Configuration);</c>
     /// Redis از ConnectionStrings:Redis خوانده می‌شود؛ خالی باشد فقط کش حافظه (L1) داریم (برای Development و تست).
     /// </summary>
-    public static IServiceCollection AddAdminPanelAuthentication(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddBackOfficeIdentityAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<AdminPanelAuthOptions>()
-            .Bind(configuration.GetSection(AdminPanelAuthOptions.SectionName))
+        services.AddOptions<BackOfficeIdentityAuthOptions>()
+            .Bind(configuration.GetSection(BackOfficeIdentityAuthOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
@@ -47,23 +47,23 @@ public static class ServiceCollectionExtensions
             o.DefaultEntryOptions = new() { Expiration = TimeSpan.FromMinutes(1), LocalCacheExpiration = TimeSpan.FromSeconds(30) };
         });
 
-        services.AddHttpClient<AdminPanelAccessClient>((sp, http) =>
+        services.AddHttpClient<BackOfficeIdentityAccessClient>((sp, http) =>
             {
-                var o = sp.GetRequiredService<IOptions<AdminPanelAuthOptions>>().Value;
+                var o = sp.GetRequiredService<IOptions<BackOfficeIdentityAuthOptions>>().Value;
                 http.BaseAddress = new Uri(o.BaseUrl.TrimEnd('/') + "/");
             })
             // کوکی هر درخواست دستی فرستاده می‌شود؛ ظرف کوکی مشترک باعث می‌شد نشست یک کاربر برای کاربر دیگر فرستاده شود.
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false })
-            .AddStandardResilienceHandler(configuration.GetSection($"{AdminPanelAuthOptions.SectionName}:Resilience"));
+            .AddStandardResilienceHandler(configuration.GetSection($"{BackOfficeIdentityAuthOptions.SectionName}:Resilience"));
 
-        services.AddAuthentication(AdminPanelAuthenticationHandler.SchemeName)
-            .AddScheme<AuthenticationSchemeOptions, AdminPanelAuthenticationHandler>(AdminPanelAuthenticationHandler.SchemeName, null);
+        services.AddAuthentication(BackOfficeIdentityAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, BackOfficeIdentityAuthenticationHandler>(BackOfficeIdentityAuthenticationHandler.SchemeName, null);
 
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
         services.AddAuthorizationBuilder()
             // امن به‌صورت پیش‌فرض: هر Endpoint بدون AllowAnonymous کاربر واردشده می‌خواهد.
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder(AdminPanelAuthenticationHandler.SchemeName)
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder(BackOfficeIdentityAuthenticationHandler.SchemeName)
                 .RequireAuthenticatedUser().Build());
 
         return services;

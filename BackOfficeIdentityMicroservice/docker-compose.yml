@@ -1,22 +1,22 @@
-# Local run: SQL Server + Redis + AdminPanel + ResourceSample + FacilityContracts + Kong gateway (http://localhost:8000).
+# Local run: SQL Server + Redis + BackOfficeIdentity + ResourceSample + FacilityContracts + Kong gateway (http://localhost:8000).
 # Every call goes through Kong as /gateway/<microservice>/..., e.g. http://localhost:8000/gateway/adminpanel/api/v1/authentication/captcha
 # Passwords and keys here are for these throwaway containers only; never reuse them anywhere else.
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: omidbank-admin-panel-sql
+    container_name: omidbank-backoffice-identity-sql
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "OmidBank_Dev_2026!"
     ports:
       - "1433:1433"
     volumes:
-      - omidbank-admin-panel-sql:/var/opt/mssql
+      - omidbank-backoffice-identity-sql:/var/opt/mssql
     networks: [identity]
 
-  admin-panel:
+  backoffice-identity:
     build: .
-    container_name: omidbank-admin-panel
+    container_name: omidbank-backoffice-identity
     depends_on: [sqlserver]
     environment:
       ASPNETCORE_ENVIRONMENT: Development
@@ -37,17 +37,17 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no"]   # cache only, nothing to persist
     networks: [identity]
 
-  # Sample service: takes the AdminPanel session cookie, checks it with AdminPanel and caches the answer in Redis (../ResourceSampleMicroservice).
+  # Sample service: takes the BackOfficeIdentity session cookie, checks it with BackOfficeIdentity and caches the answer in Redis (../ResourceSampleMicroservice).
   resource-sample:
     build:
       context: ../ResourceSampleMicroservice
       dockerfile: src/OmidBank.ResourceSample.Api/Dockerfile
     container_name: omidbank-resource-sample
-    depends_on: [admin-panel, redis]
+    depends_on: [backoffice-identity, redis]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Redis: "redis:6379"
-      AdminPanel__BaseUrl: "http://admin-panel:8080"
+      BackOfficeIdentity__BaseUrl: "http://backoffice-identity:8080"
     expose:
       - "8080"
     networks: [identity]
@@ -58,11 +58,11 @@ services:
       context: ..
       dockerfile: FacilityContractsMicroservice/src/OmidBank.FacilityContracts.Api/Dockerfile
     container_name: omidbank-facility-contracts
-    depends_on: [admin-panel, redis]
+    depends_on: [backoffice-identity, redis]
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Redis: "redis:6379"
-      AdminPanel__BaseUrl: "http://admin-panel:8080"
+      BackOfficeIdentity__BaseUrl: "http://backoffice-identity:8080"
     expose:
       - "8080"
     networks: [identity]
@@ -70,7 +70,7 @@ services:
   kong:
     image: kong:3.9
     container_name: omidbank-kong
-    depends_on: [admin-panel, resource-sample, facility-contracts]
+    depends_on: [backoffice-identity, resource-sample, facility-contracts]
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /kong/kong.yml
@@ -99,4 +99,4 @@ networks:
         - subnet: 172.28.0.0/16
 
 volumes:
-  omidbank-admin-panel-sql:
+  omidbank-backoffice-identity-sql:

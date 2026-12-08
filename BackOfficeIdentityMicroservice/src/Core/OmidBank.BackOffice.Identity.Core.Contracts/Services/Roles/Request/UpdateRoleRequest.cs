@@ -1,6 +1,6 @@
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
 
 /// <summary>The kind and the scope of a role do not change; the member list is replaced with <see cref="UserNames"/>.</summary>
 public record UpdateRoleRequest : BaseRequest

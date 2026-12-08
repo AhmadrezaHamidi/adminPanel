@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Models;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Models;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
 
 public sealed class PanelUserResponse
 {

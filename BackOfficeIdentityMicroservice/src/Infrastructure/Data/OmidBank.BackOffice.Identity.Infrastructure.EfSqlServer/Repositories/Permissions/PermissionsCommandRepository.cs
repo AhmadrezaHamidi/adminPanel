@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Permissions.MappingProfile;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions.MappingProfile;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Permissions;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Permissions;
 
 public class PermissionsCommandRepository(AppDbContext dbContext) : IPermissionsCommandRepository
 {

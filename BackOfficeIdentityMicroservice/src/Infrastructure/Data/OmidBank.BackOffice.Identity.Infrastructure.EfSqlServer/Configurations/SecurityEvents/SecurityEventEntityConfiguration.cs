@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.SecurityEvents;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.SecurityEvents;
 
 public sealed class SecurityEventEntityConfiguration : IEntityTypeConfiguration<SecurityEventEntity>
 {

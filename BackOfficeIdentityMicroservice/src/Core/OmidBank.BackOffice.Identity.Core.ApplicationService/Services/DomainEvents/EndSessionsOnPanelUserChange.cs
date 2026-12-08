@@ -1,12 +1,12 @@
 using MediatR;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Events;
 using OmidBank.Common.Domain;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.DomainEvents;
 
 /// <summary>
 /// Ends the user's sessions after a change that alters the user's access. The services still call

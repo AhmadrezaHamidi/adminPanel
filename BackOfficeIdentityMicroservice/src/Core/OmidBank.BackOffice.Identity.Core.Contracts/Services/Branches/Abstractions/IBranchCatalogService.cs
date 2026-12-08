@@ -1,8 +1,8 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Branches.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Abstractions;
 
 public interface IBranchCatalogService
 {

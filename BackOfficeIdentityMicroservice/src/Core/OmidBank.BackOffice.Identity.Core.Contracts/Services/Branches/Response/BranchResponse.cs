@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Branches.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Response;
 
 public sealed class BranchResponse
 {

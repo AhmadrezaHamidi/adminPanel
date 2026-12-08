@@ -1,16 +1,16 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Response;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>Arrange steps through the API as the admin, so every test starts from data the real flows made.</summary>
-public sealed class Given(AdminPanelApiFactory factory, Authenticator auth)
+public sealed class Given(BackOfficeIdentityApiFactory factory, Authenticator auth)
 {
     private ApiClient Admin => factory.Admin;
 

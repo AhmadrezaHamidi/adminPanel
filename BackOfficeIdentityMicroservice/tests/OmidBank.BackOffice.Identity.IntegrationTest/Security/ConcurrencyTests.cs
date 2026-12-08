@@ -1,14 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using OmidBank.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 using OmidBank.Common.Data.Abstraction;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Security;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Security;
 
 /// <summary>Optimistic concurrency on SQL Server's RowVersion: of two writers that read the same row, the second loses.</summary>
-public class ConcurrencyTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class ConcurrencyTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Second_writer_of_a_stale_panel_user_gets_a_conflict()

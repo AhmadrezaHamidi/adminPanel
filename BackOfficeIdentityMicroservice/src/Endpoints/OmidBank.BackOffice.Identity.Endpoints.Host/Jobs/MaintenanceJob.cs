@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.Jobs;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.Jobs;
 
 /// <summary>Settings of <see cref="MaintenanceJob"/> (section <c>Maintenance</c>).</summary>
 public sealed class MaintenanceOptions

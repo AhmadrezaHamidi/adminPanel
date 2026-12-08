@@ -14,11 +14,11 @@ services:
       context: ../ResourceSampleMicroservice
       dockerfile: src/OmidBank.ResourceSample.Api/Dockerfile
     container_name: omidbank-resource-sample-2
-    depends_on: [admin-panel, redis]
+    depends_on: [backoffice-identity, redis]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Redis: "redis:6379"
-      AdminPanel__BaseUrl: "http://admin-panel:8080"
+      BackOfficeIdentity__BaseUrl: "http://backoffice-identity:8080"
     expose:
       - "8080"
     ports:

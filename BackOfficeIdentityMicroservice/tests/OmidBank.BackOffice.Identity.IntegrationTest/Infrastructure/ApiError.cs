@@ -1,6 +1,6 @@
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 public sealed class ApiError
 {

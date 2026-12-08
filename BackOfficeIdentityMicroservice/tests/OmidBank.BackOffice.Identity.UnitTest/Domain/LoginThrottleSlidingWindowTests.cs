@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles;
-using OmidBank.AdminPanel.Core.Domain.LoginThrottles.Exceptions;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles.Exceptions;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Domain;
+namespace OmidBank.BackOffice.Identity.UnitTest.Domain;
 
 /// <summary>
 /// Domain fix 8: the window slides from the last wrong password (after its wait), so slow guessing keeps counting,

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents;
 
 public class SecurityEventEntity : IHasBusinessId
 {

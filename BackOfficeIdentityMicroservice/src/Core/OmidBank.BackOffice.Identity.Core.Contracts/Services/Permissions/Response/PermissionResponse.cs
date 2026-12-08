@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
 
 public sealed class PermissionResponse
 {

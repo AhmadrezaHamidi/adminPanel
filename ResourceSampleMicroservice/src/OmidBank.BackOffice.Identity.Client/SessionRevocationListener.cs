@@ -3,17 +3,17 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
 /// <summary>
-/// گوش دادن به کانال Redis «admin-panel:sessions:revoked». AdminPanel بعد از خروج، غیرفعال‌سازی، ریست رمز یا تغییر نقش
+/// گوش دادن به کانال Redis «admin-panel:sessions:revoked». BackOfficeIdentity بعد از خروج، غیرفعال‌سازی، ریست رمز یا تغییر نقش
 /// شناسهٔ کاربر را منتشر می‌کند و همهٔ نمونه‌های همهٔ سرویس‌ها کش آن کاربر را همان لحظه پاک می‌کنند؛
 /// بدون این پیام، تغییر حداکثر بعد از CacheSeconds اعمال می‌شود.
 /// </summary>
 public sealed class SessionRevocationListener(
     IConnectionMultiplexer redis,
     PanelAccessCache accessCache,
-    IOptions<AdminPanelAuthOptions> options,
+    IOptions<BackOfficeIdentityAuthOptions> options,
     ILogger<SessionRevocationListener> logger) : IHostedService
 {
     private RedisChannel? _channel;

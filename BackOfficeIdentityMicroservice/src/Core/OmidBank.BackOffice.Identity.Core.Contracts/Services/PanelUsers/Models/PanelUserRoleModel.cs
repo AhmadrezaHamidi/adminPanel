@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Models;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Models;
 
 public sealed class PanelUserRoleModel
 {

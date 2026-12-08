@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions.MappingProfile;
 
 public static class PanelSessionEntityProfile
 {

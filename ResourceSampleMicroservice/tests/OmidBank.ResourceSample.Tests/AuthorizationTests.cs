@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 using OmidBank.ResourceSample.Api.Reports;
 
 namespace OmidBank.ResourceSample.Tests;
@@ -10,7 +10,7 @@ public class AuthorizationTests
     private static async Task<HttpResponseMessage> Get(PanelAccess access, string path = "api/v1/reports/branches")
     {
         var token = TestTokens.Issue(access.UserId);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, access);
         using var app = new SampleApp(fake);
         var response = await app.ClientWith(token).GetAsync(path);
@@ -43,5 +43,5 @@ public class AuthorizationTests
 
     [Fact]
     public async Task Health_is_anonymous() =>
-        Assert.Equal(HttpStatusCode.OK, (await new SampleApp(new FakeAdminPanel()).CreateClient().GetAsync("health/live")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await new SampleApp(new FakeBackOfficeIdentity()).CreateClient().GetAsync("health/live")).StatusCode);
 }

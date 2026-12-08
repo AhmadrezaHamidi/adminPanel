@@ -1,8 +1,8 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Abstractions;
 
 public interface IAccessReviewService
 {

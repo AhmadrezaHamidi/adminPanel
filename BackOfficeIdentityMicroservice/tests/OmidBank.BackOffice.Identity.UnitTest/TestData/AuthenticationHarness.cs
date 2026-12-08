@@ -1,22 +1,22 @@
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Authentication;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
-using OmidBank.AdminPanel.Core.Contracts.DAL.LoginThrottles;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Models;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authentication;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Models;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
 
-namespace OmidBank.AdminPanel.UnitTest.TestData;
+namespace OmidBank.BackOffice.Identity.UnitTest.TestData;
 
 /// <summary>
 /// <see cref="AuthenticationService"/> with substitutes: captcha and SMS succeed, every code is <see cref="RightCode"/>,

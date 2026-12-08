@@ -1,9 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text;
 using Newtonsoft.Json;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>
 /// HTTP client of the API, as the panel uses it: a fixed browser User-Agent and, once signed in, the session cookies
@@ -12,7 +12,7 @@ namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
 /// </summary>
 public sealed class ApiClient
 {
-    public const string DefaultUserAgent = "AdminPanel.IntegrationTest/1.0";
+    public const string DefaultUserAgent = "BackOfficeIdentity.IntegrationTest/1.0";
 
     /// <summary>A failed <c>Result&lt;bool&gt;</c> carries <c>"data": null</c>.</summary>
     private static readonly JsonSerializerSettings Json = new() { NullValueHandling = NullValueHandling.Ignore };

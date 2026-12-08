@@ -1,16 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.SecurityEvents;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Events;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 using OmidBank.Common.Domain;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>Template: domain events are raised by the aggregate and published only after a successful save.</summary>
 public class DomainEventTests

@@ -2,13 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OmidBank.Common.Data.Abstraction;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
 
 public static class DependencyInjectionExtension
 {
-    public const string MigrationsAssemblyName = "OmidBank.AdminPanel.Infrastructure.EfCoreMigration";
+    public const string MigrationsAssemblyName = "OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration";
 
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration config)
     {
@@ -17,7 +17,7 @@ public static class DependencyInjectionExtension
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' or 'Default' was not found.");
 
         var executionStrategy = SqlServerExecutionStrategyOptions.From(config);
-        services.AddDbContext<AppDbContext>(opt => opt.UseAdminPanelSqlServer(connectionString, executionStrategy));
+        services.AddDbContext<AppDbContext>(opt => opt.UseBackOfficeIdentitySqlServer(connectionString, executionStrategy));
         services.AddScoped<AggregateTracker>();
         services.AddScoped<IUnitOfWork, EfCoreUnitOfWork>();
 
@@ -30,7 +30,7 @@ public static class DependencyInjectionExtension
         return services;
     }
 
-    public static DbContextOptionsBuilder UseAdminPanelSqlServer(
+    public static DbContextOptionsBuilder UseBackOfficeIdentitySqlServer(
         this DbContextOptionsBuilder optionsBuilder,
         string connectionString,
         SqlServerExecutionStrategyOptions executionStrategy) =>

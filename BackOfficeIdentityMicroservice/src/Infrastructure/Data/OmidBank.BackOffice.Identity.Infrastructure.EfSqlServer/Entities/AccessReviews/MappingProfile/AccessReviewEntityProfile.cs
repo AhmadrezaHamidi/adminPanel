@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.MappingProfile;
 
 public static class AccessReviewEntityProfile
 {

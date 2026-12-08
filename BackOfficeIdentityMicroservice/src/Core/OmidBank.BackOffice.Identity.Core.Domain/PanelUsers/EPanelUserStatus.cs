@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>
 /// چرخهٔ عمر کاربر. در دیتابیس عدد ذخیره می‌شود، پس مقدار جدید migration نمی‌خواهد؛ عدد هیچ عضوی را عوض نکنید.

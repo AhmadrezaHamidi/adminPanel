@@ -3,20 +3,20 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Core.ApplicationService.Behaviors;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.SecurityEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
-using OmidBank.AdminPanel.Core.DomainService.Permissions;
-using OmidBank.AdminPanel.Core.DomainService.Policies;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Behaviors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.DomainEvents;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Permissions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Domain;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService;
 
 public static class DependencyInjectionExtension
 {

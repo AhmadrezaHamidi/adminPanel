@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
 
 /// <summary>
 /// Adds a security event to the current unit of work, with the request's IP, User-Agent, path and admin.

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using OmidBank.Common.Models.Read.Results;
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Common;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Common;
 
 internal static class Paging
 {

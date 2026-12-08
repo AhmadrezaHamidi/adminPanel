@@ -1,8 +1,8 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
 
 public interface ISecurityEventService
 {

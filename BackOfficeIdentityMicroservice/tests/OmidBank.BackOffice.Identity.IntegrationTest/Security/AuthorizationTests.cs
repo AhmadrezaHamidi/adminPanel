@@ -1,13 +1,13 @@
 using System.Net;
 using FluentAssertions.Execution;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using static OmidBank.AdminPanel.Endpoints.WebApi.Security.PanelPermissionKeys;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using static OmidBank.BackOffice.Identity.Endpoints.WebApi.Security.PanelPermissionKeys;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Security;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Security;
 
 /// <summary>Every protected endpoint: 401 without a session, 403 without its permission key, open with the key.</summary>
-public class AuthorizationTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class AuthorizationTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     private static readonly string Id = Guid.NewGuid().ToString();
 

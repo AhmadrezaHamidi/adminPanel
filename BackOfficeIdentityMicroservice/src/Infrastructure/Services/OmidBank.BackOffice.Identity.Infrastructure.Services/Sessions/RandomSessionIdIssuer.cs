@@ -1,9 +1,9 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Models;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Models;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Sessions;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
 
 /// <summary>
 /// 256 random bits (CSPRNG), Base64Url: 43 characters. Carries nothing (no user, no expiry, no signature key to leak);

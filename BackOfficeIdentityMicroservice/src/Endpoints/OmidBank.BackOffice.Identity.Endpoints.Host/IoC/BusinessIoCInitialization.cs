@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.ApplicationService;
-using OmidBank.AdminPanel.Infrastructure.InversionOfControl;
+using OmidBank.BackOffice.Identity.Core.ApplicationService;
+using OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.IoC;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.IoC;
 
 public static class BusinessIoCInitialization
 {

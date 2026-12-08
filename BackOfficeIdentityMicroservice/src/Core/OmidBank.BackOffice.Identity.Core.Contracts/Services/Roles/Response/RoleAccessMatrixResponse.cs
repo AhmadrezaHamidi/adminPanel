@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Models;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Models;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
 
 public sealed class RoleAccessMatrixResponse
 {

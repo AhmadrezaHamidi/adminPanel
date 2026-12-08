@@ -1,8 +1,8 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Request;
 using OmidBank.Common.Validations;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.SecurityEvents;
 
 public sealed class SecurityEventListRequestValidator : AbstractValidator<SecurityEventListRequest>
 {

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
 /// <summary>
 /// نوع رویداد امنیتی (پنتست WSTG-CONF-12 و LOG-01..05).

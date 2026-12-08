@@ -3,18 +3,18 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
-using OmidBank.AdminPanel.Endpoints.Host;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Endpoints.Host;
 using Testcontainers.MsSql;
 using Testcontainers.Redis;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>
 /// The real host (Program) over a real SQL Server and Redis in containers. Migrations and the first admin come from
 /// the host's own Development start-up; only Shahkar, an external service, is replaced.
 /// </summary>
-public sealed class AdminPanelApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public sealed class BackOfficeIdentityApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string AdminUserName = "panel.owner";
     public const string AdminPassword = "Change1234";

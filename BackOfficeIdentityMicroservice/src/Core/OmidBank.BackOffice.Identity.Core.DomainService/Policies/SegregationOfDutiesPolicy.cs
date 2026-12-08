@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.DomainService.Policies;
+namespace OmidBank.BackOffice.Identity.Core.DomainService.Policies;
 
 /// <summary>
 /// Template: تفکیک وظایف (Segregation of Duties) عمومی. جفت‌های ناسازگار (مثلاً «درخواست‌دهنده اعتبار» و «تأییدکننده

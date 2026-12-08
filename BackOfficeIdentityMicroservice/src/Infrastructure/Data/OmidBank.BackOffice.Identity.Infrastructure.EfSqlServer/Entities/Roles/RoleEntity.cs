@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles;
 
 public class RoleEntity : IHasBusinessId
 {

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 /// <summary>
 /// Template: بازهٔ اعتبار عمومی (مثلاً دسترسی موقت جانشین، یا عمر یک تأیید). <see cref="Until"/> خالی یعنی بی‌پایان.

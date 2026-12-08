@@ -4,7 +4,7 @@
   فرستاده می‌شود (روی http مثل مرورگر روی https)، redirect و proxy خاموش است.
 
   نتیجهٔ هر سناریو با Check در $script:QaResults جمع می‌شود و Save-QaResults آن را JSON می‌کند (برای گزارش).
-  سقف‌های Kong (در هر دقیقه برای هر IP): ورود 60، نوشتن AdminPanel 60، خواندن 300، دانلود قرارداد 30.
+  سقف‌های Kong (در هر دقیقه برای هر IP): ورود 60، نوشتن BackOfficeIdentity 60، خواندن 300، دانلود قرارداد 30.
   Wait-QaBudget پیش از رسیدن به سقف تا دقیقهٔ بعد صبر می‌کند تا تست‌های غیر rate-limit با 429 خراب نشوند.
 #>
 
@@ -121,7 +121,7 @@ function Send([string]$Method, [string]$Path, $Session = $null, $Body = $null, [
     # own fixed window that does not start on the minute): wait once for a new window and repeat, and count it.
     if ($r.status -eq 429 -and -not $NoPace) {
         $script:QaRetries429++
-        Write-Host "      (429 from $(if ($r.text -match 'TooManyRequests') { 'AdminPanel' } else { 'Kong' }) outside a rate-limit test: waiting 61 s and repeating once)" -ForegroundColor DarkGray
+        Write-Host "      (429 from $(if ($r.text -match 'TooManyRequests') { 'BackOfficeIdentity' } else { 'Kong' }) outside a rate-limit test: waiting 61 s and repeating once)" -ForegroundColor DarkGray
         Start-Sleep -Seconds 61
         $msg = New-QaRequest $Method $Path $Session $Body $Headers $UserAgent -NoCsrf:$NoCsrf -RawBody $RawBody -ContentType $ContentType
         $sw = [Diagnostics.Stopwatch]::StartNew()

@@ -1,14 +1,14 @@
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
-using OmidBank.AdminPanel.Core.DomainService.Permissions;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Permissions;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.ApplicationService;
+namespace OmidBank.BackOffice.Identity.UnitTest.ApplicationService;
 
 /// <summary>Domain fix 6: PermissionService.Update refuses a parent that would make a cycle, before anything changes.</summary>
 public class PermissionServiceHierarchyTests
@@ -50,7 +50,7 @@ public class PermissionServiceHierarchyTests
 
         result.IsSuccess.Should().BeFalse();
         result.Error!.Category.Should().Be(EErrorCategory.Validation);
-        result.Error.Code.Should().Be(AdminPanelErrorCodes.RequestInvalid);
+        result.Error.Code.Should().Be(BackOfficeIdentityErrorCodes.RequestInvalid);
         _parent.ParentId.Should().BeNull();
         await _permissions.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);

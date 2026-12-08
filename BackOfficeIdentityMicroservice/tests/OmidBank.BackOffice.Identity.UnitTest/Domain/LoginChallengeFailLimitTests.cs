@@ -1,9 +1,9 @@
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Domain;
+namespace OmidBank.BackOffice.Identity.UnitTest.Domain;
 
 /// <summary>Domain fix 4: the wrong-code limit covers the whole challenge; a resend gives no new guesses.</summary>
 public class LoginChallengeFailLimitTests

@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 using OmidBank.Common.Iran;
 
-namespace OmidBank.AdminPanel.Core.Domain.Common;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 /// <summary>کد ملی: ۱۰ رقم با رقم کنترل؛ کدهایی که همه رقم‌هایشان یکی است (مثل 1111111111) رد می‌شوند.</summary>
 public sealed record NationalCode

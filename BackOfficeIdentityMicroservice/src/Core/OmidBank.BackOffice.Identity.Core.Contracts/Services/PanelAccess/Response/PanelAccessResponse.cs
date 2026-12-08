@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
 
 public sealed class PanelAccessResponse
 {

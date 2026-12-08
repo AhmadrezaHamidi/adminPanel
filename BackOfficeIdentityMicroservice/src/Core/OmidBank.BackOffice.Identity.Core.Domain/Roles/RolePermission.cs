@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.Roles;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
 /// <summary>دسترسی داده‌شده به یک نقش (Entity داخل Aggregate نقش). داخل نقش با شناسه دسترسی شناخته می‌شود.</summary>
 public class RolePermission

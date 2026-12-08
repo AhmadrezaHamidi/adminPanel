@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Http;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 
 /// <summary>
 /// <see cref="IRequestContext"/> over the current HTTP request. The client IP is the connection's; behind the gateway
@@ -11,7 +11,7 @@ namespace OmidBank.AdminPanel.Endpoints.WebApi.Security;
 public sealed class HttpRequestContext(IHttpContextAccessor accessor) : IRequestContext
 {
     public const string ClientUserAgentHeader = "X-Client-User-Agent";
-    internal const string AccessItemKey = "AdminPanel.PanelAccess";
+    internal const string AccessItemKey = "BackOfficeIdentity.PanelAccess";
 
     private HttpContext? Http => accessor.HttpContext;
 

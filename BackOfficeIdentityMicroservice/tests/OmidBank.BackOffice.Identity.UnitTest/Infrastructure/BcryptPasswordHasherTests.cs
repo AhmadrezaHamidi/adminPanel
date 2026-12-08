@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Infrastructure.Services.Passwords;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Passwords;
 
-namespace OmidBank.AdminPanel.UnitTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.UnitTest.Infrastructure;
 
 public class BcryptPasswordHasherTests
 {

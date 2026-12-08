@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
 
 public interface IPanelUsersCommandRepository
 {

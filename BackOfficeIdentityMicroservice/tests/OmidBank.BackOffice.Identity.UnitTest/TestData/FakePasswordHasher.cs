@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
-namespace OmidBank.AdminPanel.UnitTest.TestData;
+namespace OmidBank.BackOffice.Identity.UnitTest.TestData;
 
 /// <summary>Readable stand-in for bcrypt, so domain tests stay fast.</summary>
 internal sealed class FakePasswordHasher : IPasswordHasher

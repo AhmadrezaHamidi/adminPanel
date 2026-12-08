@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews;
 
 public class AccessReviewEntity : IHasBusinessId
 {

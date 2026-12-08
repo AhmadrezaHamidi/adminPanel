@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginThrottles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginThrottles;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.LoginThrottles;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.LoginThrottles;
 
 public sealed class LoginThrottleEntityConfiguration : IEntityTypeConfiguration<LoginThrottleEntity>
 {

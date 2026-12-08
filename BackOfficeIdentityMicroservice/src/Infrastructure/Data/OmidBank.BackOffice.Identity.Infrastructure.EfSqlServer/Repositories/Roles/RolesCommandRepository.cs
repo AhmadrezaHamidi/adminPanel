@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles.MappingProfile;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.MappingProfile;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Roles;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Roles;
 
 public class RolesCommandRepository(AppDbContext dbContext) : IRolesCommandRepository
 {

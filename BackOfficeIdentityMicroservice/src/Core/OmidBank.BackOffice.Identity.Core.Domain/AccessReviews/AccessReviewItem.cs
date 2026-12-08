@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
 
-namespace OmidBank.AdminPanel.Core.Domain.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 
 /// <summary>One (user, role) membership under review and the reviewer's decision on it.</summary>
 public class AccessReviewItem

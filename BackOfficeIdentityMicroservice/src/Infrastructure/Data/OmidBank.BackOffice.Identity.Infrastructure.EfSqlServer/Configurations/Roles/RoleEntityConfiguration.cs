@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Shared;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Roles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Shared;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Configurations.Roles;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Configurations.Roles;
 
 public sealed class RoleEntityConfiguration : IEntityTypeConfiguration<RoleEntity>
 {

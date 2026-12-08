@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.AccessReviews;
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.AccessReviews.MappingProfile;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.MappingProfile;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.AccessReviews;
 
 public class AccessReviewsCommandRepository(AppDbContext dbContext) : IAccessReviewsCommandRepository
 {

@@ -7,15 +7,15 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\..\..\Core\OmidBank.AdminPanel.Core.Contracts\OmidBank.AdminPanel.Core.Contracts.csproj" />
-      <ProjectReference Include="..\..\..\Core\OmidBank.AdminPanel.Core.Domain\OmidBank.AdminPanel.Core.Domain.csproj" />
+      <ProjectReference Include="..\..\..\Core\OmidBank.BackOffice.Identity.Core.Contracts\OmidBank.BackOffice.Identity.Core.Contracts.csproj" />
+      <ProjectReference Include="..\..\..\Core\OmidBank.BackOffice.Identity.Core.Domain\OmidBank.BackOffice.Identity.Core.Domain.csproj" />
     </ItemGroup>
 
     <ItemGroup>
       <!-- Captcha font inside the dll: Docker images have no system fonts (DejaVu license: Captcha/Fonts/DejaVu-LICENSE.txt). -->
-      <EmbeddedResource Include="Captcha\Fonts\DejaVuSans-Bold.ttf" LogicalName="OmidBank.AdminPanel.Infrastructure.Services.Captcha.Fonts.DejaVuSans-Bold.ttf" />
+      <EmbeddedResource Include="Captcha\Fonts\DejaVuSans-Bold.ttf" LogicalName="OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Fonts.DejaVuSans-Bold.ttf" />
       <None Include="Captcha\Fonts\DejaVu-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\DejaVu-LICENSE.txt" />
-      <InternalsVisibleTo Include="OmidBank.AdminPanel.UnitTest" />
+      <InternalsVisibleTo Include="OmidBank.BackOffice.Identity.UnitTest" />
     </ItemGroup>
 
     <ItemGroup>

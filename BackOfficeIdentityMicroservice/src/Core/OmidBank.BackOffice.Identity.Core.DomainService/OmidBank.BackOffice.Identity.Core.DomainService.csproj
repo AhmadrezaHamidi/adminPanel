@@ -7,7 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\OmidBank.AdminPanel.Core.Domain\OmidBank.AdminPanel.Core.Domain.csproj" />
+      <ProjectReference Include="..\OmidBank.BackOffice.Identity.Core.Domain\OmidBank.BackOffice.Identity.Core.Domain.csproj" />
     </ItemGroup>
 
 </Project>

@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 
 namespace OmidBank.ResourceSample.Api.Reports;
 

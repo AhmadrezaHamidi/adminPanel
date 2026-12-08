@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.Services.Sms.Options;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sms.Options;
 
 /// <summary>
 /// The "Sms" section: OmidTech's send endpoint. The request body below follows SendActivationCodeFromThirdPartyOmidTech;

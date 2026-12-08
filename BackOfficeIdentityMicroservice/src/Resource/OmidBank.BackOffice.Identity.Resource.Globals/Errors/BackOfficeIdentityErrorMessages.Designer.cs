@@ -7,25 +7,25 @@
 
 #nullable enable
 
-namespace OmidBank.AdminPanel.Resource.Globals.Errors {
+namespace OmidBank.BackOffice.Identity.Resource.Globals.Errors {
     using System;
 
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("OmidBank.AdminPanel.Scripts.GenerateMessages", "1.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("OmidBank.BackOffice.Identity.Scripts.GenerateMessages", "1.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
-    public class AdminPanelErrorMessages {
+    public class BackOfficeIdentityErrorMessages {
 
         private static global::System.Resources.ResourceManager? resourceMan;
         private static global::System.Globalization.CultureInfo? resourceCulture;
 
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
-        internal AdminPanelErrorMessages() { }
+        internal BackOfficeIdentityErrorMessages() { }
 
         [global::System.ComponentModel.EditorBrowsableAttribute(global::System.ComponentModel.EditorBrowsableState.Advanced)]
         public static global::System.Resources.ResourceManager ResourceManager {
             get {
                 if (object.ReferenceEquals(resourceMan, null)) {
-                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("OmidBank.AdminPanel.Resource.Globals.Errors.AdminPanelErrorMessages", typeof(AdminPanelErrorMessages).Assembly);
+                    global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("OmidBank.BackOffice.Identity.Resource.Globals.Errors.BackOfficeIdentityErrorMessages", typeof(BackOfficeIdentityErrorMessages).Assembly);
                     resourceMan = temp;
                 }
                 return resourceMan;

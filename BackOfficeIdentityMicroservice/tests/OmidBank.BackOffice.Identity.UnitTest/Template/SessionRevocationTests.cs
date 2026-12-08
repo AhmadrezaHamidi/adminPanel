@@ -1,17 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.DomainEvents;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelSessions.MappingProfile;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.PanelSessions;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.DomainEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelSessions.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions.MappingProfile;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.PanelSessions;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 using OmidBank.Common.Domain;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>بستن نشست بعد از ذخیره منتشر می‌شود تا سرویس‌های دیگر کش توکن را همان لحظه پاک کنند.</summary>
 public class SessionRevocationTests

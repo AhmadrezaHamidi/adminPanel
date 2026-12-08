@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.DomainService;
+namespace OmidBank.BackOffice.Identity.UnitTest.DomainService;
 
 /// <summary>Domain fix 12: sessions are ended in a plain loop; the behaviour stays the same.</summary>
 public class PanelSessionPolicyEndingTests

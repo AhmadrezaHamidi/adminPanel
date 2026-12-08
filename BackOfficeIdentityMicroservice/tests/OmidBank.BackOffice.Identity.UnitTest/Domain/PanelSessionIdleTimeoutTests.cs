@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions.Exceptions;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions.Exceptions;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Domain;
+namespace OmidBank.BackOffice.Identity.UnitTest.Domain;
 
 /// <summary>Idle timeout: a session with no request for the configured time ends; activity keeps it alive.</summary>
 public class PanelSessionIdleTimeoutTests

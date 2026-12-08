@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.Development;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.Development;
 
 /// <summary>Local run conveniences. Nothing here is registered or run outside the Development environment.</summary>
 public static class DevelopmentDatabase

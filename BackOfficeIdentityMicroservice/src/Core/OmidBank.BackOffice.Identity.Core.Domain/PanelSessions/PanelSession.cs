@@ -1,7 +1,7 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 
 /// <summary>
 /// نشست: یک ورود کاربر پنل (یک توکن دسترسی). جایگزین کلیدهای Redis قدیمی TosanUserSessionId، SessionDevice و

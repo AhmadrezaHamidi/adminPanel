@@ -1,10 +1,10 @@
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Response;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.AccessReviews;
 
 public sealed record OpenAccessReviewCommand(OpenAccessReviewRequest Request) : IRequest<Result<AccessReviewResponse>>;
 

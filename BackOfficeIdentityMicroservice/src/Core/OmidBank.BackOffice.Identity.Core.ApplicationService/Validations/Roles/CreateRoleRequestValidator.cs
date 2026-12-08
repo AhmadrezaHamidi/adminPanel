@@ -1,9 +1,9 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Roles;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.Roles;
 
 public sealed class CreateRoleRequestValidator : AbstractValidator<CreateRoleRequest>
 {

@@ -1,20 +1,20 @@
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.Contracts.DAL.AccessReviews;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
-using OmidBank.AdminPanel.Core.Domain.AccessReviews.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using OmidBank.Common.Exceptions;
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.AccessReviews;
 
 /// <summary>
 /// Periodic access review. Opening takes a snapshot of every valid (active user, role) membership. Closing (by an
@@ -169,9 +169,9 @@ public class AccessReviewService(
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
     private static Result<AccessReviewResponse> NotFound() =>
-        ServiceResults.NotFound<AccessReviewResponse>(AdminPanelErrorCodes.AccessReviewNotFound,
-            AdminPanelErrorMessages.AccessReviewNotFound);
+        ServiceResults.NotFound<AccessReviewResponse>(BackOfficeIdentityErrorCodes.AccessReviewNotFound,
+            BackOfficeIdentityErrorMessages.AccessReviewNotFound);
 
     private static Result<AccessReviewResponse> Failed(BusinessException exception) =>
-        ServiceResults.Failed<AccessReviewResponse>(exception, AdminPanelErrorCodes.AccessReviewRejected);
+        ServiceResults.Failed<AccessReviewResponse>(exception, BackOfficeIdentityErrorCodes.AccessReviewRejected);
 }

@@ -2,11 +2,11 @@ using Microsoft.AspNetCore.Mvc;
 using OmidBank.Common.Controllers;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
+namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
 
 /// <summary>Shared controller base: one mapping from a <see cref="Result{T}"/> to an HTTP status.</summary>
 [ApiController]
-public abstract class AdminPanelController : BaseController
+public abstract class BackOfficeIdentityController : BaseController
 {
     protected IActionResult Respond<TData>(Result<TData> result) => result switch
     {

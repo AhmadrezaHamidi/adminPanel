@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 
 /// <summary>علت بسته شدن نشست؛ اولین علت حفظ می‌شود.</summary>
 public enum ESessionEndReason

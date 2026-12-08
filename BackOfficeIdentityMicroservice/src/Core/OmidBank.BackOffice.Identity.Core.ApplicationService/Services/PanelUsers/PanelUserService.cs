@@ -1,32 +1,32 @@
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.PanelUsers;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Branches;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Enums;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
-using OmidBank.AdminPanel.Core.DomainService.Policies;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.MappingProfiles.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Applications;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Branches;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Enums;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using OmidBank.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelUsers;
 
 /// <summary>Tab «مدیریت کاربران»: define, edit, roles, activate, reset password, force logout.</summary>
 public class PanelUserService(
@@ -95,7 +95,7 @@ public class PanelUserService(
             {
                 var userName = UserName.Of(request.UserName);
                 if (await users.UserNameExistsAsync(userName.Normalized, user.BusinessId, ct))
-                    return Duplicated(AdminPanelErrorMessages.PanelUserUserNameDuplicated);
+                    return Duplicated(BackOfficeIdentityErrorMessages.PanelUserUserNameDuplicated);
 
                 user.Rename(userName, now);
             }
@@ -171,7 +171,7 @@ public class PanelUserService(
     {
         var user = await users.RetrieveAsync(id, ct);
         if (user is null)
-            return ServiceResults.NotFound<int>(AdminPanelErrorCodes.PanelUserNotFound, AdminPanelErrorMessages.PanelUserNotFound);
+            return ServiceResults.NotFound<int>(BackOfficeIdentityErrorCodes.PanelUserNotFound, BackOfficeIdentityErrorMessages.PanelUserNotFound);
 
         var ended = await sessionRevoker.EndAllAsync(user, ESessionEndReason.RevokedByAdmin, Now(), ct);
         await unitOfWork.SaveChangesAsync(ct);
@@ -244,11 +244,11 @@ public class PanelUserService(
         CancellationToken ct)
     {
         if (userName is not null && await users.UserNameExistsAsync(userName.Normalized, exceptId, ct))
-            return Duplicated(AdminPanelErrorMessages.PanelUserUserNameDuplicated);
+            return Duplicated(BackOfficeIdentityErrorMessages.PanelUserUserNameDuplicated);
         if (await users.MobileExistsAsync(mobile.Value, exceptId, ct))
-            return Duplicated(AdminPanelErrorMessages.PanelUserMobileDuplicated);
+            return Duplicated(BackOfficeIdentityErrorMessages.PanelUserMobileDuplicated);
         if (await users.NationalCodeExistsAsync(nationalCode.Value, exceptId, ct))
-            return Duplicated(AdminPanelErrorMessages.PanelUserNationalCodeDuplicated);
+            return Duplicated(BackOfficeIdentityErrorMessages.PanelUserNationalCodeDuplicated);
 
         return null;
     }
@@ -263,9 +263,9 @@ public class PanelUserService(
         {
             EIdentityMatch.Matched => null,
             EIdentityMatch.NotMatched => ServiceResults.Failure<PanelUserResponse>(EErrorCategory.Business,
-                AdminPanelErrorCodes.ShahkarMismatch, AdminPanelErrorMessages.ShahkarMismatch),
+                BackOfficeIdentityErrorCodes.ShahkarMismatch, BackOfficeIdentityErrorMessages.ShahkarMismatch),
             _ => ServiceResults.Failure<PanelUserResponse>(EErrorCategory.ExternalService,
-                AdminPanelErrorCodes.ShahkarUnavailable, AdminPanelErrorMessages.ShahkarUnavailable)
+                BackOfficeIdentityErrorCodes.ShahkarUnavailable, BackOfficeIdentityErrorMessages.ShahkarUnavailable)
         };
     }
 
@@ -277,7 +277,7 @@ public class PanelUserService(
         }
         catch (DuplicateRecordException)
         {
-            return Duplicated(AdminPanelErrorMessages.PanelUserUserNameDuplicated);
+            return Duplicated(BackOfficeIdentityErrorMessages.PanelUserUserNameDuplicated);
         }
         catch (ConcurrencyConflictException)
         {
@@ -299,8 +299,8 @@ public class PanelUserService(
 
         var application = await applications.RetrieveAsync(id, ct);
         if (application is null)
-            return ServiceResults.NotFound<PanelUserResponse>(AdminPanelErrorCodes.ApplicationNotFound,
-                AdminPanelErrorMessages.ApplicationNotFound);
+            return ServiceResults.NotFound<PanelUserResponse>(BackOfficeIdentityErrorCodes.ApplicationNotFound,
+                BackOfficeIdentityErrorMessages.ApplicationNotFound);
 
         user.AssignApplication(application, now);
         return null;
@@ -321,8 +321,8 @@ public class PanelUserService(
         if (branch is null)
             return branchCode.Value == currentCode
                 ? (requestedName, null)
-                : (null, ServiceResults.NotFound<PanelUserResponse>(AdminPanelErrorCodes.BranchNotFound,
-                    AdminPanelErrorMessages.BranchNotFound));
+                : (null, ServiceResults.NotFound<PanelUserResponse>(BackOfficeIdentityErrorCodes.BranchNotFound,
+                    BackOfficeIdentityErrorMessages.BranchNotFound));
 
         if (branchCode.Value != currentCode)
             branch.EnsureAcceptsUsers();
@@ -335,14 +335,14 @@ public class PanelUserService(
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
     private static Result<PanelUserResponse> NotFound() =>
-        ServiceResults.NotFound<PanelUserResponse>(AdminPanelErrorCodes.PanelUserNotFound, AdminPanelErrorMessages.PanelUserNotFound);
+        ServiceResults.NotFound<PanelUserResponse>(BackOfficeIdentityErrorCodes.PanelUserNotFound, BackOfficeIdentityErrorMessages.PanelUserNotFound);
 
     private static Result<PanelUserResponse> RoleNotFound() =>
-        ServiceResults.NotFound<PanelUserResponse>(AdminPanelErrorCodes.RoleNotFound, AdminPanelErrorMessages.RoleNotFound);
+        ServiceResults.NotFound<PanelUserResponse>(BackOfficeIdentityErrorCodes.RoleNotFound, BackOfficeIdentityErrorMessages.RoleNotFound);
 
     private static Result<PanelUserResponse> Duplicated(string message) =>
-        ServiceResults.Duplicated<PanelUserResponse>(AdminPanelErrorCodes.PanelUserDuplicated, message);
+        ServiceResults.Duplicated<PanelUserResponse>(BackOfficeIdentityErrorCodes.PanelUserDuplicated, message);
 
     private static Result<PanelUserResponse> Failed(BusinessException exception) =>
-        ServiceResults.Failed<PanelUserResponse>(exception, AdminPanelErrorCodes.PanelUserRejected);
+        ServiceResults.Failed<PanelUserResponse>(exception, BackOfficeIdentityErrorCodes.PanelUserRejected);
 }

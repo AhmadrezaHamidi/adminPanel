@@ -1,8 +1,8 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Request;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Request;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.Permissions;
 
 public sealed class UpdatePermissionRequestValidator : AbstractValidator<UpdatePermissionRequest>
 {

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 
 /// <summary>
 /// هش ذخیره‌شده رمز؛ فقط bcrypt پذیرفته می‌شود (پنتست WSTG-CRYP-03). هش قدیمی SHA هرگز تأیید نمی‌شود

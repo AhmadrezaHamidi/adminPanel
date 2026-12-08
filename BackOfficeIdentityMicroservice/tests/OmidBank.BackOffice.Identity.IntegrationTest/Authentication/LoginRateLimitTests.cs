@@ -3,12 +3,12 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Authentication;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Authentication;
 
 /// <summary>The service's own per-IP limit on the login steps (RateLimiting:LoginPerMinute), behind Kong's.</summary>
-public class LoginRateLimitTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class LoginRateLimitTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Login_steps_from_one_ip_get_429_after_the_limit_and_other_routes_do_not()

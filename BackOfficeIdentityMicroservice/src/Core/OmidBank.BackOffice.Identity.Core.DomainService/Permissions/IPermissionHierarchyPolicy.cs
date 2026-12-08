@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.DomainService.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.DomainService.Permissions;
 
 /// <summary>
 /// Domain fix 6: درخت دسترسی‌ها (منو) حلقه ندارد. <c>Permission</c> فقط والد خودش را می‌بیند و می‌تواند A→A را رد

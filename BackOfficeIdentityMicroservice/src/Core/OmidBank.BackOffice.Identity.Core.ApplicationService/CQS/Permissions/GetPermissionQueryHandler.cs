@@ -1,9 +1,9 @@
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Permissions.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Permissions.Response;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Permissions;
 
 public sealed class GetPermissionQueryHandler(IPermissionService service)
     : IRequestHandler<GetPermissionQuery, Result<PermissionResponse>>

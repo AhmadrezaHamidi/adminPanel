@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Options;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
 
 /// <summary>
 /// Segregation of duties (section <c>Sod</c>): pairs of roles or groups (BusinessId) one user may not hold together,

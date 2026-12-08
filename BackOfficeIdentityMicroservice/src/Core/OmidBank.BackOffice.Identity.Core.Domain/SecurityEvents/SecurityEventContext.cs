@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
 /// <summary>
 /// منبع رویداد: اطلاعات درخواست HTTP و ادمین واردشده (اگر باشد).

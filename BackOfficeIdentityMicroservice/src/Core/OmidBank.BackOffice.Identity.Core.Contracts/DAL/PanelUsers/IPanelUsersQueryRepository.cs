@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
 using OmidBank.Common.Models.Read.Results;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
 
 public interface IPanelUsersQueryRepository
 {

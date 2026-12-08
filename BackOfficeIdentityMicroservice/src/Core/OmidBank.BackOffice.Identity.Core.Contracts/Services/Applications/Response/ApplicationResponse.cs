@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Applications.Response;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Applications.Response;
 
 public sealed class ApplicationResponse
 {

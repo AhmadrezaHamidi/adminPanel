@@ -2,23 +2,23 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Infrastructure.Services.Captcha;
-using OmidBank.AdminPanel.Infrastructure.Services.Captcha.Options;
-using OmidBank.AdminPanel.Infrastructure.Services.Otp;
-using OmidBank.AdminPanel.Infrastructure.Services.Otp.Options;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
-using OmidBank.AdminPanel.Infrastructure.Services.Passwords;
-using OmidBank.AdminPanel.Infrastructure.Services.Sessions;
-using OmidBank.AdminPanel.Infrastructure.Services.Sessions.Options;
-using OmidBank.AdminPanel.Infrastructure.Services.Shahkar;
-using OmidBank.AdminPanel.Infrastructure.Services.Shahkar.Options;
-using OmidBank.AdminPanel.Infrastructure.Services.Sms;
-using OmidBank.AdminPanel.Infrastructure.Services.Sms.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Options;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp.Options;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelSessions.Abstractions;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Passwords;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions.Options;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Shahkar;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Shahkar.Options;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sms;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sms.Options;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services;
 
 public static class DependencyInjectionExtension
 {

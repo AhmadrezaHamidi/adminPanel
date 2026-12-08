@@ -1,9 +1,9 @@
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Response;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.CQS.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.SecurityEvents;
 
 public sealed class ListSecurityEventsQueryHandler(ISecurityEventService service)
     : IRequestHandler<ListSecurityEventsQuery, Result<PagedResponse<SecurityEventResponse>>>

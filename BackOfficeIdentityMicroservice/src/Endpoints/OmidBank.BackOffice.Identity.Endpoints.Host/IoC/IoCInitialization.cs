@@ -1,11 +1,11 @@
 using OmidBank.Common;
 using OmidBank.Common.Controllers.Attributes;
 using OmidBank.Common.Identity;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelSessions.Abstractions;
-using OmidBank.AdminPanel.Infrastructure.Services.Sessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelSessions.Abstractions;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
 using StackExchange.Redis;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.IoC;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.IoC;
 
 public static class IoCInitialization
 {
@@ -40,6 +40,7 @@ public static class IoCInitialization
         services.AddSingleton(_ => connection.Value);
         services.AddStackExchangeRedisCache(options =>
         {
+            // Redis prefix kept from before the rename to BackOffice.Identity (captcha keys, scripts read it).
             options.InstanceName = "admin-panel:";
             options.ConnectionMultiplexerFactory = () => Task.FromResult(connection.Value);
         });

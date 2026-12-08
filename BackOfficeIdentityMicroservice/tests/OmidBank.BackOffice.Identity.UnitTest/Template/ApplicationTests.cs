@@ -1,10 +1,10 @@
-using OmidBank.AdminPanel.Core.Domain.Applications;
-using OmidBank.AdminPanel.Core.Domain.Applications.Exceptions;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications.MappingProfile;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.MappingProfile;
-using OmidBank.AdminPanel.UnitTest.TestData;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications.Exceptions;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications.MappingProfile;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.MappingProfile;
+using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
-namespace OmidBank.AdminPanel.UnitTest.Template;
+namespace OmidBank.BackOffice.Identity.UnitTest.Template;
 
 /// <summary>The Application a panel user is defined for (ApplicationName) and the user's link to it.</summary>
 public class ApplicationTests

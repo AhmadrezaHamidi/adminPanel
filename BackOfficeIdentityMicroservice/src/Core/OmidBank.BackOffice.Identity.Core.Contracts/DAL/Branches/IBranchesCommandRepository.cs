@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.Branches;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.Branches;
 
 public interface IBranchesCommandRepository
 {

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.Applications;
 
 public interface IApplicationsCommandRepository
 {

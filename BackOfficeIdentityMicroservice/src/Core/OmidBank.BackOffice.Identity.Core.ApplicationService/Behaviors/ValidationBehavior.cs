@@ -3,9 +3,9 @@ using FluentValidation;
 using FluentValidation.Results;
 using MediatR;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Behaviors;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Behaviors;
 
 public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators)
     : IPipelineBehavior<TRequest, TResponse>
@@ -50,8 +50,8 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
             null,
             [
                 EErrorCategory.Validation,
-                AdminPanelErrorCodes.RequestInvalid,
-                AdminPanelErrorMessages.RequestInvalid,
+                BackOfficeIdentityErrorCodes.RequestInvalid,
+                BackOfficeIdentityErrorMessages.RequestInvalid,
                 validationErrors
             ])!;
     }

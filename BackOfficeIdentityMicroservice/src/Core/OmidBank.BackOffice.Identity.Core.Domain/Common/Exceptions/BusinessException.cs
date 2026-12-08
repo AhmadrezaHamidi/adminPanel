@@ -1,7 +1,7 @@
 using System.Globalization;
 using OmidBank.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 
 /// <summary>
 /// پایه همه خطاهای دامنه. متن پیام فارسی از <c>Resources/Message.resx</c> می‌آید و هر خطا یک کلاس sealed است که

@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.SecurityEvents.MappingProfile;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents.MappingProfile;
 
 /// <summary>One way only: an event is written once and read back as a response, never as a domain object to change.</summary>
 public static class SecurityEventEntityProfile

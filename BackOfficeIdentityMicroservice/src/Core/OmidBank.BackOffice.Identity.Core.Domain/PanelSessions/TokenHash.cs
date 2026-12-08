@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelSessions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 
 /// <summary>SHA-256 توکن دسترسی. خود توکن هرگز ذخیره نمی‌شود، پس نشت دیتابیس هیچ نشست زنده‌ای لو نمی‌دهد.</summary>
 public sealed record TokenHash

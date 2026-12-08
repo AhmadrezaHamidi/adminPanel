@@ -1,18 +1,18 @@
 using System.Net;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelAccess.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Roles;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Roles;
 
 /// <summary>Every role command and query: create, update, activate, get, list, access matrix.</summary>
-public class RolesTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class RolesTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     // ── CreateRoleCommand ────────────────────────────────────────────────
 
@@ -50,15 +50,15 @@ public class RolesTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var role = await Given.RoleAsync(Build.Role([]));
 
         (await Create(Build.Role([]) with { PersianTitle = role.PersianTitle }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RoleDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RoleDuplicated);
         (await Create(Build.Role([]) with { PersianTitle = role.PersianTitle, Kind = ERoleKind.Group })).ShouldSucceed();
     }
 
     [Fact]
     public async Task Create_refuses_unknown_permissions_and_users()
     {
-        (await Create(Build.Role([Guid.NewGuid()]))).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PermissionNotFound);
-        (await Create(Build.Role([], TestData.UserName("ghost")))).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+        (await Create(Build.Role([Guid.NewGuid()]))).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PermissionNotFound);
+        (await Create(Build.Role([], TestData.UserName("ghost")))).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 
     [Fact]
@@ -68,14 +68,14 @@ public class RolesTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var member = await Given.UserAsync(Build.PanelUser(branchRole.Id) with { BranchCode = (await Given.BranchAsync()).Code });
 
         (await Create(Build.Role([], member.UserName) with { Scope = ERoleScope.Company }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RoleRejected);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RoleRejected);
     }
 
     [Fact]
     public async Task Create_refuses_an_invalid_form()
     {
-        (await Create(Build.Role([]) with { PersianTitle = "" })).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
-        (await Create(Build.Role([]) with { Kind = (ERoleKind)99 })).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await Create(Build.Role([]) with { PersianTitle = "" })).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
+        (await Create(Build.Role([]) with { Kind = (ERoleKind)99 })).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     // ── UpdateRoleCommand ────────────────────────────────────────────────
@@ -119,13 +119,13 @@ public class RolesTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var other = await Given.RoleAsync(Build.Role([]));
 
         (await Update(UpdateOf(role) with { PersianTitle = other.PersianTitle }))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RoleDuplicated);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RoleDuplicated);
         (await Update(UpdateOf(role) with { PermissionIds = [Guid.NewGuid()] }))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PermissionNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PermissionNotFound);
         (await Update(UpdateOf(role) with { UserNames = [TestData.UserName("ghost")] }))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.PanelUserNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
         (await Update(UpdateOf(role) with { Id = Guid.NewGuid() }))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.RoleNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.RoleNotFound);
     }
 
     // ── SetActiveRoleCommand ─────────────────────────────────────────────
@@ -142,7 +142,7 @@ public class RolesTests(AdminPanelApiFactory factory) : ApiTest(factory)
         (await SetActive(roleId, true)).ShouldSucceed().Status.Should().Be(ERoleStatus.Active);
         (await SetActive(roleId, true)).ShouldSucceed();
         await Auth.SignInAsync(member.UserName, TestData.Password);
-        (await SetActive(Guid.NewGuid(), true)).ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.RoleNotFound);
+        (await SetActive(Guid.NewGuid(), true)).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.RoleNotFound);
     }
 
     // ── GetRoleQuery / ListRolesQuery / GetRoleAccessMatrixQuery ─────────
@@ -154,7 +154,7 @@ public class RolesTests(AdminPanelApiFactory factory) : ApiTest(factory)
 
         (await Admin.GetAsync<RoleDetailResponse>($"{Routes.Roles}/{role.Id}")).ShouldSucceed().Should().BeEquivalentTo(role);
         (await Admin.GetAsync<RoleDetailResponse>($"{Routes.Roles}/{Guid.NewGuid()}"))
-            .ShouldFail(HttpStatusCode.NotFound, AdminPanelErrorCodes.RoleNotFound);
+            .ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.RoleNotFound);
     }
 
     [Fact]

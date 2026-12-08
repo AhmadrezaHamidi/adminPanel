@@ -6,25 +6,25 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace OmidBank.AdminPanel.Client;
+namespace OmidBank.BackOffice.Identity.Client;
 
 /// <summary>
-/// Authentication scheme «AdminPanel»:
+/// Authentication scheme «BackOfficeIdentity»:
 /// ۱) خواندن شناسهٔ نشست از کوکی HttpOnly، ۲) بررسی شکل آن و CSRF (برای POST/PUT/PATCH/DELETE)، ۳) گرفتن دسترسی از کش
-/// یا AdminPanel، ۴) ساخت ClaimsPrincipal. بدون هدر CSRF درست پاسخ 403 است.
-/// اگر AdminPanel در دسترس نباشد، پاسخ 503 است نه 401، تا Frontend کاربر را بی‌دلیل از سیستم بیرون نیندازد.
+/// یا BackOfficeIdentity، ۴) ساخت ClaimsPrincipal. بدون هدر CSRF درست پاسخ 403 است.
+/// اگر BackOfficeIdentity در دسترس نباشد، پاسخ 503 است نه 401، تا Frontend کاربر را بی‌دلیل از سیستم بیرون نیندازد.
 /// </summary>
-public sealed class AdminPanelAuthenticationHandler(
+public sealed class BackOfficeIdentityAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> schemeOptions,
     ILoggerFactory loggerFactory,
     UrlEncoder encoder,
-    IOptions<AdminPanelAuthOptions> panelOptions,
+    IOptions<BackOfficeIdentityAuthOptions> panelOptions,
     PanelAccessCache accessCache)
     : AuthenticationHandler<AuthenticationSchemeOptions>(schemeOptions, loggerFactory, encoder)
 {
-    public const string SchemeName = "AdminPanel";
-    private const string UnavailableItem = "AdminPanel.Unavailable";
-    private const string CsrfItem = "AdminPanel.CsrfRejected";
+    public const string SchemeName = "BackOfficeIdentity";
+    private const string UnavailableItem = "BackOfficeIdentity.Unavailable";
+    private const string CsrfItem = "BackOfficeIdentity.CsrfRejected";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -48,9 +48,9 @@ public sealed class AdminPanelAuthenticationHandler(
             cached = await accessCache.GetAsync(sessionId, IncomingSession.ClientUserAgent(Request),
                 Request.Headers[IncomingSession.CorrelationHeader].ToString(), Context.RequestAborted);
         }
-        catch (AdminPanelUnavailableException ex)
+        catch (BackOfficeIdentityUnavailableException ex)
         {
-            Logger.LogWarning(ex, "AdminPanel is unavailable; request answered 503.");
+            Logger.LogWarning(ex, "BackOfficeIdentity is unavailable; request answered 503.");
             Context.Items[UnavailableItem] = true;
             return AuthenticateResult.Fail(ex);
         }

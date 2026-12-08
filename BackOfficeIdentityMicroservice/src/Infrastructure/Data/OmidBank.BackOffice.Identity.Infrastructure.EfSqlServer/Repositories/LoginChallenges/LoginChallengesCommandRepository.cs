@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.LoginChallenges;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.LoginChallenges.MappingProfile;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges.MappingProfile;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.LoginChallenges;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.LoginChallenges;
 
 public class LoginChallengesCommandRepository(AppDbContext dbContext) : ILoginChallengesCommandRepository
 {

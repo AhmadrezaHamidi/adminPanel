@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
 
-namespace OmidBank.AdminPanel.Core.Domain.PanelUsers.Events;
+namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Events;
 
 /// <summary>A change to a panel user that ends the user's access as it was (sessions, cached permissions).</summary>
 public abstract record PanelUserEvent(Guid PanelUserId, DateTime OccurredAt) : IDomainEvent;

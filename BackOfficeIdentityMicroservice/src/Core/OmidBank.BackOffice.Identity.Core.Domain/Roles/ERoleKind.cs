@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Core.Domain.Roles;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Roles;
 
 /// <summary>
 /// نقش (تب «مدیریت مجوزها») و گروه (تب «مدیریت گروه‌ها») یک فرم و یک مدل دارند.

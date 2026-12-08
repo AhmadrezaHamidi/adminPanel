@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 using OmidBank.ResourceSample.Api.Reports;
 
 namespace OmidBank.ResourceSample.Tests;
@@ -11,13 +11,13 @@ public class SessionValidationTests
     private static readonly string[] Read = [ReportEndpoints.ReadKey];
 
     [Fact]
-    public async Task No_token_is_401_and_AdminPanel_is_not_called()
+    public async Task No_token_is_401_and_BackOfficeIdentity_is_not_called()
     {
-        using var app = new SampleApp(new FakeAdminPanel());
+        using var app = new SampleApp(new FakeBackOfficeIdentity());
         var response = await app.ClientWith(null).GetAsync("api/v1/me");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Equal(0, app.AdminPanel.Calls);
+        Assert.Equal(0, app.BackOfficeIdentity.Calls);
     }
 
     [Theory]
@@ -25,10 +25,10 @@ public class SessionValidationTests
     [InlineData("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl")]
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
-    public async Task Malformed_session_id_is_rejected_locally_without_calling_AdminPanel(string token)
+    public async Task Malformed_session_id_is_rejected_locally_without_calling_BackOfficeIdentity(string token)
     {
         var user = Guid.NewGuid();
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
 
@@ -43,7 +43,7 @@ public class SessionValidationTests
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
         var client = app.ClientWith(token);
@@ -56,11 +56,11 @@ public class SessionValidationTests
     }
 
     [Fact]
-    public async Task Concurrent_requests_with_one_token_call_AdminPanel_once()
+    public async Task Concurrent_requests_with_one_token_call_BackOfficeIdentity_once()
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
         var client = app.ClientWith(token);
@@ -76,7 +76,7 @@ public class SessionValidationTests
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
 
@@ -91,7 +91,7 @@ public class SessionValidationTests
     public async Task Ended_session_is_401_and_the_denial_is_cached()
     {
         var token = TestTokens.Issue(Guid.NewGuid());
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Deny(token);
         using var app = new SampleApp(fake);
         var client = app.ClientWith(token);
@@ -102,11 +102,11 @@ public class SessionValidationTests
     }
 
     [Fact]
-    public async Task AdminPanel_down_is_503_not_cached_and_recovers()
+    public async Task BackOfficeIdentity_down_is_503_not_cached_and_recovers()
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel { FailWith = HttpStatusCode.InternalServerError };
+        var fake = new FakeBackOfficeIdentity { FailWith = HttpStatusCode.InternalServerError };
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
         var client = app.ClientWith(token);
@@ -125,7 +125,7 @@ public class SessionValidationTests
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user));
         using var app = new SampleApp(fake);
         var client = app.ClientWith(null);
@@ -136,11 +136,11 @@ public class SessionValidationTests
     }
 
     [Fact]
-    public async Task Session_cookie_alone_is_forwarded_to_AdminPanel()
+    public async Task Session_cookie_alone_is_forwarded_to_BackOfficeIdentity()
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user));
         using var app = new SampleApp(fake);
 
@@ -151,11 +151,11 @@ public class SessionValidationTests
     [Theory]
     [InlineData(null)]
     [InlineData("wrong-value")]
-    public async Task Post_without_the_matching_csrf_header_is_403_and_AdminPanel_is_not_called(string? header)
+    public async Task Post_without_the_matching_csrf_header_is_403_and_BackOfficeIdentity_is_not_called(string? header)
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
 
@@ -170,7 +170,7 @@ public class SessionValidationTests
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user, keys: Read));
         using var app = new SampleApp(fake);
 
@@ -181,11 +181,11 @@ public class SessionValidationTests
     }
 
     [Fact]
-    public async Task Numeric_enum_from_AdminPanel_is_read()
+    public async Task Numeric_enum_from_BackOfficeIdentity_is_read()
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.AllowRaw(token, new
         {
             userId = user, sessionId = Guid.NewGuid(), userName = "branch.user", scopeType = 1, scopeId = "1002",
@@ -203,7 +203,7 @@ public class SessionValidationTests
     {
         var user = Guid.NewGuid();
         var token = TestTokens.Issue(user);
-        var fake = new FakeAdminPanel();
+        var fake = new FakeBackOfficeIdentity();
         fake.Allow(token, Access.Of(user));
         using var app = new SampleApp(fake);
         var client = app.ClientWith(token);

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Newtonsoft.Json;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.HealthCheck;
 
 public static class HealthCheckExtension
 {

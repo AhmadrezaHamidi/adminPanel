@@ -1,4 +1,4 @@
-using OmidBank.AdminPanel.Endpoints.Host.Entry;
+using OmidBank.BackOffice.Identity.Endpoints.Host.Entry;
 
 if (!ArgumentParser.TryParse(args, out var mode, out var error))
 {
@@ -19,7 +19,7 @@ await ApiHostRunner.PrepareAsync(app);
 await app.RunAsync();
 return 0;
 
-namespace OmidBank.AdminPanel.Endpoints.Host
+namespace OmidBank.BackOffice.Identity.Endpoints.Host
 {
     public partial class Program
     {

@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.IntegrationTest.Infrastructure;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>The JSON of Common's <c>Result&lt;T&gt;</c>, as a client reads it.</summary>
 public sealed class ApiResult<T>

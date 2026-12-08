@@ -1,29 +1,29 @@
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.MappingProfiles.Roles;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelSessions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Permissions;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Roles;
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Roles.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Abstractions;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelSessions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.Permissions;
-using OmidBank.AdminPanel.Core.Domain.Roles;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Core.DomainService.PanelSessions;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
-using OmidBank.AdminPanel.Core.DomainService.Policies;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.MappingProfiles.Roles;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Roles.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
+using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.DomainService.PanelSessions;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
 using OmidBank.Common.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Roles;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Roles;
 
 /// <summary>
 /// Tabs «مدیریت مجوزها» and «مدیریت گروه‌ها». Membership belongs to <see cref="PanelUser"/>, so adding users in the
@@ -227,19 +227,19 @@ public class RoleService(
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
     private static Result<RoleDetailResponse> NotFound() =>
-        ServiceResults.NotFound<RoleDetailResponse>(AdminPanelErrorCodes.RoleNotFound, AdminPanelErrorMessages.RoleNotFound);
+        ServiceResults.NotFound<RoleDetailResponse>(BackOfficeIdentityErrorCodes.RoleNotFound, BackOfficeIdentityErrorMessages.RoleNotFound);
 
     private static Result<RoleDetailResponse> PermissionNotFound() =>
-        ServiceResults.NotFound<RoleDetailResponse>(AdminPanelErrorCodes.PermissionNotFound, AdminPanelErrorMessages.PermissionNotFound);
+        ServiceResults.NotFound<RoleDetailResponse>(BackOfficeIdentityErrorCodes.PermissionNotFound, BackOfficeIdentityErrorMessages.PermissionNotFound);
 
     private static Result<RoleDetailResponse> UserNotFound() =>
-        ServiceResults.NotFound<RoleDetailResponse>(AdminPanelErrorCodes.PanelUserNotFound, AdminPanelErrorMessages.PanelUserNotFound);
+        ServiceResults.NotFound<RoleDetailResponse>(BackOfficeIdentityErrorCodes.PanelUserNotFound, BackOfficeIdentityErrorMessages.PanelUserNotFound);
 
     /// <summary>«نام نقش تکراری است…» or the same message for a group.</summary>
     private static Result<RoleDetailResponse> TitleDuplicated(ERoleKind kind) =>
-        ServiceResults.Duplicated<RoleDetailResponse>(AdminPanelErrorCodes.RoleDuplicated,
-            kind == ERoleKind.Group ? AdminPanelErrorMessages.GroupTitleDuplicated : AdminPanelErrorMessages.RoleTitleDuplicated);
+        ServiceResults.Duplicated<RoleDetailResponse>(BackOfficeIdentityErrorCodes.RoleDuplicated,
+            kind == ERoleKind.Group ? BackOfficeIdentityErrorMessages.GroupTitleDuplicated : BackOfficeIdentityErrorMessages.RoleTitleDuplicated);
 
     private static Result<RoleDetailResponse> Failed(BusinessException exception) =>
-        ServiceResults.Failed<RoleDetailResponse>(exception, AdminPanelErrorCodes.RoleRejected);
+        ServiceResults.Failed<RoleDetailResponse>(exception, BackOfficeIdentityErrorCodes.RoleRejected);
 }

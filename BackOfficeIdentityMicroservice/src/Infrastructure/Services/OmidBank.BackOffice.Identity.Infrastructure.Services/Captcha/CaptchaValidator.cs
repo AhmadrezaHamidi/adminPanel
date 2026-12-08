@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Caching.Distributed;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
 
-namespace OmidBank.AdminPanel.Infrastructure.Services.Captcha;
+namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
 
 /// <summary>One use: the stored answer is removed before it is compared (pentest WSTG-AUTH-02).</summary>
 public sealed class CaptchaValidator(IDistributedCache cache) : ICaptchaValidator

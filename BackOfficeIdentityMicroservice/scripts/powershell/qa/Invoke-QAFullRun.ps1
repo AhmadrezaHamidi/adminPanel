@@ -2,7 +2,7 @@
   اجرای کامل QA از طریق Kong، به ترتیب درست، با یک خلاصه در آخر. PowerShell 5.1 و 7 سازگار.
 
   پیش‌نیاز (محیط تست محلی، نه Stage/Prod):
-    cd AdminPanelMicroservice
+    cd BackOfficeIdentityMicroservice
     docker compose -f docker-compose.yml -f docker-compose.two-instances.yml up -d --build
   دیتابیس تازه باشد (panel.owner با رمز اولیه Change1234). کپچا با docker exec از کانتینر Redis خوانده می‌شود.
 
@@ -12,7 +12,7 @@
   -From 5: از مجموعهٔ پنجم شروع کن (مثلاً وقتی ساخت نقش‌ها و رمز panel.owner قبلاً انجام شده).
   -ResetKong: بین مجموعه‌ها کانتینر Kong را restart می‌کند تا شمارنده‌های rate limit (سقف ساعتی ورود 600) صفر شوند.
   بدون آن، اجرای پشت‌سرهم ممکن است به 429 بخورد.
-  idle timeout جدا است (AdminPanel باید با Login__IdleTimeoutMinutes=1 اجرا شود):
+  idle timeout جدا است (BackOfficeIdentity باید با Login__IdleTimeoutMinutes=1 اجرا شود):
     .\Test-QAGateway.ps1 -OwnerPassword <رمز> -Sections idle -IdleMinutes 1
     ..\Test-IdleTimeout.ps1 -BaseUrl http://localhost:8000/gateway/adminpanel -UserName panel.owner -Password <رمز> -CaptchaFromRedis -OtpCode 123456 -IdleMinutes 1
 #>
@@ -65,7 +65,7 @@ $gw = $Gateway.TrimEnd('/')
 Run "01-setup-roles-users" (Join-Path $ps "New-PanelRolesAndUsers.ps1") @("-BaseUrl", "$gw/gateway/adminpanel", "-UserName", $OwnerUser, "-Password", $OwnerInitialPassword, "-NewPassword", $OwnerNewPassword, "-OtpCode", $OtpCode, "-CaptchaFromRedis")
 Run "02-kong-gateway" (Join-Path $ps "Test-KongGateway.ps1") @("-GatewayUrl", $gw)
 Run "03-logout-two-instances" (Join-Path $ps "Test-LogoutTwoInstances.ps1") @("-GatewayUrl", $gw, "-Password", $OwnerNewPassword, "-OtpCode", $OtpCode, "-CaptchaFromRedis", "-RedisContainer", $RedisContainer)
-Run "04-facility-contracts-e2e" (Join-Path $fc "Test-FacilityContractsE2E.ps1") @("-AdminPanelUrl", "$gw/gateway/adminpanel", "-ContractsUrl", "$gw/gateway/facility-contracts", "-CaptchaFromRedis", "-OtpCode", $OtpCode)
+Run "04-facility-contracts-e2e" (Join-Path $fc "Test-FacilityContractsE2E.ps1") @("-BackOfficeIdentityUrl", "$gw/gateway/adminpanel", "-ContractsUrl", "$gw/gateway/facility-contracts", "-CaptchaFromRedis", "-OtpCode", $OtpCode)
 $qa = Join-Path $here "Test-QAGateway.ps1"
 $common = @("-Gateway", $gw, "-OwnerUser", $OwnerUser, "-OwnerPassword", $OwnerNewPassword, "-OtpCode", $OtpCode, "-RedisContainer", $RedisContainer)
 Run "05-qa-functional" $qa ($common + @("-Sections", "edge,auth,authz,permissions,roles,branches,applications,users,escalation,revocation,contracts,sample,paging,events,concurrency,envelope", "-OutFile", (Join-Path $OutDir "qa-functional.json")))

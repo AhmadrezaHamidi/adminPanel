@@ -1,8 +1,8 @@
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Abstractions;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
 
 /// <summary>
 /// Panel login in two steps (pentest WSTG-AUTH-06):

@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.Permissions.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions.Exceptions;
 using OmidBank.Common.Text;
 
-namespace OmidBank.AdminPanel.Core.Domain.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 
 /// <summary>
 /// دسترسی (Aggregate Root؛ تب «مدیریت دسترسی‌ها»، جایگزین PanelMenu قدیمی): کوچک‌ترین واحد مجوز.

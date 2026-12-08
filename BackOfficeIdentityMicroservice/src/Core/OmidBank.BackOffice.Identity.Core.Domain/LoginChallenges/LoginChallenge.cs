@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
-using OmidBank.AdminPanel.Core.Domain.Common;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 
-namespace OmidBank.AdminPanel.Core.Domain.LoginChallenges;
+namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 
 /// <summary>
 /// مرحله دوم ورود با کد پیامکی (پنتست WSTG-AUTH-06). مرحله رمز یک challenge باز می‌کند (<c>BusinessId</c> آن همان

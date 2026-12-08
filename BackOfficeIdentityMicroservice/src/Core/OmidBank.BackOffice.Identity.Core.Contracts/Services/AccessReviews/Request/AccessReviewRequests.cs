@@ -1,7 +1,7 @@
 using OmidBank.Common.Requests;
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.AccessReviews.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.AccessReviews.Request;
 
 public record OpenAccessReviewRequest : BaseRequest
 {

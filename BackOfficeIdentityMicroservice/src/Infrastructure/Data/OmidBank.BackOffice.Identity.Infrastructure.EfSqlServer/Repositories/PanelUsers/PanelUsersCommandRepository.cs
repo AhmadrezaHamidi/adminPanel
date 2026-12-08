@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.PanelUsers;
-using OmidBank.AdminPanel.Core.Domain.PanelUsers;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.PanelUsers.MappingProfile;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.MappingProfile;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.PanelUsers;
 
 public class PanelUsersCommandRepository(AppDbContext dbContext, AggregateTracker tracker) : IPanelUsersCommandRepository
 {

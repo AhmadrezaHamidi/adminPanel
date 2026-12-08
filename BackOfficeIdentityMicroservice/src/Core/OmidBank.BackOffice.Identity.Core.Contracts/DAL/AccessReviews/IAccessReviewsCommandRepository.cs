@@ -1,6 +1,6 @@
-using OmidBank.AdminPanel.Core.Domain.AccessReviews;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 
-namespace OmidBank.AdminPanel.Core.Contracts.DAL.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.DAL.AccessReviews;
 
 public interface IAccessReviewsCommandRepository
 {

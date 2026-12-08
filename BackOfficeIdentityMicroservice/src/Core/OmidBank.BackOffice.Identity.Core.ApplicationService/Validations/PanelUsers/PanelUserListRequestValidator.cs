@@ -1,8 +1,8 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
 using OmidBank.Common.Validations;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.PanelUsers;
 
 public sealed class PanelUserListRequestValidator : AbstractValidator<PanelUserListRequest>
 {

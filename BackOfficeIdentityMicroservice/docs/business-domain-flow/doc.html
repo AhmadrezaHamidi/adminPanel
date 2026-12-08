@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>AdminPanel: Business، Domain و Flow</title>
+<title>BackOfficeIdentity: Business، Domain و Flow</title>
 <style>
 @font-face { font-family: Vazir; font-weight: 400; src: url(vazir-400.ttf); }
 @font-face { font-family: Vazir; font-weight: 700; src: url(vazir-700.ttf); }
@@ -34,13 +34,13 @@ pre.mermaid { visibility: hidden; }
 </head>
 <body>
 
-<h1>AdminPanel: Business، مدل‌های Domain و Flow هر Endpoint</h1>
-<div class="meta">سرویس‌های <span class="en">OmidBank.AdminPanel</span> و <span class="en">OmidBank.ResourceSample</span> · شاخهٔ v3 (PR #51، #52) + PR #53 (ابطال فوری) + PR #54 (حذف تأیید دو نفره، لاگ کار ادمین) · ۱۴۰۵/۰۹/۱۰ (2026-12-01)</div>
+<h1>BackOfficeIdentity: Business، مدل‌های Domain و Flow هر Endpoint</h1>
+<div class="meta">سرویس‌های <span class="en">OmidBank.BackOffice.Identity</span> و <span class="en">OmidBank.ResourceSample</span> · شاخهٔ v3 (PR #51، #52) + PR #53 (ابطال فوری) + PR #54 (حذف تأیید دو نفره، لاگ کار ادمین) · ۱۴۰۵/۰۹/۱۰ (2026-12-01)</div>
 
-<div class="box">این سند از روی کد نهایی نوشته شده و این بار کد واقعاً <b>Build و تست</b> شده است: AdminPanel با ۲۶۶ تست سبز (بعد از PR #54)، سرویس نمونه با ۲۵ تست سبز که ۳ تای آن با Redis واقعی اجرا شد (PR #52). Migrationها هم با مدل یکی هستند (<span class="en">has-pending-model-changes</span>: بدون تغییر).</div>
+<div class="box">این سند از روی کد نهایی نوشته شده و این بار کد واقعاً <b>Build و تست</b> شده است: BackOfficeIdentity با ۲۶۶ تست سبز (بعد از PR #54)، سرویس نمونه با ۲۵ تست سبز که ۳ تای آن با Redis واقعی اجرا شد (PR #52). Migrationها هم با مدل یکی هستند (<span class="en">has-pending-model-changes</span>: بدون تغییر).</div>
 
-<h2>۱. Business: AdminPanel چه کاری می‌کند</h2>
-<p>AdminPanel مرکز هویت و دسترسی پنل‌های بانک است. کاربر پنل یک بار در AdminPanel وارد می‌شود و با توکنی که می‌گیرد سراغ سرویس‌های دیگر (Facility، سرویس نمونه و ...) می‌رود. هر سرویس فقط از AdminPanel می‌پرسد «این توکن مال کیست، چه کلیدهایی دارد و چه داده‌ای را می‌بیند».</p>
+<h2>۱. Business: BackOfficeIdentity چه کاری می‌کند</h2>
+<p>BackOfficeIdentity مرکز هویت و دسترسی پنل‌های بانک است. کاربر پنل یک بار در BackOfficeIdentity وارد می‌شود و با توکنی که می‌گیرد سراغ سرویس‌های دیگر (Facility، سرویس نمونه و ...) می‌رود. هر سرویس فقط از BackOfficeIdentity می‌پرسد «این توکن مال کیست، چه کلیدهایی دارد و چه داده‌ای را می‌بیند».</p>
 <table>
 <tr><th>نقش</th><th>کار</th></tr>
 <tr><td>کاربر پنل</td><td>ورود دو مرحله‌ای (رمز + کد پیامکی)، تغییر رمز خودش، کار با سرویس‌ها با توکن</td></tr>
@@ -69,8 +69,8 @@ pre.mermaid { visibility: hidden; }
 <div class="diagram"><pre class="mermaid" data-size="small">
 flowchart TB
   FE["Frontend / مرورگر"] -->|HTTPS| KONG["Kong Gateway<br/>CORS · rate limit · headers"]
-  KONG -->|/api/v1/authentication ...| AP["AdminPanel<br/>.NET 10 · DDD"]
-  KONG -->|/api/v1/reports · /api/v1/me| RS["ResourceSample<br/>OmidBank.AdminPanel.Client"]
+  KONG -->|/api/v1/authentication ...| AP["BackOfficeIdentity<br/>.NET 10 · DDD"]
+  KONG -->|/api/v1/reports · /api/v1/me| RS["ResourceSample<br/>OmidBank.BackOffice.Identity.Client"]
   AP --> SQL[("SQL Server<br/>schema admin")]
   AP --> SMS["SMS"]
   AP --> SHK["Shahkar"]
@@ -79,14 +79,14 @@ flowchart TB
   RS <-->|"L2 cache + pub/sub"| REDIS
   AP -. "sessions:revoked (PR #53)" .-> REDIS
 </pre></div>
-<div class="cap">شکل ۱: سرویس‌ها؛ توکن را AdminPanel می‌دهد و سرویس‌های دیگر آن را با کش Redis اعتبارسنجی می‌کنند.</div>
+<div class="cap">شکل ۱: سرویس‌ها؛ توکن را BackOfficeIdentity می‌دهد و سرویس‌های دیگر آن را با کش Redis اعتبارسنجی می‌کنند.</div>
 
 <div class="diagram"><pre class="mermaid">
 sequenceDiagram
   autonumber
   participant U as Browser
   participant K as Kong
-  participant A as AdminPanel
+  participant A as BackOfficeIdentity
   participant R as ResourceSample
   participant C as Redis
   U->>K: GET authentication/captcha
@@ -383,10 +383,10 @@ flowchart LR
 </pre></div>
 
 <h2 class="page">۶. سرویس نمونه (ResourceSample) و کتابخانهٔ مشترک</h2>
-<p>کتابخانهٔ <span class="en">OmidBank.AdminPanel.Client</span> را هر سرویسی با یک خط اضافه می‌کند: <span class="en">AddAdminPanelAuthentication(configuration)</span> و روی هر Endpoint <span class="en">.RequirePermission("key")</span>.</p>
+<p>کتابخانهٔ <span class="en">OmidBank.BackOffice.Identity.Client</span> را هر سرویسی با یک خط اضافه می‌کند: <span class="en">AddBackOfficeIdentityAuthentication(configuration)</span> و روی هر Endpoint <span class="en">.RequirePermission("key")</span>.</p>
 <div class="diagram"><pre class="mermaid">
 flowchart TD
-  A([Request]) --> B{{token in Bearer<br/>or AdminPanel.Token cookie?}}
+  A([Request]) --> B{{token in Bearer<br/>or BackOfficeIdentity.Token cookie?}}
   B -- no --> U401[401]
   B -- yes --> C{{local JWT check<br/>HS256 · iss · aud · exp}}
   C -- fail --> U401
@@ -394,7 +394,7 @@ flowchart TD
   D -- hit --> P
   D -- miss --> E{{L2 Redis 30s<br/>key SHA256 token+UA}}
   E -- hit --> P
-  E -- miss --> F[GET AdminPanel panel-access/me<br/>timeout 2s/5s · 2 retry · circuit breaker<br/>one call per key at a time]
+  E -- miss --> F[GET BackOfficeIdentity panel-access/me<br/>timeout 2s/5s · 2 retry · circuit breaker<br/>one call per key at a time]
   F -- 5xx / timeout --> U503[503 + Retry-After<br/>not cached]
   F -- 401/403 --> DEN[cache Denied] --> U401
   F -- 200 --> SET[cache access<br/>tag panel-user:id] --> P
@@ -417,17 +417,17 @@ flowchart TD
 <h3>نتیجهٔ اجرای واقعی</h3>
 <table>
 <tr><th>سناریو</th><th>نتیجه</th></tr>
-<tr><td>درخواست اول (cache miss)</td><td>۲۰۰ در ۵۷۰ms، یک تماس با AdminPanel</td></tr>
+<tr><td>درخواست اول (cache miss)</td><td>۲۰۰ در ۵۷۰ms، یک تماس با BackOfficeIdentity</td></tr>
 <tr><td>درخواست‌های بعدی</td><td>۲۰۰ در ۴ تا ۹ms، بدون تماس</td></tr>
-<tr><td>۲۰ درخواست هم‌زمان با یک توکن</td><td>یک تماس با AdminPanel</td></tr>
+<tr><td>۲۰ درخواست هم‌زمان با یک توکن</td><td>یک تماس با BackOfficeIdentity</td></tr>
 <tr><td>دو نمونه از سرویس با یک Redis</td><td>نمونهٔ دوم از L2 می‌خواند، بدون تماس</td></tr>
 <tr><td>توکن جعلی، منقضی یا با issuer دیگر</td><td>۴۰۱ بدون هیچ تماسی</td></tr>
-<tr><td>AdminPanel خاموش</td><td>۵۰۳ (۱ تلاش + ۲ retry)، بعد از برگشت خودکار ۲۰۰</td></tr>
+<tr><td>BackOfficeIdentity خاموش</td><td>۵۰۳ (۱ تلاش + ۲ retry)، بعد از برگشت خودکار ۲۰۰</td></tr>
 <tr><td>پیام ابطال روی Redis</td><td>هر دو نمونه کش را پاک کردند و درخواست بعدی ۴۰۱ شد</td></tr>
 <tr><td>محتوای Redis</td><td>توکن خام در هیچ کلید یا مقداری نیست</td></tr>
 </table>
 
-<div class="box"><b>ابطال فوری (PR #53):</b> هر بار که نشستی در AdminPanel بسته می‌شود (خروج، ورود جدید، تغییر یا ریست رمز، غیرفعال‌سازی، تغییر نقش، ادمین)، رویداد <span class="en">PanelSessionEnded</span> بعد از SaveChanges شناسهٔ کاربر را روی <span class="en">admin-panel:sessions:revoked</span> منتشر می‌کند و همهٔ نمونه‌های سرویس‌ها کش او را پاک می‌کنند. اگر Redis در دسترس نباشد، سقف تأخیر ۳۰ ثانیه است.</div>
+<div class="box"><b>ابطال فوری (PR #53):</b> هر بار که نشستی در BackOfficeIdentity بسته می‌شود (خروج، ورود جدید، تغییر یا ریست رمز، غیرفعال‌سازی، تغییر نقش، ادمین)، رویداد <span class="en">PanelSessionEnded</span> بعد از SaveChanges شناسهٔ کاربر را روی <span class="en">admin-panel:sessions:revoked</span> منتشر می‌کند و همهٔ نمونه‌های سرویس‌ها کش او را پاک می‌کنند. اگر Redis در دسترس نباشد، سقف تأخیر ۳۰ ثانیه است.</div>
 
 <!-- npm i mermaid@11.4.1 در همین پوشه، بعد: node render.js $PWD/doc.html $PWD/../adminpanel-business-domain-flow.fa.pdf -->
 <script src="node_modules/mermaid/dist/mermaid.min.js"></script>

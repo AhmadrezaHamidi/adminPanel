@@ -1,6 +1,6 @@
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
+namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Request;
 
 public record BranchListRequest : PagedRequest
 {

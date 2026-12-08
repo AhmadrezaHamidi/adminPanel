@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Applications;
-using OmidBank.AdminPanel.Core.Domain.Applications;
-using OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Applications.MappingProfile;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Applications;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications.MappingProfile;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Repositories.Applications;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Applications;
 
 public class ApplicationsCommandRepository(AppDbContext dbContext) : IApplicationsCommandRepository
 {

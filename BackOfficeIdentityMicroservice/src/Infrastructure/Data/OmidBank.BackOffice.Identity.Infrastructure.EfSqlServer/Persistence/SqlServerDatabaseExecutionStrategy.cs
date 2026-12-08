@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Persistence;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
 
 public sealed class SqlServerDatabaseExecutionStrategy(
     ExecutionStrategyDependencies dependencies,

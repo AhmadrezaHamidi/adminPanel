@@ -1,7 +1,7 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.PanelUsers;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.PanelUsers;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.PanelUsers;
 
 public sealed class UpdatePanelUserCommandValidator : AbstractValidator<UpdatePanelUserCommand>
 {

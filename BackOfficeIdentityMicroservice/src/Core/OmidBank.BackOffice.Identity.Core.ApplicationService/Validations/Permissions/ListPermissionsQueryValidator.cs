@@ -1,7 +1,7 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.Permissions;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Permissions;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Permissions;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.Permissions;
 
 public sealed class ListPermissionsQueryValidator : AbstractValidator<ListPermissionsQuery>
 {

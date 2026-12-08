@@ -1,4 +1,4 @@
-namespace OmidBank.AdminPanel.Infrastructure.EfSqlServer.Entities.Permissions;
+namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions;
 
 public class PermissionEntity : IHasBusinessId
 {

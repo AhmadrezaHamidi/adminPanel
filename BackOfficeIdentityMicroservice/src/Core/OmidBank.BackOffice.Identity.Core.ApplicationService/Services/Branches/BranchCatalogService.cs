@@ -1,17 +1,17 @@
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.ApplicationService.Services.Common;
-using OmidBank.AdminPanel.Core.Contracts.DAL.Branches;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Abstractions;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Branches.Response;
-using OmidBank.AdminPanel.Core.Domain.Branches;
-using OmidBank.AdminPanel.Core.Domain.Common.Exceptions;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Branches;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Branches.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.Branches;
+using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 using OmidBank.Common.Exceptions;
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Services.Branches;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Branches;
 
 /// <summary>فهرست مرجع شعب: ثبت، تغییر نام، فعال/غیرفعال، فهرست (همان الگوی ApplicationCatalogService).</summary>
 public class BranchCatalogService(
@@ -110,12 +110,12 @@ public class BranchCatalogService(
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 
     private static Result<BranchResponse> NotFound() =>
-        ServiceResults.NotFound<BranchResponse>(AdminPanelErrorCodes.BranchNotFound, AdminPanelErrorMessages.BranchNotFound);
+        ServiceResults.NotFound<BranchResponse>(BackOfficeIdentityErrorCodes.BranchNotFound, BackOfficeIdentityErrorMessages.BranchNotFound);
 
     private static Result<BranchResponse> Duplicated() =>
-        ServiceResults.Duplicated<BranchResponse>(AdminPanelErrorCodes.BranchDuplicated,
-            AdminPanelErrorMessages.BranchCodeDuplicated);
+        ServiceResults.Duplicated<BranchResponse>(BackOfficeIdentityErrorCodes.BranchDuplicated,
+            BackOfficeIdentityErrorMessages.BranchCodeDuplicated);
 
     private static Result<BranchResponse> Failed(BusinessException exception) =>
-        ServiceResults.Failed<BranchResponse>(exception, AdminPanelErrorCodes.BranchRejected);
+        ServiceResults.Failed<BranchResponse>(exception, BackOfficeIdentityErrorCodes.BranchRejected);
 }

@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
-using OmidBank.AdminPanel.Core.Domain.Applications.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.Applications.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
 using OmidBank.Common.Text;
 
-namespace OmidBank.AdminPanel.Core.Domain.Applications;
+namespace OmidBank.BackOffice.Identity.Core.Domain.Applications;
 
 /// <summary>
 /// برنامه‌ای (سامانه‌ای) که کاربر پنل برای آن تعریف شده است، مثل <c>facility</c>. <see cref="Name"/> کلید ثابت و یکتا

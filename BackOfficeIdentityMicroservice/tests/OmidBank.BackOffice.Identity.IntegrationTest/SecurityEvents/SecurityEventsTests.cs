@@ -1,17 +1,17 @@
 using System.Net;
 using Microsoft.Data.SqlClient;
 using OmidBank.Common.Models.Read.Results;
-using OmidBank.AdminPanel.Core.Contracts.Services.PanelUsers.Response;
-using OmidBank.AdminPanel.Core.Contracts.Services.SecurityEvents.Response;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.SecurityEvents;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.SecurityEvents;
 
 /// <summary>ListSecurityEventsQuery, the admin action log (AdminActionAuditFilter) and the append-only table (LOG-03).</summary>
-public class SecurityEventsTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class SecurityEventsTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task Admin_action_is_logged_with_its_actor_target_and_masked_input()
@@ -71,7 +71,7 @@ public class SecurityEventsTests(AdminPanelApiFactory factory) : ApiTest(factory
     public async Task List_refuses_an_invalid_page()
     {
         (await Admin.GetAsync<PagedResponse<SecurityEventResponse>>($"{Routes.SecurityEvents}?page=0"))
-            .ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Theory]

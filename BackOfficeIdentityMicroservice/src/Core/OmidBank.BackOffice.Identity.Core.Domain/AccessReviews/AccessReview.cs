@@ -1,8 +1,8 @@
-using OmidBank.AdminPanel.Core.Domain.AccessReviews.Exceptions;
-using OmidBank.AdminPanel.Core.Domain.Common;
+using OmidBank.BackOffice.Identity.Core.Domain.AccessReviews.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
 using OmidBank.Common.Text;
 
-namespace OmidBank.AdminPanel.Core.Domain.AccessReviews;
+namespace OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 
 /// <summary>
 /// Template: periodic access review (certification). A review opens with a snapshot of (user, role) memberships and

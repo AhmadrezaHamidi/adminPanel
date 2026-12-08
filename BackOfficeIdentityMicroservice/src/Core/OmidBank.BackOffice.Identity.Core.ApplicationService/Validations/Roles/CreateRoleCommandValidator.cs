@@ -1,7 +1,7 @@
 using FluentValidation;
-using OmidBank.AdminPanel.Core.ApplicationService.CQS.Roles;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.CQS.Roles;
 
-namespace OmidBank.AdminPanel.Core.ApplicationService.Validations.Roles;
+namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Validations.Roles;
 
 public sealed class CreateRoleCommandValidator : AbstractValidator<CreateRoleCommand>
 {

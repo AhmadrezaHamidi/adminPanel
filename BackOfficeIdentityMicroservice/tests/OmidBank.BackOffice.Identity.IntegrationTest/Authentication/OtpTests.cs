@@ -1,16 +1,16 @@
 using System.Net;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Request;
-using OmidBank.AdminPanel.Core.Contracts.Services.Authentication.Response;
-using OmidBank.AdminPanel.Core.Domain.LoginChallenges;
-using OmidBank.AdminPanel.Core.Domain.SecurityEvents;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
-using OmidBank.AdminPanel.IntegrationTest.Infrastructure;
-using OmidBank.AdminPanel.Resource.Globals.Errors;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
+using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
+using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
 
-namespace OmidBank.AdminPanel.IntegrationTest.Authentication;
+namespace OmidBank.BackOffice.Identity.IntegrationTest.Authentication;
 
 /// <summary>LoginOtpCommand and ResendLoginOtpCommand: the SMS step of the login (AUTH-06).</summary>
-public class OtpTests(AdminPanelApiFactory factory) : ApiTest(factory)
+public class OtpTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
 {
     [Theory]
     [InlineData("000000")]
@@ -19,7 +19,7 @@ public class OtpTests(AdminPanelApiFactory factory) : ApiTest(factory)
     {
         var (client, tracker, userId) = await CodeSentAsync();
 
-        (await Auth.VerifyOtpAsync(client, tracker, code)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.OtpWrong);
+        (await Auth.VerifyOtpAsync(client, tracker, code)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.OtpWrong);
         (await SecurityEventsAsync(ESecurityEventType.OtpFailed, userId)).Should().ContainSingle();
     }
 
@@ -30,7 +30,7 @@ public class OtpTests(AdminPanelApiFactory factory) : ApiTest(factory)
         for (var i = 1; i < LoginChallenge.MaxFails; i++)
             await Auth.VerifyOtpAsync(client, tracker, "000000");
 
-        (await Auth.VerifyOtpAsync(client, tracker, "000000")).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.OtpLocked);
+        (await Auth.VerifyOtpAsync(client, tracker, "000000")).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.OtpLocked);
         (await Auth.VerifyOtpAsync(client, tracker)).Status.Should().Be(HttpStatusCode.BadRequest);
     }
 
@@ -40,7 +40,7 @@ public class OtpTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var (client, tracker, _) = await CodeSentAsync();
         (await Auth.VerifyOtpAsync(client, tracker)).ShouldSucceed();
 
-        (await Auth.VerifyOtpAsync(client, tracker)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
+        (await Auth.VerifyOtpAsync(client, tracker)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class OtpTests(AdminPanelApiFactory factory) : ApiTest(factory)
         var client = Anonymous();
         var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
 
-        (await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
+        (await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
     }
 
     [Fact]
@@ -77,14 +77,14 @@ public class OtpTests(AdminPanelApiFactory factory) : ApiTest(factory)
     {
         var (client, tracker, _) = await CodeSentAsync();
 
-        (await Auth.VerifyOtpAsync(client, tracker, "123456789")).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await Auth.VerifyOtpAsync(client, tracker, "123456789")).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     [Fact]
     public async Task Unknown_tracker_is_an_expired_login()
     {
-        (await Auth.VerifyOtpAsync(Anonymous(), Guid.NewGuid())).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
-        (await Resend(Anonymous(), Guid.NewGuid())).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
+        (await Auth.VerifyOtpAsync(Anonymous(), Guid.NewGuid())).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
+        (await Resend(Anonymous(), Guid.NewGuid())).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
     }
 
     [Fact]
@@ -92,13 +92,13 @@ public class OtpTests(AdminPanelApiFactory factory) : ApiTest(factory)
     {
         var (client, tracker, _) = await CodeSentAsync();
 
-        (await Resend(client, tracker)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.LoginRejected);
+        (await Resend(client, tracker)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
     }
 
     [Fact]
     public async Task Resend_needs_a_tracker()
     {
-        (await Resend(Anonymous(), Guid.Empty)).ShouldFail(HttpStatusCode.BadRequest, AdminPanelErrorCodes.RequestInvalid);
+        (await Resend(Anonymous(), Guid.Empty)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
     }
 
     /// <summary>A user with a permanent password whose code has just been sent.</summary>

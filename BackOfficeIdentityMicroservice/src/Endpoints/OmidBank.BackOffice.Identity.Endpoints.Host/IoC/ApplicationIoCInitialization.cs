@@ -1,10 +1,10 @@
-using OmidBank.AdminPanel.Core.Contracts.Services.Common.Abstractions;
-using OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
-using OmidBank.AdminPanel.Endpoints.WebApi.Controllers.Common;
-using OmidBank.AdminPanel.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Endpoints.Host.HealthCheck;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Controllers.Common;
+using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 using OmidBank.Common.Requests;
 
-namespace OmidBank.AdminPanel.Endpoints.Host.IoC;
+namespace OmidBank.BackOffice.Identity.Endpoints.Host.IoC;
 
 public static class ApplicationIoCInitialization
 {
@@ -45,7 +45,7 @@ public static class ApplicationIoCInitialization
                 // هر کار ادمین (غیر GET) لاگ امنیتی AdminAction می‌خورد.
                 options.Filters.Add<AdminActionAuditFilter>();
             })
-            .AddApplicationPart(typeof(AdminPanelServiceController).Assembly)
+            .AddApplicationPart(typeof(BackOfficeIdentityServiceController).Assembly)
             .AddNewtonsoftJson();
         return services;
     }
