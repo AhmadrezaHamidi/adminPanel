@@ -8,9 +8,18 @@ namespace OmidBank.FacilityContracts.Api.Contracts;
 /// </summary>
 internal sealed class SampleFacilityContractSource : IFacilityContractSource
 {
-    private static readonly FacilityType[] Types = [new("NEGIN-OMID", "نگین امید"), new("NEGIN-ZARRIN", "نگین زرین")];
+    private static readonly FacilityType[] Types =
+        [new("NEGIN-OMID", "نگین امید"), new("NEGIN-ZARRIN", "نگین زرین"), new("NEGIN-MISAGH", "نگین میثاق")];
 
-    private static readonly Branch[] Branches = [new("001", "شعبه مرکزی"), new("002", "شعبه ونک"), new("110", "شعبه اصفهان")];
+    private static readonly Branch[] Branches =
+        [new("001", "شعبه مرکزی"), new("002", "شعبه ونک"), new("110", "شعبه اصفهان"), new("210", "شعبه شیراز")];
+
+    private static readonly (string First, string Last)[] People =
+    [
+        ("محمد", "حسینی"), ("زهرا", "محمدی"), ("رضا", "کاظمی"), ("فاطمه", "موسوی"), ("حسین", "جعفری"),
+        ("نرگس", "رحیمی"), ("امیر", "صادقی"), ("لیلا", "نوری"), ("مهدی", "قاسمی"), ("سمیرا", "اکبری"),
+        ("حمید", "شریفی"), ("الهام", "فراهانی")
+    ];
 
     internal static readonly FacilityContract[] Rows =
     [
@@ -18,8 +27,33 @@ internal sealed class SampleFacilityContractSource : IFacilityContractSource
         Row("c-2", "0012345678", "09120000001", "علی", "رضایی", "F-1002", 1, 0, 300_000_000m, "CN-1002"),
         Row("c-3", "0012345678", "09120000001", "علی", "رضایی", "F-1003", 0, 2, 200_000_000m, "CN-1003"),
         Row("c-4", "0098765432", "09120000002", "مریم", "احمدی", "F-2001", 1, 1, 750_000_000m, "CN-2001"),
-        Row("c-5", "1234567890", "09120000003", "سارا", "کریمی", "F-3001", 0, 2, 120_000_000m, "CN-3001")
+        Row("c-5", "1234567890", "09120000003", "سارا", "کریمی", "F-3001", 0, 2, 120_000_000m, "CN-3001"),
+        .. Generated()
     ];
+
+    /// <summary>
+    /// ۳۰ قرارداد دیگر برای نمایش فیلترها و صفحه‌بندی: ۱۲ نفر، چهار شعبه، سه نوع تسهیلات؛ بعضی افراد چند قرارداد
+    /// (برای «دانلود همه»). همیشه همان داده (بدون Random) تا تست‌ها و دمو قابل تکرار باشند.
+    /// </summary>
+    private static IEnumerable<FacilityContract> Generated()
+    {
+        for (var i = 0; i < 30; i++)
+        {
+            var person = i % People.Length;
+            var number = 4001 + i;
+            yield return Row($"c-{6 + i}", NationalCodeOf(person), $"0935{1000000 + person * 7919:D7}",
+                People[person].First, People[person].Last, $"F-{number}", i % Types.Length, (i + i / 4) % Branches.Length,
+                (50 + (i * 37 % 20) * 25) * 10_000_000m, $"CN-{number}");
+        }
+    }
+
+    /// <summary>کد ملی ساختگی ولی با رقم کنترل درست.</summary>
+    private static string NationalCodeOf(int person)
+    {
+        var body = $"{200_000_001 + person * 13_579:D9}";
+        var sum = body.Select((c, i) => (c - '0') * (10 - i)).Sum() % 11;
+        return body + (sum < 2 ? sum : 11 - sum);
+    }
 
     public Task<ContractPage> SearchAsync(ContractQuery q, CancellationToken ct)
     {

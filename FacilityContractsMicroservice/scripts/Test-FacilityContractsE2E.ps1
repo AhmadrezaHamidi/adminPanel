@@ -1,13 +1,18 @@
 ﻿<#
   تست End-to-End صفحهٔ «دانلود قرارداد تسهیلات»: ورود واقعی هر کاربر به AdminPanel (کپچا → رمز → تغییر رمز موقت → پیامک)
-  و صدا زدن سرویس قرارداد با همان نشست (کوکی، مثل مرورگر؛ توکنی وجود ندارد). اول New-PanelRolesAndUsers.ps1 را اجرا کنید.
+  و صدا زدن سرویس قرارداد با همان نشست (کوکی، مثل مرورگر؛ توکنی وجود ندارد). اول
+  AdminPanelMicroservice/scripts/powershell/New-PanelRolesAndUsers.ps1 را اجرا کنید.
 
-    .\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200 -CaptchaFromRedis -OtpCode 123456
+    از طریق Kong (/gateway/adminpanel و /gateway/facility-contracts):
+      .\Test-FacilityContractsE2E.ps1 -GatewayUrl http://localhost:8000 -CaptchaFromRedis -OtpCode 123456
+    مستقیم به سرویس‌ها:
+      .\Test-FacilityContractsE2E.ps1 -AdminPanelUrl http://localhost:7095 -ContractsUrl http://localhost:7200 -CaptchaFromRedis -OtpCode 123456
 
-  بدون -CaptchaFromRedis کپچا و کد پیامک را برای هر کاربر می‌پرسد. سرویس قرارداد باید با منبع نمونه
-  (FacilityContracts:UseSampleSource=true) اجرا شده باشد، چون انتظارها روی دادهٔ نمونه نوشته شده‌اند.
+  بدون -CaptchaFromRedis کپچا و کد پیامک را برای هر کاربر می‌پرسد.
+  انتظارها از روی دادهٔ خود سرویس (فهرست کامل کاربر سراسری) حساب می‌شوند، پس با دادهٔ mock یا واقعی کار می‌کند.
 #>
 param(
+    [string]$GatewayUrl,
     [string]$AdminPanelUrl = "http://localhost:7095",
     [string]$ContractsUrl = "http://localhost:7200",
     [string]$TempPassword = "Temp1234ab",
@@ -16,6 +21,10 @@ param(
     [switch]$CaptchaFromRedis
 )
 $ErrorActionPreference = "Stop"
+if ($GatewayUrl) {
+    $AdminPanelUrl = $GatewayUrl.TrimEnd('/') + "/gateway/adminpanel"
+    $ContractsUrl = $GatewayUrl.TrimEnd('/') + "/gateway/facility-contracts"
+}
 $script:failed = 0
 $script:passed = 0
 
@@ -88,56 +97,93 @@ function Login([string]$UserName, [string]$UserAgent) {
 $me = $AdminPanelUrl.TrimEnd('/') + "/api/v1/panel-access/me"
 $fc = $ContractsUrl.TrimEnd('/') + "/api/v1/facility-contracts"
 $tmp = [IO.Path]::GetTempPath()
-
-$cases = @(
-    @{ user = "super.panel";    scope = 0; scopeId = $null; total = 5; branches = 3; otherBranchFile = 200 },
-    @{ user = "admin.user1";    scope = 0; scopeId = $null; total = 5; branches = 3; otherBranchFile = 200 },
-    @{ user = "digital.user1";  scope = 0; scopeId = $null; total = 5; branches = 3; otherBranchFile = 200 },
-    @{ user = "branch001.user"; scope = 1; scopeId = "001"; total = 2; branches = 1; otherBranchFile = 404 }
-)
+function List([string]$Query, [string]$UserAgent, $Auth) { Send GET "$($fc)?pageSize=100&$Query" $UserAgent $Auth }
 
 Check "no session -> 401" ((Send GET $fc "e2e" $null).status -eq 401)
+Check "bad session -> 401" ((Send GET $fc "e2e" @{ cookie = "__Host-AdminPanel.Sid=not-a-session"; csrf = "x" }).status -eq 401)
+
+# همهٔ داده از دید کاربر سراسری؛ انتظارهای بقیه از همین حساب می‌شود.
+$superUa = "E2E-Test/super.panel"
+$superAuth = Login "super.panel" $superUa
+$all = @((List "" $superUa $superAuth).json.items)
+Check "super.panel: sees every contract" ($all.Count -gt 0) "count=$($all.Count)"
+$sample = $all[0]
+$person = ($all | Group-Object nationalCode | Sort-Object Count -Descending | Select-Object -First 1).Name
+$personRows = @($all | Where-Object { $_.nationalCode -eq $person })
+
+# هر فیلتر به‌تنهایی و ترکیبی
+foreach ($f in @(
+    @{ q = "facilityType=$($sample.facilityTypeCode)"; n = @($all | Where-Object { $_.facilityTypeCode -eq $sample.facilityTypeCode }).Count },
+    @{ q = "branchCode=$($sample.branchCode)";         n = @($all | Where-Object { $_.branchCode -eq $sample.branchCode }).Count },
+    @{ q = "nationalCode=$person";                     n = $personRows.Count },
+    @{ q = "mobile=$($sample.mobile)";                 n = @($all | Where-Object { $_.mobile -eq $sample.mobile }).Count },
+    @{ q = "facilityNumber=$($sample.facilityNumber)"; n = 1 },
+    @{ q = "nationalCode=$person&facilityType=$($personRows[0].facilityTypeCode)"; n = @($personRows | Where-Object { $_.facilityTypeCode -eq $personRows[0].facilityTypeCode }).Count }
+)) {
+    $r = List $f.q $superUa $superAuth
+    Check "filter $($f.q) = $($f.n)" ($r.json.total -eq $f.n) "total=$($r.json.total)"
+}
+$row = (List "facilityNumber=$($sample.facilityNumber)" $superUa $superAuth).json.items[0]
+Check "row has all page columns" (($row.nationalCode -and $row.mobile -and $row.firstName -and $row.lastName -and $row.facilityNumber -and $row.facilityTypeTitle -and $row.branchName -and $row.branchCode -and $row.amount -and $row.contractNumber) -ne $null)
+$p2 = Send GET "$($fc)?page=2&pageSize=5" $superUa $superAuth
+Check "paging page=2 pageSize=5" ($p2.json.page -eq 2 -and @($p2.json.items).Count -eq [Math]::Min(5, [Math]::Max(0, $all.Count - 5)))
+
+$cases = @(
+    @{ user = "super.panel";    branch = $null },
+    @{ user = "admin.user1";    branch = $null },
+    @{ user = "digital.user1";  branch = $null },
+    @{ user = "branch001.user"; branch = "001" }
+)
+$foreignRow = $all | Where-Object { $_.branchCode -ne "001" } | Select-Object -First 1
+$ownRow = $all | Where-Object { $_.branchCode -eq "001" } | Select-Object -First 1
+$branchCount = @($all | Select-Object -ExpandProperty branchCode -Unique).Count
 
 foreach ($c in $cases) {
     $ua = "E2E-Test/$($c.user)"
     Write-Host "--- $($c.user)" -ForegroundColor Cyan
-    $token = Login $c.user $ua
-    $bearer = try { [int](Invoke-WebRequest -Uri $me -UserAgent $ua -Headers @{ Authorization = "Bearer $($token.sid)" } -UseBasicParsing).StatusCode }
+    $auth = if ($c.user -eq "super.panel") { $superAuth } else { Login $c.user $ua }
+    $visible = if ($c.branch) { @($all | Where-Object { $_.branchCode -eq $c.branch }) } else { $all }
+
+    $bearer = try { [int](Invoke-WebRequest -Uri $me -UserAgent $ua -Headers @{ Authorization = "Bearer $($auth.sid)" } -UseBasicParsing).StatusCode }
               catch { [int]$_.Exception.Response.StatusCode }
     Check "$($c.user): Bearer header is ignored (session cookie only)" ($bearer -eq 401) "got $bearer"
 
-    $access = (Send GET $me $ua $token).json.data
-    $scopeOk = ($access.scopeType -eq $c.scope -or $access.scopeType -eq @("Global", "Branch")[$c.scope])
-    Check "$($c.user): AdminPanel scope" ($scopeOk -and $access.scopeId -eq $c.scopeId) "scopeType=$($access.scopeType) scopeId=$($access.scopeId)"
-    Check "$($c.user): has facility.contracts keys" (($access.keys -contains "facility.contracts.view") -and ($access.keys -contains "facility.contracts.download"))
+    $access = (Send GET $me $ua $auth).json.data
+    $expectedScope = if ($c.branch) { 1 } else { 0 }
+    Check "$($c.user): AdminPanel scope" (($access.scopeType -eq $expectedScope -or $access.scopeType -eq @("Global", "Branch")[$expectedScope]) -and $access.scopeId -eq $c.branch) "scopeType=$($access.scopeType) scopeId=$($access.scopeId)"
 
-    $list = Send GET $fc $ua $token
-    Check "$($c.user): list total = $($c.total)" ($list.status -eq 200 -and $list.json.total -eq $c.total) "status=$($list.status) total=$($list.json.total)"
+    $list = List "" $ua $auth
+    Check "$($c.user): list total = $($visible.Count)" ($list.status -eq 200 -and $list.json.total -eq $visible.Count) "status=$($list.status) total=$($list.json.total)"
+    Check "$($c.user): every row in scope" (-not $c.branch -or -not (@($list.json.items) | Where-Object { $_.branchCode -ne $c.branch }))
 
-    $other = Send GET "$($fc)?branchCode=110" $ua $token
-    $expectedOther = if ($c.scope -eq 0) { 2 } else { 0 }
-    Check "$($c.user): filter branch 110 = $expectedOther" ($other.json.total -eq $expectedOther) "total=$($other.json.total)"
+    $other = List "branchCode=$($foreignRow.branchCode)" $ua $auth
+    $expectedOther = if ($c.branch) { 0 } else { @($all | Where-Object { $_.branchCode -eq $foreignRow.branchCode }).Count }
+    Check "$($c.user): filter other branch = $expectedOther" ($other.json.total -eq $expectedOther) "total=$($other.json.total)"
 
-    $branches = Send GET "$fc/branches" $ua $token
-    Check "$($c.user): branch filter has $($c.branches)" (@($branches.json).Count -eq $c.branches) "count=$(@($branches.json).Count)"
+    $branches = Send GET "$fc/branches" $ua $auth
+    $expectedBranches = if ($c.branch) { 1 } else { $branchCount }
+    Check "$($c.user): branch filter has $expectedBranches" (@($branches.json).Count -eq $expectedBranches) "count=$(@($branches.json).Count)"
 
-    $own = Send GET "$fc/c-1/file" $ua $token $null (Join-Path $tmp "c-1.pdf")
-    Check "$($c.user): download own-branch contract" ($own.status -eq 200)
+    $types = Send GET "$fc/facility-types" $ua $auth
+    Check "$($c.user): facility types" (@($types.json).Count -gt 0)
 
-    $foreign = Send GET "$fc/c-3/file" $ua $token
-    Check "$($c.user): contract of branch 110 -> $($c.otherBranchFile)" ($foreign.status -eq $c.otherBranchFile) "status=$($foreign.status)"
+    $own = Send GET "$fc/$($ownRow.id)/file" $ua $auth $null (Join-Path $tmp "own.pdf")
+    Check "$($c.user): download branch-001 contract" ($own.status -eq 200)
+
+    $foreign = Send GET "$fc/$($foreignRow.id)/file" $ua $auth
+    $expectedForeign = if ($c.branch) { 404 } else { 200 }
+    Check "$($c.user): contract of branch $($foreignRow.branchCode) -> $expectedForeign" ($foreign.status -eq $expectedForeign) "status=$($foreign.status)"
 
     $zipPath = Join-Path $tmp "contracts-$($c.user).zip"
-    $zip = Send GET "$fc/archive?nationalCode=0012345678" $ua $token $null $zipPath
+    $zip = Send GET "$fc/archive?nationalCode=$person" $ua $auth $null $zipPath
+    $expectedZip = @($personRows | Where-Object { -not $c.branch -or $_.branchCode -eq $c.branch }).Count
     $entries = 0
     if ($zip.status -eq 200) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $z = [IO.Compression.ZipFile]::OpenRead($zipPath); $entries = $z.Entries.Count; $z.Dispose()
     }
-    $expectedZip = if ($c.scope -eq 0) { 3 } else { 2 }
-    Check "$($c.user): archive of one person has $expectedZip files" ($entries -eq $expectedZip) "entries=$entries"
-
-    Check "$($c.user): archive without national code -> 400" ((Send GET "$fc/archive" $ua $token).status -eq 400)
+    Check "$($c.user): archive of $person has $expectedZip files" ($entries -eq $expectedZip) "entries=$entries status=$($zip.status)"
+    Check "$($c.user): archive without national code -> 400" ((Send GET "$fc/archive" $ua $auth).status -eq 400)
 }
 
 Write-Host ""

@@ -15,20 +15,53 @@ public class ContractEndpointTests
     private sealed record BranchItem(string Code, string Name, string Display);
 
     [Theory]
-    [InlineData(PanelScope.Global, null, "", 5)]                 // ادمین / شعبهٔ دیجیتال
-    [InlineData(PanelScope.Global, null, "?branchCode=001", 2)]
-    [InlineData(PanelScope.Branch, "110", "", 2)]                // کاربر شعبه: فقط شعبهٔ خودش
-    [InlineData(PanelScope.Branch, "110", "?branchCode=001", 0)] // دستکاری فیلتر شعبه
-    [InlineData(PanelScope.Branch, null, "", 0)]                 // نقش شعبه بدون کد شعبه
-    [InlineData(PanelScope.Company, "C-1", "", 0)]
-    public async Task List_is_limited_to_the_users_scope(PanelScope scope, string? scopeId, string query, int expected)
+    [InlineData(PanelScope.Global, null, null)]       // ادمین / شعبهٔ دیجیتال
+    [InlineData(PanelScope.Global, null, "001")]
+    [InlineData(PanelScope.Branch, "110", null)]      // کاربر شعبه: فقط شعبهٔ خودش
+    [InlineData(PanelScope.Branch, "110", "001")]     // دستکاری فیلتر شعبه
+    [InlineData(PanelScope.Branch, null, null)]       // نقش شعبه بدون کد شعبه
+    [InlineData(PanelScope.Company, "C-1", null)]
+    public async Task List_is_limited_to_the_users_scope(PanelScope scope, string? scopeId, string? branchFilter)
     {
+        var rows = SampleFacilityContractSource.Rows;
+        var expected = scope switch
+        {
+            PanelScope.Global => rows.Count(r => branchFilter is null || r.BranchCode == branchFilter),
+            PanelScope.Branch when scopeId is not null && (branchFilter is null || branchFilter == scopeId) =>
+                rows.Count(r => r.BranchCode == scopeId),
+            _ => 0
+        };
         var (app, client) = ContractsApp.For(scope, scopeId, keys: All);
         using (app)
         {
-            var page = await client.GetFromJsonAsync<PageDto>("api/v1/facility-contracts" + query);
+            var page = await client.GetFromJsonAsync<PageDto>(
+                "api/v1/facility-contracts?pageSize=100" + (branchFilter is null ? "" : "&branchCode=" + branchFilter));
             Assert.Equal(expected, page!.Total);
             Assert.All(page.Items, c => Assert.True(scope == PanelScope.Global || c.BranchCode == scopeId));
+        }
+    }
+
+    [Fact]
+    public void Sample_data_covers_every_branch_and_type()
+    {
+        var rows = SampleFacilityContractSource.Rows;
+        Assert.True(rows.Length >= 30);
+        Assert.Equal(4, rows.Select(r => r.BranchCode).Distinct().Count());
+        Assert.Equal(3, rows.Select(r => r.FacilityTypeCode).Distinct().Count());
+        Assert.Equal(rows.Length, rows.Select(r => r.Id).Distinct().Count());
+        Assert.Contains(rows.GroupBy(r => r.NationalCode), g => g.Count() > 1);
+    }
+
+    [Fact]
+    public async Task Paging_returns_the_requested_page()
+    {
+        var (app, client) = ContractsApp.For(PanelScope.Global, null, keys: All);
+        using (app)
+        {
+            var page = await client.GetFromJsonAsync<PageDto>("api/v1/facility-contracts?page=2&pageSize=10");
+            Assert.Equal(SampleFacilityContractSource.Rows.Length, page!.Total);
+            Assert.Equal(10, page.Items.Count);
+            Assert.Equal(SampleFacilityContractSource.Rows[10].Id, page.Items[0].Id);
         }
     }
 
@@ -127,7 +160,7 @@ public class ContractEndpointTests
     }
 
     [Theory]
-    [InlineData(PanelScope.Global, null, 3)]
+    [InlineData(PanelScope.Global, null, 4)]
     [InlineData(PanelScope.Branch, "002", 1)]
     public async Task Branch_filter_shows_code_and_name(PanelScope scope, string? scopeId, int expected)
     {
