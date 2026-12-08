@@ -4,7 +4,7 @@ namespace OmidBank.Common.Iran;
 
 public static class MobileNumber
 {
-    /// <summary>«۰۹۱۲…»، «+98912…» یا «98912…» ← «0912…». null یعنی نامعتبر.</summary>
+    /// <summary>Normalizes "۰۹۱۲…", "+98912…" or "98912…" to "0912…"; null when invalid.</summary>
     public static string? Normalize(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;

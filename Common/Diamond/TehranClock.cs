@@ -1,6 +1,6 @@
-namespace OmidBank.Diamond.Common;
+namespace OmidBank.Common.Diamond;
 
-/// <summary>«امروز» به وقت تهران (سررسید اقساط و جریمهٔ روزانه بر اساس روز تقویمی ایران است).</summary>
+/// <summary>"Today" in Tehran time: due dates and daily penalties follow the Iranian calendar day.</summary>
 public static class TehranClock
 {
     private static readonly TimeZoneInfo Tehran = FindTehran();

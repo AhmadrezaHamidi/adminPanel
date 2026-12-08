@@ -1,12 +1,11 @@
 namespace OmidBank.Common.Iran;
 
-/// <summary>شبا: ۲۴ رقم پس از IR با کنترل mod 97 («شماره شبا معتبر نیست.» در فیگما).</summary>
+/// <summary>Sheba (Iranian IBAN): 24 digits after IR, checked with mod 97.</summary>
 public static class ShebaRule
 {
     /// <summary>
-    /// The 24 digits of a sheba as DayaToken takes it: accepts it with or without the "IR" prefix, with spaces or Persian digits.
+    /// The 24 digits of a sheba: accepts it with or without the "IR" prefix, with spaces or Persian digits.
     /// </summary>
-    /// <remarks>۲۴ رقم شبا به شکلی که دایادیاموند می‌گیرد؛ با یا بدون پیشوند IR، با فاصله یا رقم فارسی پذیرفته می‌شود.</remarks>
     public static string Normalize(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;
@@ -19,7 +18,7 @@ public static class ShebaRule
     public static bool IsValid(string? digits)
     {
         if (digits is not { Length: 24 } || !digits.All(char.IsAsciiDigit)) return false;
-        // IR = 18 27؛ چهار کاراکتر اول (IRkk) به انتها می‌رود.
+        // IR = 18 27; the first four characters (IRkk) move to the end.
         var rearranged = digits[2..] + "1827" + digits[..2];
         var remainder = 0;
         foreach (var ch in rearranged) remainder = (remainder * 10 + (ch - '0')) % 97;

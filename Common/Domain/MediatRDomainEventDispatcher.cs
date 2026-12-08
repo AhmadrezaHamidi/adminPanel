@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace OmidBank.Common.Domain;
 
 /// <summary>
-/// Template: publishes each event as <see cref="DomainEventNotification{TEvent}"/>. The change is already saved, so a
+/// publishes each event as <see cref="DomainEventNotification{TEvent}"/>. The change is already saved, so a
 /// failing handler is logged and does not fail the request.
 /// </summary>
 public sealed class MediatRDomainEventDispatcher(IPublisher publisher, ILogger<MediatRDomainEventDispatcher> logger)

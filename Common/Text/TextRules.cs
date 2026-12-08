@@ -1,12 +1,12 @@
 namespace OmidBank.Common.Text;
 
-/// <summary>قواعد مشترک فیلدهای متنی اختیاری دامنه.</summary>
+/// <summary>Shared rules for optional domain text fields.</summary>
 public static class TextRules
 {
-    /// <summary>متن Trim‌شده، یا <c>null</c> برای ورودی خالی یا فقط فاصله.</summary>
+    /// <summary>The trimmed text, or <c>null</c> for empty or whitespace input.</summary>
     public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>متن اختیاری Trim‌شده که از <paramref name="maxLength"/> بلندتر نیست؛ وگرنه خطای <paramref name="tooLong"/> پرتاب می‌شود.</summary>
+    /// <summary>The trimmed optional text when it is at most <paramref name="maxLength"/> long; otherwise throws <paramref name="tooLong"/>.</summary>
     public static string? Optional(string? value, int maxLength, Func<Exception> tooLong)
     {
         var text = Clean(value);
