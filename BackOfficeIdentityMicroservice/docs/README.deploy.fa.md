@@ -53,6 +53,10 @@
 | `Login:MaxSessions` | `1` | | نشست هم‌زمان هر کاربر. |
 | `Login:SessionLifetimeHours` | پیشنهاد `8` تا `12` (الان `24`) | | عمر مطلق نشست. |
 | `Login:IdleTimeoutMinutes` | `15` | | `0` یعنی خاموش؛ خاموش نکنید. |
+| `Login:OtpMaxWrongCodes` | `10` | | کد پیامکی اشتباه هر کاربر (در همهٔ challengeها) که در پنجرهٔ زیر قفل می‌کند؛ `0` یعنی خاموش. |
+| `Login:OtpWrongCodesWindowMinutes` | `60` | | پنجرهٔ شمارش کد اشتباه از اولین اشتباه. |
+| `Login:OtpLockMinutes` | `30` | | مدت قفل مرحلهٔ پیامکی کاربر، حتی با رمز درست. |
+| `Login:OtpMaxSmsPerDay` | `10` | | سقف پیامک کد ورود هر کاربر در روز (تاریخ محلی سرور)؛ `0` یعنی خاموش. |
 | `RateLimiting:LoginPerMinute` | `100` | | سقف داخل سرویس برای هر IP، پشت سقف Kong. |
 | `Password:MaxAgeDays` | `90` | | |
 | `Captcha:Length` / `Captcha:ExpireSeconds` | `5` / `120` | | |
