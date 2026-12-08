@@ -39,9 +39,9 @@ internal static class Make
     {
         admin ??= PanelUser.Register(UserName.Of("qa.signed.in"), NationalCode.Of("0013542419"), Msisdn.Of("09129876543"),
             new PanelUserDetails(null, null, null, null, null), PlainPassword.Of(TemporaryPassword), Hasher, Now);
-        users.RetrieveAsync(admin.BusinessId, Arg.Any<CancellationToken>()).Returns(admin);
+        users.RetrieveAsync(admin.Id, Arg.Any<CancellationToken>()).Returns(admin);
         var context = Substitute.For<IRequestContext>();
-        context.CurrentUserId.Returns(admin.BusinessId);
+        context.CurrentUserId.Returns(admin.Id);
         return new AccessAuthority(context, users, roles, permissionsQuery ?? Substitute.For<IPermissionsQueryRepository>());
     }
 }

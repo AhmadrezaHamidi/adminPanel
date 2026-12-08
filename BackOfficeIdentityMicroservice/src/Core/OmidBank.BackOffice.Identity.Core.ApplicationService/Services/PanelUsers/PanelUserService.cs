@@ -264,7 +264,7 @@ public class PanelUserService(
         try
         {
             if (!allowSelf)
-                AccessAuthorityPolicy.EnsureNotSelf(actor.Id, user.BusinessId);
+                AccessAuthorityPolicy.EnsureNotSelf(actor.Id, user.Id);
             AccessAuthorityPolicy.EnsureMayManage(actor.Keys, await authority.KeysOfAsync(user, now, ct));
 
             var failure = await change(user, now, actor);
