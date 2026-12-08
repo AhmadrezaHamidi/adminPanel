@@ -15,8 +15,10 @@ namespace OmidBank.BackOffice.Identity.Client;
 /// <item>خطای BackOfficeIdentity کش نمی‌شود؛ درخواست بعدی دوباره امتحان می‌کند.</item>
 /// <item>پیام لغو نشست فقط شناسهٔ کاربر را دارد و شناسهٔ نشست چیزی از کاربر نمی‌گوید، پس برچسب از قبل معلوم نیست:
 /// زمان لغو هر کاربر نگه داشته می‌شود و هر مدخل آن کاربر که قبل از آن ساخته شده، کنار گذاشته و دوباره پرسیده می‌شود.</item>
-/// <item>زمان پایان نشست را این سرویس نمی‌داند؛ نشست منقضی حداکثر <see cref="BackOfficeIdentityAuthOptions.CacheSeconds"/> ثانیه
-/// بیشتر از کش جواب می‌گیرد (مثل خروجی که پیام لغوش نرسد).</item>
+/// <item>کش از نشست بیشتر عمر نمی‌کند: BackOfficeIdentity می‌گوید نشست چند ثانیهٔ دیگر تمام می‌شود
+/// (<see cref="PanelAccess.SessionExpiresInSeconds"/>)؛ از آن لحظه مدخل کنار گذاشته و دوباره پرسیده می‌شود (جواب: 401).</item>
+/// <item>idle timeout و خروجی که پیام لغوش نرسد حداکثر <see cref="BackOfficeIdentityAuthOptions.CacheSeconds"/> ثانیه دیرتر
+/// دیده می‌شوند.</item>
 /// </list>
 /// </summary>
 public sealed class PanelAccessCache(
@@ -38,10 +40,11 @@ public sealed class PanelAccessCache(
         var key = KeyOf(sessionId, clientUserAgent);
 
         var result = await GetOrResolveAsync(key, sessionId, clientUserAgent, correlationId, entry, ct);
-        if (!IsRevoked(result))
+        if (!IsRevoked(result) && !IsPastSessionEnd(result))
             return result;
 
-        // ساخته‌شده پیش از لغو نشست‌های این کاربر: از L1 و L2 پاک کن و دوباره از BackOfficeIdentity بپرس.
+        // ساخته‌شده پیش از لغو نشست‌های این کاربر، یا نشست به پایان عمرش رسیده: از L1 و L2 پاک کن و دوباره از
+        // BackOfficeIdentity بپرس.
         await cache.RemoveAsync(key, ct);
         return await GetOrResolveAsync(key, sessionId, clientUserAgent, correlationId, entry, ct);
     }
@@ -74,6 +77,10 @@ public sealed class PanelAccessCache(
 
     private bool IsRevoked(CachedAccess cached) =>
         cached.Access is { } access && _revokedAt.TryGetValue(access.UserId, out var at) && cached.CreatedAt <= at;
+
+    private bool IsPastSessionEnd(CachedAccess cached) =>
+        cached.Access is { SessionExpiresInSeconds: int seconds }
+        && clock.GetUtcNow() >= cached.CreatedAt.AddSeconds(seconds);
 
     internal static string KeyOf(string sessionId, string clientUserAgent)
     {

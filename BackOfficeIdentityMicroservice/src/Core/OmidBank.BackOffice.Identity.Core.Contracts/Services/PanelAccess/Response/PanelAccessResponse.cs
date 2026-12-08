@@ -27,4 +27,11 @@ public sealed class PanelAccessResponse
     public IReadOnlyList<string> Keys { get; set; } = [];
 
     public bool MustChangePassword { get; set; }
+
+    /// <summary>
+    /// Seconds until the session's absolute end (PanelSession.ExpiresAt). Services that cache this answer
+    /// (OmidBank.BackOffice.Identity.Client) stop using it then, so a cache never outlives the session. Seconds, not a
+    /// date, so the services' time zone does not matter.
+    /// </summary>
+    public int SessionExpiresInSeconds { get; set; }
 }
