@@ -45,6 +45,15 @@ public static class ErrorEnvelope
         return app;
     }
 
+    /// <summary>
+    /// QA ENV-03/ENV-04: a body that does not bind (malformed JSON, wrong type) answers 400 in the same envelope as
+    /// every other error, without the JSON parser's message (it named the parser, the path and the position).
+    /// </summary>
+    public static IMvcBuilder AddBadInputEnvelope(this IMvcBuilder mvc) =>
+        mvc.ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = _ =>
+            new BadRequestObjectResult(Result<object>.Failure(EErrorCategory.Validation,
+                BackOfficeIdentityErrorCodes.RequestInvalid, BackOfficeIdentityErrorMessages.RequestInvalid)));
+
     /// <summary>Serialized with the controllers' own Newtonsoft settings, so the shape matches their responses.</summary>
     private static Task WriteAsync(HttpContext context, int status, EErrorCategory category, string code, string message)
     {

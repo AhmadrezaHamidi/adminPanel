@@ -22,7 +22,9 @@ public sealed record BranchCode
 
     /// <summary>فیلد اختیاری: ورودی خالی <c>null</c> است؛ وگرنه Trim و حداکثر <see cref="MaxLength"/> کاراکتر.</summary>
     public static BranchCode? OfOptional(string? value) =>
-        TextRules.Optional(value, MaxLength, () => new BranchCodeTooLongException()) is { } code ? new BranchCode(code) : null;
+        TextRules.Optional(PlainText.Ensure(value), MaxLength, () => new BranchCodeTooLongException()) is { } code
+            ? new BranchCode(code)
+            : null;
 
     /// <summary>بازسازی از دیتابیس؛ هنگام ذخیره بررسی شده. <c>internal</c> برای لایه EF و تست‌ها.</summary>
     internal static BranchCode Reconstitute(string value) => new(value);

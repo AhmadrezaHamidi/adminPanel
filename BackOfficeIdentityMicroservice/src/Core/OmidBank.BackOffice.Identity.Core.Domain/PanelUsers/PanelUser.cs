@@ -123,6 +123,7 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
         ArgumentNullException.ThrowIfNull(mobile);
         ArgumentNullException.ThrowIfNull(temporaryPassword);
         ArgumentNullException.ThrowIfNull(hasher);
+        EnsureNotUserName(temporaryPassword, userName);
 
         var user = new PanelUser
         {
@@ -332,6 +333,7 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
     /// <summary>ریست رمز توسط ادمین: کاربر باید در ورود بعدی رمز جدید انتخاب کند. بستن نشست‌ها با لایه Application است.</summary>
     public void ResetPassword(PlainPassword temporaryPassword, IPasswordHasher hasher, DateTime now)
     {
+        EnsureNotUserName(temporaryPassword, UserName);
         RememberCurrentPassword();
         PasswordHash = hasher.Hash(temporaryPassword);
         MustChangePassword = true;
@@ -486,6 +488,7 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
     private void SetNewPassword(PlainPassword newPassword, IPasswordHasher hasher, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(newPassword);
+        EnsureNotUserName(newPassword, UserName);
         // The current password and the previous ones in the history (the last 5 together) cannot come back.
         if (hasher.Verify(newPassword.Value, PasswordHash) || _passwordHistory.Any(old => hasher.Verify(newPassword.Value, old)))
             throw new PasswordReusedException();
@@ -496,6 +499,13 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
         PasswordChangedAt = now;
         ModifiedAt = now;
         _events.Raise(new PasswordChanged(Id, now));
+    }
+
+    /// <summary>QA AUT-17: a password that contains the user name (any case) is the first thing an attacker tries.</summary>
+    private static void EnsureNotUserName(PlainPassword password, UserName userName)
+    {
+        if (password.Value.Contains(userName.Value, StringComparison.OrdinalIgnoreCase))
+            throw new PasswordContainsUserNameException();
     }
 
     private void RememberCurrentPassword()
@@ -510,7 +520,7 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        FullName = TextRules.Optional(profile.FullName, FullNameMaxLength, () => new FullNameTooLongException());
+        FullName = TextRules.Optional(PlainText.Ensure(profile.FullName), FullNameMaxLength, () => new FullNameTooLongException());
         Email = Email.OfOptional(profile.Email);
         UserCode = TextRules.Clean(profile.UserCode) is { } code
             ? UserCodePattern().IsMatch(code) ? code : throw new UserCodeInvalidException()

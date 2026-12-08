@@ -18,17 +18,8 @@ public static class HealthCheckExtension
             ResponseWriter = async (context, report) =>
             {
                 context.Response.ContentType = "application/json";
-                var result = new
-                {
-                    status = report.Status.ToString(),
-                    checks = report.Entries.Select(e => new
-                    {
-                        name = e.Key,
-                        status = e.Value.Status.ToString(),
-                        duration = e.Value.Duration.ToString(),
-                        description = e.Value.Description
-                    })
-                };
+                // جزئیات هر check (نام، زمان، پیام پیکربندی) فقط در لاگ؛ این مسیر از Kong عمومی است.
+                var result = new { status = report.Status.ToString() };
 
                 await context.Response.WriteAsync(JsonConvert.SerializeObject(result), Encoding.UTF8);
             }

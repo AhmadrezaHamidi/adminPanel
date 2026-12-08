@@ -70,6 +70,13 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Resources {
             }
         }
 
+        /// <summary>نام و کد نباید نویسه‌های &lt; یا &gt; داشته باشند.</summary>
+        internal static string TextMarkupNotAllowedException {
+            get {
+                return ResourceManager.GetString("TextMarkupNotAllowedException", resourceCulture)!;
+            }
+        }
+
         /// <summary>نام کاربری باید ۳ تا ۵۰ نویسه و فقط حرف انگلیسی، رقم، نقطه، خط تیره یا زیرخط باشد.</summary>
         internal static string UserNameInvalidException {
             get {
@@ -137,6 +144,13 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Resources {
         internal static string PasswordReusedException {
             get {
                 return ResourceManager.GetString("PasswordReusedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>رمز عبور نباید نام کاربری را در خود داشته باشد.</summary>
+        internal static string PasswordContainsUserNameException {
+            get {
+                return ResourceManager.GetString("PasswordContainsUserNameException", resourceCulture)!;
             }
         }
 

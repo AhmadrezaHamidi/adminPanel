@@ -29,6 +29,7 @@ var domain = new Catalog(
         Error("NationalCodeInvalidException", "Common", Kind.Invalid, "کد ملی باید ۱۰ رقم و معتبر باشد."),
         Error("EmailInvalidException", "Common", Kind.Invalid, "ایمیل معتبر نیست."),
         Error("DeviceFingerprintInvalidException", "Common", Kind.Invalid, "اطلاعات دستگاه نامعتبر است."),
+        Error("TextMarkupNotAllowedException", "Common", Kind.Invalid, "نام و کد نباید نویسه‌های < یا > داشته باشند."),
 
         // Panel users (کاربران پنل)
         Error("UserNameInvalidException", "PanelUsers", Kind.Invalid, "نام کاربری باید ۳ تا ۵۰ نویسه و فقط حرف انگلیسی، رقم، نقطه، خط تیره یا زیرخط باشد."),
@@ -41,6 +42,7 @@ var domain = new Catalog(
         Error("PasswordWeakException", "PanelUsers", Kind.Invalid, "رمز عبور حداقل ۸ نویسه و شامل حرف و رقم باشد."),
         Error("PasswordCurrentWrongException", "PanelUsers", Kind.Rejected, "رمز عبور فعلی اشتباه است."),
         Error("PasswordReusedException", "PanelUsers", Kind.Rejected, "رمز جدید باید با رمز فعلی فرق داشته باشد."),
+        Error("PasswordContainsUserNameException", "PanelUsers", Kind.Invalid, "رمز عبور نباید نام کاربری را در خود داشته باشد."),
         Error("PasswordChangeNotRequiredException", "PanelUsers", Kind.Rejected, "تغییر رمز برای این کاربر لازم نیست."),
         Error("PanelUserInactiveException", "PanelUsers", Kind.Rejected, "کاربر غیرفعال است."),
         Error("PanelUserRolesRequiredException", "PanelUsers", Kind.Invalid, "نقش کاربر را انتخاب کنید."),

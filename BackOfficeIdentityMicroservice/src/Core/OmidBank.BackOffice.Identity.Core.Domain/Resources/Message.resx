@@ -25,6 +25,9 @@
   <data name="DeviceFingerprintInvalidException" xml:space="preserve">
     <value>اطلاعات دستگاه نامعتبر است.</value>
   </data>
+  <data name="TextMarkupNotAllowedException" xml:space="preserve">
+    <value>نام و کد نباید نویسه‌های &lt; یا &gt; داشته باشند.</value>
+  </data>
   <data name="UserNameInvalidException" xml:space="preserve">
     <value>نام کاربری باید ۳ تا ۵۰ نویسه و فقط حرف انگلیسی، رقم، نقطه، خط تیره یا زیرخط باشد.</value>
   </data>
@@ -54,6 +57,9 @@
   </data>
   <data name="PasswordReusedException" xml:space="preserve">
     <value>رمز جدید باید با رمز فعلی فرق داشته باشد.</value>
+  </data>
+  <data name="PasswordContainsUserNameException" xml:space="preserve">
+    <value>رمز عبور نباید نام کاربری را در خود داشته باشد.</value>
   </data>
   <data name="PasswordChangeNotRequiredException" xml:space="preserve">
     <value>تغییر رمز برای این کاربر لازم نیست.</value>
