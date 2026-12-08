@@ -26,16 +26,13 @@ public static class IoCInitialization
     /// <summary>
     /// The captcha answer must be readable by whichever instance gets the login, so stage/prod use Redis
     /// (ConnectionStrings:Redis). Without it the in-memory cache from Infrastructure.Services stays (one instance only),
-    /// which <see cref="RedisRequiredGuard"/> allows in Development and tests only.
+    /// which only Development allows: elsewhere ExternalServicesGuard refuses to start without ConnectionStrings:Redis.
     /// </summary>
     private static void AddDistributedCache(IServiceCollection services, IConfiguration configuration)
     {
         var redis = configuration.GetConnectionString("Redis");
         if (string.IsNullOrWhiteSpace(redis))
-        {
-            services.AddHostedService<RedisRequiredGuard>();
             return;
-        }
 
         // یک اتصال مشترک برای کپچا و انتشار بسته شدن نشست‌ها. AbortOnConnectFail=false: بدون Redis هم بالا می‌آید.
         var redisOptions = ConfigurationOptions.Parse(redis);

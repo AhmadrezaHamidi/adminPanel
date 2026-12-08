@@ -4,6 +4,6 @@ namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Ab
 
 public interface IOtpCodeGenerator
 {
-    /// <summary>A random 6-digit code; the fixed test code only in Development with Sms:TestMode.</summary>
+    /// <summary>A random 6-digit code; the fixed code 123456 only in Development (DevelopmentMocks).</summary>
     OtpCode Next();
 }

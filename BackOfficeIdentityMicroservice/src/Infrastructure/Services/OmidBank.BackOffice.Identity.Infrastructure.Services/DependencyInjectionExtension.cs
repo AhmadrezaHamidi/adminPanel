@@ -8,7 +8,6 @@ using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Options;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp;
-using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp.Options;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelSessions.Abstractions;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Passwords;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
@@ -28,7 +27,6 @@ public static class DependencyInjectionExtension
     /// </summary>
     public static IServiceCollection AddThirdPartyServices(this IServiceCollection services, IConfiguration config)
     {
-        services.Configure<OtpOptions>(config.GetSection(OtpOptions.SectionName));
         services.Configure<SmsOptions>(config.GetSection(SmsOptions.SectionName));
         services.Configure<ShahkarOptions>(config.GetSection(ShahkarOptions.SectionName));
         services.Configure<CaptchaOptions>(config.GetSection(CaptchaOptions.SectionName));
