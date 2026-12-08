@@ -6,7 +6,6 @@ public static class PermissionEntityProfile
 {
     public static Permission ToDomain(PermissionEntity entity) =>
         Permission.Reconstitute(
-            entity.Id,
             entity.BusinessId,
             entity.Key,
             entity.Title,
@@ -22,14 +21,14 @@ public static class PermissionEntityProfile
 
     public static PermissionEntity ToEntity(Permission model)
     {
-        var entity = new PermissionEntity { Id = model.Id, BusinessId = model.BusinessId };
+        var entity = new PermissionEntity { BusinessId = model.Id };
         Apply(entity, model);
         return entity;
     }
 
     public static void Apply(PermissionEntity entity, Permission model)
     {
-        entity.BusinessId = model.BusinessId;
+        entity.BusinessId = model.Id;
         entity.Key = model.Key;
         entity.Title = model.Title;
         entity.EnTitle = model.EnTitle;

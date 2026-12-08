@@ -13,7 +13,7 @@ public sealed class ApplicationResponse
 
     public static ApplicationResponse From(Application model) => new()
     {
-        Id = model.BusinessId,
+        Id = model.Id,
         ApplicationName = model.Name,
         Title = model.Title,
         IsActive = model.IsActive,

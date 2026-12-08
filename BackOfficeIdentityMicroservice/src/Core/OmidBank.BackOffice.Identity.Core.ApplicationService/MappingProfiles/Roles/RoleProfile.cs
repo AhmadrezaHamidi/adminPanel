@@ -7,7 +7,7 @@ public static class RoleProfile
 {
     public static RoleDetailResponse ToDetail(Role role, IReadOnlyList<string> userNames) => new()
     {
-        Id = role.BusinessId,
+        Id = role.Id,
         Kind = role.Kind,
         PersianTitle = role.PersianTitle,
         Title = role.Title,

@@ -14,7 +14,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 /// </list>
 /// </para>
 /// </summary>
-public partial class SecurityEvent : AggregateRoot<long>
+public partial class SecurityEvent : AggregateRoot<Guid>
 {
     public const int UserNameMaxLength = 50;
     public const int IpAddressMaxLength = 45;

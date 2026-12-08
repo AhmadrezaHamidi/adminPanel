@@ -15,7 +15,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 /// </list>
 /// </para>
 /// </summary>
-public class PanelSession : AggregateRoot<long>, IHasDomainEvents
+public class PanelSession : AggregateRoot<Guid>, IHasDomainEvents
 {
     private readonly DomainEvents _events = new();
 
@@ -32,7 +32,7 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
     /// </summary>
     public static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(1);
 
-    /// <summary>BusinessId کاربر صاحب نشست.</summary>
+    /// <summary>Id کاربر صاحب نشست.</summary>
     public Guid PanelUserId { get; private set; }
 
     /// <summary>هش توکن دسترسی؛ در هر درخواست با هش توکن رسیده مقایسه می‌شود.</summary>
@@ -96,8 +96,7 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
 
     /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static PanelSession Reconstitute(
-        long id,
-        Guid businessId,
+        Guid id,
         Guid panelUserId,
         TokenHash tokenHash,
         DeviceFingerprint device,
@@ -112,8 +111,7 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
         DateTime modifiedAt) =>
         new()
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             PanelUserId = panelUserId,
             TokenHash = tokenHash,
             Device = device,
@@ -186,7 +184,7 @@ public class PanelSession : AggregateRoot<long>, IHasDomainEvents
         EndReason = reason;
         EndedAt = now;
         ModifiedAt = now;
-        _events.Raise(new PanelSessionEnded(BusinessId, PanelUserId, reason, now));
+        _events.Raise(new PanelSessionEnded(Id, PanelUserId, reason, now));
         return true;
     }
 }

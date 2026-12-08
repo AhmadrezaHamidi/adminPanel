@@ -5,7 +5,7 @@ public class RolePermission
 {
     public long Id { get; private set; }
 
-    /// <summary>BusinessId دسترسی.</summary>
+    /// <summary>Id دسترسی.</summary>
     public Guid PermissionId { get; private set; }
 
     private RolePermission()

@@ -5,19 +5,19 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branc
 public static class BranchEntityProfile
 {
     public static Branch ToDomain(BranchEntity entity) =>
-        Branch.Reconstitute(entity.Id, entity.BusinessId, entity.Code, entity.Title, entity.IsActive,
+        Branch.Reconstitute(entity.BusinessId, entity.Code, entity.Title, entity.IsActive,
             entity.CreatedAt, entity.ModifiedAt);
 
     public static BranchEntity ToEntity(Branch model)
     {
-        var entity = new BranchEntity { Id = model.Id, BusinessId = model.BusinessId };
+        var entity = new BranchEntity { BusinessId = model.Id };
         Apply(entity, model);
         return entity;
     }
 
     public static void Apply(BranchEntity entity, Branch model)
     {
-        entity.BusinessId = model.BusinessId;
+        entity.BusinessId = model.Id;
         entity.Code = model.Code.Value;
         entity.Title = model.Title;
         entity.IsActive = model.IsActive;

@@ -94,7 +94,7 @@ public class PanelUserService(
                 && !string.Equals(request.UserName.Trim(), user.UserName.Value, StringComparison.Ordinal))
             {
                 var userName = UserName.Of(request.UserName);
-                if (await users.UserNameExistsAsync(userName.Normalized, user.BusinessId, ct))
+                if (await users.UserNameExistsAsync(userName.Normalized, user.Id, ct))
                     return Duplicated(BackOfficeIdentityErrorMessages.PanelUserUserNameDuplicated);
 
                 user.Rename(userName, now);
@@ -116,7 +116,7 @@ public class PanelUserService(
             if (nationalCode == user.NationalCode && mobile == user.Mobile)
                 return null;
 
-            var duplicate = await FindDuplicateAsync(null, nationalCode, mobile, user.BusinessId, ct);
+            var duplicate = await FindDuplicateAsync(null, nationalCode, mobile, user.Id, ct);
             if (duplicate is not null)
                 return duplicate;
 
@@ -153,7 +153,7 @@ public class PanelUserService(
             if (!isActive)
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.UserDeactivated, now, ct);
 
-            await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId, user.UserName.Value,
+            await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.Id, user.UserName.Value,
                 isActive ? "activated" : "deactivated", ct);
             return null;
         }, ct);
@@ -163,7 +163,7 @@ public class PanelUserService(
         {
             user.ResetPassword(PlainPassword.Of(request.NewPassword), hasher, now);
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordReset, now, ct);
-            await securityLog.AddAsync(ESecurityEventType.PasswordReset, true, user.BusinessId, user.UserName.Value, null, ct);
+            await securityLog.AddAsync(ESecurityEventType.PasswordReset, true, user.Id, user.UserName.Value, null, ct);
             return null;
         }, ct);
 
@@ -198,7 +198,7 @@ public class PanelUserService(
                 continue;
 
             await users.UpdateAsync(user, ct);
-            await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId, user.UserName.Value,
+            await securityLog.AddAsync(ESecurityEventType.UserStatusChanged, true, user.Id, user.UserName.Value,
                 $"suspended: no login for {maxIdle.TotalDays:0} days", ct);
             suspended++;
         }

@@ -89,7 +89,7 @@ public class PanelUserTests
 
         user.AssignRoles([role], null, Make.Now);
 
-        user.IsMemberOf(role.BusinessId).Should().BeTrue();
+        user.IsMemberOf(role.Id).Should().BeTrue();
         user.ResolveScope([role]).Should().Be(AccessScope.Global);
     }
 
@@ -155,7 +155,7 @@ public class PanelUserTests
 
         user.AssignRoles([Make.RoleOf(ERoleScope.Global)], null, Make.Now);
 
-        user.IsMemberOf(group.BusinessId).Should().BeTrue();
+        user.IsMemberOf(group.Id).Should().BeTrue();
         user.Roles.Should().HaveCount(2);
     }
 }

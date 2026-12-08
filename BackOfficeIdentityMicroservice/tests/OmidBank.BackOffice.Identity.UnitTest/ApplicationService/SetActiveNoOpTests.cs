@@ -53,14 +53,14 @@ public class SetActiveNoOpTests
         var user = Make.User();
         if (!active)
             user.Deactivate(Make.Now);
-        _users.RetrieveAsync(user.BusinessId, Arg.Any<CancellationToken>()).Returns(user);
+        _users.RetrieveAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
         return user;
     }
 
     private Permission StoredPermission(bool active)
     {
         var permission = Permission.Register(null, "فهرست کاربران", null, null, null, null, null, false, active, Make.Now);
-        _permissions.RetrieveAsync(permission.BusinessId, Arg.Any<CancellationToken>()).Returns(permission);
+        _permissions.RetrieveAsync(permission.Id, Arg.Any<CancellationToken>()).Returns(permission);
         return permission;
     }
 
@@ -69,7 +69,7 @@ public class SetActiveNoOpTests
     {
         var user = StoredUser(active: false);
 
-        var result = await _userService.SetActive(user.BusinessId, false, CancellationToken.None);
+        var result = await _userService.SetActive(user.Id, false, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         await _revoker.DidNotReceiveWithAnyArgs().EndAllAsync(default!, default, default, default);
@@ -82,7 +82,7 @@ public class SetActiveNoOpTests
     {
         var user = StoredUser(active: true);
 
-        var result = await _userService.SetActive(user.BusinessId, true, CancellationToken.None);
+        var result = await _userService.SetActive(user.Id, true, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         await _securityLog.DidNotReceiveWithAnyArgs().AddAsync(default, default, default, default, default, default);
@@ -93,12 +93,12 @@ public class SetActiveNoOpTests
     {
         var user = StoredUser(active: true);
 
-        var result = await _userService.SetActive(user.BusinessId, false, CancellationToken.None);
+        var result = await _userService.SetActive(user.Id, false, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         user.IsActive.Should().BeFalse();
         await _revoker.Received(1).EndAllAsync(user, ESessionEndReason.UserDeactivated, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
-        await _securityLog.Received(1).AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId,
+        await _securityLog.Received(1).AddAsync(ESecurityEventType.UserStatusChanged, true, user.Id,
             user.UserName.Value, "deactivated", Arg.Any<CancellationToken>());
     }
 
@@ -107,10 +107,10 @@ public class SetActiveNoOpTests
     {
         var user = StoredUser(active: false);
 
-        await _userService.SetActive(user.BusinessId, true, CancellationToken.None);
+        await _userService.SetActive(user.Id, true, CancellationToken.None);
 
         await _revoker.DidNotReceiveWithAnyArgs().EndAllAsync(default!, default, default, default);
-        await _securityLog.Received(1).AddAsync(ESecurityEventType.UserStatusChanged, true, user.BusinessId,
+        await _securityLog.Received(1).AddAsync(ESecurityEventType.UserStatusChanged, true, user.Id,
             user.UserName.Value, "activated", Arg.Any<CancellationToken>());
     }
 
@@ -119,7 +119,7 @@ public class SetActiveNoOpTests
     {
         var permission = StoredPermission(active: true);
 
-        var result = await _permissionService.SetActive(permission.BusinessId, true, CancellationToken.None);
+        var result = await _permissionService.SetActive(permission.Id, true, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         await _permissions.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
@@ -131,7 +131,7 @@ public class SetActiveNoOpTests
     {
         var permission = StoredPermission(active: true);
 
-        var result = await _permissionService.SetActive(permission.BusinessId, false, CancellationToken.None);
+        var result = await _permissionService.SetActive(permission.Id, false, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         permission.Status.Should().Be(EPermissionStatus.Inactive);

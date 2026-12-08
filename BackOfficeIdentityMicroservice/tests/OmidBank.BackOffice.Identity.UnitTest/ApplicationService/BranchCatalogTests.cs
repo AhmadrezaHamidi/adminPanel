@@ -107,7 +107,7 @@ public class BranchCatalogTests
     private PanelUser StoredUser(string? branchCode)
     {
         var user = Make.User(branchCode);
-        _users.RetrieveAsync(user.BusinessId, Arg.Any<CancellationToken>()).Returns(user);
+        _users.RetrieveAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
         return user;
     }
 
@@ -116,7 +116,7 @@ public class BranchCatalogTests
 
     private static UpdatePanelUserRequest Edit(PanelUser user, string? branchCode, string? branchName) => new()
     {
-        Id = user.BusinessId,
+        Id = user.Id,
         FullName = user.FullName,
         NationalCode = user.NationalCode.Value,
         MobileNumber = user.Mobile.Value,

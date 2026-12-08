@@ -6,7 +6,6 @@ public static class LoginThrottleEntityProfile
 {
     public static LoginThrottle ToDomain(LoginThrottleEntity entity) =>
         LoginThrottle.Reconstitute(
-            entity.Id,
             entity.BusinessId,
             entity.UserName,
             entity.FailedCount,
@@ -17,14 +16,14 @@ public static class LoginThrottleEntityProfile
 
     public static LoginThrottleEntity ToEntity(LoginThrottle model)
     {
-        var entity = new LoginThrottleEntity { Id = model.Id, BusinessId = model.BusinessId };
+        var entity = new LoginThrottleEntity { BusinessId = model.Id };
         Apply(entity, model);
         return entity;
     }
 
     public static void Apply(LoginThrottleEntity entity, LoginThrottle model)
     {
-        entity.BusinessId = model.BusinessId;
+        entity.BusinessId = model.Id;
         entity.UserName = model.UserName;
         entity.FailedCount = model.FailedCount;
         entity.FirstFailedAt = model.FirstFailedAt;

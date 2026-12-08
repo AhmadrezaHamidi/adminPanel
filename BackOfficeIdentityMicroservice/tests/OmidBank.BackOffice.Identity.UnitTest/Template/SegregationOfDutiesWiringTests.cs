@@ -17,8 +17,8 @@ public class SegregationOfDutiesWiringTests
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Sod:Conflicts:0:First"] = Maker.BusinessId.ToString(),
-            ["Sod:Conflicts:0:Second"] = Checker.BusinessId.ToString(),
+            ["Sod:Conflicts:0:First"] = Maker.Id.ToString(),
+            ["Sod:Conflicts:0:Second"] = Checker.Id.ToString(),
         }).Build();
         var options = config.GetSection(SodOptions.SectionName).Get<SodOptions>()!;
         return new SegregationOfDutiesPolicy<Guid>(options.Conflicts.Select(c => (c.First, c.Second)));
@@ -52,6 +52,6 @@ public class SegregationOfDutiesWiringTests
     {
         var policy = new SegregationOfDutiesPolicy<Guid>(new SodOptions().Conflicts.Select(c => (c.First, c.Second)));
 
-        policy.FindConflict([Maker.BusinessId, Checker.BusinessId]).Should().BeNull();
+        policy.FindConflict([Maker.Id, Checker.Id]).Should().BeNull();
     }
 }

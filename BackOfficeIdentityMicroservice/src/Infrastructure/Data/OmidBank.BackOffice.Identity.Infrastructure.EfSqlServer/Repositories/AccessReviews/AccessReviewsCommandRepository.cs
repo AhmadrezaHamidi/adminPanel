@@ -19,7 +19,7 @@ public class AccessReviewsCommandRepository(AppDbContext dbContext) : IAccessRev
 
     public async Task UpdateAsync(AccessReview review, CancellationToken ct = default)
     {
-        var entity = await dbContext.AccessReview.FirstOrDefaultAsync(m => m.BusinessId == review.BusinessId, ct);
+        var entity = await dbContext.AccessReview.FirstOrDefaultAsync(m => m.BusinessId == review.Id, ct);
         if (entity is null)
             return;
 

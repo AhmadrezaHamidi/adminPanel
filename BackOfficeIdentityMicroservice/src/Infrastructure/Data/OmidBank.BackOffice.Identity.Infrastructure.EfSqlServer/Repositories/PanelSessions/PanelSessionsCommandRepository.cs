@@ -36,10 +36,10 @@ public class PanelSessionsCommandRepository(AppDbContext dbContext, AggregateTra
 
     public async Task UpdateAsync(IReadOnlyCollection<PanelSession> sessions, CancellationToken ct = default)
     {
-        var ids = sessions.Select(session => session.BusinessId).ToList();
+        var ids = sessions.Select(session => session.Id).ToList();
         var entities = await dbContext.PanelSession.Where(m => ids.Contains(m.BusinessId)).ToListAsync(ct);
         foreach (var entity in entities)
-            PanelSessionEntityProfile.Apply(entity, sessions.Single(session => session.BusinessId == entity.BusinessId));
+            PanelSessionEntityProfile.Apply(entity, sessions.Single(session => session.Id == entity.BusinessId));
         foreach (var session in sessions)
             tracker.Track(session);
     }

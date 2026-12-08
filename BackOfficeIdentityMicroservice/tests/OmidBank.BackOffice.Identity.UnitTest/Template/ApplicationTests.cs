@@ -57,7 +57,7 @@ public class ApplicationTests
 
         user.AssignApplication(application, Make.Now);
 
-        user.ApplicationId.Should().Be(application.BusinessId);
+        user.ApplicationId.Should().Be(application.Id);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class ApplicationTests
         user.AssignApplication(application, Make.Now);
         var entity = PanelUserEntityProfile.ToEntity(user);
 
-        entity.ApplicationId.Should().Be(application.BusinessId);
-        PanelUserEntityProfile.ToDomain(entity).ApplicationId.Should().Be(application.BusinessId);
+        entity.ApplicationId.Should().Be(application.Id);
+        PanelUserEntityProfile.ToDomain(entity).ApplicationId.Should().Be(application.Id);
     }
 }

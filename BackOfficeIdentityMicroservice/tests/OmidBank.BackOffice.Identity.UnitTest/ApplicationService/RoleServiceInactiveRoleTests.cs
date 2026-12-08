@@ -63,14 +63,14 @@ public class RoleServiceInactiveRoleTests
         if (!active)
             role.Deactivate(Make.Now);
 
-        _roles.RetrieveAsync(role.BusinessId, Arg.Any<CancellationToken>()).Returns(role);
-        _users.RetrieveMembersAsync(role.BusinessId, Arg.Any<CancellationToken>()).Returns(members);
+        _roles.RetrieveAsync(role.Id, Arg.Any<CancellationToken>()).Returns(role);
+        _users.RetrieveMembersAsync(role.Id, Arg.Any<CancellationToken>()).Returns(members);
         return role;
     }
 
     private static UpdateRoleRequest UpdateOf(Role role, bool isActive, params PanelUser[] members) => new()
     {
-        Id = role.BusinessId,
+        Id = role.Id,
         PersianTitle = role.PersianTitle,
         IsActive = isActive,
         UserNames = [.. members.Select(member => member.UserName.Value)]
@@ -97,8 +97,8 @@ public class RoleServiceInactiveRoleTests
         result.IsSuccess.Should().BeTrue();
         _inserted.Should().NotBeNull();
         _inserted!.IsActive.Should().BeFalse();
-        first.IsMemberOf(_inserted.BusinessId).Should().BeTrue();
-        second.IsMemberOf(_inserted.BusinessId).Should().BeTrue();
+        first.IsMemberOf(_inserted.Id).Should().BeTrue();
+        second.IsMemberOf(_inserted.Id).Should().BeTrue();
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class RoleServiceInactiveRoleTests
 
         result.IsSuccess.Should().BeTrue();
         _inserted!.IsActive.Should().BeFalse();
-        member.IsMemberOf(_inserted.BusinessId).Should().BeTrue();
+        member.IsMemberOf(_inserted.Id).Should().BeTrue();
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class RoleServiceInactiveRoleTests
 
         result.IsSuccess.Should().BeTrue();
         _inserted!.IsActive.Should().BeTrue();
-        member.IsMemberOf(_inserted.BusinessId).Should().BeTrue();
+        member.IsMemberOf(_inserted.Id).Should().BeTrue();
         await _revoker.Received(1).EndAllAsync(member, ESessionEndReason.AccessChanged, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
     }
 
@@ -153,8 +153,8 @@ public class RoleServiceInactiveRoleTests
 
         result.IsSuccess.Should().BeTrue();
         role.IsActive.Should().BeFalse();
-        newcomer.IsMemberOf(role.BusinessId).Should().BeTrue();
-        existing.IsMemberOf(role.BusinessId).Should().BeTrue();
+        newcomer.IsMemberOf(role.Id).Should().BeTrue();
+        existing.IsMemberOf(role.Id).Should().BeTrue();
         await _revoker.Received(1).EndAllAsync(existing, ESessionEndReason.AccessChanged, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await _revoker.Received(1).EndAllAsync(newcomer, ESessionEndReason.AccessChanged, Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
         await _roles.Received(1).UpdateAsync(role, Arg.Any<CancellationToken>());
@@ -171,7 +171,7 @@ public class RoleServiceInactiveRoleTests
 
         result.IsSuccess.Should().BeTrue();
         role.IsActive.Should().BeFalse();
-        newcomer.IsMemberOf(role.BusinessId).Should().BeTrue();
+        newcomer.IsMemberOf(role.Id).Should().BeTrue();
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class RoleServiceInactiveRoleTests
 
         result.IsSuccess.Should().BeTrue();
         role.IsActive.Should().BeTrue();
-        newcomer.IsMemberOf(role.BusinessId).Should().BeTrue();
+        newcomer.IsMemberOf(role.Id).Should().BeTrue();
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class RoleServiceInactiveRoleTests
         var result = await _service.Update(UpdateOf(role, false), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        leaving.IsMemberOf(role.BusinessId).Should().BeFalse();
+        leaving.IsMemberOf(role.Id).Should().BeFalse();
         role.IsActive.Should().BeFalse();
     }
 
@@ -210,7 +210,7 @@ public class RoleServiceInactiveRoleTests
         var member = UserNamed("m.karimi");
         var role = StoredRole(active: true, member);
 
-        var result = await _service.SetActive(role.BusinessId, true, CancellationToken.None);
+        var result = await _service.SetActive(role.Id, true, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         await _roles.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default);
@@ -224,7 +224,7 @@ public class RoleServiceInactiveRoleTests
         var member = UserNamed("m.karimi");
         var role = StoredRole(active: true, member);
 
-        var result = await _service.SetActive(role.BusinessId, false, CancellationToken.None);
+        var result = await _service.SetActive(role.Id, false, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         role.IsActive.Should().BeFalse();

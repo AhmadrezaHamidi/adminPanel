@@ -51,10 +51,10 @@ public class PanelSessionPolicyEndingTests
     public void with_three_sessions_allowed_the_two_newest_stay()
     {
         var user = Make.User();
-        var s1 = SessionOf(user.BusinessId, "1", Make.Now);
-        var s2 = SessionOf(user.BusinessId, "2", Make.Now.AddMinutes(1));
-        var s3 = SessionOf(user.BusinessId, "3", Make.Now.AddMinutes(2));
-        var s4 = SessionOf(user.BusinessId, "4", Make.Now.AddMinutes(3));
+        var s1 = SessionOf(user.Id, "1", Make.Now);
+        var s2 = SessionOf(user.Id, "2", Make.Now.AddMinutes(1));
+        var s3 = SessionOf(user.Id, "3", Make.Now.AddMinutes(2));
+        var s4 = SessionOf(user.Id, "4", Make.Now.AddMinutes(3));
         var now = Make.Now.AddMinutes(5);
 
         var opening = _policy.Open(user, [s3, s1, s4, s2], TokenHash.Of("new"), Make.Browser, null,
@@ -70,7 +70,7 @@ public class PanelSessionPolicyEndingTests
     {
         var user = Make.User();
         var someoneElse = SessionOf(Guid.NewGuid(), "other", Make.Now);
-        var expired = SessionOf(user.BusinessId, "expired", Make.Now.AddHours(-2));
+        var expired = SessionOf(user.Id, "expired", Make.Now.AddHours(-2));
         var now = Make.Now.AddMinutes(1);
 
         var opening = _policy.Open(user, [someoneElse, expired], TokenHash.Of("new"), Make.Browser, null,
@@ -85,7 +85,7 @@ public class PanelSessionPolicyEndingTests
     public void an_already_ended_session_is_not_reported_by_open()
     {
         var user = Make.User();
-        var loggedOut = SessionOf(user.BusinessId, "a", Make.Now);
+        var loggedOut = SessionOf(user.Id, "a", Make.Now);
         loggedOut.End(ESessionEndReason.LoggedOut, Make.Now);
 
         var opening = _policy.Open(user, [loggedOut], TokenHash.Of("new"), Make.Browser, null,

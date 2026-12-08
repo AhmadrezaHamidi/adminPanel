@@ -10,7 +10,7 @@ public static class PanelUserProfile
     /// <param name="roles">The user's roles and groups, for their titles; a missing one is left out.</param>
     public static PanelUserResponse ToResponse(PanelUser user, IReadOnlyCollection<Role> roles) => new()
     {
-        Id = user.BusinessId,
+        Id = user.Id,
         UserName = user.UserName.Value,
         FullName = user.FullName,
         NationalCode = user.NationalCode.Value,
@@ -25,9 +25,9 @@ public static class PanelUserProfile
         MustChangePassword = user.MustChangePassword,
         LastLoginAt = user.LastLoginAt,
         Roles = user.Roles
-            .Join(roles, membership => membership.RoleId, role => role.BusinessId, (membership, role) => new PanelUserRoleModel
+            .Join(roles, membership => membership.RoleId, role => role.Id, (membership, role) => new PanelUserRoleModel
             {
-                RoleId = role.BusinessId,
+                RoleId = role.Id,
                 PersianTitle = role.PersianTitle,
                 Kind = role.Kind,
                 Scope = role.Scope,

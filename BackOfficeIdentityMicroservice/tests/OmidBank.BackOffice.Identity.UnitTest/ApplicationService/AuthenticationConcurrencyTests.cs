@@ -173,8 +173,8 @@ public class AuthenticationConcurrencyTests
         var challenge = LoginChallenge.Open(user, Make.Browser, Make.Now);
         challenge.SendCode(OtpCode.Of(RightCode), Make.Browser, Make.Now);
 
-        _users.RetrieveAsync(user.BusinessId, Arg.Any<CancellationToken>()).Returns(user);
-        _challenges.RetrieveAsync(challenge.BusinessId, Arg.Any<CancellationToken>()).Returns(challenge);
+        _users.RetrieveAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
+        _challenges.RetrieveAsync(challenge.Id, Arg.Any<CancellationToken>()).Returns(challenge);
         return challenge;
     }
 
@@ -182,7 +182,7 @@ public class AuthenticationConcurrencyTests
         _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(exception);
 
     private static LoginOtpRequest OtpRequest(LoginChallenge challenge, string code) =>
-        new() { OtpTracker = challenge.BusinessId, Code = code };
+        new() { OtpTracker = challenge.Id, Code = code };
 
     private static LoginRequest LoginRequest(string password) => new()
     {

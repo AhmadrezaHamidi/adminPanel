@@ -23,13 +23,13 @@ public class PermissionServiceHierarchyTests
 
     public PermissionServiceHierarchyTests()
     {
-        _child = Permission.Register(null, "فهرست کاربران", null, null, null, _parent.BusinessId, null, false, true, Make.Now);
+        _child = Permission.Register(null, "فهرست کاربران", null, null, null, _parent.Id, null, false, true, Make.Now);
         foreach (var permission in new[] { _parent, _child })
-            _permissions.RetrieveAsync(permission.BusinessId, Arg.Any<CancellationToken>()).Returns(permission);
+            _permissions.RetrieveAsync(permission.Id, Arg.Any<CancellationToken>()).Returns(permission);
         _permissions.RetrieveParentsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, Guid?>
         {
-            [_parent.BusinessId] = null,
-            [_child.BusinessId] = _parent.BusinessId
+            [_parent.Id] = null,
+            [_child.Id] = _parent.Id
         });
 
         _service = new PermissionService(_permissions, Substitute.For<IPermissionsQueryRepository>(),
@@ -38,7 +38,7 @@ public class PermissionServiceHierarchyTests
 
     private static UpdatePermissionRequest MoveUnder(Permission permission, Guid? parentId) => new()
     {
-        Id = permission.BusinessId,
+        Id = permission.Id,
         Title = permission.Title,
         ParentId = parentId
     };
@@ -46,7 +46,7 @@ public class PermissionServiceHierarchyTests
     [Fact]
     public async Task moving_a_parent_under_its_child_is_refused_and_nothing_is_saved()
     {
-        var result = await _service.Update(MoveUnder(_parent, _child.BusinessId), CancellationToken.None);
+        var result = await _service.Update(MoveUnder(_parent, _child.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeFalse();
         result.Error!.Category.Should().Be(EErrorCategory.Validation);
@@ -60,12 +60,12 @@ public class PermissionServiceHierarchyTests
     public async Task an_allowed_parent_is_saved()
     {
         var other = Permission.Register(null, "گزارش‌ها", null, null, null, null, null, false, true, Make.Now);
-        _permissions.RetrieveAsync(other.BusinessId, Arg.Any<CancellationToken>()).Returns(other);
+        _permissions.RetrieveAsync(other.Id, Arg.Any<CancellationToken>()).Returns(other);
 
-        var result = await _service.Update(MoveUnder(_child, other.BusinessId), CancellationToken.None);
+        var result = await _service.Update(MoveUnder(_child, other.Id), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        _child.ParentId.Should().Be(other.BusinessId);
+        _child.ParentId.Should().Be(other.Id);
         await _permissions.Received(1).UpdateAsync(_child, Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

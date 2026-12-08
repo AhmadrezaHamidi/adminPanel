@@ -36,7 +36,7 @@ public class RolesCommandRepository(AppDbContext dbContext) : IRolesCommandRepos
 
     public async Task UpdateAsync(Role role, CancellationToken ct = default)
     {
-        var entity = await dbContext.Role.FirstOrDefaultAsync(m => m.BusinessId == role.BusinessId, ct);
+        var entity = await dbContext.Role.FirstOrDefaultAsync(m => m.BusinessId == role.Id, ct);
         if (entity is null)
             return;
 

@@ -186,7 +186,7 @@ public class PanelUserRoleRulesTests
         var act = () => user.Join(inactive, [], Make.Now.AddMinutes(1));
 
         act.Should().Throw<RoleInactiveException>();
-        user.IsMemberOf(inactive.BusinessId).Should().BeFalse();
+        user.IsMemberOf(inactive.Id).Should().BeFalse();
         user.ModifiedAt.Should().Be(Make.Now);
     }
 
@@ -201,7 +201,7 @@ public class PanelUserRoleRulesTests
         var act = () => user.Join(role, [role], Make.Now.AddMinutes(2));
 
         act.Should().NotThrow();
-        user.IsMemberOf(role.BusinessId).Should().BeTrue();
+        user.IsMemberOf(role.Id).Should().BeTrue();
         user.Roles.Should().HaveCount(1);
     }
 
@@ -214,7 +214,7 @@ public class PanelUserRoleRulesTests
 
         user.Join(role, [], Make.Now.AddMinutes(1));
 
-        user.IsMemberOf(role.BusinessId).Should().BeTrue();
+        user.IsMemberOf(role.Id).Should().BeTrue();
     }
 
     [Fact]

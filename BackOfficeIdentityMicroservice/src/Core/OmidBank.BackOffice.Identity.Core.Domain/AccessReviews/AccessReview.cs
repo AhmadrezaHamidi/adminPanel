@@ -10,7 +10,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 /// decides on their own access. <see cref="Close"/> revokes every item still pending ("no answer = no access"), and
 /// the application then removes the revoked memberships.
 /// </summary>
-public class AccessReview : AggregateRoot<long>
+public class AccessReview : AggregateRoot<Guid>
 {
     public const int TitleMaxLength = 200;
 
@@ -58,14 +58,13 @@ public class AccessReview : AggregateRoot<long>
         return review;
     }
 
-    internal static AccessReview Reconstitute(long id, Guid businessId, string title, DateTime from, DateTime until,
+    internal static AccessReview Reconstitute(Guid id, string title, DateTime from, DateTime until,
         EAccessReviewStatus status, Guid openedBy, DateTime? closedAt, IEnumerable<AccessReviewItem> items,
         DateTime createdAt, DateTime modifiedAt)
     {
         var review = new AccessReview
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             Title = title,
             Period = ValidityPeriod.Reconstitute(from, until),
             Status = status,

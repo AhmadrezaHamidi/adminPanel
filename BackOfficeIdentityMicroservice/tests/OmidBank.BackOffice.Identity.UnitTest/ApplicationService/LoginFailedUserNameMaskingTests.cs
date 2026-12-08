@@ -61,7 +61,7 @@ public class LoginFailedUserNameMaskingTests
 
         await _harness.Service.Login(LoginRequest("  M.Karimi ", "wrong-1234"), CancellationToken.None);
 
-        await _harness.SecurityLog.Received(1).AddAsync(ESecurityEventType.LoginFailed, false, user.BusinessId,
+        await _harness.SecurityLog.Received(1).AddAsync(ESecurityEventType.LoginFailed, false, user.Id,
             user.UserName.Value, "wrong password", Arg.Any<CancellationToken>());
     }
 
@@ -92,7 +92,7 @@ public class LoginFailedUserNameMaskingTests
 
         await _harness.Service.Login(LoginRequest("M.KARIMI", "wrong-1234"), CancellationToken.None);
 
-        await _harness.SecurityLog.Received(1).AddAsync(ESecurityEventType.UserLocked, false, user.BusinessId,
+        await _harness.SecurityLog.Received(1).AddAsync(ESecurityEventType.UserLocked, false, user.Id,
             user.UserName.Value, $"{LoginThrottle.LockThreshold} wrong passwords", Arg.Any<CancellationToken>());
     }
 

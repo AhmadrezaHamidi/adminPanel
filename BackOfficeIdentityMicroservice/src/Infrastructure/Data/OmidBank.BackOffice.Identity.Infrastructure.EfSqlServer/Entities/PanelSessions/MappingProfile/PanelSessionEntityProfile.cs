@@ -7,7 +7,6 @@ public static class PanelSessionEntityProfile
 {
     public static PanelSession ToDomain(PanelSessionEntity entity) =>
         PanelSession.Reconstitute(
-            entity.Id,
             entity.BusinessId,
             entity.PanelUserId,
             TokenHash.Reconstitute(entity.TokenHash),
@@ -24,14 +23,14 @@ public static class PanelSessionEntityProfile
 
     public static PanelSessionEntity ToEntity(PanelSession model)
     {
-        var entity = new PanelSessionEntity { Id = model.Id, BusinessId = model.BusinessId };
+        var entity = new PanelSessionEntity { BusinessId = model.Id };
         Apply(entity, model);
         return entity;
     }
 
     public static void Apply(PanelSessionEntity entity, PanelSession model)
     {
-        entity.BusinessId = model.BusinessId;
+        entity.BusinessId = model.Id;
         entity.PanelUserId = model.PanelUserId;
         entity.TokenHash = model.TokenHash.Value;
         entity.Device = model.Device.Value;

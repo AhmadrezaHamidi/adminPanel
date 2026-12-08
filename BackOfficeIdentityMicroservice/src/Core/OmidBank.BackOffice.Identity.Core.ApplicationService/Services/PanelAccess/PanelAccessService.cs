@@ -59,7 +59,7 @@ public class PanelAccessService(
             await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, session.PanelUserId, null,
                 $"{ESessionEndReason.IdleTimeout}: 1 session(s)", ct);
             await SaveIgnoringConflictAsync(ct);
-            logger.LogWarning("Panel session {SessionId} refused: idle timeout", session.BusinessId);
+            logger.LogWarning("Panel session {SessionId} refused: idle timeout", session.Id);
             return ServiceResults.Failure<PanelAccessResponse>(EErrorCategory.Unauthorized,
                 BackOfficeIdentityErrorCodes.SessionInvalid, BackOfficeIdentityErrorMessages.SessionInvalid);
         }
@@ -70,7 +70,7 @@ public class PanelAccessService(
         }
         catch (BusinessException exception)
         {
-            logger.LogWarning("Panel session {SessionId} refused: {Reason}", session.BusinessId, exception.GetType().Name);
+            logger.LogWarning("Panel session {SessionId} refused: {Reason}", session.Id, exception.GetType().Name);
             return ServiceResults.Failure<PanelAccessResponse>(EErrorCategory.Unauthorized,
                 BackOfficeIdentityErrorCodes.SessionInvalid, exception.Message);
         }
@@ -85,11 +85,11 @@ public class PanelAccessService(
         if (activeRoles.Count == 0)
             return Denied("no active role");
 
-        var keys = await permissionsQuery.ActiveKeysAsync(activeRoles.Select(role => role.BusinessId).ToList(), ct);
+        var keys = await permissionsQuery.ActiveKeysAsync(activeRoles.Select(role => role.Id).ToList(), ct);
 
         // Scope only from roles that grant keys: old roles with none are "global" by default and would widen it.
         var keyedRoleIds = keys.Select(key => key.RoleId).ToHashSet();
-        var keyedRoles = activeRoles.Where(role => keyedRoleIds.Contains(role.BusinessId)).ToList();
+        var keyedRoles = activeRoles.Where(role => keyedRoleIds.Contains(role.Id)).ToList();
 
         AccessScope scope;
         try
@@ -98,7 +98,7 @@ public class PanelAccessService(
         }
         catch (BusinessException)
         {
-            logger.LogWarning("Panel access closed: user {UserId} has inconsistent role scopes or no branch/company", user.BusinessId);
+            logger.LogWarning("Panel access closed: user {UserId} has inconsistent role scopes or no branch/company", user.Id);
             return Denied("inconsistent scope");
         }
 
@@ -110,8 +110,8 @@ public class PanelAccessService(
 
         return ServiceResults.Success(new PanelAccessResponse
         {
-            UserId = user.BusinessId,
-            SessionId = session.BusinessId,
+            UserId = user.Id,
+            SessionId = session.Id,
             UserName = user.UserName.Value,
             FullName = user.FullName,
             UserCode = user.UserCode,

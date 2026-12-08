@@ -25,7 +25,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 /// </list>
 /// </para>
 /// </summary>
-public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
+public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
 {
     public const int FullNameMaxLength = 100;
     public const int BranchCodeMaxLength = Domain.PanelUsers.BranchCode.MaxLength;
@@ -50,7 +50,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
     /// <summary>Hashes of the previous passwords, newest first (at most <see cref="PasswordHistorySize"/> − 1).</summary>
     public IReadOnlyList<PasswordHash> PasswordHistory => _passwordHistory;
 
-    /// <summary>The <see cref="Application"/> (BusinessId) this user is defined for; <c>null</c> = not set.</summary>
+    /// <summary>The <see cref="Application"/> (Id) this user is defined for; <c>null</c> = not set.</summary>
     public Guid? ApplicationId { get; private set; }
 
     /// <summary>Template: events raised since the last save (see <see cref="IHasDomainEvents"/>).</summary>
@@ -141,8 +141,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 
     /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static PanelUser Reconstitute(
-        long id,
-        Guid businessId,
+        Guid id,
         UserName userName,
         string? fullName,
         NationalCode nationalCode,
@@ -167,8 +166,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 
         var user = new PanelUser
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             UserName = userName,
             FullName = fullName,
             NationalCode = nationalCode,
@@ -209,7 +207,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         var branchCode = Domain.PanelUsers.BranchCode.OfOptional(profile.BranchCode);
         // نقش‌های غیرفعال و عضویت‌های منقضی کنار گذاشته می‌شوند، مثل ResolveScope: دسترسی نمی‌دهند، پس محدوده هم لازم ندارند.
         var activeIds = ActiveRoleIdsAt(now);
-        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && activeIds.Contains(role.BusinessId))],
+        EnsureScopes([.. currentRoles.Where(role => role.Kind == ERoleKind.Role && role.IsActive && activeIds.Contains(role.Id))],
             CompanyId, branchCode);
 
         ApplyProfile(profile);
@@ -279,9 +277,9 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         ModifiedAt = now;
         IDomainEvent? raised = to switch
         {
-            EPanelUserStatus.Inactive => new PanelUserDeactivated(BusinessId, now),
-            EPanelUserStatus.Suspended => new PanelUserSuspended(BusinessId, now),
-            EPanelUserStatus.Locked => new PanelUserLocked(BusinessId, now),
+            EPanelUserStatus.Inactive => new PanelUserDeactivated(Id, now),
+            EPanelUserStatus.Suspended => new PanelUserSuspended(Id, now),
+            EPanelUserStatus.Locked => new PanelUserLocked(Id, now),
             _ => null
         };
         if (raised is not null)
@@ -339,7 +337,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         MustChangePassword = true;
         PasswordChangedAt = now;
         ModifiedAt = now;
-        _events.Raise(new PasswordChanged(BusinessId, now));
+        _events.Raise(new PasswordChanged(Id, now));
     }
 
     /// <summary>ثبت زمان ورود کامل؛ از <c>IPanelSessionPolicy.Open</c> صدا زده می‌شود.</summary>
@@ -371,14 +369,14 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         EnsureScopes(roles, company);
 
         _roles.RemoveAll(membership => membership.RoleKind == ERoleKind.Role);
-        foreach (var role in roles.DistinctBy(role => role.BusinessId))
+        foreach (var role in roles.DistinctBy(role => role.Id))
             _roles.Add(PanelUserRole.Join(role, now, until));
 
         CompanyId = roles.Any(role => role.Scope == ERoleScope.Company) && roles.All(role => role.Scope != ERoleScope.Global)
             ? company
             : null;
         ModifiedAt = now;
-        _events.Raise(new RolesChanged(BusinessId, now));
+        _events.Raise(new RolesChanged(Id, now));
     }
 
     /// <summary>
@@ -389,13 +387,13 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
     public void Join(Role role, IReadOnlyCollection<Role> currentRoles, DateTime now, DateTime? until = null)
     {
         ArgumentNullException.ThrowIfNull(role);
-        var existing = _roles.Find(membership => membership.RoleId == role.BusinessId);
+        var existing = _roles.Find(membership => membership.RoleId == role.Id);
         if (existing is not null)
         {
             if (existing.RenewUntil(now, until))
             {
                 ModifiedAt = now;
-                _events.Raise(new RolesChanged(BusinessId, now));
+                _events.Raise(new RolesChanged(Id, now));
             }
             return;
         }
@@ -409,7 +407,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
 
         _roles.Add(PanelUserRole.Join(role, now, until));
         ModifiedAt = now;
-        _events.Raise(new RolesChanged(BusinessId, now));
+        _events.Raise(new RolesChanged(Id, now));
     }
 
     /// <summary>خروج از نقش یا گروه؛ اگر عضو نباشد کاری نمی‌کند.</summary>
@@ -419,19 +417,19 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
             return;
 
         ModifiedAt = now;
-        _events.Raise(new RolesChanged(BusinessId, now));
+        _events.Raise(new RolesChanged(Id, now));
     }
 
     /// <summary>Sets the user's application; an inactive application takes no new users.</summary>
     public void AssignApplication(Application application, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(application);
-        if (ApplicationId == application.BusinessId)
+        if (ApplicationId == application.Id)
             return;
         if (!application.IsActive)
             throw new ApplicationInactiveException();
 
-        ApplicationId = application.BusinessId;
+        ApplicationId = application.Id;
         ModifiedAt = now;
     }
 
@@ -497,7 +495,7 @@ public partial class PanelUser : AggregateRoot<long>, IHasDomainEvents
         MustChangePassword = false;
         PasswordChangedAt = now;
         ModifiedAt = now;
-        _events.Raise(new PasswordChanged(BusinessId, now));
+        _events.Raise(new PasswordChanged(Id, now));
     }
 
     private void RememberCurrentPassword()
