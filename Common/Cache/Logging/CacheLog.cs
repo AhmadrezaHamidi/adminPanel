@@ -1,0 +1,18 @@
+﻿using Microsoft.Extensions.Logging;
+
+namespace OmidBank.Common.Cache.Logging;
+
+public static partial class CacheLog
+{
+    [LoggerMessage(EventId = 6001, Level = LogLevel.Information,
+        Message = "Cache hit {CacheName} key={Key}")]
+    public static partial void CacheHit(ILogger logger, string cacheName, string key);
+
+    [LoggerMessage(EventId = 6002, Level = LogLevel.Information,
+        Message = "Cache miss {CacheName} key={Key}")]
+    public static partial void CacheMiss(ILogger logger, string cacheName, string key);
+
+    [LoggerMessage(EventId = 6003, Level = LogLevel.Warning,
+        Message = "Cache set failed {CacheName} key={Key}")]
+    public static partial void CacheSetFailed(ILogger logger, string cacheName, string key, Exception exception);
+}

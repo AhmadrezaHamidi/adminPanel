@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OmidBank.Common.Controllers.Attributes;
 using OmidBank.Common.Cryptography;
 using OmidBank.Common.Cryptography.Abstraction;
+using OmidBank.Common.Cryptography.Grpc;
 using OmidBank.Common.Helper.Http;
 
 namespace OmidBank.Common;
@@ -18,6 +19,12 @@ public static class DependencyInjection
             services.AddDistributedMemoryCache();
 
         services.AddSingleton<IEncryption, Encryption>();
+        services.AddSingleton<GrpcCryptographyInterceptor>();
+
+        services.AddGrpc(options =>
+        {
+            options.Interceptors.Add<GrpcCryptographyInterceptor>();
+        });
 
         services.Scan(scan => scan
             .FromAssemblyOf<IHttpHelper>()

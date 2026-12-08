@@ -1,15 +1,14 @@
 namespace OmidBank.Common.Domain;
 
 /// <summary>
-/// Persistence keeps a surrogate <see cref="Id"/>. Other aggregates, and callers outside this service,
-/// use <see cref="BusinessId"/>. Creation stamps <see cref="CreatedAt"/> and <see cref="ModifiedAt"/> together.
+/// <see cref="Id"/> is the identity other aggregates and callers use.
+/// The database surrogate key stays in infrastructure as a shadow property.
+/// Creation stamps <see cref="CreatedAt"/> and <see cref="ModifiedAt"/> together.
 /// </summary>
 public abstract class AggregateRoot<TId>
     where TId : struct
 {
     public TId Id { get; protected set; }
-
-    public Guid BusinessId { get; protected set; }
 
     public DateTime CreatedAt { get; protected set; }
 
@@ -17,7 +16,8 @@ public abstract class AggregateRoot<TId>
 
     protected AggregateRoot()
     {
-        BusinessId = BusinessIds.New();
+        if (typeof(TId) == typeof(Guid))
+            Id = (TId)(object)BusinessIds.New();
     }
 
     protected void StampCreated(DateTime now)

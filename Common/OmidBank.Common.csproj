@@ -1,27 +1,37 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>OmidBank.Common</RootNamespace>
-    <AssemblyName>OmidBank.Common</AssemblyName>
-    <PackageId>OmidBank.Common</PackageId>
-    <Version>0.0.15-adminpanel.3</Version>
-    <Authors>OmidBank.Common</Authors>
-  </PropertyGroup>
+    <PropertyGroup>
+        <Version>0.0.18</Version>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-  </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="OmidBank.Common.UnitTest" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="FluentValidation" Version="12.2.0" />
-    <PackageReference Include="MediatR" Version="14.2.0" />
-    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="Scrutor" Version="7.0.0" />
-    <PackageReference Include="StackExchange.Redis" Version="3.4.0" />
-  </ItemGroup>
+    <ItemGroup>
+      <PackageReference Include="Google.Protobuf" Version="3.36.2" />
+      <PackageReference Include="Grpc.AspNetCore.Server" Version="2.84.0" />
+      <PackageReference Include="FluentValidation" Version="12.2.0" />
+      <PackageReference Include="MediatR" Version="14.2.0" />
+      <PackageReference Include="Microsoft.AspNetCore.Hosting" Version="2.3.12" />
+      <PackageReference Include="Microsoft.AspNetCore.Http" Version="2.3.12" />
+      <PackageReference Include="Microsoft.AspNetCore.Mvc" Version="2.3.12" />
+      <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.12" />
+      <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+      <PackageReference Include="StackExchange.Redis" Version="3.4.0" />
+      <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+      <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
+      <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.12" />
+      <PackageReference Include="Scrutor" Version="7.0.0" />
+      <PackageReference Include="System.Data.SqlClient" Version="4.9.1" />
+    </ItemGroup> 
 
 </Project>

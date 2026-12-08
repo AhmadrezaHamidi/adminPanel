@@ -1,6 +1,8 @@
 # OmidBank.Common (سورس)
 
-سورس کتابخانهٔ `OmidBank.Common` کنار `BackOfficeIdentityMicroservice/`. هر نوع در یک فایل، با همان namespace که فرستاده شد.
+سورس کتابخانهٔ `OmidBank.Common` کنار `BackOfficeIdentityMicroservice/`.
+
+مرجع این پوشه مخزن https://github.com/miladultra275/common است (شاخهٔ develope، پوشهٔ src/OmidBank.Common). این پوشه کپی همان است؛ تغییرها اول آنجا انجام شود. هر نوع در یک فایل، با همان namespace که فرستاده شد.
 
 ```bash
 cd Common
