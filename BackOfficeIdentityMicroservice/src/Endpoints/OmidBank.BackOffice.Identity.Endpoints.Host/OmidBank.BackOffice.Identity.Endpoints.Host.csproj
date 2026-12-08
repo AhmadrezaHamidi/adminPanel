@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.12" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12"/>
+        <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.12" />
+        <PackageReference Include="Scalar.AspNetCore" Version="2.18.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\Core\OmidBank.BackOffice.Identity.Core.ApplicationService\OmidBank.BackOffice.Identity.Core.ApplicationService.csproj" />
+      <ProjectReference Include="..\..\Infrastructure\Data\OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer\OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.csproj" />
+      <ProjectReference Include="..\OmidBank.BackOffice.Identity.Endpoints.WebApi\OmidBank.BackOffice.Identity.Endpoints.WebApi.csproj" />
+      <ProjectReference Include="..\..\Infrastructure\OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl\OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl.csproj" />
+      <ProjectReference Include="..\..\Infrastructure\Data\OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration\OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.csproj" />
+    </ItemGroup>
+
+</Project>

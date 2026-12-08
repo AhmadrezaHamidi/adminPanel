@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="../ResourceSampleMicroservice/src/OmidBank.AdminPanel.Client/OmidBank.AdminPanel.Client.csproj" />
+    <Project Path="../ResourceSampleMicroservice/src/OmidBank.BackOffice.Identity.Client/OmidBank.BackOffice.Identity.Client.csproj" />
     <Project Path="src/OmidBank.FacilityContracts.Api/OmidBank.FacilityContracts.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">

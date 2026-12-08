@@ -1,10 +1,10 @@
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 
 namespace OmidBank.FacilityContracts.Api.Contracts;
 
 /// <summary>
 /// قاعدهٔ محدوده (سمت سرور): ادمین و شعبهٔ دیجیتال (نقش Global) همه را می‌بینند؛ کاربر شعبه (نقش Branch) فقط
-/// قراردادهای شعبهٔ خودش را، که کدش از پروفایل کاربر در AdminPanel می‌آید (ScopeId). محدودهٔ شرکت یا
+/// قراردادهای شعبهٔ خودش را، که کدش از پروفایل کاربر در BackOfficeIdentity می‌آید (ScopeId). محدودهٔ شرکت یا
 /// محدودهٔ بدون شناسه هیچ قراردادی نمی‌بیند.
 /// </summary>
 public sealed record ContractScope(PanelScope Type, string? BranchCode)

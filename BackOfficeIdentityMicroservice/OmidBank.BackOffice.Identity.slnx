@@ -1,0 +1,35 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/OmidBank.BackOffice.Identity.Core.ApplicationService/OmidBank.BackOffice.Identity.Core.ApplicationService.csproj" />
+    <Project Path="src/Core/OmidBank.BackOffice.Identity.Core.Contracts/OmidBank.BackOffice.Identity.Core.Contracts.csproj" />
+    <Project Path="src/Core/OmidBank.BackOffice.Identity.Core.Domain/OmidBank.BackOffice.Identity.Core.Domain.csproj" />
+    <Project Path="src/Core/OmidBank.BackOffice.Identity.Core.DomainService/OmidBank.BackOffice.Identity.Core.DomainService.csproj" />
+  </Folder>
+  <Folder Name="/src/Endpoints/">
+    <Project Path="src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host/OmidBank.BackOffice.Identity.Endpoints.Host.csproj" />
+    <Project Path="src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.WebApi/OmidBank.BackOffice.Identity.Endpoints.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl/OmidBank.BackOffice.Identity.Infrastructure.InversionOfControl.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/Data/">
+    <Project Path="src/Infrastructure/Data/OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration/OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.csproj" />
+    <Project Path="src/Infrastructure/Data/OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer/OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/Services/">
+    <Project Path="src/Infrastructure/Services/OmidBank.BackOffice.Identity.Infrastructure.Services/OmidBank.BackOffice.Identity.Infrastructure.Services.csproj" />
+  </Folder>
+  <Folder Name="/src/Resource/">
+    <Project Path="src/Resource/OmidBank.BackOffice.Identity.Resource.Globals/OmidBank.BackOffice.Identity.Resource.Globals.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OmidBank.BackOffice.Identity.IntegrationTest/OmidBank.BackOffice.Identity.IntegrationTest.csproj" />
+    <Project Path="tests/OmidBank.BackOffice.Identity.UnitTest/OmidBank.BackOffice.Identity.UnitTest.csproj" />
+  </Folder>
+</Solution>

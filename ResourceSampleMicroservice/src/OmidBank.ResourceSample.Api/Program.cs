@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using OmidBank.AdminPanel.Client;
+using OmidBank.BackOffice.Identity.Client;
 using OmidBank.ResourceSample.Api.Reports;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
-builder.Services.AddAdminPanelAuthentication(builder.Configuration);
+builder.Services.AddBackOfficeIdentityAuthentication(builder.Configuration);
 builder.Services.AddSingleton<IBranchReportSource, SampleBranchReportSource>();
 builder.Services.AddSingleton<BranchReportService>();
 

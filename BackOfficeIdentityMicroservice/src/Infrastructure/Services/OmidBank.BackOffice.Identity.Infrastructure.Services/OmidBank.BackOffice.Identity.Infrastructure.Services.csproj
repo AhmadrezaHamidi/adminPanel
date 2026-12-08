@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\Core\OmidBank.BackOffice.Identity.Core.Contracts\OmidBank.BackOffice.Identity.Core.Contracts.csproj" />
+      <ProjectReference Include="..\..\..\Core\OmidBank.BackOffice.Identity.Core.Domain\OmidBank.BackOffice.Identity.Core.Domain.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <!-- Captcha font inside the dll: Docker images have no system fonts (DejaVu license: Captcha/Fonts/DejaVu-LICENSE.txt). -->
+      <EmbeddedResource Include="Captcha\Fonts\DejaVuSans-Bold.ttf" LogicalName="OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Fonts.DejaVuSans-Bold.ttf" />
+      <None Include="Captcha\Fonts\DejaVu-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\DejaVu-LICENSE.txt" />
+      <InternalsVisibleTo Include="OmidBank.BackOffice.Identity.UnitTest" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+      <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.12" />
+      <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
+      <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.12" />
+      <PackageReference Include="OmidBank.Common" Version="0.0.15-adminpanel.3" />
+      <PackageReference Include="SkiaSharp" Version="3.119.1" />
+      <PackageReference Include="StackExchange.Redis" Version="3.4.0" />
+      <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.1" />
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,102 @@
+# Local run: SQL Server + Redis + BackOfficeIdentity + ResourceSample + FacilityContracts + Kong gateway (http://localhost:8000).
+# Every call goes through Kong as /gateway/<microservice>/..., e.g. http://localhost:8000/gateway/adminpanel/api/v1/authentication/captcha
+# Passwords and keys here are for these throwaway containers only; never reuse them anywhere else.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: omidbank-backoffice-identity-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "OmidBank_Dev_2026!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - omidbank-backoffice-identity-sql:/var/opt/mssql
+    networks: [identity]
+
+  backoffice-identity:
+    build: .
+    container_name: omidbank-backoffice-identity
+    depends_on: [sqlserver]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # appsettings.json pins Kestrel to localhost:7095 (local run); in the container it must listen on 8080 for Kong.
+      Kestrel__Endpoints__Http__Url: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=OmidBank.AdminPanel;User Id=sa;Password=OmidBank_Dev_2026!;TrustServerCertificate=True;MultipleActiveResultSets=True"
+      # Behind Kong: CORS is the gateway's job, and X-Forwarded-For is trusted from this network only.
+      Cors__Origins__0: ""
+      ForwardedHeaders__KnownNetworks__0: "172.28.0.0/16"
+      ConnectionStrings__Redis: "redis:6379"
+    expose:
+      - "8080"
+    networks: [identity]
+
+  redis:
+    image: redis:7-alpine
+    container_name: omidbank-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # cache only, nothing to persist
+    networks: [identity]
+
+  # Sample service: takes the BackOfficeIdentity session cookie, checks it with BackOfficeIdentity and caches the answer in Redis (../ResourceSampleMicroservice).
+  resource-sample:
+    build:
+      context: ../ResourceSampleMicroservice
+      dockerfile: src/OmidBank.ResourceSample.Api/Dockerfile
+    container_name: omidbank-resource-sample
+    depends_on: [backoffice-identity, redis]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Redis: "redis:6379"
+      BackOfficeIdentity__BaseUrl: "http://backoffice-identity:8080"
+    expose:
+      - "8080"
+    networks: [identity]
+
+  # «دانلود قرارداد تسهیلات» (../FacilityContractsMicroservice). Development = sample contract source.
+  facility-contracts:
+    build:
+      context: ..
+      dockerfile: FacilityContractsMicroservice/src/OmidBank.FacilityContracts.Api/Dockerfile
+    container_name: omidbank-facility-contracts
+    depends_on: [backoffice-identity, redis]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Redis: "redis:6379"
+      BackOfficeIdentity__BaseUrl: "http://backoffice-identity:8080"
+    expose:
+      - "8080"
+    networks: [identity]
+
+  kong:
+    image: kong:3.9
+    container_name: omidbank-kong
+    depends_on: [backoffice-identity, resource-sample, facility-contracts]
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+      KONG_HEADERS: "off"               # no Server/Via/X-Kong-* headers
+      # Kong is the edge here, so it uses the connection IP and writes X-Forwarded-For itself. If nginx sits in front,
+      # set KONG_TRUSTED_IPS to nginx's address only (never 0.0.0.0/0: clients could fake their IP past the rate limit).
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+    volumes:
+      - ./gateway/kong/kong.yml:/kong/kong.yml:ro
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [identity]
+
+networks:
+  identity:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  omidbank-backoffice-identity-sql:
