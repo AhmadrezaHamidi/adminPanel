@@ -39,14 +39,14 @@ public class AccessReviewLastAdminTests
     {
         var user = Make.User();
         user.AssignRoles([_superRole], null, Make.Now);
-        _users.RetrieveAsync(user.BusinessId, Arg.Any<CancellationToken>()).Returns(user);
+        _users.RetrieveAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
         return user;
     }
 
     private AccessReview Revoked(PanelUser user)
     {
-        var review = AccessReview.Open("t", [(user.BusinessId, _superRole.BusinessId)], Guid.NewGuid(), TimeSpan.FromDays(7), Make.Now);
-        _reviews.RetrieveAsync(review.BusinessId, Arg.Any<CancellationToken>()).Returns(review);
+        var review = AccessReview.Open("t", [(user.Id, _superRole.Id)], Guid.NewGuid(), TimeSpan.FromDays(7), Make.Now);
+        _reviews.RetrieveAsync(review.Id, Arg.Any<CancellationToken>()).Returns(review);
         return review;
     }
 
@@ -56,12 +56,12 @@ public class AccessReviewLastAdminTests
         var admin = Admin();
         var review = Revoked(admin);
         _usersQuery.ActiveHolderIdsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
-            .Returns([admin.BusinessId]);
+            .Returns([admin.Id]);
 
-        (await _service.Close(review.BusinessId, CancellationToken.None)).IsSuccess.Should().BeTrue();
+        (await _service.Close(review.Id, CancellationToken.None)).IsSuccess.Should().BeTrue();
 
-        admin.IsMemberOf(_superRole.BusinessId).Should().BeTrue();
-        await _securityLog.Received(1).AddAsync(ESecurityEventType.AdminAction, false, admin.BusinessId, Arg.Any<string?>(),
+        admin.IsMemberOf(_superRole.Id).Should().BeTrue();
+        await _securityLog.Received(1).AddAsync(ESecurityEventType.AdminAction, false, admin.Id, Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
@@ -71,10 +71,10 @@ public class AccessReviewLastAdminTests
         var admin = Admin();
         var review = Revoked(admin);
         _usersQuery.ActiveHolderIdsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
-            .Returns([admin.BusinessId, Guid.NewGuid()]);
+            .Returns([admin.Id, Guid.NewGuid()]);
 
-        (await _service.Close(review.BusinessId, CancellationToken.None)).IsSuccess.Should().BeTrue();
+        (await _service.Close(review.Id, CancellationToken.None)).IsSuccess.Should().BeTrue();
 
-        admin.IsMemberOf(_superRole.BusinessId).Should().BeFalse();
+        admin.IsMemberOf(_superRole.Id).Should().BeFalse();
     }
 }

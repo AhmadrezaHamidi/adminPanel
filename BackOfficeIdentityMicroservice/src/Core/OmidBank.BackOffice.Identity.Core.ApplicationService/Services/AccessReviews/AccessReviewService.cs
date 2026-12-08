@@ -141,16 +141,16 @@ public class AccessReviewService(
                 continue;
 
             var removed = byUser.Select(item => item.RoleId).ToHashSet();
-            if (admins.Contains(user.BusinessId) && !await StillHoldsAsync(user, removed, keys, now, ct))
+            if (admins.Contains(user.Id) && !await StillHoldsAsync(user, removed, keys, now, ct))
             {
                 if (admins.Count == 1)
                 {
-                    await securityLog.AddAsync(ESecurityEventType.AdminAction, false, user.BusinessId, user.UserName.Value,
-                        $"access review {review.BusinessId}: kept, last user with {string.Join(" + ", keys)}", ct);
+                    await securityLog.AddAsync(ESecurityEventType.AdminAction, false, user.Id, user.UserName.Value,
+                        $"access review {review.Id}: kept, last user with {string.Join(" + ", keys)}", ct);
                     continue;
                 }
 
-                admins.Remove(user.BusinessId);
+                admins.Remove(user.Id);
             }
 
             foreach (var roleId in removed)

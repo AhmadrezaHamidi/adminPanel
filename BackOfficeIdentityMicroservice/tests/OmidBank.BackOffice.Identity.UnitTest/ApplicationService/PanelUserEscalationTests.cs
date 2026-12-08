@@ -59,8 +59,8 @@ public class PanelUserEscalationTests
     private Role Stored(params string[] keys)
     {
         var role = Make.RoleOf(ERoleScope.Global);
-        _stored[role.BusinessId] = role;
-        _keys[role.BusinessId] = keys;
+        _stored[role.Id] = role;
+        _keys[role.Id] = keys;
         return role;
     }
 
@@ -69,7 +69,7 @@ public class PanelUserEscalationTests
         var user = PanelUser.Register(UserName.Of(userName), NationalCode.Of(nationalCode), Msisdn.Of(mobile),
             new PanelUserDetails(null, null, null, null, null), PlainPassword.Of(Make.TemporaryPassword), Make.Hasher, Make.Now);
         user.AssignRoles([role], null, Make.Now);
-        _users.RetrieveAsync(user.BusinessId, Arg.Any<CancellationToken>()).Returns(user);
+        _users.RetrieveAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
         return user;
     }
 
@@ -83,11 +83,11 @@ public class PanelUserEscalationTests
     {
         var result = await _service.ChangeRoles(new ChangePanelUserRolesRequest
         {
-            Id = _admin.BusinessId, RoleIds = [_adminRole.BusinessId, _superRole.BusinessId]
+            Id = _admin.Id, RoleIds = [_adminRole.Id, _superRole.Id]
         }, CancellationToken.None);
 
         ShouldBeRefused(result);
-        _admin.IsMemberOf(_superRole.BusinessId).Should().BeFalse();
+        _admin.IsMemberOf(_superRole.Id).Should().BeFalse();
     }
 
     [Fact]
@@ -97,11 +97,11 @@ public class PanelUserEscalationTests
 
         var result = await _service.ChangeRoles(new ChangePanelUserRolesRequest
         {
-            Id = other.BusinessId, RoleIds = [_superRole.BusinessId]
+            Id = other.Id, RoleIds = [_superRole.Id]
         }, CancellationToken.None);
 
         ShouldBeRefused(result);
-        other.IsMemberOf(_superRole.BusinessId).Should().BeFalse();
+        other.IsMemberOf(_superRole.Id).Should().BeFalse();
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class PanelUserEscalationTests
         var result = await _service.Create(new CreatePanelUserRequest
         {
             UserName = "qa.new.super", NationalCode = "0499370899", MobileNumber = "09124444444",
-            Password = Make.TemporaryPassword, RoleIds = [_superRole.BusinessId]
+            Password = Make.TemporaryPassword, RoleIds = [_superRole.Id]
         }, CancellationToken.None);
 
         ShouldBeRefused(result);
@@ -124,14 +124,14 @@ public class PanelUserEscalationTests
 
         ShouldBeRefused(await _service.Update(new UpdatePanelUserRequest
         {
-            Id = super.BusinessId, NationalCode = "0499370899", MobileNumber = "09125555555"
+            Id = super.Id, NationalCode = "0499370899", MobileNumber = "09125555555"
         }, CancellationToken.None));
         ShouldBeRefused(await _service.ResetPassword(new ResetPanelUserPasswordRequest
         {
-            Id = super.BusinessId, NewPassword = "Taken1234x"
+            Id = super.Id, NewPassword = "Taken1234x"
         }, CancellationToken.None));
-        ShouldBeRefused(await _service.SetActive(super.BusinessId, false, CancellationToken.None));
-        ShouldBeRefused(await _service.RevokeSessions(super.BusinessId, CancellationToken.None));
+        ShouldBeRefused(await _service.SetActive(super.Id, false, CancellationToken.None));
+        ShouldBeRefused(await _service.RevokeSessions(super.Id, CancellationToken.None));
 
         super.Mobile.Value.Should().Be("09122222222");
         super.IsActive.Should().BeTrue();
@@ -141,14 +141,14 @@ public class PanelUserEscalationTests
     [Fact]
     public async Task an_admin_cannot_deactivate_reset_or_re_role_their_own_account()
     {
-        ShouldBeRefused(await _service.SetActive(_admin.BusinessId, false, CancellationToken.None));
+        ShouldBeRefused(await _service.SetActive(_admin.Id, false, CancellationToken.None));
         ShouldBeRefused(await _service.ResetPassword(new ResetPanelUserPasswordRequest
         {
-            Id = _admin.BusinessId, NewPassword = "Taken1234x"
+            Id = _admin.Id, NewPassword = "Taken1234x"
         }, CancellationToken.None));
         ShouldBeRefused(await _service.ChangeRoles(new ChangePanelUserRolesRequest
         {
-            Id = _admin.BusinessId, RoleIds = [_adminRole.BusinessId]
+            Id = _admin.Id, RoleIds = [_adminRole.Id]
         }, CancellationToken.None));
 
         _admin.IsActive.Should().BeTrue();
@@ -161,7 +161,7 @@ public class PanelUserEscalationTests
 
         var result = await _service.Update(new UpdatePanelUserRequest
         {
-            Id = user.BusinessId, NationalCode = "0499370899", MobileNumber = "09127777777"
+            Id = user.Id, NationalCode = "0499370899", MobileNumber = "09127777777"
         }, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
@@ -179,10 +179,10 @@ public class PanelUserEscalationTests
             Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),
             Make.SignedInAdmin(_users, _roles, UserWith("qa.super2", "0013542419", "09128888888", _superRole), _permissionsQuery));
 
-        (await service.SetActive(super.BusinessId, false, CancellationToken.None)).IsSuccess.Should().BeTrue();
+        (await service.SetActive(super.Id, false, CancellationToken.None)).IsSuccess.Should().BeTrue();
         (await service.ChangeRoles(new ChangePanelUserRolesRequest
         {
-            Id = _admin.BusinessId, RoleIds = [_superRole.BusinessId]
+            Id = _admin.Id, RoleIds = [_superRole.Id]
         }, CancellationToken.None)).IsSuccess.Should().BeTrue();
     }
 }
