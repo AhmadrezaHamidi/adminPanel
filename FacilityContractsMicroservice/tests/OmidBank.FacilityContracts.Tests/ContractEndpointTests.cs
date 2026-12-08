@@ -53,6 +53,27 @@ public class ContractEndpointTests
     }
 
     [Fact]
+    public async Task The_last_possible_page_is_empty_not_page_one()
+    {
+        // QA FCN-20: (page - 1) * pageSize overflowed and answered page 1.
+        var (app, client) = ContractsApp.For(PanelScope.Global, null, keys: All);
+        using (app)
+        {
+            var page = await client.GetFromJsonAsync<PageDto>($"api/v1/facility-contracts?page={int.MaxValue}&pageSize=100");
+            Assert.Empty(page!.Items);
+        }
+    }
+
+    [Fact]
+    public async Task A_page_that_is_not_a_number_is_400()
+    {
+        // QA FCN-22: was 500 in Development.
+        var (app, client) = ContractsApp.For(PanelScope.Global, null, keys: All);
+        using (app)
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("api/v1/facility-contracts?page=abc")).StatusCode);
+    }
+
+    [Fact]
     public async Task Paging_returns_the_requested_page()
     {
         var (app, client) = ContractsApp.For(PanelScope.Global, null, keys: All);

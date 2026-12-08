@@ -34,7 +34,7 @@ public static class DependencyInjectionExtension
         this DbContextOptionsBuilder optionsBuilder,
         string connectionString,
         SqlServerExecutionStrategyOptions executionStrategy) =>
-        optionsBuilder.UseSqlServer(connectionString, sqlServer =>
+        optionsBuilder.UseSqlServer(SqlConnectionStrings.WithConnectTimeout(connectionString), sqlServer =>
         {
             sqlServer.MigrationsAssembly(MigrationsAssemblyName);
             sqlServer.ExecutionStrategy(dependencies =>

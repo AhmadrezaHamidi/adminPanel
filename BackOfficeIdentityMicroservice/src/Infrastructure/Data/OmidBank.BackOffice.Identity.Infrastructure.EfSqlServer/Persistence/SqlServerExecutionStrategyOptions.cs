@@ -6,9 +6,10 @@ public class SqlServerExecutionStrategyOptions
 {
     public const string SectionName = "ExecutionStrategy";
 
-    public int MaxRetryCount { get; set; } = 6;
+    /// <summary>QA RES-03: 2 retries with 5 s connects stay well under Kong's 30 s (was 6 retries, up to 30 s apart).</summary>
+    public int MaxRetryCount { get; set; } = 2;
 
-    public int MaxRetryDelaySeconds { get; set; } = 30;
+    public int MaxRetryDelaySeconds { get; set; } = 2;
 
     public List<int> ErrorNumbersToAdd { get; set; } = [];
 

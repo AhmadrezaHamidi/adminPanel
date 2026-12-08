@@ -40,6 +40,10 @@ public static class ServiceCollectionExtensions
             });
             services.AddHostedService<SessionRevocationListener>();
         }
+        else
+        {
+            services.AddHostedService<RedisRequiredGuard>();
+        }
 
         services.AddHybridCache(o =>
         {

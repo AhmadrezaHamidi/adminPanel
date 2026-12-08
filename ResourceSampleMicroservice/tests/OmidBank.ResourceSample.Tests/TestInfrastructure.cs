@@ -65,14 +65,15 @@ internal sealed class FakeBackOfficeIdentity : HttpMessageHandler
 }
 
 /// <summary>سرویس نمونه در حافظه، با BackOfficeIdentity ساختگی. <paramref name="redis"/> خالی = فقط L1.</summary>
-internal sealed class SampleApp(FakeBackOfficeIdentity backOfficeIdentity, string? redis = null, string? instance = null)
+internal sealed class SampleApp(FakeBackOfficeIdentity backOfficeIdentity, string? redis = null, string? instance = null,
+    string environment = "Testing")
     : WebApplicationFactory<Program>
 {
     public FakeBackOfficeIdentity BackOfficeIdentity { get; } = backOfficeIdentity;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(environment);
         builder.UseSetting("ConnectionStrings:Redis", redis ?? string.Empty);
         builder.UseSetting("BackOfficeIdentity:BaseUrl", "http://backoffice-identity.test");
         builder.UseSetting("BackOfficeIdentity:RevocationChannel", $"test:revoked:{instance}");

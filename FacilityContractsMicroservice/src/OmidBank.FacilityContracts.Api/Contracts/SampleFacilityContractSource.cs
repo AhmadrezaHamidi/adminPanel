@@ -64,7 +64,7 @@ internal sealed class SampleFacilityContractSource : IFacilityContractSource
                 (q.Mobile is null || r.Mobile == q.Mobile) &&
                 (q.FacilityNumber is null || r.FacilityNumber == q.FacilityNumber))
             .ToList();
-        var page = rows.Skip((q.Page - 1) * q.PageSize).Take(q.PageSize).ToList();
+        var page = rows.Skip((int)Math.Min((long)(q.Page - 1) * q.PageSize, int.MaxValue)).Take(q.PageSize).ToList(); // QA FCN-20: no int overflow
         return Task.FromResult(new ContractPage(page, rows.Count, q.Page, q.PageSize));
     }
 

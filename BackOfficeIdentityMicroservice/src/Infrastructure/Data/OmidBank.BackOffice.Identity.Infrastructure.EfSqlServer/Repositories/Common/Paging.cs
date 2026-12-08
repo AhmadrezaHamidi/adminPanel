@@ -13,11 +13,15 @@ internal static class Paging
         return new PagedResponse<T>
         {
             Total = await query.CountAsync(ct),
-            Items = await query.Skip((page - 1) * size).Take(size).ToListAsync(ct),
+            // QA PAG-*-5: a page past int.MaxValue rows is simply empty (the old (page - 1) * size overflowed: 500).
+            Items = await query.Skip(SkipOf(page, size)).Take(size).ToListAsync(ct),
             Page = page,
             PageSize = size
         };
     }
+
+    /// <summary>Rows to skip for <paramref name="page"/>; past int.MaxValue it stays int.MaxValue (an empty page).</summary>
+    public static int SkipOf(int page, int size) => (int)Math.Min((long)(Math.Max(page, 1) - 1) * size, int.MaxValue);
 
     /// <summary><c>null</c> for no search text; otherwise the trimmed text for a LIKE.</summary>
     public static string? Term(this PagedRequest request) =>

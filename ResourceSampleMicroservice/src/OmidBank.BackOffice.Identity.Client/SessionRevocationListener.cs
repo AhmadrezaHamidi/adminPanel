@@ -16,22 +16,65 @@ public sealed class SessionRevocationListener(
     IOptions<BackOfficeIdentityAuthOptions> options,
     ILogger<SessionRevocationListener> logger) : IHostedService
 {
-    private RedisChannel? _channel;
+    /// <summary>Wait between subscribe attempts while Redis is down at start.</summary>
+    internal static TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(5);
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    private readonly CancellationTokenSource _stopping = new();
+    private RedisChannel? _channel;
+    private Task _subscribing = Task.CompletedTask;
+
+    /// <summary>
+    /// QA RES-14: Redis down at start no longer stops the service from starting. The subscription is retried in the
+    /// background; until it succeeds the service runs on its cache lifetime (CacheSeconds) only, and says so in the log.
+    /// Once subscribed, StackExchange.Redis subscribes again by itself after a reconnect (RES-15).
+    /// </summary>
+    public Task StartAsync(CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(options.Value.RevocationChannel))
-            return;
+            return Task.CompletedTask;
 
         _channel = RedisChannel.Literal(options.Value.RevocationChannel);
-        var queue = await redis.GetSubscriber().SubscribeAsync(_channel.Value);
-        queue.OnMessage(message => OnRevokedAsync(message.Message));
+        _subscribing = SubscribeUntilDoneAsync(_channel.Value, _stopping.Token);
+        return Task.CompletedTask;
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        if (_channel is { } channel)
-            await redis.GetSubscriber().UnsubscribeAsync(channel);
+        await _stopping.CancelAsync();
+        try
+        {
+            await _subscribing;
+            if (_channel is { } channel && redis.IsConnected)
+                await redis.GetSubscriber().UnsubscribeAsync(channel);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or RedisException)
+        {
+            // stopping: nothing more to do
+        }
+    }
+
+    private async Task SubscribeUntilDoneAsync(RedisChannel channel, CancellationToken ct)
+    {
+        for (var attempt = 1; !ct.IsCancellationRequested; attempt++)
+        {
+            try
+            {
+                var queue = await redis.GetSubscriber().SubscribeAsync(channel);
+                queue.OnMessage(message => OnRevokedAsync(message.Message));
+                if (attempt > 1)
+                    logger.LogInformation("Subscribed to session revocation channel {Channel} after {Attempts} attempts.",
+                        channel, attempt);
+                return;
+            }
+            catch (Exception exception) when (exception is RedisException or TimeoutException)
+            {
+                logger.LogWarning(exception,
+                    "Redis is not reachable: logouts reach this instance only after the cache lifetime. Retrying in {Delay}.",
+                    RetryDelay);
+            }
+
+            await Task.Delay(RetryDelay, ct).ContinueWith(_ => { }, TaskScheduler.Default);
+        }
     }
 
     internal async Task OnRevokedAsync(RedisValue message)
