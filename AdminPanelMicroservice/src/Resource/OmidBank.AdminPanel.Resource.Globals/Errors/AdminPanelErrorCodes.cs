@@ -5,6 +5,10 @@ public static class AdminPanelErrorCodes
     public const string RequestInvalid = "AdminPanel-RequestInvalid";
     public const string Unauthorized = "AdminPanel-Unauthorized";
     public const string ConcurrencyConflict = "AdminPanel-Conflict";
+    public const string RouteNotFound = "AdminPanel-NotFound";
+    public const string MethodNotAllowed = "AdminPanel-MethodNotAllowed";
+    public const string TooManyRequests = "AdminPanel-TooManyRequests";
+    public const string InternalError = "AdminPanel-InternalError";
     public const string PanelUserNotFound = "PanelUser-NotFound";
     public const string PanelUserDuplicated = "PanelUser-Duplicate";
     public const string PanelUserRejected = "PanelUser-Rejected";

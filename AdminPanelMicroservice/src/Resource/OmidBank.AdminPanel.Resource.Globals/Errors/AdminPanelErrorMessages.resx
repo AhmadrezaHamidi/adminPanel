@@ -22,6 +22,18 @@
   <data name="ConcurrencyConflict" xml:space="preserve">
     <value>اطلاعات هم‌زمان توسط درخواست دیگری تغییر کرد؛ دوباره تلاش کنید</value>
   </data>
+  <data name="RouteNotFound" xml:space="preserve">
+    <value>آدرس درخواستی وجود ندارد</value>
+  </data>
+  <data name="MethodNotAllowed" xml:space="preserve">
+    <value>این متد برای این آدرس مجاز نیست</value>
+  </data>
+  <data name="TooManyRequests" xml:space="preserve">
+    <value>تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید</value>
+  </data>
+  <data name="InternalError" xml:space="preserve">
+    <value>خطای پیش‌بینی‌نشده رخ داد؛ دوباره تلاش کنید</value>
+  </data>
   <data name="PanelUserNotFound" xml:space="preserve">
     <value>کاربر مورد نظر پیدا نشد</value>
   </data>
