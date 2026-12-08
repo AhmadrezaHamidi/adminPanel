@@ -116,7 +116,11 @@ Kong بخش `/gateway/<نام-سرویس>` را برمی‌دارد (`strip_path
 - `retries: 0`: Kong هیچ درخواستی را تکرار نمی‌کند (پیامک یا لاگین دوباره).
 - سرویس فقط از شبکه Kong به `X-Forwarded-For` اعتماد می‌کند (`ForwardedHeaders:KnownNetworks`). Admin API کونگ بسته است.
   اگر nginx جلوی Kong است، `KONG_TRUSTED_IPS` فقط آدرس nginx باشد.
-- سرویس جدید: یک `service` با `url` خودش و route با `paths: [/gateway/<نام-سرویس>/]` و `strip_path: true`.
+- سرویس جدید (مثل `/gateway/{service}/{everything}` در Ocelot): فقط یک بلوک ۵ خطی زیر `services` (نمونه‌اش بالای همان
+  بخش در `kong.yml` هست). تنظیمات مشترک (timeoutها، `retries: 0`) با `<<: *service-defaults` و محدودیت پیش‌فرض ۳۰۰ در دقیقه
+  با `plugins: [*limit-default]` می‌آیند؛ CORS، هدرهای امنیتی، سقف حجم و Correlation-ID سراسری‌اند و کاری نمی‌خواهند.
+  route جدا فقط وقتی لازم است که قاعده فرق کند (مثل ورود، نوشتن یا دانلود)؛ محدودیتِ روی route جای محدودیت سرویس را می‌گیرد.
+- بررسی فایل: `docker run --rm -v ./gateway/kong:/k kong:3.9 kong config parse /k/kong.yml`.
 
 اسکریپت‌ها از پشت Kong:
 
