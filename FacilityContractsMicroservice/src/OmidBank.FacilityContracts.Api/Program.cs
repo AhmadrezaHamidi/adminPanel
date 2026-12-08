@@ -7,6 +7,8 @@ using OmidBank.FacilityContracts.Api.Contracts;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+// QA FCN-22: a query value that does not bind (e.g. Page=abc) is the client's 400, also in Development (was 500).
+builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 builder.Services.AddBackOfficeIdentityAuthentication(builder.Configuration);
 
 builder.Services.AddOptions<ContractDownloadOptions>()

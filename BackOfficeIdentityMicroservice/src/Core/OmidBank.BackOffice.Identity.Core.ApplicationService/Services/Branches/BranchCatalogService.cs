@@ -60,7 +60,7 @@ public class BranchCatalogService(
     {
         var page = Math.Max(request.Page, 1);
         var size = Math.Clamp(request.PageSize, 1, PagedRequest.MaxPageSize);
-        var (items, total) = await branches.ListAsync(request.Term, request.IsActive, (page - 1) * size, size, ct);
+        var (items, total) = await branches.ListAsync(request.Term, request.IsActive, (int)Math.Min((long)(page - 1) * size, int.MaxValue) /* QA PAG-*-5: no int overflow */, size, ct);
         return ServiceResults.Success(new PagedResponse<BranchResponse>
         {
             Items = items.Select(BranchResponse.From).ToList(),

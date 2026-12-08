@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Newtonsoft.Json;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Persistence;
 
 namespace OmidBank.BackOffice.Identity.Endpoints.Host.HealthCheck;
 
@@ -55,8 +56,9 @@ public static class HealthCheckExtension
             });
 
         if (!string.IsNullOrEmpty(sqlConnection))
-            healthChecks.AddSqlServer(sqlConnection, name: "sql-server", failureStatus: HealthStatus.Unhealthy,
-                tags: ["db", "sql", "sql-server"]);
+            // QA RES-01: answer 503 within a few seconds when SQL Server is down (was 14.6 s).
+            healthChecks.AddSqlServer(SqlConnectionStrings.WithConnectTimeout(sqlConnection), name: "sql-server",
+                failureStatus: HealthStatus.Unhealthy, tags: ["db", "sql", "sql-server"], timeout: TimeSpan.FromSeconds(3));
 
         return services;
     }
