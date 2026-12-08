@@ -4,6 +4,7 @@ using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Models;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Request;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Response;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 using OmidBank.BackOffice.Identity.Core.Domain.Roles;
 using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Repositories.Common;
 using OmidBank.Common.Models.Read.Results;
@@ -59,4 +60,32 @@ public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQuer
             })
             .ToPageAsync(request, ct);
     }
+
+    public async Task<IReadOnlyList<Guid>> ActiveHolderIdsAsync(IReadOnlyCollection<string> keys, DateTime now,
+        CancellationToken ct = default)
+    {
+        if (keys.Count == 0)
+            return [];
+
+        var rows = await (
+                from user in dbContext.PanelUser.AsNoTracking()
+                where user.Status == (int)EPanelUserStatus.Active
+                from membership in user.Roles
+                where membership.ValidUntil == null || membership.ValidUntil > now
+                join role in dbContext.Role.AsNoTracking() on membership.RoleId equals role.BusinessId
+                where role.Status == (int)ERoleStatus.Active
+                from granted in role.Permissions
+                join permission in dbContext.Permission.AsNoTracking() on granted.PermissionId equals permission.BusinessId
+                where permission.Status == (int)EPermissionStatus.Active && permission.Key != null && keys.Contains(permission.Key)
+                select new { user.BusinessId, permission.Key })
+            .Distinct()
+            .ToListAsync(ct);
+
+        return rows
+            .GroupBy(row => row.BusinessId)
+            .Where(held => held.Select(row => row.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() == keys.Count)
+            .Select(held => held.Key)
+            .ToList();
+    }
+
 }

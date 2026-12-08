@@ -45,7 +45,8 @@ public class RoleServiceInactiveRoleTests
 
         _service = new RoleService(_roles, _rolesQuery, _permissions, _users, _revoker,
             Substitute.For<ISecurityEventLog>(), Substitute.For<IRequestContext>(), _unitOfWork,
-            new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]));
+            new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
+            Make.SignedInAdmin(_users, _roles));
     }
 
     private static PanelUser UserNamed(string name) => PanelUser.Register(

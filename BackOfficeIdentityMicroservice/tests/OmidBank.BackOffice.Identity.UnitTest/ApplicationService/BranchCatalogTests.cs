@@ -35,7 +35,7 @@ public class BranchCatalogTests
             Substitute.For<IPanelSessionRevoker>(), Substitute.For<IIdentityVerifier>(), Make.Hasher,
             Substitute.For<ISecurityEventLog>(), Options.Create(new PanelUserOptions()), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
-            Substitute.For<IApplicationsCommandRepository>(), _branches);
+            Substitute.For<IApplicationsCommandRepository>(), _branches, Make.SignedInAdmin(_users, roles));
     }
 
     [Fact]

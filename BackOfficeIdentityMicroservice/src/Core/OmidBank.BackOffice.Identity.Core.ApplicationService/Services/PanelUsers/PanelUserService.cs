@@ -42,7 +42,8 @@ public class PanelUserService(
     TimeProvider timeProvider,
     SegregationOfDutiesPolicy<Guid> sod,
     IApplicationsCommandRepository applications,
-    IBranchesCommandRepository branches) : IPanelUserService
+    IBranchesCommandRepository branches,
+    AccessAuthority authority) : IPanelUserService
 {
     public async Task<Result<PanelUserResponse>> Create(CreatePanelUserRequest request, CancellationToken ct)
     {
@@ -66,6 +67,11 @@ public class PanelUserService(
             if (assigned.Count != request.RoleIds.Distinct().Count())
                 return RoleNotFound();
 
+            // QA F-01: nobody creates a user with more access than they hold (e.g. a superadmin).
+            if (await authority.ActorAsync(now, ct) is not { } actor)
+                return ServiceResults.Unauthorized<PanelUserResponse>();
+            AccessAuthorityPolicy.EnsureMayGrant(actor.Keys, await authority.KeysOfRolesAsync(assigned, ct));
+
             var (branchName, branchMissing) = await ResolveBranchNameAsync(request.BranchCode, null, request.BranchName, ct);
             if (branchMissing is not null)
                 return branchMissing;
@@ -88,7 +94,7 @@ public class PanelUserService(
     }
 
     public Task<Result<PanelUserResponse>> Update(UpdatePanelUserRequest request, CancellationToken ct) =>
-        Change(request.Id, async (user, now) =>
+        Change(request.Id, allowSelf: true, async (user, now) =>
         {
             if (!string.IsNullOrWhiteSpace(request.UserName)
                 && !string.Equals(request.UserName.Trim(), user.UserName.Value, StringComparison.Ordinal))
@@ -125,17 +131,21 @@ public class PanelUserService(
                 return shahkar;
 
             user.ChangeIdentity(nationalCode, mobile, now);
+            // QA USR-27/F-02: the login code goes to this mobile; whoever is signed in must log in again.
+            await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             return null;
         }, ct);
 
     /// <summary>A change of roles changes what the user may do: the user's sessions end (formerly LogoutAffectedPanelUsers).</summary>
     public Task<Result<PanelUserResponse>> ChangeRoles(ChangePanelUserRolesRequest request, CancellationToken ct) =>
-        Change(request.Id, async (user, now) =>
+        Change(request.Id, allowSelf: false, async (user, now, actor) =>
         {
             var ids = request.RoleIds.Distinct().ToList();
             var assigned = await roles.RetrieveManyAsync(ids, ct);
             if (assigned.Count != ids.Count)
                 return RoleNotFound();
+
+            AccessAuthorityPolicy.EnsureMayGrant(actor.Keys, await authority.KeysOfRolesAsync(assigned, ct));
 
             user.AssignRoles(assigned, request.CompanyId, now, request.ValidUntil);
             sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
@@ -144,7 +154,7 @@ public class PanelUserService(
         }, ct);
 
     public Task<Result<PanelUserResponse>> SetActive(Guid id, bool isActive, CancellationToken ct) =>
-        Change(id, async (user, now) =>
+        Change(id, allowSelf: false, async (user, now) =>
         {
             // Domain fix 9: the same status again changes nothing, so no event and no session is ended.
             if (!(isActive ? user.Activate(now) : user.Deactivate(now)))
@@ -159,7 +169,7 @@ public class PanelUserService(
         }, ct);
 
     public Task<Result<PanelUserResponse>> ResetPassword(ResetPanelUserPasswordRequest request, CancellationToken ct) =>
-        Change(request.Id, async (user, now) =>
+        Change(request.Id, allowSelf: false, async (user, now) =>
         {
             user.ResetPassword(PlainPassword.Of(request.NewPassword), hasher, now);
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordReset, now, ct);
@@ -173,7 +183,20 @@ public class PanelUserService(
         if (user is null)
             return ServiceResults.NotFound<int>(BackOfficeIdentityErrorCodes.PanelUserNotFound, BackOfficeIdentityErrorMessages.PanelUserNotFound);
 
-        var ended = await sessionRevoker.EndAllAsync(user, ESessionEndReason.RevokedByAdmin, Now(), ct);
+        var now = Now();
+        if (await authority.ActorAsync(now, ct) is not { } actor)
+            return ServiceResults.Unauthorized<int>();
+        try
+        {
+            // QA ESC-04: a superadmin is not forced out by someone with less access.
+            AccessAuthorityPolicy.EnsureMayManage(actor.Keys, await authority.KeysOfAsync(user, now, ct));
+        }
+        catch (BusinessException exception)
+        {
+            return ServiceResults.Failed<int>(exception, BackOfficeIdentityErrorCodes.PanelUserRejected);
+        }
+
+        var ended = await sessionRevoker.EndAllAsync(user, ESessionEndReason.RevokedByAdmin, now, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return ServiceResults.Success(ended);
     }
@@ -212,18 +235,39 @@ public class PanelUserService(
     /// Loads the user, applies <paramref name="change"/> (which answers a failure, or <c>null</c> to save), and
     /// saves the user with every session and security event the change added.
     /// </summary>
+    private Task<Result<PanelUserResponse>> Change(
+        Guid id,
+        bool allowSelf,
+        Func<PanelUser, DateTime, Task<Result<PanelUserResponse>?>> change,
+        CancellationToken ct) =>
+        Change(id, allowSelf, (user, now, _) => change(user, now), ct);
+
+    /// <summary>
+    /// QA F-01..F-04: before <paramref name="change"/> runs, the signed-in admin must hold every permission the target
+    /// holds (a superadmin is changed only by a superadmin), and, unless <paramref name="allowSelf"/>, must not be the
+    /// target (no self-deactivation, self role change or self reset).
+    /// </summary>
     private async Task<Result<PanelUserResponse>> Change(
         Guid id,
-        Func<PanelUser, DateTime, Task<Result<PanelUserResponse>?>> change,
+        bool allowSelf,
+        Func<PanelUser, DateTime, AccessActor, Task<Result<PanelUserResponse>?>> change,
         CancellationToken ct)
     {
         var user = await users.RetrieveAsync(id, ct);
         if (user is null)
             return NotFound();
 
+        var now = Now();
+        if (await authority.ActorAsync(now, ct) is not { } actor)
+            return ServiceResults.Unauthorized<PanelUserResponse>();
+
         try
         {
-            var failure = await change(user, Now());
+            if (!allowSelf)
+                AccessAuthorityPolicy.EnsureNotSelf(actor.Id, user.BusinessId);
+            AccessAuthorityPolicy.EnsureMayManage(actor.Keys, await authority.KeysOfAsync(user, now, ct));
+
+            var failure = await change(user, now, actor);
             if (failure is not null)
                 return failure;
         }

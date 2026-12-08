@@ -40,7 +40,8 @@ public class RoleService(
     IRequestContext requestContext,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    SegregationOfDutiesPolicy<Guid> sod) : IRoleService
+    SegregationOfDutiesPolicy<Guid> sod,
+    AccessAuthority authority) : IRoleService
 {
     public async Task<Result<RoleDetailResponse>> Create(CreateRoleRequest request, CancellationToken ct)
     {
@@ -58,6 +59,9 @@ public class RoleService(
 
         try
         {
+            if (await EnsureMayGrantAsync(granted, null, now, ct) is { } denied)
+                return denied;
+
             // Domain fix 3 lets nobody join an inactive role, but this form may create an inactive role with its
             // members: they join while it is active, and it is switched off afterwards.
             var role = Role.Register(request.Kind, request.PersianTitle, request.Title, request.Description,
@@ -105,6 +109,9 @@ public class RoleService(
         var now = Now();
         try
         {
+            if (await EnsureMayGrantAsync(granted, role, now, ct) is { } denied)
+                return denied;
+
             var accessChanged = role.IsActive != request.IsActive
                                 || !role.Permissions.Select(p => p.PermissionId).ToHashSet().SetEquals(granted.Select(p => p.BusinessId));
 
@@ -158,6 +165,16 @@ public class RoleService(
         if (role is null)
             return NotFound();
         var now = Now();
+        try
+        {
+            if (await EnsureMayGrantAsync([], role, now, ct) is { } denied)
+                return denied;
+        }
+        catch (BusinessException exception)
+        {
+            return Failed(exception);
+        }
+
         if (!(isActive ? role.Activate(now) : role.Deactivate(now)))
             return await SuccessAsync(role, ct);
 
@@ -166,6 +183,21 @@ public class RoleService(
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
 
         return await SaveAsync(role, role.Kind, ct);
+    }
+
+    /// <summary>
+    /// QA F-01: a role (as it is and as it will be) may only hold admin.* keys the signed-in admin holds, so nobody with
+    /// roles.write builds or changes a role above their own access (such as the superadmin role).
+    /// </summary>
+    private async Task<Result<RoleDetailResponse>?> EnsureMayGrantAsync(IReadOnlyCollection<Permission> granted, Role? current,
+        DateTime now, CancellationToken ct)
+    {
+        if (await authority.ActorAsync(now, ct) is not { } actor)
+            return ServiceResults.Unauthorized<RoleDetailResponse>();
+
+        AccessAuthorityPolicy.EnsureMayGrant(actor.Keys, granted.Select(permission => permission.Key)
+            .Concat(current is null ? [] : await authority.KeysOfRolesAsync([current], ct)));
+        return null;
     }
 
     public async Task<Result<RoleDetailResponse>> Get(Guid id, CancellationToken ct)

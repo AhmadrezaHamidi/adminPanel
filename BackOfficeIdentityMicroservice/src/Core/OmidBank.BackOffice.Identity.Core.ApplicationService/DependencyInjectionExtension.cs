@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Behaviors;
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.DomainEvents;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.SecurityEvents;
@@ -37,6 +38,7 @@ public static class DependencyInjectionExtension
         services.AddSingleton<IPermissionHierarchyPolicy, PermissionHierarchyPolicy>();
         services.AddScoped<ISecurityEventLog, SecurityEventLog>();
         services.AddScoped<IPanelSessionRevoker, PanelSessionRevoker>();
+        services.AddScoped<AccessAuthority>();
         services.AddScoped<IDomainEventDispatcher, MediatRDomainEventDispatcher>();
 
         services.Scan(scan => scan

@@ -199,4 +199,13 @@
   <data name="AccessReviewSelfDecisionException" xml:space="preserve">
     <value>بازبین نمی‌تواند درباره دسترسی خودش تصمیم بگیرد.</value>
   </data>
+  <data name="AccessGrantBeyondOwnException" xml:space="preserve">
+    <value>نمی‌توانید نقشی بدهید که دسترسی‌هایی بیش از دسترسی‌های خودتان دارد.</value>
+  </data>
+  <data name="PanelUserOutranksActorException" xml:space="preserve">
+    <value>این کاربر دسترسی‌هایی دارد که شما ندارید؛ فقط کاربری با همین دسترسی‌ها می‌تواند حساب او را تغییر دهد.</value>
+  </data>
+  <data name="PanelUserSelfChangeException" xml:space="preserve">
+    <value>این تغییر را نمی‌توانید روی حساب خودتان انجام دهید.</value>
+  </data>
 </root>

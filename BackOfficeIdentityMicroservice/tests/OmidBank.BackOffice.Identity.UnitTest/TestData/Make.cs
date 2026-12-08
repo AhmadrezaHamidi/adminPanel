@@ -1,3 +1,8 @@
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Permissions;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
 using OmidBank.BackOffice.Identity.Core.Domain.Common;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Domain.Roles;
@@ -24,4 +29,19 @@ internal static class Make
 
     public static Role RoleOf(ERoleScope scope, ERoleKind kind = ERoleKind.Role, bool active = true) =>
         Role.Register(kind, $"نقش {scope} {Guid.NewGuid():N}"[..20], null, null, scope, active, null, Now);
+
+    /// <summary>
+    /// An active admin stored in <paramref name="users"/> and signed in; their keys come from
+    /// <paramref name="permissionsQuery"/> (none by default), so by default they may manage users with no admin.* key.
+    /// </summary>
+    public static AccessAuthority SignedInAdmin(IPanelUsersCommandRepository users, IRolesCommandRepository roles,
+        PanelUser? admin = null, IPermissionsQueryRepository? permissionsQuery = null)
+    {
+        admin ??= PanelUser.Register(UserName.Of("qa.signed.in"), NationalCode.Of("0013542419"), Msisdn.Of("09129876543"),
+            new PanelUserDetails(null, null, null, null, null), PlainPassword.Of(TemporaryPassword), Hasher, Now);
+        users.RetrieveAsync(admin.BusinessId, Arg.Any<CancellationToken>()).Returns(admin);
+        var context = Substitute.For<IRequestContext>();
+        context.CurrentUserId.Returns(admin.BusinessId);
+        return new AccessAuthority(context, users, roles, permissionsQuery ?? Substitute.For<IPermissionsQueryRepository>());
+    }
 }

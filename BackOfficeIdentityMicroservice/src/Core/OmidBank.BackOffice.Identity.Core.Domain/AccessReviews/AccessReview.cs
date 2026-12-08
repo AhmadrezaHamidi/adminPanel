@@ -8,7 +8,8 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 /// Template: periodic access review (certification). A review opens with a snapshot of (user, role) memberships and
 /// a deadline (<see cref="Period"/>). Reviewers <see cref="Confirm"/> or <see cref="Revoke"/> each one; nobody
 /// decides on their own access. <see cref="Close"/> revokes every item still pending ("no answer = no access"), and
-/// the application then removes the revoked memberships.
+/// the application then removes the revoked memberships. QA F-03: the opener's own items stay pending (and their
+/// access stays): the opener could not decide on them, so closing must not lock the reviewer out.
 /// </summary>
 public class AccessReview : AggregateRoot<long>
 {
@@ -86,13 +87,16 @@ public class AccessReview : AggregateRoot<long>
     public void Revoke(Guid panelUserId, Guid roleId, Guid reviewerId, DateTime now) =>
         Decide(panelUserId, roleId, EAccessReviewDecision.Revoked, reviewerId, now);
 
-    /// <summary>Ends the review; every pending item is revoked automatically. Returns <c>false</c> if already closed.</summary>
+    /// <summary>
+    /// Ends the review; every pending item is revoked automatically, except the opener's own (QA F-03), which nobody
+    /// else was asked about. Returns <c>false</c> if already closed.
+    /// </summary>
     public bool Close(DateTime now)
     {
         if (!IsOpen)
             return false;
 
-        foreach (var item in _items.Where(item => item.Decision == EAccessReviewDecision.Pending))
+        foreach (var item in _items.Where(item => item.Decision == EAccessReviewDecision.Pending && item.PanelUserId != OpenedBy))
             item.Decide(EAccessReviewDecision.Revoked, null, now);
 
         Machine.EnsureCanMove(Status, EAccessReviewStatus.Closed);
