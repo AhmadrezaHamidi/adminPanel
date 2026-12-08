@@ -7,11 +7,11 @@ namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>
 /// The panel login, step by step: captcha (its answer read from the real Redis) → password → [temporary password
-/// change] → SMS code (Otp:TestMode) → session cookies.
+/// change] → SMS code (Development mock) → session cookies.
 /// </summary>
 public sealed class Authenticator(BackOfficeIdentityApiFactory factory)
 {
-    /// <summary>Otp:TestCode: with Otp:TestMode every code is this one and no SMS goes out.</summary>
+    /// <summary>DevelopmentMocks.OtpCode: in Development every code is this one and no SMS goes out.</summary>
     public const string OtpCode = "123456";
 
     public async Task<(Guid Token, string Answer)> CaptchaAsync(ApiClient client)

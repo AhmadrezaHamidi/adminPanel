@@ -6,6 +6,7 @@ using OmidBank.BackOffice.Identity.Endpoints.Host.IoC;
 using OmidBank.BackOffice.Identity.Endpoints.Host.Jobs;
 using OmidBank.BackOffice.Identity.Endpoints.Host.RateLimiting;
 using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Development;
 using Scalar.AspNetCore;
 
 namespace OmidBank.BackOffice.Identity.Endpoints.Host.Entry;
@@ -20,8 +21,14 @@ public static class ApiHostRunner
         if (builder.Environment.IsDevelopment())
             builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
-        DevelopmentDatabase.EnsureTestModeNotInProduction(builder.Configuration, builder.Environment);
+        // Stage/Production: real SMS, Shahkar, Redis and SQL or no start (docs/README.deploy.fa.md).
+        if (!builder.Environment.IsDevelopment())
+            ExternalServicesGuard.EnsureReady(builder.Configuration, builder.Environment.EnvironmentName);
+
         builder.Services.Initialize(builder.Configuration);
+        // Development: nothing leaves the machine (fixed login code 123456, no SMS, Shahkar always matches).
+        if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue("Development:UseMocks", true))
+            builder.Services.AddDevelopmentMocks();
         builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(MaintenanceOptions.SectionName));
         builder.Services.AddHostedService<MaintenanceJob>();
         builder.Services.AddLoginRateLimit(builder.Configuration);

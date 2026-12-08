@@ -35,7 +35,7 @@ tests/OmidBank.BackOffice.Identity.IntegrationTest    ← API واقعی روی 
 به Docker نیاز دارد: `dotnet test tests/OmidBank.BackOffice.Identity.IntegrationTest`.
 یک بار برای همه تست‌ها SQL Server (`mcr.microsoft.com/mssql/server:2022-latest`) و Redis (`redis:7.2`) بالا می‌آیند،
 Host با محیط Development همان Migration و ادمین اولیه را می‌سازد و هر تست با داده یکتای خودش کار می‌کند
-(جدول رویداد امنیتی پاک‌شدنی نیست). فقط شاهکار جعلی است؛ کد پیامک `123456` است (`Otp:TestMode`).
+(جدول رویداد امنیتی پاک‌شدنی نیست). فقط شاهکار جعلی است؛ کد پیامک `123456` است (mock محیط Development).
 
 ## مدل دامنه
 
@@ -83,10 +83,12 @@ dotnet run --project src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host -
 ```
 
 در Development یک کاربر `panel.owner` با رمز موقت `Change1234` ساخته می‌شود (اولین ورود رمز جدید می‌خواهد)
-و کد پیامک همیشه `123456` است (`Otp:TestMode`؛ در Production اجازه داده نمی‌شود).
+و همهٔ سرویس‌های بیرونی mock هستند: کد پیامک همیشه `123456`، پیامکی فرستاده نمی‌شود و شاهکار همیشه «تطبیق دارد»
+(`Infrastructure.Services/Development/`؛ `Development:UseMocks=false` برای امتحان سرویس‌های واقعی از سیستم خودتان).
 
-تنظیمات لازم برای stage/prod: `ConnectionStrings:DefaultConnection`، `ConnectionStrings:Redis` (برای کپچا وقتی چند نمونه داریم)،
-`Sms:*`، `Shahkar:*`، `Cors:Origins`.
+**Stage و Production:** هیچ mock یا کد ثابتی ندارند و بدون تنظیمات واقعی (SQL، Redis، پیامک، شاهکار) بالا نمی‌آیند.
+همهٔ کارهای دواپس (تنظیمات، secretها، Migration، Kong و ip-restriction، TLS، probe و smoke test) در
+[docs/README.deploy.fa.md](docs/README.deploy.fa.md) است.
 
 ## Gateway (Kong)
 

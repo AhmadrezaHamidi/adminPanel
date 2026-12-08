@@ -14,17 +14,6 @@ public static class DevelopmentDatabase
         return services;
     }
 
-    /// <summary>Otp:TestMode makes every code 123456 and sends no SMS: Development and Staging only.</summary>
-    public static void EnsureTestModeNotInProduction(IConfiguration configuration, IHostEnvironment environment)
-    {
-        if (environment.IsDevelopment() || environment.IsStaging())
-            return;
-
-        if (configuration.GetValue<bool>("Otp:TestMode"))
-            throw new InvalidOperationException(
-                $"Otp:TestMode is only allowed in Development or Staging, not in '{environment.EnvironmentName}'.");
-    }
-
     /// <summary>Before Kestrel listens, so the first request already finds the tables and the admin.</summary>
     public static async Task PrepareAsync(WebApplication app)
     {

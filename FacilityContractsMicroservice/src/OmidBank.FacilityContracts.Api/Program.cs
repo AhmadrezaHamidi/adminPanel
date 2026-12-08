@@ -17,8 +17,15 @@ builder.Services.AddOptions<ContractDownloadOptions>()
     .ValidateOnStart();
 
 // منبع واقعی (adapter سامانهٔ قرارداد) هنوز نیست؛ بدون UseSampleSource سرویس بالا نمی‌آید.
+// قراردادهای نمونه (mock) فقط در Development و تست‌ها؛ Staging/Production با آن بالا نمی‌آیند (docs/README.deploy.fa.md).
+var sampleAllowed = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
 if (builder.Configuration.GetValue<bool>($"{ContractDownloadOptions.SectionName}:UseSampleSource"))
+{
+    if (!sampleAllowed)
+        throw new InvalidOperationException(
+            $"FacilityContracts:UseSampleSource (sample contracts) is for Development only, not '{builder.Environment.EnvironmentName}'.");
     builder.Services.AddSingleton<IFacilityContractSource, SampleFacilityContractSource>();
+}
 else
     throw new InvalidOperationException("Facility contract source is not configured (FacilityContracts:UseSampleSource=false and no adapter).");
 

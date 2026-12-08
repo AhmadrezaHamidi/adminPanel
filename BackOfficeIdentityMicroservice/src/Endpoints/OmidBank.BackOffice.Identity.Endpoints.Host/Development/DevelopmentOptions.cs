@@ -5,6 +5,12 @@ public class DevelopmentOptions
 {
     public const string SectionName = "Development";
 
+    /// <summary>
+    /// Mock every external call (SMS with the fixed code 123456, Shahkar). Default true; false only to try the real
+    /// providers from a developer machine. Outside Development it is refused at start.
+    /// </summary>
+    public bool UseMocks { get; set; } = true;
+
     /// <summary>Apply the EF migrations at start, so a fresh local database needs no separate --migrate run.</summary>
     public bool ApplyMigrations { get; set; }
 

@@ -2,23 +2,18 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
-using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp.Options;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Sms.Options;
 
 namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sms;
 
-/// <summary>Sends the login code. The code and the full number are never logged.</summary>
+/// <summary>Sends the login code. The code and the full number are never logged. Development uses MockSmsSender instead.</summary>
 public sealed class SmsSender(
     IHttpClientFactory httpClientFactory,
     IOptions<SmsOptions> options,
-    IOptions<OtpOptions> otpOptions,
     ILogger<SmsSender> logger) : ISmsSender
 {
     public async Task<bool> SendLoginCodeAsync(string mobile, string code, CancellationToken ct)
     {
-        if (otpOptions.Value.TestMode)
-            return true;
-
         try
         {
             var client = httpClientFactory.CreateClient(SmsOptions.HttpClientName);

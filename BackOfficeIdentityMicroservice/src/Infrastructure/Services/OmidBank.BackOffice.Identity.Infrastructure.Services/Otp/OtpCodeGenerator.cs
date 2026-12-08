@@ -1,14 +1,11 @@
 using System.Security.Cryptography;
-using Microsoft.Extensions.Options;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
-using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp.Options;
 
 namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Otp;
 
-public sealed class OtpCodeGenerator(IOptions<OtpOptions> options) : IOtpCodeGenerator
+/// <summary>A random 6-digit code (CSPRNG). Development replaces it with the fixed code (Development/DevelopmentMocks).</summary>
+public sealed class OtpCodeGenerator : IOtpCodeGenerator
 {
-    public OtpCode Next() => options.Value.TestMode
-        ? OtpCode.Of(options.Value.TestCode)
-        : OtpCode.Of(RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6"));
+    public OtpCode Next() => OtpCode.Of(RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6"));
 }

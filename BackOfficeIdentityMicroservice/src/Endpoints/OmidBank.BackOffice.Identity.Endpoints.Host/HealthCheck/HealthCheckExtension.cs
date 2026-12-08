@@ -30,20 +30,18 @@ public static class HealthCheckExtension
     public static IServiceCollection AddHealthCheckExtension(this IServiceCollection services, IConfiguration configuration)
     {
         var sqlConnection = configuration.GetConnectionString("DefaultConnection");
-        var smsBaseUrl = configuration["Sms:BaseUrl"];
 
         var healthChecks = services.AddHealthChecks()
+            // SMS/Shahkar/Redis settings are checked once at start (ExternalServicesGuard), not on every probe.
             .AddCheck("Configuration", () =>
             {
                 var missing = new List<string>();
                 if (string.IsNullOrEmpty(sqlConnection))
                     missing.Add("'Sql connection string'");
-                if (string.IsNullOrEmpty(smsBaseUrl) && !configuration.GetValue<bool>("Otp:TestMode"))
-                    missing.Add("'Sms:BaseUrl'");
 
                 return missing.Count > 0
                     ? HealthCheckResult.Unhealthy($"Missing configuration: {string.Join(',', missing)}")
-                    : HealthCheckResult.Healthy("Sql-server and SMS are configured");
+                    : HealthCheckResult.Healthy("Sql-server is configured");
             });
 
         if (!string.IsNullOrEmpty(sqlConnection))

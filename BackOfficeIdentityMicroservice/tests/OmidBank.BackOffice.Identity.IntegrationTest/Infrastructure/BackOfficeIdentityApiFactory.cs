@@ -57,7 +57,6 @@ public sealed class BackOfficeIdentityApiFactory : WebApplicationFactory<Program
         builder.UseSetting("Development:SeedData", "true");
         builder.UseSetting("Development:AdminUserName", AdminUserName);
         builder.UseSetting("Development:AdminPassword", AdminPassword);
-        builder.UseSetting("Otp:TestMode", "true");
         builder.UseSetting("PanelUsers:ShahkarEnabled", "true");
         builder.UseSetting("Maintenance:Enabled", "false");
         builder.UseSetting("Login:MaxSessions", "1");
