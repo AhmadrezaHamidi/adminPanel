@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using OmidBank.AdminPanel.Endpoints.Host.Development;
+using OmidBank.AdminPanel.Endpoints.Host.ErrorHandling;
 using OmidBank.AdminPanel.Endpoints.Host.HealthCheck;
 using OmidBank.AdminPanel.Endpoints.Host.IoC;
 using OmidBank.AdminPanel.Endpoints.Host.Jobs;
@@ -36,6 +37,9 @@ public static class ApiHostRunner
     {
         // Behind the gateway: the client's IP for the throttle and the security events (KnownProxies in config).
         app.UseForwardedHeaders(ForwardedHeadersFrom(app.Configuration));
+
+        // 404/405/429/500 in the same JSON envelope as the other errors (pentest: no empty bodies or stack traces).
+        app.UseErrorEnvelope();
 
         app.UseHttpsRedirection();
         app.UseCors(IoCInitialization.CorsPolicy);

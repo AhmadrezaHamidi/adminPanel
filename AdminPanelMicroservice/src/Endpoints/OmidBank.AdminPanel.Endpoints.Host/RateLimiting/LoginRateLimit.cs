@@ -42,8 +42,12 @@ public static class LoginRateLimit
                 });
             });
             // Logged, not written to the SecurityEvent table: a flood of rejected calls must not become a flood of inserts.
+            // The JSON body comes from the error envelope (status code pages); Retry-After says when the window opens.
             options.OnRejected = (context, _) =>
             {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+
                 context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
                     .CreateLogger(typeof(LoginRateLimit))
                     .LogWarning("Login rate limit hit by {Ip} on {Path}",

@@ -63,6 +63,34 @@ namespace OmidBank.AdminPanel.Resource.Globals.Errors {
             }
         }
 
+        /// <summary>آدرس درخواستی وجود ندارد</summary>
+        public static string RouteNotFound {
+            get {
+                return ResourceManager.GetString("RouteNotFound", resourceCulture)!;
+            }
+        }
+
+        /// <summary>این متد برای این آدرس مجاز نیست</summary>
+        public static string MethodNotAllowed {
+            get {
+                return ResourceManager.GetString("MethodNotAllowed", resourceCulture)!;
+            }
+        }
+
+        /// <summary>تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید</summary>
+        public static string TooManyRequests {
+            get {
+                return ResourceManager.GetString("TooManyRequests", resourceCulture)!;
+            }
+        }
+
+        /// <summary>خطای پیش‌بینی‌نشده رخ داد؛ دوباره تلاش کنید</summary>
+        public static string InternalError {
+            get {
+                return ResourceManager.GetString("InternalError", resourceCulture)!;
+            }
+        }
+
         /// <summary>کاربر مورد نظر پیدا نشد</summary>
         public static string PanelUserNotFound {
             get {
