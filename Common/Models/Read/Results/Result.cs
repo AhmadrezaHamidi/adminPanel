@@ -17,7 +17,7 @@ public class Result<TData>
             IsSuccess = false,
             Error = new ApiError(category, errorCode, message, validationErrors)
         };
-
+    
     public static Result<TData> UnAuthorize() =>
         new()
         {

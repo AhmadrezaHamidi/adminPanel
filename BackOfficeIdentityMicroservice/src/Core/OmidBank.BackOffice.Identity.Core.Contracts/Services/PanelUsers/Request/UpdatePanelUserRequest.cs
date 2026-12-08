@@ -23,6 +23,6 @@ public record UpdatePanelUserRequest : BaseRequest
 
     public string? BranchName { get; set; }
 
-    /// <summary>Application (BusinessId) این کاربر؛ خالی = بدون تغییر.</summary>
+    /// <summary>Application (Id) این کاربر؛ خالی = بدون تغییر.</summary>
     public Guid? ApplicationId { get; set; }
 }

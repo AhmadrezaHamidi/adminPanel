@@ -18,7 +18,7 @@ public class LoginChallengesCommandRepository(AppDbContext dbContext) : ILoginCh
 
     public async Task UpdateAsync(LoginChallenge challenge, CancellationToken ct = default)
     {
-        var entity = await dbContext.LoginChallenge.FirstOrDefaultAsync(m => m.BusinessId == challenge.BusinessId, ct);
+        var entity = await dbContext.LoginChallenge.FirstOrDefaultAsync(m => m.BusinessId == challenge.Id, ct);
         if (entity is null)
             return;
 

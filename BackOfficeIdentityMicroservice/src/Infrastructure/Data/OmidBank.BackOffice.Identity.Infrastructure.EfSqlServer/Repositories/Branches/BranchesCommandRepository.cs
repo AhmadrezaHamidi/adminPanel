@@ -27,7 +27,7 @@ public class BranchesCommandRepository(AppDbContext dbContext) : IBranchesComman
 
     public async Task UpdateAsync(Branch branch, CancellationToken ct = default)
     {
-        var entity = await dbContext.Branch.FirstOrDefaultAsync(m => m.BusinessId == branch.BusinessId, ct);
+        var entity = await dbContext.Branch.FirstOrDefaultAsync(m => m.BusinessId == branch.Id, ct);
         if (entity is null)
             return;
 

@@ -13,7 +13,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Roles;
 /// کاراکتر است؛ اگر عنوان لاتین داده نشود همان عنوان فارسی گذاشته می‌شود.
 /// </para>
 /// </summary>
-public class Role : AggregateRoot<long>
+public class Role : AggregateRoot<Guid>
 {
     public const int TitleMaxLength = 100;
     public const int DescriptionMaxLength = 500;
@@ -82,8 +82,7 @@ public class Role : AggregateRoot<long>
 
     /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static Role Reconstitute(
-        long id,
-        Guid businessId,
+        Guid id,
         ERoleKind kind,
         string persianTitle,
         string title,
@@ -99,8 +98,7 @@ public class Role : AggregateRoot<long>
 
         var role = new Role
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             Kind = kind,
             PersianTitle = persianTitle,
             Title = title,
@@ -129,7 +127,7 @@ public class Role : AggregateRoot<long>
     {
         ArgumentNullException.ThrowIfNull(permissions);
 
-        var wanted = permissions.Select(permission => permission.BusinessId).ToHashSet();
+        var wanted = permissions.Select(permission => permission.Id).ToHashSet();
         _permissions.RemoveAll(granted => !wanted.Contains(granted.PermissionId));
         foreach (var permissionId in wanted.Where(id => _permissions.All(granted => granted.PermissionId != id)))
             _permissions.Add(RolePermission.Grant(permissionId));

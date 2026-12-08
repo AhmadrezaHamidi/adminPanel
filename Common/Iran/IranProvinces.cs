@@ -1,8 +1,7 @@
 namespace OmidBank.Common.Iran;
 
 /// <summary>
-/// استان‌های ایران با پیش‌شمارهٔ تلفن ثابت (US-3-02: انتخاب استان از فهرست، شماره ثابت همراه با پیش‌شماره).
-/// شهرهای هر استان در IranCities است.
+/// Iran's provinces with their landline area codes. Each province's cities are in <see cref="IranCities"/>.
 /// </summary>
 public static class IranProvinces
 {
@@ -20,7 +19,7 @@ public static class IranProvinces
         new("هرمزگان", "076"), new("همدان", "081"), new("یزد", "035"),
     ];
 
-    /// <summary>استان با نام (ی/ک عربی و فاصلهٔ اضافه نادیده گرفته می‌شود)؛ null یعنی ناشناخته.</summary>
+    /// <summary>The province by name, ignoring Arabic ی/ک and extra spaces; null when unknown.</summary>
     public static Province? Find(string? name)
     {
         var n = Normalize(name);

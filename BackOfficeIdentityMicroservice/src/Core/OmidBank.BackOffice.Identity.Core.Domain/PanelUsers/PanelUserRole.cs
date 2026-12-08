@@ -12,7 +12,7 @@ public class PanelUserRole
 {
     public long Id { get; private set; }
 
-    /// <summary>BusinessId نقش یا گروه.</summary>
+    /// <summary>Id نقش یا گروه.</summary>
     public Guid RoleId { get; private set; }
 
     /// <summary>نوع نقش در لحظه عضویت (نوع نقش بعداً عوض نمی‌شود).</summary>
@@ -29,7 +29,7 @@ public class PanelUserRole
 
     /// <summary>فقط از داخل <see cref="PanelUser"/> ساخته می‌شود.</summary>
     internal static PanelUserRole Join(Role role, DateTime now, DateTime? until = null) =>
-        new() { RoleId = role.BusinessId, RoleKind = role.Kind, ValidUntil = Checked(now, until) };
+        new() { RoleId = role.Id, RoleKind = role.Kind, ValidUntil = Checked(now, until) };
 
     internal static PanelUserRole Reconstitute(long id, Guid roleId, ERoleKind roleKind, DateTime? validUntil = null) =>
         new() { Id = id, RoleId = BusinessIds.Require(roleId), RoleKind = roleKind, ValidUntil = validUntil };

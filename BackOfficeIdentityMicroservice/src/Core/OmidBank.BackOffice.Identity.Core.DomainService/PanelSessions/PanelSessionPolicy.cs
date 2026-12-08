@@ -25,13 +25,13 @@ public sealed class PanelSessionPolicy : IPanelSessionPolicy
         // Domain fix 12: جدیدترین maxSessions - 1 نشست می‌مانند (به‌علاوه نشست جدید = maxSessions) و قدیمی‌ترها بسته
         // می‌شوند. با حلقه ساده، تا بستن نشست یک اثر جانبی پنهان در فیلتر LINQ نباشد.
         var older = activeSessions
-            .Where(session => session.PanelUserId == user.BusinessId && session.IsActiveAt(now))
+            .Where(session => session.PanelUserId == user.Id && session.IsActiveAt(now))
             .OrderByDescending(session => session.StartedAt)
             .Skip(maxSessions - 1);
         var ended = EndEach(older, ESessionEndReason.ConcurrentLimit, now);
 
         user.RecordLogin(now);
-        var session = PanelSession.Start(user.BusinessId, tokenHash, device, ipAddress, lifetime, now);
+        var session = PanelSession.Start(user.Id, tokenHash, device, ipAddress, lifetime, now);
         return new SessionOpening(session, ended);
     }
 

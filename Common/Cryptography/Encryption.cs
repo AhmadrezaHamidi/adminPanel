@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
 using OmidBank.Common.Cryptography.Abstraction;
 using OmidBank.Common.Helper;
 using OmidBank.Common.Requests;
@@ -12,10 +13,10 @@ public class Encryption : IEncryption
     private const int GcmMobileMinVersion = 107;
     private const int GcmPwaMinVersion = 101;
 
-    private static readonly JsonSerializerOptions CamelCase = new()
+    private static readonly JsonSerializerSettings CamelCase = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true
+        ContractResolver = new CamelCasePropertyNamesContractResolver(),
+        DateParseHandling = DateParseHandling.None
     };
 
     private static readonly Lazy<string> PrivateKeyPem = new(() =>
@@ -64,7 +65,7 @@ public class Encryption : IEncryption
     public string AesGcmEncryption(string jsonDataModel, string keyAES, string encryptRequestData) =>
         EncryptGcm(jsonDataModel, keyAES, encryptRequestData);
 
-    public CryptoSession<T> AesGcmDecryption<T>(string encryptedData,string encryptedKey) =>
+    public CryptoSession<T> AesGcmDecryption<T>(string encryptedData, string encryptedKey) =>
         DecryptGcm<T>(encryptedData, encryptedKey, DecryptRsa);
 
     public CryptoSession<T> AesGcmDecryptionThirdParties<T>(string encryptedData, string encryptedKey) =>
@@ -101,7 +102,7 @@ public class Encryption : IEncryption
         new()
         {
             Key = key,
-            Value = JsonSerializer.Deserialize<T>(json, CamelCase)!
+            Value = JsonConvert.DeserializeObject<T>(json, CamelCase)!
         };
 
     private static string DecryptRsa(string encryptedKey) =>

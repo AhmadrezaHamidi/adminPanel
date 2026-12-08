@@ -16,12 +16,12 @@ public sealed class PanelSessionRevoker(
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        var ended = sessionPolicy.EndAll(await sessions.RetrieveActiveAsync(user.BusinessId, now, ct), reason, now);
+        var ended = sessionPolicy.EndAll(await sessions.RetrieveActiveAsync(user.Id, now, ct), reason, now);
         if (ended.Count == 0)
             return 0;
 
         await sessions.UpdateAsync(ended, ct);
-        await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.BusinessId, user.UserName.Value,
+        await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.Id, user.UserName.Value,
             $"{reason}: {ended.Count} session(s)", ct);
         return ended.Count;
     }

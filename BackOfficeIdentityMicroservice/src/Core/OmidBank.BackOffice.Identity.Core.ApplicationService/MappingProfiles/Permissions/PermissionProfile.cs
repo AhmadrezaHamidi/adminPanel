@@ -7,7 +7,7 @@ public static class PermissionProfile
 {
     public static PermissionResponse ToResponse(Permission permission) => new()
     {
-        Id = permission.BusinessId,
+        Id = permission.Id,
         Key = permission.Key,
         Title = permission.Title,
         EnTitle = permission.EnTitle,

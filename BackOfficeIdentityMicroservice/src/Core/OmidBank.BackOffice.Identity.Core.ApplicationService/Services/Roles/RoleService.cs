@@ -95,7 +95,7 @@ public class RoleService(
         if (role is null)
             return NotFound();
 
-        if (await roles.TitleExistsAsync(role.Kind, request.PersianTitle.Trim(), role.BusinessId, ct))
+        if (await roles.TitleExistsAsync(role.Kind, request.PersianTitle.Trim(), role.Id, ct))
             return TitleDuplicated(role.Kind);
 
         var granted = await LoadPermissionsAsync(request.PermissionIds, ct);
@@ -113,7 +113,7 @@ public class RoleService(
                 return denied;
 
             var accessChanged = role.IsActive != request.IsActive
-                                || !role.Permissions.Select(p => p.PermissionId).ToHashSet().SetEquals(granted.Select(p => p.BusinessId));
+                                || !role.Permissions.Select(p => p.PermissionId).ToHashSet().SetEquals(granted.Select(p => p.Id));
 
             role.Update(request.PersianTitle, request.Title, request.Description, now);
             role.GrantPermissions(granted, now);
@@ -121,19 +121,19 @@ public class RoleService(
             // Domain fix 3: new members join while the role is active; switching it off comes after them.
             role.Activate(now);
 
-            var current = await users.RetrieveMembersAsync(role.BusinessId, ct);
-            var wantedIds = wanted.Select(user => user.BusinessId).ToHashSet();
-            foreach (var user in current.Where(user => !wantedIds.Contains(user.BusinessId)))
+            var current = await users.RetrieveMembersAsync(role.Id, ct);
+            var wantedIds = wanted.Select(user => user.Id).ToHashSet();
+            foreach (var user in current.Where(user => !wantedIds.Contains(user.Id)))
             {
-                user.Leave(role.BusinessId, now);
+                user.Leave(role.Id, now);
                 await users.UpdateAsync(user, ct);
                 await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             }
 
-            var currentIds = current.Select(user => user.BusinessId).ToHashSet();
+            var currentIds = current.Select(user => user.Id).ToHashSet();
             foreach (var user in wanted)
             {
-                if (currentIds.Contains(user.BusinessId))
+                if (currentIds.Contains(user.Id))
                 {
                     if (accessChanged)
                         await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
@@ -179,7 +179,7 @@ public class RoleService(
             return await SuccessAsync(role, ct);
 
         await roles.UpdateAsync(role, ct);
-        foreach (var user in await users.RetrieveMembersAsync(role.BusinessId, ct))
+        foreach (var user in await users.RetrieveMembersAsync(role.Id, ct))
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
 
         return await SaveAsync(role, role.Kind, ct);
@@ -254,7 +254,7 @@ public class RoleService(
     }
 
     private async Task<Result<RoleDetailResponse>> SuccessAsync(Role role, CancellationToken ct) =>
-        ServiceResults.Success(RoleProfile.ToDetail(role, await rolesQuery.MemberUserNamesAsync(role.BusinessId, ct)));
+        ServiceResults.Success(RoleProfile.ToDetail(role, await rolesQuery.MemberUserNamesAsync(role.Id, ct)));
 
     private DateTime Now() => timeProvider.GetLocalNow().DateTime;
 

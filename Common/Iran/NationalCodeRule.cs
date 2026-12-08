@@ -1,6 +1,6 @@
 namespace OmidBank.Common.Iran;
 
-/// <summary>کد ملی ۱۰ رقمی با رقم کنترل («کد ملی معتبر نیست.» در فیگما).</summary>
+/// <summary>A 10-digit Iranian national code with its check digit.</summary>
 public static class NationalCodeRule
 {
     public static bool IsValid(string? code)

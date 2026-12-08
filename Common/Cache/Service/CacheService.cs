@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using OmidBank.Common.Cache.Abstraction;
 using OmidBank.Common.Cache.Enums;
+using OmidBank.Common.Cache.Logging;
 using StackExchange.Redis;
 
 namespace OmidBank.Common.Cache.Service;
@@ -12,13 +13,20 @@ public class CacheService(
     ILogger<CacheService> logger,
     IEnumerable<IConnectionMultiplexer> redisServers) : ICacheService
 {
+    private const string CacheName = "distributed";
     private readonly IConnectionMultiplexer? _redis = redisServers.FirstOrDefault();
 
     public async Task<string?> ReadAsync(string cacheKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
 
-        return await cache.GetStringAsync(cacheKey);
+        var value = await cache.GetStringAsync(cacheKey);
+        if (value is null)
+            CacheLog.CacheMiss(logger, CacheName, cacheKey);
+        else
+            CacheLog.CacheHit(logger, CacheName, cacheKey);
+
+        return value;
     }
 
     public async Task<T?> ReadAsync<T>(string cacheKey)
@@ -39,7 +47,8 @@ public class CacheService(
     public Task WriteAsync(string cacheKey, string cacheValue, ECacheTime cacheTime) =>
         WriteCoreAsync(cacheKey, cacheValue, TimeSpan.FromMinutes((int)cacheTime));
 
-    public Task WriteAsync(string cacheKey, object cacheValue, int secondTime) =>WriteCoreAsync(cacheKey, JsonConvert.SerializeObject(cacheValue), TimeSpan.FromSeconds(secondTime));
+    public Task WriteAsync(string cacheKey, object cacheValue, int secondTime) =>
+        WriteCoreAsync(cacheKey, JsonConvert.SerializeObject(cacheValue), TimeSpan.FromSeconds(secondTime));
 
     public async Task<bool> TryWriteIfNotExistsAsync(string cacheKey, string cacheValue, int secondTime)
     {
@@ -48,7 +57,15 @@ public class CacheService(
 
         if (_redis is not null)
         {
-            return await _redis.GetDatabase().StringSetAsync(cacheKey, cacheValue, expiry, When.NotExists);
+            try
+            {
+                return await _redis.GetDatabase().StringSetAsync(cacheKey, cacheValue, expiry, When.NotExists);
+            }
+            catch (Exception exception)
+            {
+                CacheLog.CacheSetFailed(logger, CacheName, cacheKey, exception);
+                throw;
+            }
         }
 
         if (await cache.GetStringAsync(cacheKey) is not null)
@@ -58,16 +75,21 @@ public class CacheService(
         return true;
     }
 
-    public Task RemoveAsync(string cacheKey)
+    public async Task RemoveAsync(string cacheKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
-        return cache.RemoveAsync(cacheKey);
+        await cache.RemoveAsync(cacheKey);
+
+        // TryWriteIfNotExistsAsync writes straight to Redis, outside IDistributedCache, so it must be removed there too.
+        if (_redis is not null)
+            await _redis.GetDatabase().KeyDeleteAsync(cacheKey);
     }
 
     public void Remove(string cacheKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
         cache.Remove(cacheKey);
+        _redis?.GetDatabase().KeyDelete(cacheKey);
     }
 
     public Task ClearAsync() =>
@@ -77,9 +99,17 @@ public class CacheService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
 
-        await cache.SetStringAsync(cacheKey, cacheValue, new DistributedCacheEntryOptions
+        try
         {
-            AbsoluteExpirationRelativeToNow = expiration
-        });
+            await cache.SetStringAsync(cacheKey, cacheValue, new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = expiration
+            });
+        }
+        catch (Exception exception)
+        {
+            CacheLog.CacheSetFailed(logger, CacheName, cacheKey, exception);
+            throw;
+        }
     }
 }

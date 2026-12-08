@@ -21,10 +21,10 @@ public class PanelSessionRevokerTests
         _revoker = new PanelSessionRevoker(_sessions, new PanelSessionPolicy(), _securityLog);
 
     private static PanelSession SessionOf(PanelUser user, string token) =>
-        PanelSession.Start(user.BusinessId, TokenHash.Of(token), Make.Browser, "10.0.0.1", TimeSpan.FromHours(1), Make.Now);
+        PanelSession.Start(user.Id, TokenHash.Of(token), Make.Browser, "10.0.0.1", TimeSpan.FromHours(1), Make.Now);
 
     private void ActiveSessionsAre(params PanelSession[] sessions) =>
-        _sessions.RetrieveActiveAsync(_user.BusinessId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+        _sessions.RetrieveActiveAsync(_user.Id, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(sessions);
 
     [Fact]
@@ -56,7 +56,7 @@ public class PanelSessionRevokerTests
         await _sessions.Received(1).UpdateAsync(
             Arg.Is<IReadOnlyCollection<PanelSession>>(updated => updated.Count == 2 && updated.Any(s => ReferenceEquals(s, first)) && updated.Any(s => ReferenceEquals(s, second))),
             Arg.Any<CancellationToken>());
-        await _securityLog.Received(1).AddAsync(ESecurityEventType.SessionRevoked, true, _user.BusinessId,
+        await _securityLog.Received(1).AddAsync(ESecurityEventType.SessionRevoked, true, _user.Id,
             _user.UserName.Value, "AccessChanged: 2 session(s)", Arg.Any<CancellationToken>());
     }
 
@@ -84,7 +84,7 @@ public class PanelSessionRevokerTests
 
         ended.Should().Be(1);
         alreadyEnded.EndReason.Should().Be(ESessionEndReason.LoggedOut, "the first reason is kept");
-        await _securityLog.Received(1).AddAsync(ESecurityEventType.SessionRevoked, true, _user.BusinessId,
+        await _securityLog.Received(1).AddAsync(ESecurityEventType.SessionRevoked, true, _user.Id,
             _user.UserName.Value, "RevokedByAdmin: 1 session(s)", Arg.Any<CancellationToken>());
     }
 
@@ -96,7 +96,7 @@ public class PanelSessionRevokerTests
 
         await _revoker.EndAllAsync(_user, ESessionEndReason.PasswordReset, now, CancellationToken.None);
 
-        await _sessions.Received(1).RetrieveActiveAsync(_user.BusinessId, now, Arg.Any<CancellationToken>());
+        await _sessions.Received(1).RetrieveActiveAsync(_user.Id, now, Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -9,7 +9,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Applications;
 /// برنامه‌ای (سامانه‌ای) که کاربر پنل برای آن تعریف شده است، مثل <c>facility</c>. <see cref="Name"/> کلید ثابت و یکتا
 /// (ApplicationName) است و <see cref="Title"/> نام نمایشی. Application غیرفعال کاربر جدید نمی‌گیرد.
 /// </summary>
-public partial class Application : AggregateRoot<long>
+public partial class Application : AggregateRoot<Guid>
 {
     public const int NameMaxLength = 50;
     public const int TitleMaxLength = 100;
@@ -31,12 +31,11 @@ public partial class Application : AggregateRoot<long>
             ModifiedAt = now
         };
 
-    internal static Application Reconstitute(long id, Guid businessId, string name, string title, bool isActive,
+    internal static Application Reconstitute(Guid id, string name, string title, bool isActive,
         DateTime createdAt, DateTime modifiedAt) =>
         new()
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             Name = name,
             Title = title,
             IsActive = isActive,

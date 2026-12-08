@@ -1,10 +1,10 @@
 namespace OmidBank.Common.Helper;
 
-public class AesGcmCiphertext
+public class AesGcmCiphertext(byte[] nonce, byte[] tag, byte[] ciphertextBytes)
 {
-    public byte[] Nonce { get; }
-    public byte[] Tag { get; }
-    public byte[] CiphertextBytes { get; }
+    public byte[] Nonce { get; } = nonce;
+    public byte[] Tag { get; } = tag;
+    public byte[] CiphertextBytes { get; } = ciphertextBytes;
 
     public static AesGcmCiphertext FromBase64String(string data)
     {
@@ -14,13 +14,6 @@ public class AesGcmCiphertext
             dataBytes[^System.Security.Cryptography.AesGcm.TagByteSizes.MaxSize..],
             dataBytes[System.Security.Cryptography.AesGcm.NonceByteSizes.MaxSize..^System.Security.Cryptography.AesGcm.TagByteSizes.MaxSize]
         );
-    }
-
-    public AesGcmCiphertext(byte[] nonce, byte[] tag, byte[] ciphertextBytes)
-    {
-        Nonce = nonce;
-        Tag = tag;
-        CiphertextBytes = ciphertextBytes;
     }
 
     public override string ToString()

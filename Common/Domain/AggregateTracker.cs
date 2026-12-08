@@ -1,7 +1,7 @@
 namespace OmidBank.Common.Domain;
 
 /// <summary>
-/// Template: the domain objects a repository inserted or updated in this scope. EF tracks the entities, not the
+/// the domain objects a repository inserted or updated in this scope. EF tracks the entities, not the
 /// domain objects, so repositories register their aggregates here and the unit of work takes their events after saving.
 /// </summary>
 public sealed class AggregateTracker

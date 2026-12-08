@@ -10,7 +10,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Branches;
 /// کد شعبهٔ کاربر پنل باید یکی از شعبه‌های فعال همین فهرست باشد تا محدودهٔ شعبه (Role Scope = Branch) با کد
 /// شعبه در سرویس‌های دیگر (مثلاً قرارداد تسهیلات) یکی شود؛ نام شعبهٔ کاربر هم از همین‌جا پر می‌شود.
 /// </summary>
-public class Branch : AggregateRoot<long>
+public class Branch : AggregateRoot<Guid>
 {
     public const int TitleMaxLength = PanelUser.BranchNameMaxLength;
 
@@ -33,12 +33,11 @@ public class Branch : AggregateRoot<long>
             ModifiedAt = now
         };
 
-    internal static Branch Reconstitute(long id, Guid businessId, string code, string title, bool isActive,
+    internal static Branch Reconstitute(Guid id, string code, string title, bool isActive,
         DateTime createdAt, DateTime modifiedAt) =>
         new()
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             Code = BranchCode.Reconstitute(code),
             Title = title,
             IsActive = isActive,

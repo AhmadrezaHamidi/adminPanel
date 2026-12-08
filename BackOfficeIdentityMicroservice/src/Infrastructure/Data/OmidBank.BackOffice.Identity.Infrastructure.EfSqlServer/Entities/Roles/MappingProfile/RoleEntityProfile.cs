@@ -6,7 +6,6 @@ public static class RoleEntityProfile
 {
     public static Role ToDomain(RoleEntity entity) =>
         Role.Reconstitute(
-            entity.Id,
             entity.BusinessId,
             (ERoleKind)entity.Kind,
             entity.PersianTitle,
@@ -21,14 +20,14 @@ public static class RoleEntityProfile
 
     public static RoleEntity ToEntity(Role model)
     {
-        var entity = new RoleEntity { Id = model.Id, BusinessId = model.BusinessId };
+        var entity = new RoleEntity { BusinessId = model.Id };
         Apply(entity, model);
         return entity;
     }
 
     public static void Apply(RoleEntity entity, Role model)
     {
-        entity.BusinessId = model.BusinessId;
+        entity.BusinessId = model.Id;
         entity.Kind = (int)model.Kind;
         entity.PersianTitle = model.PersianTitle;
         entity.Title = model.Title;

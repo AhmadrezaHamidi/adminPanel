@@ -2,17 +2,17 @@ using System.Globalization;
 
 namespace OmidBank.Common.Text;
 
-/// <summary>عدد با جداکنندهٔ هزارگان و ارقام فارسی برای پیام‌های خطا.</summary>
+/// <summary>Numbers with thousands separators and Persian digits, for user-facing messages.</summary>
 public static class PersianNumber
 {
     private static readonly string Digits = "۰۱۲۳۴۵۶۷۸۹";
 
     public static string Of(long value) => Persian(value.ToString("#,0", CultureInfo.InvariantCulture));
 
-    /// <summary>تعداد توکن (تا سه رقم اعشار، بدون صفر اضافه).</summary>
+    /// <summary>A decimal with up to three fraction digits and no trailing zeros.</summary>
     public static string Of(decimal value) => Persian(value.ToString("#,0.###", CultureInfo.InvariantCulture));
 
-    /// <summary>رقم‌های لاتین یک متن (مثل پیش‌شمارهٔ ۰۲۱) را فارسی می‌کند.</summary>
+    /// <summary>Turns the Latin digits of a text (such as an area code) into Persian digits.</summary>
     public static string Of(string text) => Persian(text);
 
     private static string Persian(string latin) =>
@@ -24,6 +24,6 @@ public static class PersianNumber
             _ => c,
         }).ToArray());
 
-    /// <summary>مبلغ ریالی با قالب داده‌شده؛ قالب از منابع پروژهٔ مصرف‌کننده می‌آید.</summary>
+    /// <summary>A Rial amount in the given template; the template comes from the calling project's resources.</summary>
     public static string Rial(long value, string template) => string.Format(CultureInfo.InvariantCulture, template, Of(value));
 }

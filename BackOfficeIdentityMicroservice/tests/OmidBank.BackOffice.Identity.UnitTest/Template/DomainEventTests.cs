@@ -27,7 +27,7 @@ public class DomainEventTests
 
         user.DomainEvents.Select(e => e.GetType()).Should()
             .Equal(typeof(PanelUserSuspended), typeof(PanelUserLocked), typeof(PanelUserDeactivated));
-        user.DomainEvents.Cast<PanelUserEvent>().Should().OnlyContain(e => e.PanelUserId == user.BusinessId);
+        user.DomainEvents.Cast<PanelUserEvent>().Should().OnlyContain(e => e.PanelUserId == user.Id);
     }
 
     [Fact]

@@ -89,9 +89,9 @@ public class AuthenticationService(
             // Domain fix 12 (pentest LOG-04): people sometimes type the password into the user name field, so a
             // name that matches no user is stored masked.
             var loggedName = user is null ? MaskUnknownUserName(request.UserName) : user.UserName.Value;
-            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.BusinessId, loggedName, reason, ct);
+            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.Id, loggedName, reason, ct);
             if (locked)
-                await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.BusinessId, loggedName,
+                await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.Id, loggedName,
                     $"{throttle.FailedCount} wrong passwords", ct);
 
             if (!await TrySaveAsync(ct))
@@ -137,7 +137,7 @@ public class AuthenticationService(
         }
         catch (BusinessException exception)
         {
-            await securityLog.WriteNowAsync(ESecurityEventType.PasswordChangeFailed, false, user.BusinessId,
+            await securityLog.WriteNowAsync(ESecurityEventType.PasswordChangeFailed, false, user.Id,
                 user.UserName.Value, exception.Message, ct);
             return ServiceResults.Failed<LoginResponse>(exception, BackOfficeIdentityErrorCodes.LoginRejected);
         }
@@ -148,7 +148,7 @@ public class AuthenticationService(
         await users.UpdateAsync(user, ct);
         await challenges.UpdateAsync(challenge, ct);
         await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
-        await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value,
+        await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.Id, user.UserName.Value,
             "temporary password replaced at login", ct);
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<LoginResponse>();
@@ -199,19 +199,19 @@ public class AuthenticationService(
 
         var lifetime = options.Value.SessionLifetime;
         var issued = sessionIds.Issue(lifetime, now);
-        var opening = sessionPolicy.Open(user, await sessions.RetrieveActiveAsync(user.BusinessId, now, ct),
+        var opening = sessionPolicy.Open(user, await sessions.RetrieveActiveAsync(user.Id, now, ct),
             TokenHash.Of(issued.SessionId), device, requestContext.IpAddress, lifetime, options.Value.MaxSessions, now);
 
         await sessions.InsertAsync(opening.Session, ct);
         if (opening.Ended.Count > 0)
         {
             await sessions.UpdateAsync(opening.Ended, ct);
-            await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.BusinessId, user.UserName.Value,
+            await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.Id, user.UserName.Value,
                 $"{ESessionEndReason.ConcurrentLimit}: {opening.Ended.Count} session(s)", ct);
         }
 
         await users.UpdateAsync(user, ct);
-        await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.BusinessId, user.UserName.Value, null, ct);
+        await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.Id, user.UserName.Value, null, ct);
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<LoginResponse>();
 
@@ -279,14 +279,14 @@ public class AuthenticationService(
         }
         catch (BusinessException exception)
         {
-            await securityLog.WriteNowAsync(ESecurityEventType.PasswordChangeFailed, false, user.BusinessId,
+            await securityLog.WriteNowAsync(ESecurityEventType.PasswordChangeFailed, false, user.Id,
                 user.UserName.Value, exception.Message, ct);
             return ServiceResults.Failed<bool>(exception, BackOfficeIdentityErrorCodes.PanelUserRejected);
         }
 
         await users.UpdateAsync(user, ct);
         await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
-        await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.BusinessId, user.UserName.Value, null, ct);
+        await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.Id, user.UserName.Value, null, ct);
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<bool>();
         return ServiceResults.Success(true);
@@ -321,7 +321,7 @@ public class AuthenticationService(
 
     private static LoginResponse StepResponse(LoginChallenge challenge) => new()
     {
-        OtpTracker = challenge.BusinessId,
+        OtpTracker = challenge.Id,
         OtpExpireTime = challenge.CodeExpiresAt,
         MustChangePassword = !challenge.CanSendCode,
         MaskedMobile = challenge.Mobile.Masked

@@ -50,7 +50,7 @@ public class PermissionsCommandRepository(AppDbContext dbContext) : IPermissions
 
     public async Task UpdateAsync(Permission permission, CancellationToken ct = default)
     {
-        var entity = await dbContext.Permission.FirstOrDefaultAsync(m => m.BusinessId == permission.BusinessId, ct);
+        var entity = await dbContext.Permission.FirstOrDefaultAsync(m => m.BusinessId == permission.Id, ct);
         if (entity is null)
             return;
 

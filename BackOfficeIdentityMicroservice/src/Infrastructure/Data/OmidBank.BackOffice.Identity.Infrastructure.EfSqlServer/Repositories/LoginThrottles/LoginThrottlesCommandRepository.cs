@@ -18,7 +18,7 @@ public class LoginThrottlesCommandRepository(AppDbContext dbContext) : ILoginThr
 
     public async Task UpdateAsync(LoginThrottle throttle, CancellationToken ct = default)
     {
-        var entity = await dbContext.LoginThrottle.FirstOrDefaultAsync(m => m.BusinessId == throttle.BusinessId, ct);
+        var entity = await dbContext.LoginThrottle.FirstOrDefaultAsync(m => m.BusinessId == throttle.Id, ct);
         if (entity is null)
             return;
 

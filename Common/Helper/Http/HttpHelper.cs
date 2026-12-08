@@ -4,7 +4,7 @@ using OmidBank.Common.Models.Read.Results;
 
 namespace OmidBank.Common.Helper.Http;
 
-public class HttpHelper(HttpClient httpClient) : IHttpHelper
+public class HttpHelper(HttpClient httpClient, IHttpClientFactory? clientFactory = null) : IHttpHelper
 {
     public Task<Result<TResponse>> GetAsync<TResponse>(string url, Dictionary<string, string>? headers, CancellationToken ct) =>
         SendInternalAsync<TResponse>(HttpMethod.Get, url, headers, content: null, ct);
@@ -42,6 +42,38 @@ public class HttpHelper(HttpClient httpClient) : IHttpHelper
     public Task<TResponse> DeleteExternalAsync<TRequest, TResponse>(string url, Dictionary<string, string>? headers, TRequest request, CancellationToken ct) =>
         SendExternalAsync<TResponse>(HttpMethod.Delete, url, headers, ToJsonContent(request), ct);
 
+    public async Task<ExternalHttpResult> SendExternalAsync(
+        HttpMethod method,
+        string url,
+        Dictionary<string, string>? headers,
+        HttpContent? content,
+        CancellationToken ct,
+        string? clientName = null)
+    {
+        using var response = await SendCoreAsync(Client(clientName), method, url, headers, content, ct);
+        var body = await response.Content.ReadAsStringAsync(ct);
+        var responseHeaders = response.Headers
+            .Concat(response.Content.Headers)
+            .GroupBy(header => header.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<string>)group.SelectMany(header => header.Value).ToList(),
+                StringComparer.OrdinalIgnoreCase);
+
+        return new ExternalHttpResult((int)response.StatusCode, body, responseHeaders);
+    }
+
+    private HttpClient Client(string? clientName)
+    {
+        if (string.IsNullOrWhiteSpace(clientName))
+            return httpClient;
+
+        if (clientFactory is null)
+            throw new InvalidOperationException("A named HTTP client was requested, but no client factory is available.");
+
+        return clientFactory.CreateClient(clientName);
+    }
+
     private async Task<Result<TResponse>> SendInternalAsync<TResponse>(
         HttpMethod method,
         string url,
@@ -51,7 +83,7 @@ public class HttpHelper(HttpClient httpClient) : IHttpHelper
     {
         try
         {
-            using var response = await SendCoreAsync(method, url, headers, content, ct);
+            using var response = await SendCoreAsync(httpClient, method, url, headers, content, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
 
             if (string.IsNullOrWhiteSpace(body))
@@ -76,7 +108,7 @@ public class HttpHelper(HttpClient httpClient) : IHttpHelper
         HttpContent? content,
         CancellationToken ct)
     {
-        using var response = await SendCoreAsync(method, url, headers, content, ct);
+        using var response = await SendCoreAsync(httpClient, method, url, headers, content, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         if (!response.IsSuccessStatusCode)
@@ -108,7 +140,8 @@ public class HttpHelper(HttpClient httpClient) : IHttpHelper
         return data;
     }
 
-    private async Task<HttpResponseMessage> SendCoreAsync(
+    private static async Task<HttpResponseMessage> SendCoreAsync(
+        HttpClient client,
         HttpMethod method,
         string url,
         Dictionary<string, string>? headers,
@@ -123,7 +156,7 @@ public class HttpHelper(HttpClient httpClient) : IHttpHelper
                 httpRequest.Headers.TryAddWithoutValidation(header.Key, header.Value);
         }
 
-        return await httpClient.SendAsync(httpRequest, ct);
+        return await client.SendAsync(httpRequest, ct);
     }
 
     private static StringContent ToJsonContent<TRequest>(TRequest request) =>

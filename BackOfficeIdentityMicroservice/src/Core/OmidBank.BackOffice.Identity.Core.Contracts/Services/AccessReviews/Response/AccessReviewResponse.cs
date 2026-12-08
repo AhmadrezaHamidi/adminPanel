@@ -15,7 +15,7 @@ public sealed class AccessReviewResponse
 
     public static AccessReviewResponse From(AccessReview model) => new()
     {
-        Id = model.BusinessId,
+        Id = model.Id,
         Title = model.Title,
         OpenedAt = model.Period.From,
         Deadline = model.Period.Until!.Value,

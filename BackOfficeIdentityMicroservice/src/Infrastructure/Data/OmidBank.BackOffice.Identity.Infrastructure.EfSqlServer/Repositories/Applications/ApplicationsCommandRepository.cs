@@ -21,7 +21,7 @@ public class ApplicationsCommandRepository(AppDbContext dbContext) : IApplicatio
 
     public async Task UpdateAsync(Application application, CancellationToken ct = default)
     {
-        var entity = await dbContext.Application.FirstOrDefaultAsync(m => m.BusinessId == application.BusinessId, ct);
+        var entity = await dbContext.Application.FirstOrDefaultAsync(m => m.BusinessId == application.Id, ct);
         if (entity is null)
             return;
 

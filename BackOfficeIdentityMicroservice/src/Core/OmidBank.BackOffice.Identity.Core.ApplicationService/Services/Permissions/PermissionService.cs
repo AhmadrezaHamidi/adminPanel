@@ -52,11 +52,11 @@ public class PermissionService(
 
         try
         {
-            var failure = await CheckAsync(request.Title, request.Key, request.ParentId, permission.BusinessId, ct);
+            var failure = await CheckAsync(request.Title, request.Key, request.ParentId, permission.Id, ct);
             if (failure is not null)
                 return failure;
 
-            hierarchy.EnsureParentAllowed(permission.BusinessId, request.ParentId,
+            hierarchy.EnsureParentAllowed(permission.Id, request.ParentId,
                 await permissions.RetrieveParentsAsync(ct));
             permission.Update(request.Key, request.Title, request.EnTitle, request.Url, request.IconName,
                 request.ParentId, request.Description, Now());

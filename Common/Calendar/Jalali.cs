@@ -1,8 +1,8 @@
 using System.Globalization;
 
-namespace OmidBank.Diamond.Common;
+namespace OmidBank.Common.Calendar;
 
-/// <summary>تاریخ شمسی برای سررسید ماهانهٔ اقساط. ذخیره همیشه میلادی است.</summary>
+/// <summary>Solar Hijri (Jalali) dates for monthly due dates. Stored dates are always Gregorian.</summary>
 public static class Jalali
 {
     private static readonly PersianCalendar Calendar = new();
@@ -16,7 +16,7 @@ public static class Jalali
     public static DateOnly ToDate(int year, int month, int day) =>
         DateOnly.FromDateTime(Calendar.ToDateTime(year, month, Math.Min(day, Calendar.GetDaysInMonth(year, month)), 0, 0, 0, 0));
 
-    /// <summary>n ماه شمسی جلو با حفظ روز (اگر ماه مقصد کوتاه‌تر است، آخرین روزش).</summary>
+    /// <summary>Moves n Jalali months ahead, keeping the day (the last day when the target month is shorter).</summary>
     public static DateOnly AddMonths(DateOnly date, int months)
     {
         var (y, m, d) = Of(date);
@@ -24,7 +24,7 @@ public static class Jalali
         return ToDate(index / 12, index % 12 + 1, d);
     }
 
-    /// <summary>«1405/07/15» با ارقام لاتین (همان قالب فیگما).</summary>
+    /// <summary>Formats as "1405/07/15" with Latin digits.</summary>
     public static string Format(DateOnly date)
     {
         var (y, m, d) = Of(date);

@@ -11,7 +11,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.AccessReviews;
 /// the application then removes the revoked memberships. QA F-03: the opener's own items stay pending (and their
 /// access stays): the opener could not decide on them, so closing must not lock the reviewer out.
 /// </summary>
-public class AccessReview : AggregateRoot<long>
+public class AccessReview : AggregateRoot<Guid>
 {
     public const int TitleMaxLength = 200;
 
@@ -59,14 +59,13 @@ public class AccessReview : AggregateRoot<long>
         return review;
     }
 
-    internal static AccessReview Reconstitute(long id, Guid businessId, string title, DateTime from, DateTime until,
+    internal static AccessReview Reconstitute(Guid id, string title, DateTime from, DateTime until,
         EAccessReviewStatus status, Guid openedBy, DateTime? closedAt, IEnumerable<AccessReviewItem> items,
         DateTime createdAt, DateTime modifiedAt)
     {
         var review = new AccessReview
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             Title = title,
             Period = ValidityPeriod.Reconstitute(from, until),
             Status = status,

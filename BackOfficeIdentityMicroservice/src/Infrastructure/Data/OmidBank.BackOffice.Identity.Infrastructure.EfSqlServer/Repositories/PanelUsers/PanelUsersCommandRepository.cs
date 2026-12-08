@@ -55,7 +55,7 @@ public class PanelUsersCommandRepository(AppDbContext dbContext, AggregateTracke
     public async Task UpdateAsync(PanelUser user, CancellationToken ct = default)
     {
         tracker.Track(user);
-        var entity = await dbContext.PanelUser.FirstOrDefaultAsync(m => m.BusinessId == user.BusinessId, ct);
+        var entity = await dbContext.PanelUser.FirstOrDefaultAsync(m => m.BusinessId == user.Id, ct);
         if (entity is null)
             return;
 

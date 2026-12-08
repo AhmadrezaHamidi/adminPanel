@@ -14,7 +14,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 /// </para>
 /// <para>کلید ردیف هش نام کاربری است، نه خود متن تایپ‌شده (<see cref="Normalize"/>).</para>
 /// </summary>
-public class LoginThrottle : AggregateRoot<long>
+public class LoginThrottle : AggregateRoot<Guid>
 {
     /// <summary>طول ستون کلید؛ هش Base64 (۴۴ کاراکتر) در آن جا می‌شود.</summary>
     public const int UserNameMaxLength = 50;
@@ -65,8 +65,7 @@ public class LoginThrottle : AggregateRoot<long>
 
     /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static LoginThrottle Reconstitute(
-        long id,
-        Guid businessId,
+        Guid id,
         string userName,
         int failedCount,
         DateTime firstFailedAt,
@@ -75,8 +74,7 @@ public class LoginThrottle : AggregateRoot<long>
         DateTime modifiedAt) =>
         new()
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             UserName = userName,
             FailedCount = failedCount,
             FirstFailedAt = firstFailedAt,

@@ -8,7 +8,7 @@ using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 
 /// <summary>
-/// مرحله دوم ورود با کد پیامکی (پنتست WSTG-AUTH-06). مرحله رمز یک challenge باز می‌کند (<c>BusinessId</c> آن همان
+/// مرحله دوم ورود با کد پیامکی (پنتست WSTG-AUTH-06). مرحله رمز یک challenge باز می‌کند (<c>Id</c> آن همان
 /// <c>otpTracker</c> است که کلاینت می‌گیرد) و کد پیامکی آن را کامل می‌کند.
 /// <para>
 /// قواعد ثابت:
@@ -22,7 +22,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 /// </list>
 /// </para>
 /// </summary>
-public class LoginChallenge : AggregateRoot<long>
+public class LoginChallenge : AggregateRoot<Guid>
 {
     /// <summary>
     /// Domain fix 4: سقف کد اشتباه برای کل challenge است، نه برای هر کد. ارسال دوباره فرصت حدس تازه نمی‌دهد، پس ۵
@@ -38,7 +38,7 @@ public class LoginChallenge : AggregateRoot<long>
     /// <summary>اعتبار کل challenge از مرحله رمز؛ بعد از آن باید از اول وارد شد.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(30);
 
-    /// <summary>BusinessId کاربری که رمزش درست بود.</summary>
+    /// <summary>Id کاربری که رمزش درست بود.</summary>
     public Guid PanelUserId { get; private set; }
 
     /// <summary>موبایل کاربر در لحظه باز شدن challenge؛ کد به این شماره می‌رود.</summary>
@@ -86,7 +86,7 @@ public class LoginChallenge : AggregateRoot<long>
 
         return new LoginChallenge
         {
-            PanelUserId = user.BusinessId,
+            PanelUserId = user.Id,
             Mobile = user.Mobile,
             Device = device,
             RequiresPasswordChange = user.MustChangePassword,
@@ -99,8 +99,7 @@ public class LoginChallenge : AggregateRoot<long>
 
     /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static LoginChallenge Reconstitute(
-        long id,
-        Guid businessId,
+        Guid id,
         Guid panelUserId,
         Msisdn mobile,
         DeviceFingerprint device,
@@ -118,8 +117,7 @@ public class LoginChallenge : AggregateRoot<long>
         DateTime modifiedAt) =>
         new()
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             PanelUserId = panelUserId,
             Mobile = mobile,
             Device = device,
@@ -217,5 +215,5 @@ public class LoginChallenge : AggregateRoot<long>
 
     /// <summary>SHA-256 با نمک شناسه challenge؛ یک کد یکسان روی دو challenge دو هش متفاوت دارد.</summary>
     private string HashOf(string code) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{BusinessId:N}:{code}")));
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Id:N}:{code}")));
 }

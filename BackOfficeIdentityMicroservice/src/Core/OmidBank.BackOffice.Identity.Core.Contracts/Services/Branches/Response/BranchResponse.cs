@@ -16,7 +16,7 @@ public sealed class BranchResponse
 
     public static BranchResponse From(Branch model) => new()
     {
-        Id = model.BusinessId,
+        Id = model.Id,
         Code = model.Code.Value,
         Title = model.Title,
         Display = model.Display,

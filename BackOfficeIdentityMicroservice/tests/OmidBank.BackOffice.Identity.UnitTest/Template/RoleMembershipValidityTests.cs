@@ -19,9 +19,9 @@ public class RoleMembershipValidityTests
         var role = Make.RoleOf(ERoleScope.Global);
         user.Join(role, [], Make.Now, Until);
 
-        user.ActiveRoleIdsAt(Until.AddTicks(-1)).Should().Equal(role.BusinessId);
+        user.ActiveRoleIdsAt(Until.AddTicks(-1)).Should().Equal(role.Id);
         user.ActiveRoleIdsAt(Until).Should().BeEmpty();
-        user.IsMemberOf(role.BusinessId).Should().BeTrue("an expired membership stays until it is removed or renewed");
+        user.IsMemberOf(role.Id).Should().BeTrue("an expired membership stays until it is removed or renewed");
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public class RoleMembershipValidityTests
         var role = Make.RoleOf(ERoleScope.Global);
         user.AssignRoles([role], null, Make.Now);
 
-        user.ActiveRoleIdsAt(Make.Now.AddYears(50)).Should().Equal(role.BusinessId);
+        user.ActiveRoleIdsAt(Make.Now.AddYears(50)).Should().Equal(role.Id);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class RoleMembershipValidityTests
         user.Join(role, [], Until.AddDays(1), Until.AddDays(30));
 
         user.Roles.Should().ContainSingle().Which.ValidUntil.Should().Be(Until.AddDays(30));
-        user.ActiveRoleIdsAt(Until.AddDays(2)).Should().Equal(role.BusinessId);
+        user.ActiveRoleIdsAt(Until.AddDays(2)).Should().Equal(role.Id);
     }
 
     [Fact]

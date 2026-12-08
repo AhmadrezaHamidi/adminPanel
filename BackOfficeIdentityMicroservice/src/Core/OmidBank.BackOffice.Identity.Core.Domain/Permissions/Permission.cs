@@ -13,7 +13,7 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Permissions;
 /// (A→B→A) را <c>IPermissionHierarchyPolicy</c> (Domain fix 6) بررسی می‌کند.
 /// </para>
 /// </summary>
-public partial class Permission : AggregateRoot<long>
+public partial class Permission : AggregateRoot<Guid>
 {
     public const int KeyMaxLength = 100;
     public const int TitleMaxLength = 100;
@@ -37,7 +37,7 @@ public partial class Permission : AggregateRoot<long>
     /// <summary>نام آیکون منو.</summary>
     public string? IconName { get; private set; }
 
-    /// <summary>BusinessId دسترسی والد در درخت منو؛ ریشه <c>null</c>.</summary>
+    /// <summary>Id دسترسی والد در درخت منو؛ ریشه <c>null</c>.</summary>
     public Guid? ParentId { get; private set; }
 
     public string? Description { get; private set; }
@@ -79,8 +79,7 @@ public partial class Permission : AggregateRoot<long>
 
     /// <summary>بازسازی از دیتابیس بدون اعتبارسنجی دوباره. Domain fix 10: <c>internal</c> است تا فقط لایه EF و تست‌ها (InternalsVisibleTo) آن را صدا بزنند و لایه Application نتواند قواعد ساخت را دور بزند.</summary>
     internal static Permission Reconstitute(
-        long id,
-        Guid businessId,
+        Guid id,
         string? key,
         string title,
         string? enTitle,
@@ -94,8 +93,7 @@ public partial class Permission : AggregateRoot<long>
         DateTime modifiedAt) =>
         new()
         {
-            Id = id,
-            BusinessId = BusinessIds.Require(businessId),
+            Id = BusinessIds.Require(id),
             Key = key,
             Title = title,
             EnTitle = enTitle,
@@ -172,7 +170,7 @@ public partial class Permission : AggregateRoot<long>
         Guid? parentId,
         string? description)
     {
-        if (parentId is { } parent && parent == BusinessId)
+        if (parentId is { } parent && parent == Id)
             throw new PermissionParentSelfException();
 
         Key = NormalizeKey(key);

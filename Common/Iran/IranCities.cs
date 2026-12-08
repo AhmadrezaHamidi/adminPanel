@@ -1,12 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace OmidBank.Common.Iran;
 
 /// <summary>
-/// شهرهای هر استان (مرکز شهرستان‌ها) برای فیلتر شهر با انتخاب استان (US-3-02). کلید همان نام استان در IranProvinces است.
-/// اگر شهری در فهرست نیست، به همین فهرست اضافه شود؛ فرم نشانی فقط شهرهای همین فهرست را می‌پذیرد.
+/// The cities (county seats) of each province, keyed by the province name in <see cref="IranProvinces"/>.
+/// A city missing here is added to this list; address forms accept only cities in it.
 /// </summary>
 public static class IranCities
 {
@@ -45,7 +41,7 @@ public static class IranCities
         ["یزد"] = ["یزد", "میبد", "اردکان", "مهریز", "ابرکوه", "بافق", "تفت", "اشکذر", "خاتم", "بهاباد"],
     };
 
-    /// <summary>شهرهای استان (مرکز استان اول، بقیه به ترتیب الفبا)؛ استان ناشناخته ← خالی.</summary>
+    /// <summary>The province's cities: its capital first, the rest in alphabetical order; empty for an unknown province.</summary>
     public static IReadOnlyList<string> Of(string? province)
     {
         var p = IranProvinces.Find(province);
@@ -53,7 +49,7 @@ public static class IranCities
         return cities.Take(1).Concat(cities.Skip(1).Order(StringComparer.Ordinal)).ToList();
     }
 
-    /// <summary>شهر همان استان با نام یکسان‌شده (ی/ک عربی، نیم‌فاصله یا فاصله)؛ null یعنی در این استان نیست.</summary>
+    /// <summary>The city in that province, matched after normalizing Arabic ی/ک and spaces; null when it is not in the province.</summary>
     public static string? Find(string? province, string? city)
     {
         var n = Normalize(city);
