@@ -74,15 +74,15 @@ function Login() {
     $r = Call POST "authentication/login" @{ userName = $UserName; password = $Password; captchaToken = $cap.data.token; captchaValue = $value }
     if ($r.status -ne 200) { throw "login failed: $($r.status) $($r.error)" }
     $tracker = $r.body.data.otpTracker
-    if ($r.body.data.mustChangePassword) {
-        if (-not $NewPassword) { $NewPassword = Read-Host "New password" }
-        $c = Call POST "authentication/login/change-password" @{ otpTracker = $tracker; newPassword = $NewPassword }
-        if ($c.status -ne 200) { throw "change-password failed: $($c.status) $($c.error)" }
-        if ($c.body.data.otpTracker) { $tracker = $c.body.data.otpTracker }
-    }
     if (-not $OtpCode) { $OtpCode = Read-Host "SMS code (TestMode: 123456)" }
     $o = Call POST "authentication/login/otp" @{ otpTracker = $tracker; code = $OtpCode }
     if ($o.status -ne 200) { throw "otp failed: $($o.status) $($o.error)" }
+    # رمز موقت: بعد از کد درست، همان otpTracker با رمز جدید به login/change-password می‌رود و نشست همان‌جا باز می‌شود.
+    if ($o.body.data.mustChangePassword) {
+        if (-not $NewPassword) { $NewPassword = Read-Host "New password" }
+        $o = Call POST "authentication/login/change-password" @{ otpTracker = $tracker; newPassword = $NewPassword }
+        if ($o.status -ne 200) { throw "change-password failed: $($o.status) $($o.error)" }
+    }
     # login/otp فقط کوکی می‌دهد (بدون توکن در body)
     return [regex]::Match($o.cookies, '__Host-AdminPanel\.Sid=([^;,\s]+)').Groups[1].Value
 }

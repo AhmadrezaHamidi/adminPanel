@@ -336,10 +336,10 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Resources {
             }
         }
 
-        /// <summary>ابتدا رمز عبور را تغییر دهید.</summary>
-        internal static string LoginPasswordChangeRequiredException {
+        /// <summary>ابتدا کد پیامکی را وارد کنید؛ بعد رمز عبور را تغییر دهید.</summary>
+        internal static string LoginOtpRequiredException {
             get {
-                return ResourceManager.GetString("LoginPasswordChangeRequiredException", resourceCulture)!;
+                return ResourceManager.GetString("LoginOtpRequiredException", resourceCulture)!;
             }
         }
 

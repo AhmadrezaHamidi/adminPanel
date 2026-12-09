@@ -5,4 +5,4 @@ using Msg = OmidBank.BackOffice.Identity.Core.Domain.Resources.Message;
 
 namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
 
-public sealed class LoginPasswordChangeRequiredException : BusinessException { public LoginPasswordChangeRequiredException() : base(Msg.LoginPasswordChangeRequiredException) { } }
+public sealed class LoginOtpRequiredException : BusinessException { public LoginOtpRequiredException() : base(Msg.LoginOtpRequiredException) { } }

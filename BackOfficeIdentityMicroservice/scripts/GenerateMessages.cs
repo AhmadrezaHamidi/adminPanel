@@ -77,7 +77,7 @@ var domain = new Catalog(
 
         // Login challenges (مرحلهٔ دوم ورود با کد پیامکی)
         Error("LoginChallengeExpiredException", "LoginChallenges", Kind.Rejected, "زمان ورود تمام شده؛ دوباره وارد شوید."),
-        Error("LoginPasswordChangeRequiredException", "LoginChallenges", Kind.Rejected, "ابتدا رمز عبور را تغییر دهید."),
+        Error("LoginOtpRequiredException", "LoginChallenges", Kind.Rejected, "ابتدا کد پیامکی را وارد کنید؛ بعد رمز عبور را تغییر دهید."),
         Error("OtpResendTooSoonException", "LoginChallenges", Kind.Rejected, "کد قبلی تازه ارسال شده؛ {0} ثانیهٔ دیگر دوباره امتحان کنید.", "int waitSeconds"),
         Error("OtpSendLimitException", "LoginChallenges", Kind.Rejected, "تعداد ارسال کد زیاد بود؛ دوباره وارد شوید."),
         Error("OtpNotSentException", "LoginChallenges", Kind.Rejected, "کد تأیید هنوز ارسال نشده است."),

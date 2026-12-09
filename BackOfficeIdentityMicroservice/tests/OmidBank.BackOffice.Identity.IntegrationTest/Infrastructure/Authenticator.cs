@@ -6,8 +6,8 @@ using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Respon
 namespace OmidBank.BackOffice.Identity.IntegrationTest.Infrastructure;
 
 /// <summary>
-/// The panel login, step by step: captcha (its answer read from the real Redis) → password → [temporary password
-/// change] → SMS code (Development mock) → session cookies.
+/// The panel login, step by step: captcha (its answer read from the real Redis) → password → SMS code (Development
+/// mock) → [temporary password change, only after the right code] → session cookies.
 /// </summary>
 public sealed class Authenticator(BackOfficeIdentityApiFactory factory)
 {
@@ -58,8 +58,11 @@ public sealed class Authenticator(BackOfficeIdentityApiFactory factory)
         client ??= factory.NewClient();
         var step = (await LoginAsync(client, userName, temporaryPassword)).ShouldSucceed();
         step.MustChangePassword.Should().BeTrue();
-        (await ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, newPassword)).ShouldSucceed();
-        return await FinishAsync(client, step.OtpTracker.Value);
+        var code = (await VerifyOtpAsync(client, step.OtpTracker!.Value)).ShouldSucceed();
+        code.MustChangePassword.Should().BeTrue("the right code of a temporary password only unlocks the password change");
+        var answer = await ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, newPassword);
+        answer.ShouldSucceed();
+        return client.Remember(answer.Headers);
     }
 
     private async Task<ApiClient> FinishAsync(ApiClient client, Guid tracker)

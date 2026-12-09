@@ -189,12 +189,13 @@ function Login-Panel([string]$UserName, [string]$Password, [string]$NewPassword,
     $l = Step-Login $UserName $Password $UserAgent
     if (-not ($l.json -and $l.json.isSuccess)) { throw "login $UserName failed: $(Brief $l)" }
     $tracker = $l.json.data.otpTracker
-    if ($l.json.data.mustChangePassword) {
-        if (-not $NewPassword) { throw "$UserName must change password; give NewPassword" }
-        $c = Send POST "$($script:Ap)/authentication/login/change-password" -UserAgent $UserAgent -Body @{ otpTracker = $tracker; newPassword = $NewPassword }
-        if (-not $c.json.isSuccess) { throw "change-password $UserName failed: $(Brief $c)" }
-    }
     $o = Send POST "$($script:Ap)/authentication/login/otp" -UserAgent $UserAgent -Body @{ otpTracker = $tracker; code = $script:OtpCode }
+    # رمز موقت: بعد از کد درست، همان otpTracker با رمز جدید به login/change-password می‌رود و نشست همان‌جا باز می‌شود.
+    if ($o.json.data.mustChangePassword) {
+        if (-not $NewPassword) { throw "$UserName must change password; give NewPassword" }
+        $o = Send POST "$($script:Ap)/authentication/login/change-password" -UserAgent $UserAgent -Body @{ otpTracker = $tracker; newPassword = $NewPassword }
+        if (-not $o.json.isSuccess) { throw "change-password $UserName failed: $(Brief $o)" }
+    }
     $s = SessionFrom $o $UserAgent
     if (-not $s) { throw "otp $UserName failed: $(Brief $o)" }
     return $s

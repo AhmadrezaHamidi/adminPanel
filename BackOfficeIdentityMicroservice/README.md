@@ -55,13 +55,13 @@ Host با محیط Development همان Migration و ادمین اولیه را 
 ## جریان ورود
 
 1. `GET api/v1/authentication/captcha` ← تصویر و توکن کپچا (یک‌بار مصرف)
-2. `POST api/v1/authentication/login` ← `{userName, password, captchaToken, captchaValue}` ← `otpTracker`، `mustChangePassword`، موبایل ماسک‌شده
-3. اگر `mustChangePassword`: `POST api/v1/authentication/login/change-password` ← `{otpTracker, newPassword}` (بعدش پیامک ارسال می‌شود)
-4. `POST api/v1/authentication/login/otp` ← `{otpTracker, code}` ← فقط کوکی‌ها، بدون توکن در بدنه (Session-based):
+2. `POST api/v1/authentication/login` ← `{userName, password, captchaToken, captchaValue}` ← `otpTracker`، `otpExpireTime`، `mustChangePassword`، موبایل ماسک‌شده. کد پیامکی برای **همهٔ** کاربران ارسال می‌شود، رمز موقت یا منقضی هم.
+3. `POST api/v1/authentication/login/otp` ← `{otpTracker, code}`. اگر `mustChangePassword=false`: فقط کوکی‌ها، بدون توکن در بدنه (Session-based). اگر `mustChangePassword=true`: هنوز نشستی باز نشده؛ پاسخ همان `otpTracker` را با `mustChangePassword=true` برمی‌گرداند و مرحلهٔ ۴ می‌آید.
+4. فقط اگر `mustChangePassword`: `POST api/v1/authentication/login/change-password` ← `{otpTracker, newPassword}`. **فقط بعد از کد پیامکی درست** پذیرفته می‌شود (قبلش `Login-Rejected`)، رمز را عوض می‌کند، نشست‌های قبلی را می‌بندد و **همین‌جا نشست باز می‌شود** (کوکی‌های زیر). بعدش `login/otp` صدا زده نمی‌شود. کوکی‌ها:
    - `__Host-AdminPanel.Sid`: شناسهٔ نشست (۳۲ بایت تصادفی)، HttpOnly، Secure، SameSite=Strict، Path=/
    - `__Host-AdminPanel.Csrf`: برای CSRF، خواندنی برای Frontend؛ در هر POST/PUT/PATCH/DELETE در هدر `X-CSRF-Token` برگردانده می‌شود
      (بدون آن 403). هدر `Authorization` دیگر خوانده نمی‌شود.
-5. `POST api/v1/authentication/login/otp/resend`، `POST …/logout`، `POST …/my-password`
+5. `POST api/v1/authentication/login/otp/resend` (تا قبل از کد درست)، `POST …/logout`، `POST …/my-password`
 
 سرویس‌های دیگر (`OmidBank.BackOffice.Identity.Client`) با `GET api/v1/panel-access/me` (همان کوکی نشست مرورگر و `X-Client-User-Agent`) کاربر، کلیدهای دسترسی و محدوده داده را می‌گیرند.
 

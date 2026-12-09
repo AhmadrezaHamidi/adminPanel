@@ -30,9 +30,12 @@ namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authenti
 
 /// <summary>
 /// Panel login. Step 1 <see cref="Login"/>: throttle (AUTH-01), captcha (AUTH-02), password (bcrypt, CRYP-03) →
-/// a <see cref="LoginChallenge"/>. A temporary password (AUTH-03) is changed on the challenge with
-/// <see cref="ChangeTemporaryPassword"/>. Step 2 <see cref="VerifyOtp"/>: the SMS code (AUTH-06) → a session
-/// (SESS-07 device, SESS-09 concurrent limit) and its session id (cookie only). Every step writes a security event (LOG-02).
+/// a <see cref="LoginChallenge"/> and the SMS code. Step 2 <see cref="VerifyOtp"/>: the SMS code (AUTH-06) → a session
+/// (SESS-07 device, SESS-09 concurrent limit) and its session id (cookie only). A temporary or expired password
+/// (AUTH-03) is changed only after the right code (login review item 3: knowing the password is not enough to set a new
+/// one without the user's phone): <see cref="VerifyOtp"/> then answers MustChangePassword without a session, and
+/// <see cref="ChangeTemporaryPassword"/> changes it on the same challenge and opens the session.
+/// Every step writes a security event (LOG-02).
 /// </summary>
 public class AuthenticationService(
     IPanelUsersCommandRepository users,
@@ -112,7 +115,8 @@ public class AuthenticationService(
 
         var device = Device();
         var challenge = LoginChallenge.Open(user, device, now);
-        if (challenge.CanSendCode && !await SendCodeAsync(challenge, device, now, ct))
+        // The code goes out for every user, a temporary password too: the password change comes after the code.
+        if (!await SendCodeAsync(challenge, device, now, ct))
             return OtpSendFailed();
 
         await challenges.InsertAsync(challenge, ct);
@@ -121,6 +125,11 @@ public class AuthenticationService(
         return ServiceResults.Success(StepResponse(challenge));
     }
 
+    /// <summary>
+    /// Only after <see cref="VerifyOtp"/> took the right code and answered MustChangePassword: replaces the temporary or
+    /// expired password, ends the user's other sessions and opens this one. Without the code it is refused
+    /// (<see cref="LoginOtpRequiredException"/>).
+    /// </summary>
     public async Task<Result<LoginResponse>> ChangeTemporaryPassword(LoginChangePasswordRequest request, CancellationToken ct)
     {
         var now = Now();
@@ -129,12 +138,21 @@ public class AuthenticationService(
         if (challenge is null || user is null)
             return ChallengeExpired();
 
+        // Read again after the code step: the user may have been deactivated since.
+        if (!user.IsActive)
+        {
+            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user.Id, user.UserName.Value,
+                "user changed during login", ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
+            return LoginFailed();
+        }
+
         var device = Device();
         try
         {
-            challenge.EnsureOpenFrom(device, now);
-            user.ReplaceTemporaryPassword(PlainPassword.Of(request.NewPassword), hasher, now);
             challenge.MarkPasswordChanged(device, now);
+            user.ReplaceTemporaryPassword(PlainPassword.Of(request.NewPassword), hasher, now);
         }
         catch (BusinessException exception)
         {
@@ -143,17 +161,17 @@ public class AuthenticationService(
             return ServiceResults.Failed<LoginResponse>(exception, BackOfficeIdentityErrorCodes.LoginRejected);
         }
 
-        if (!await SendCodeAsync(challenge, device, now, ct))
-            return OtpSendFailed();
-
         await users.UpdateAsync(user, ct);
         await challenges.UpdateAsync(challenge, ct);
         await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.Id, user.UserName.Value,
             "temporary password replaced at login", ct);
+        // Saved before the session opens: the PasswordChanged event handler (EndSessionsOnPanelUserChange) ends every
+        // session of the user when this save runs, so the new session must come after it. Every earlier session is ended
+        // by now, so none counts against Login:MaxSessions.
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<LoginResponse>();
-        return ServiceResults.Success(StepResponse(challenge));
+        return await OpenSessionAsync(user, [], device, now, ct);
     }
 
     public async Task<Result<LoginResponse>> VerifyOtp(LoginOtpRequest request, CancellationToken ct)
@@ -175,7 +193,7 @@ public class AuthenticationService(
         }
 
         await challenges.UpdateAsync(challenge, ct);
-        if (verification != ELoginChallengeVerification.Verified)
+        if (verification is ELoginChallengeVerification.Wrong or ELoginChallengeVerification.Locked)
         {
             var locked = verification == ELoginChallengeVerification.Locked;
             await securityLog.AddAsync(ESecurityEventType.OtpFailed, false, challenge.PanelUserId, null,
@@ -189,7 +207,8 @@ public class AuthenticationService(
 
         // Read again: the user may have been deactivated, or got a new password, since the password step.
         var user = await users.RetrieveAsync(challenge.PanelUserId, ct);
-        if (user is null || !user.IsActive || user.MustChangePassword)
+        var mustChange = verification == ELoginChallengeVerification.PasswordChangeRequired;
+        if (user is null || !user.IsActive || user.MustChangePassword != mustChange)
         {
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, challenge.PanelUserId, user?.UserName.Value,
                 "user changed during login", ct);
@@ -198,30 +217,16 @@ public class AuthenticationService(
             return LoginFailed();
         }
 
-        var lifetime = options.Value.SessionLifetime;
-        var issued = sessionIds.Issue(lifetime, now);
-        var opening = sessionPolicy.Open(user, await sessions.RetrieveActiveAsync(user.Id, now, ct),
-            TokenHash.Of(issued.SessionId), device, requestContext.IpAddress, lifetime, options.Value.MaxSessions, now);
-
-        await sessions.InsertAsync(opening.Session, ct);
-        if (opening.Ended.Count > 0)
+        // The right code, but the temporary password comes next: no session yet, the same tracker goes to
+        // login/change-password.
+        if (mustChange)
         {
-            await sessions.UpdateAsync(opening.Ended, ct);
-            await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.Id, user.UserName.Value,
-                $"{ESessionEndReason.ConcurrentLimit}: {opening.Ended.Count} session(s)", ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
+            return ServiceResults.Success(StepResponse(challenge));
         }
 
-        await users.UpdateAsync(user, ct);
-        await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.Id, user.UserName.Value, null, ct);
-        if (!await TrySaveAsync(ct))
-            return ServiceResults.Conflict<LoginResponse>();
-
-        return ServiceResults.Success(new LoginResponse
-        {
-            SessionId = issued.SessionId,
-            SessionExpiresAt = issued.ExpiresAt,
-            MustChangePassword = false
-        });
+        return await OpenSessionAsync(user, await sessions.RetrieveActiveAsync(user.Id, now, ct), device, now, ct);
     }
 
     public async Task<Result<LoginResponse>> ResendOtp(ResendLoginOtpRequest request, CancellationToken ct)
@@ -293,6 +298,36 @@ public class AuthenticationService(
         return ServiceResults.Success(true);
     }
 
+    /// <summary>Opens the session (SESS-07 device, SESS-09 concurrent limit), records the login and saves everything.</summary>
+    private async Task<Result<LoginResponse>> OpenSessionAsync(PanelUser user, IReadOnlyCollection<PanelSession> activeSessions,
+        DeviceFingerprint device, DateTime now, CancellationToken ct)
+    {
+        var lifetime = options.Value.SessionLifetime;
+        var issued = sessionIds.Issue(lifetime, now);
+        var opening = sessionPolicy.Open(user, activeSessions, TokenHash.Of(issued.SessionId), device,
+            requestContext.IpAddress, lifetime, options.Value.MaxSessions, now);
+
+        await sessions.InsertAsync(opening.Session, ct);
+        if (opening.Ended.Count > 0)
+        {
+            await sessions.UpdateAsync(opening.Ended, ct);
+            await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.Id, user.UserName.Value,
+                $"{ESessionEndReason.ConcurrentLimit}: {opening.Ended.Count} session(s)", ct);
+        }
+
+        await users.UpdateAsync(user, ct);
+        await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.Id, user.UserName.Value, null, ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
+
+        return ServiceResults.Success(new LoginResponse
+        {
+            SessionId = issued.SessionId,
+            SessionExpiresAt = issued.ExpiresAt,
+            MustChangePassword = false
+        });
+    }
+
     /// <summary>
     /// Domain fix 1 (concurrency): every row this service changes has a RowVersion, so two parallel requests that read
     /// the same challenge or throttle cannot both save. The loser gets a conflict, not a 500, and its guess is not
@@ -323,8 +358,9 @@ public class AuthenticationService(
     private static LoginResponse StepResponse(LoginChallenge challenge) => new()
     {
         OtpTracker = challenge.Id,
-        OtpExpireTime = challenge.CodeExpiresAt,
-        MustChangePassword = !challenge.CanSendCode,
+        // After the right code (temporary password next) there is no code to wait for.
+        OtpExpireTime = challenge.Status == ELoginChallengeStatus.CodeVerified ? null : challenge.CodeExpiresAt,
+        MustChangePassword = challenge.RequiresPasswordChange,
         MaskedMobile = challenge.Mobile.Masked
     };
 

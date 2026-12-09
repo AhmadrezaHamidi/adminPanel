@@ -178,10 +178,16 @@ if (Want "auth") {
     $l = Step-Login $fresh.userName $Temp $ua
     Check "AUT-10" "temp password login -> mustChangePassword=true, masked mobile, no session cookie" ((Ok $l) -and $l.json.data.mustChangePassword -and $l.json.data.maskedMobile -match '\*' -and -not (Header $l "Set-Cookie")) (Brief $l)
     $tr = $l.json.data.otpTracker
+    # Review item 3: the SMS code comes first; the temp password can be replaced only after the right code.
+    $r = Send POST "$Ap/authentication/login/change-password" -UserAgent $ua -Body @{ otpTracker = $tr; newPassword = $Strong }
+    Check "AUT-11" "change-password BEFORE the SMS code is refused (no session, password unchanged)" ((-not $r.json.isSuccess) -and -not (SessionFrom $r $ua)) (Brief $r) "high"
+    $r = Send POST "$Ap/authentication/login/otp" -UserAgent $ua -Body @{ otpTracker = $tr; code = "000000" }
+    $r = Send POST "$Ap/authentication/login/change-password" -UserAgent $ua -Body @{ otpTracker = $tr; newPassword = $Strong }
+    Check "AUT-12" "change-password after a WRONG code is still refused" ((-not $r.json.isSuccess) -and -not (SessionFrom $r $ua)) (Brief $r) "high"
+    $r = Send POST "$Ap/authentication/login/otp" -UserAgent "Other-Browser/9" -Body @{ otpTracker = $tr; code = $OtpCode }
+    Check "AUT-21" "right OTP from another browser refused" ((-not $r.json.isSuccess) -and -not (SessionFrom $r "x")) (Brief $r)
     $r = Send POST "$Ap/authentication/login/otp" -UserAgent $ua -Body @{ otpTracker = $tr; code = $OtpCode }
-    Check "AUT-11" "OTP before changing the temp password is refused (no session)" ((-not $r.json.isSuccess) -and -not (SessionFrom $r $ua)) (Brief $r)
-    $r = Send POST "$Ap/authentication/login/otp/resend" -UserAgent $ua -Body @{ otpTracker = $tr }
-    Check "AUT-12" "resend OTP before changing the temp password is refused" (-not $r.json.isSuccess) (Brief $r)
+    Check "AUT-18" "right OTP of a temp password -> mustChangePassword=true and NO session cookie yet" ((Ok $r) -and $r.json.data.mustChangePassword -and -not (SessionFrom $r $ua)) (Brief $r) "high"
     $r = Send POST "$Ap/authentication/login/change-password" -UserAgent $ua -Body @{ otpTracker = $tr; newPassword = "short1" }
     Check "AUT-13" "weak new password (short) refused" (-not $r.json.isSuccess) (Brief $r)
     $r = Send POST "$Ap/authentication/login/change-password" -UserAgent $ua -Body @{ otpTracker = $tr; newPassword = "onlyletters" }
@@ -194,16 +200,12 @@ if (Want "auth") {
     Check "AUT-17" "new password containing the user name refused" (-not $r.json.isSuccess) (Brief $r) "low"
     $freshPwd = "$($fresh.userName)1"
     if (-not $r.json.isSuccess) { $freshPwd = $Strong; $r = Send POST "$Ap/authentication/login/change-password" -UserAgent $ua -Body @{ otpTracker = $tr; newPassword = $Strong } }
-    Check "AUT-18" "valid new password -> OTP sent (otpExpireTime set)" ((Ok $r) -and $r.json.data.otpExpireTime) (Brief $r)
+    $s = SessionFrom $r $ua
+    Check "AUT-22" "valid new password after the code -> session cookies" ([bool]$s) (Brief $r)
+    $r0 = $r
     $r = Send POST "$Ap/authentication/login/change-password" -UserAgent $ua -Body @{ otpTracker = $tr; newPassword = "Another1234x" }
     Check "AUT-19" "second change-password on the same challenge refused" (-not $r.json.isSuccess) (Brief $r)
-    $r = Send POST "$Ap/authentication/login/otp/resend" -UserAgent $ua -Body @{ otpTracker = $tr }
-    Check "AUT-20" "resend within 60 s refused (OtpResendTooSoon)" (-not $r.json.isSuccess) (Brief $r)
-    $r = Send POST "$Ap/authentication/login/otp" -UserAgent "Other-Browser/9" -Body @{ otpTracker = $tr; code = $OtpCode }
-    Check "AUT-21" "right OTP from another browser refused" ((-not $r.json.isSuccess) -and -not (SessionFrom $r "x")) (Brief $r)
-    $r = Send POST "$Ap/authentication/login/otp" -UserAgent $ua -Body @{ otpTracker = $tr; code = $OtpCode }
-    $s = SessionFrom $r $ua
-    Check "AUT-22" "right OTP -> session cookies" ([bool]$s) (Brief $r)
+    $r = $r0
     $sc = [string]$r.headers["Set-Cookie"]
     Check "AUT-23" "Sid cookie: __Host-, HttpOnly, Secure, SameSite=Strict, Path=/" ($sc -match '__Host-AdminPanel\.Sid=[^\n]*httponly' -and $sc -match '(?i)__Host-AdminPanel\.Sid=[^\n]*secure' -and $sc -match '(?i)__Host-AdminPanel\.Sid=[^\n]*samesite=strict' -and $sc -match '(?i)__Host-AdminPanel\.Sid=[^\n]*path=/') $sc
     Check "AUT-24" "Csrf cookie is readable (not HttpOnly), Secure, SameSite=Strict" ($sc -match '(?i)__Host-AdminPanel\.Csrf=[^\n]*secure' -and $sc -notmatch '(?i)__Host-AdminPanel\.Csrf=[^\n]*httponly') $sc
