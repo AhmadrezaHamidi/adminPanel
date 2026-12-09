@@ -22,4 +22,9 @@ public sealed class LoginResponse
     public string? SessionId { get; set; }
 
     public DateTime? SessionExpiresAt { get; set; }
+
+    /// <summary>On a refused step (user's SMS step locked, daily SMS limit): for the controller's Retry-After header only; never serialized.</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? RetryAfterSeconds { get; set; }
 }

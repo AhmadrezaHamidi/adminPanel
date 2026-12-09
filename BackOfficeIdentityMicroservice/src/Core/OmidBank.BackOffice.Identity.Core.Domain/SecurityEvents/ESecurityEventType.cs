@@ -54,7 +54,12 @@ public enum ESecurityEventType : byte
     /// </summary>
     AdminAction = 15,
 
-    /// <summary>(16 در PR محدودیت OTP استفاده شده است.) رمز step-up درست بود.</summary>
+    /// <summary>
+    /// کد پیامکی یک کاربر قفل شد (کد اشتباه زیاد در چند challenge) یا سقف پیامک روزانه‌اش پر شد؛ نام کاربر پوشانده ذخیره می‌شود.
+    /// </summary>
+    OtpLocked = 16,
+
+    /// <summary>رمز step-up درست بود.</summary>
     StepUpSucceeded = 17,
 
     /// <summary>رمز step-up اشتباه بود یا کاربر قفل شده بود.</summary>

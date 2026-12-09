@@ -336,6 +336,58 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                     b.ToTable("LoginThrottle", "admin");
                 });
 
+            modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.OtpThrottles.OtpThrottleEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PanelUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("SmsDay")
+                        .HasColumnType("date");
+
+                    b.Property<int>("SmsSent")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("WindowStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WrongCodes")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusinessId")
+                        .IsUnique();
+
+                    b.HasIndex("PanelUserId")
+                        .IsUnique();
+
+                    b.ToTable("OtpThrottle", "admin");
+                });
+
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions.PanelSessionEntity", b =>
                 {
                     b.Property<long>("Id")

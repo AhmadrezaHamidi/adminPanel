@@ -28,6 +28,12 @@ public static class BackOfficeIdentityErrorCodes
     public const string OtpWrong = "Login-OtpWrong";
     public const string OtpLocked = "Login-OtpLocked";
     public const string OtpSendFailed = "Login-OtpSendFailed";
+
+    /// <summary>Too many wrong codes for this user across challenges: the SMS step is locked for a while (Retry-After).</summary>
+    public const string OtpUserLocked = "Login-OtpUserLocked";
+
+    /// <summary>The user's login SMS for today are used up (Retry-After = until midnight).</summary>
+    public const string OtpDailySmsLimit = "Login-OtpDailySmsLimit";
     public const string SessionInvalid = "Session-Invalid";
     public const string AccessReviewNotFound = "AccessReview-NotFound";
     public const string AccessReviewRejected = "AccessReview-Rejected";

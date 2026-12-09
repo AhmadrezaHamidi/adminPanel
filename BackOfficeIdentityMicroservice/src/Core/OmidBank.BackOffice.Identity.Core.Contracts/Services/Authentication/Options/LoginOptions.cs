@@ -1,3 +1,5 @@
+using OmidBank.BackOffice.Identity.Core.Domain.OtpThrottles;
+
 namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
 
 public sealed class LoginOptions
@@ -24,4 +26,18 @@ public sealed class LoginOptions
     public TimeSpan StepUpValidity => TimeSpan.FromMinutes(StepUpMinutes);
 
     public TimeSpan IdleTimeout => TimeSpan.FromMinutes(IdleTimeoutMinutes);
+
+    /// <summary>Wrong SMS codes per user (across challenges) within <see cref="OtpWrongCodesWindowMinutes"/> that lock the user's SMS step. 0 turns it off.</summary>
+    public int OtpMaxWrongCodes { get; set; } = 10;
+
+    public int OtpWrongCodesWindowMinutes { get; set; } = 60;
+
+    /// <summary>How long the SMS step stays locked, even with the right password.</summary>
+    public int OtpLockMinutes { get; set; } = 30;
+
+    /// <summary>Login SMS per user per (local) day. 0 turns it off.</summary>
+    public int OtpMaxSmsPerDay { get; set; } = 10;
+
+    public OtpThrottlePolicy ToOtpPolicy() =>
+        new(OtpMaxWrongCodes, TimeSpan.FromMinutes(OtpWrongCodesWindowMinutes), TimeSpan.FromMinutes(OtpLockMinutes), OtpMaxSmsPerDay);
 }
