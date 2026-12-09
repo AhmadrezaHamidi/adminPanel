@@ -59,10 +59,9 @@ public enum ESecurityEventType : byte
     /// </summary>
     OtpLocked = 16,
 
-    /// <summary>
-    /// ادمین یا خود کاربر شماره موبایل حساب را عوض کرد؛ شماره‌های قبلی و جدید فقط با ۴ رقم آخر (***1234 -> ***5678)
-    /// در دلیل می‌آیند. اگر پیامک هشدار به شماره قبلی نرفت، ردیف دوم با success=false و دلیل «notice sms failed» ثبت می‌شود.
-    /// ۱۸ و ۱۹ برای هشدار امنیتی رزرو است.
-    /// </summary>
-    MobileChanged = 17
+    /// <summary>رمز step-up درست بود.</summary>
+    StepUpSucceeded = 17,
+
+    /// <summary>رمز step-up اشتباه بود یا کاربر قفل شده بود.</summary>
+    StepUpFailed = 18
 }

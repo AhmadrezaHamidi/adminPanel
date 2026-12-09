@@ -14,9 +14,10 @@ public sealed class MockSmsSender(ILogger<MockSmsSender> logger) : ISmsSender
         return Task.FromResult(true);
     }
 
-    public Task<bool> SendNoticeAsync(string mobile, string message, CancellationToken ct)
+    public Task<bool> SendTemporaryPasswordAsync(string mobile, string password, CancellationToken ct)
     {
-        logger.LogInformation("[mock] notice SMS not sent to {Mobile}", MobileMask.Of(mobile));
+        logger.LogInformation("[mock] temporary password SMS not sent to {Mobile}; Development password is {Password}",
+            mobile.Length > 4 ? $"***{mobile[^4..]}" : "***", password);
         return Task.FromResult(true);
     }
 }

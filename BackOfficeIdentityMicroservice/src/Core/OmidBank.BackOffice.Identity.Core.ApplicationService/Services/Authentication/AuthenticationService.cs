@@ -20,6 +20,7 @@ using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.OtpThrottles;
 using OmidBank.BackOffice.Identity.Core.Domain.OtpThrottles.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
@@ -49,6 +50,7 @@ public class AuthenticationService(
     IPanelSessionPolicy sessionPolicy,
     IPanelSessionRevoker sessionRevoker,
     ICaptchaValidator captcha,
+    ILoginSprayGuard sprayGuard,
     ISmsSender sms,
     IOtpCodeGenerator otpCodes,
     ISessionIdIssuer sessionIds,
@@ -69,6 +71,15 @@ public class AuthenticationService(
             return ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.CaptchaInvalid,
                 BackOfficeIdentityErrorMessages.CaptchaInvalid);
 
+        // Password spraying: one IP that failed for many different user names is stopped before any password is tried.
+        if (await sprayGuard.IsLockedAsync(requestContext.IpAddress, ct))
+        {
+            await securityLog.WriteNowAsync(ESecurityEventType.IpLocked, false, null, MaskUnknownUserName(request.UserName),
+                "many different user names failed from this IP", ct);
+            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled,
+                "تلاش ناموفق از این آدرس زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید.");
+        }
+
         var throttleKey = LoginThrottle.Normalize(request.UserName);
         var throttle = await throttles.RetrieveAsync(throttleKey, ct);
         try
@@ -84,7 +95,8 @@ public class AuthenticationService(
 
         // The hash check runs for an unknown name too, so the answer time does not tell which names exist.
         var passwordRight = hasher.Verify(request.Password, user?.PasswordHash);
-        if (user is null || !passwordRight || !user.IsActive)
+        var temporaryExpired = user?.IsTemporaryPasswordExpired(now) == true;
+        if (user is null || !passwordRight || temporaryExpired || !user.IsActive)
         {
             var isNew = throttle is null;
             throttle ??= LoginThrottle.Start(throttleKey, now);
@@ -94,11 +106,13 @@ public class AuthenticationService(
             else
                 await throttles.UpdateAsync(throttle, ct);
 
-            var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password" : "inactive user";
+            var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password"
+                : temporaryExpired ? "temporary password expired" : "inactive user";
             // Domain fix 12 (pentest LOG-04): people sometimes type the password into the user name field, so a
             // name that matches no user is stored masked.
             var loggedName = user is null ? MaskUnknownUserName(request.UserName) : user.UserName.Value;
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.Id, loggedName, reason, ct);
+            await sprayGuard.RecordFailureAsync(requestContext.IpAddress, throttleKey, ct);
             if (locked)
                 await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.Id, loggedName,
                     $"{throttle.FailedCount} wrong passwords", ct);
@@ -319,6 +333,67 @@ public class AuthenticationService(
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<bool>();
         return ServiceResults.Success(true);
+    }
+
+    public async Task<Result<int>> StepUp(StepUpRequest request, CancellationToken ct)
+    {
+        if (requestContext.CurrentUserId is not { } userId || !sessionIds.IsWellFormed(requestContext.SessionId))
+            return ServiceResults.Unauthorized<int>();
+
+        var validity = options.Value.StepUpValidity;
+        if (validity <= TimeSpan.Zero)
+            return ServiceResults.Success(int.MaxValue); // step-up turned off
+
+        var user = await users.RetrieveAsync(userId, ct);
+        var session = await sessions.RetrieveByTokenAsync(TokenHash.Of(requestContext.SessionId!), ct);
+        if (user is null || session is null)
+            return ServiceResults.Unauthorized<int>();
+
+        // The same progressive delay as the login, on its own key, so guessing here is as slow as at the login.
+        var now = Now();
+        var throttleKey = LoginThrottle.Normalize($"stepup:{userId:N}");
+        var throttle = await throttles.RetrieveAsync(throttleKey, ct);
+        try
+        {
+            throttle?.EnsureAllowed(now);
+        }
+        catch (LoginThrottledException exception)
+        {
+            return ServiceResults.Failure<int>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled, exception.Message);
+        }
+
+        if (!user.VerifyPassword(request.Password, hasher))
+        {
+            var isNew = throttle is null;
+            throttle ??= LoginThrottle.Start(throttleKey, now);
+            var locked = throttle.RecordFailure(now);
+            if (isNew)
+                await throttles.InsertAsync(throttle, ct);
+            else
+                await throttles.UpdateAsync(throttle, ct);
+
+            await securityLog.AddAsync(ESecurityEventType.StepUpFailed, false, user.Id, user.UserName.Value, "wrong password", ct);
+            if (locked && session.End(ESessionEndReason.RevokedByAdmin, now))
+                await sessions.UpdateAsync([session], ct);
+
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<int>();
+            return ServiceResults.Failure<int>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.PanelUserRejected,
+                new PasswordCurrentWrongException().Message);
+        }
+
+        if (throttle is not null)
+        {
+            throttle.Reset(now);
+            await throttles.UpdateAsync(throttle, ct);
+        }
+
+        session.MarkStepUp(validity, now);
+        await sessions.UpdateAsync([session], ct);
+        await securityLog.AddAsync(ESecurityEventType.StepUpSucceeded, true, user.Id, user.UserName.Value, null, ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<int>();
+        return ServiceResults.Success((int)validity.TotalSeconds);
     }
 
     /// <summary>

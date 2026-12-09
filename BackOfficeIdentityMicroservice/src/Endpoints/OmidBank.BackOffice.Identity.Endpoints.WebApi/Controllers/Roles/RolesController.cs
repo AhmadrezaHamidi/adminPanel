@@ -32,6 +32,7 @@ public class RolesController(ISender sender) : BackOfficeIdentityController
         Respond(await sender.Send(new CreateRoleCommand(request), ct));
 
     [PanelAuthorize(PanelPermissionKeys.RolesWrite)]
+    [RequireStepUp]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateRoleRequest request, CancellationToken ct)
     {
@@ -45,6 +46,7 @@ public class RolesController(ISender sender) : BackOfficeIdentityController
         Respond(await sender.Send(new SetActiveRoleCommand(id, true), ct));
 
     [PanelAuthorize(PanelPermissionKeys.RolesWrite)]
+    [RequireStepUp]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct) =>
         Respond(await sender.Send(new SetActiveRoleCommand(id, false), ct));

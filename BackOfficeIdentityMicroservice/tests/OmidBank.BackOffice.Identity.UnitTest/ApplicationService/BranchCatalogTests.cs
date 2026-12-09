@@ -32,7 +32,7 @@ public class BranchCatalogTests
         var roles = Substitute.For<IRolesCommandRepository>();
         roles.RetrieveManyAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Role>());
         _service = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), roles,
-            Substitute.For<IPanelSessionRevoker>(), Substitute.For<IIdentityVerifier>(), Make.Hasher,
+            Substitute.For<IPanelSessionRevoker>(), Substitute.For<IIdentityVerifier>(), Make.Hasher, Make.Sms(),
             Substitute.For<ISecurityEventLog>(), Options.Create(new PanelUserOptions()), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
             Substitute.For<IApplicationsCommandRepository>(), _branches, Make.SignedInAdmin(_users, roles));

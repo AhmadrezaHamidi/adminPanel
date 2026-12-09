@@ -26,6 +26,8 @@ services:
       # Behind Kong: CORS is the gateway's job, and X-Forwarded-For is trusted from this network only.
       Cors__Origins__0: ""
       ForwardedHeaders__KnownNetworks__0: "172.28.0.0/16"
+      # Only the compose network (Kong and the host's gateway address); stage/prod list the bank's networks and VPN.
+      IpRestriction__AllowedNetworks__0: "172.28.0.0/16"
       ConnectionStrings__Redis: "redis:6379"
     expose:
       - "8080"
@@ -70,7 +72,7 @@ services:
   kong:
     image: kong:3.9
     container_name: omidbank-kong
-    depends_on: [backoffice-identity, resource-sample, facility-contracts]
+    depends_on: [backoffice-identity, resource-sample, facility-contracts, redis]
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /kong/kong.yml

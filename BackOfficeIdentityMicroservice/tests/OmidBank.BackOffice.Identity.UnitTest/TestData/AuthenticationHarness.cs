@@ -35,6 +35,7 @@ internal sealed class AuthenticationHarness
     public ILoginChallengesCommandRepository Challenges { get; } = Substitute.For<ILoginChallengesCommandRepository>();
     public IPanelSessionsCommandRepository Sessions { get; } = Substitute.For<IPanelSessionsCommandRepository>();
     public ICaptchaValidator Captcha { get; } = Substitute.For<ICaptchaValidator>();
+    public ILoginSprayGuard SprayGuard { get; } = Substitute.For<ILoginSprayGuard>();
     public ISmsSender Sms { get; } = Substitute.For<ISmsSender>();
     public IOtpCodeGenerator OtpCodes { get; } = Substitute.For<IOtpCodeGenerator>();
     public ISessionIdIssuer SessionIds { get; } = Substitute.For<ISessionIdIssuer>();
@@ -58,7 +59,7 @@ internal sealed class AuthenticationHarness
         var policy = new PanelSessionPolicy();
         Service = new AuthenticationService(
             Users, Throttles, Challenges, Sessions, policy, new PanelSessionRevoker(Sessions, policy, SecurityLog),
-            Captcha, Sms, OtpCodes, SessionIds, Make.Hasher, SecurityLog, RequestContext,
+            Captcha, SprayGuard, Sms, OtpCodes, SessionIds, Make.Hasher, SecurityLog, RequestContext,
             Options.Create(LoginOptions), UnitOfWork, new FixedTimeProvider(Make.Now),
             Options.Create(new PasswordOptions()), OtpThrottles);
     }

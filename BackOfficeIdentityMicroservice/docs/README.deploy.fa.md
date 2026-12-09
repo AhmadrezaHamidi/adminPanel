@@ -46,18 +46,22 @@
 | `Sms:ApiKey` | secret | | در هدر `X-Api-Key` فرستاده می‌شود. |
 | `Sms:LoginTemplate` | پیش‌فرض `کد ورود پنل: {0}` | | پیشنهاد: «… این کد را به هیچ‌کس ندهید». |
 | `PanelUsers:ShahkarEnabled` | `true` | Production: باید `true` | Stage می‌تواند `false` باشد اگر به شاهکار دسترسی ندارد. |
+| `PanelUsers:TemporaryPasswordHours` | `48` | | رمز موقت (ریست ادمین یا کاربر تازه) بعد از این مدت کار نمی‌کند؛ `0` = بدون انقضا. رمز را سرور می‌سازد و پیامک می‌کند (`Sms:TemporaryPasswordTemplate`). |
 | `Shahkar:BaseUrl` | آدرس API شاهکار | اجباری وقتی شاهکار روشن است | |
 | `Shahkar:MatchPath` / `Shahkar:ApiKey` | پیش‌فرض `/api/shahkar/match` / secret | | |
+| `IpRestriction:AllowedNetworks:0` | CIDR شبکه‌های مجاز (شعب، ستاد، استخر VPN) | اجباری | فقط این شبکه‌ها پنل را می‌بینند؛ بقیه 403. بخش ۸-۱. |
 | `ForwardedHeaders:KnownNetworks:0` | CIDR شبکهٔ Kong، مثلاً `172.28.0.0/16` | | بدون آن همه کاربران IP کونگ را دارند و throttle و لاگ امنیتی IP واقعی را نمی‌بینند. |
 | `Cors:Origins` | خالی | | پشت Kong، CORS فقط کار Kong است. |
 | `Login:MaxSessions` | `1` | | نشست هم‌زمان هر کاربر. |
 | `Login:SessionLifetimeHours` | `2` | | عمر مطلق نشست از لحظهٔ ورود (فعال یا نه). کوکی‌ها Expires ندارند و با بستن مرورگر پاک می‌شوند. |
 | `Login:IdleTimeoutMinutes` | `15` | | `0` یعنی خاموش؛ خاموش نکنید. |
+| `Login:StepUpMinutes` | `5` | | مدت اعتبار step-up (رمز دوباره) برای کارهای حساس ادمین؛ `0` یعنی خاموش. |
 | `Login:OtpMaxWrongCodes` | `10` | | کد پیامکی اشتباه هر کاربر (در همهٔ challengeها) که در پنجرهٔ زیر قفل می‌کند؛ `0` یعنی خاموش. |
 | `Login:OtpWrongCodesWindowMinutes` | `60` | | پنجرهٔ شمارش کد اشتباه از اولین اشتباه. |
 | `Login:OtpLockMinutes` | `30` | | مدت قفل مرحلهٔ پیامکی کاربر، حتی با رمز درست. |
 | `Login:OtpMaxSmsPerDay` | `10` | | سقف پیامک کد ورود هر کاربر در روز (تاریخ محلی سرور)؛ `0` یعنی خاموش. |
 | `RateLimiting:LoginPerMinute` | `100` | | سقف داخل سرویس برای هر IP، پشت سقف Kong. |
+| `Login:SprayMaxUserNames` / `Login:SprayWindowMinutes` | `10` / `15` | | password spraying: اگر از یک IP برای این تعداد نام کاربری **متفاوت** رمز اشتباه بیاید، مرحلهٔ ورود آن IP تا پایان بازه بسته می‌شود (رویداد امنیتی `IpLocked`). شمارنده در همان Redis است و فقط هش نام کاربری را نگه می‌دارد. `0` = خاموش. |
 | `Password:MaxAgeDays` | `90` | | |
 | `Captcha:Length` / `Captcha:ExpireSeconds` | `5` / `120` | | |
 | `SessionRevocation:Channel` | `admin-panel:sessions:revoked` | | باید با `BackOfficeIdentity:RevocationChannel` دو سرویس دیگر یکی باشد. |
@@ -111,33 +115,41 @@
 
 ### ۸-۱. پنل فقط از شبکهٔ بانک یا VPN
 
-الان `ip-restriction` در `gateway/kong/kong.yml` کامنت است و هر کسی که به Kong برسد صفحهٔ ورود را می‌بیند.
-روی Stage و Production آن را زیر `plugins:` سراسری روشن کنید تا همهٔ `/gateway/...`ها را بگیرد:
+محدودیت IP دو جا اعمال می‌شود و **هر دو جا باید رنج‌های واقعی را داشته باشند**:
 
-```yaml
-  - name: ip-restriction
-    config:
-      allow:
-        - 10.10.0.0/16      # شبکهٔ شعب (نمونه؛ رنج واقعی را شبکه بدهد)
-        - 10.20.0.0/16      # ستاد
-        - 10.99.0.0/24      # استخر آدرس VPN
-      status: 403
-      message: "Access denied"
-```
+1. **Kong:** `ip-restriction` در `gateway/kong/kong.yml` الان روشن است و پیش‌فرضش فقط آدرس‌های خصوصی (`10.0.0.0/8`، `172.16.0.0/12`،
+   `192.168.0.0/16`، `127.0.0.1`) است، پس اینترنت عمومی حتی بدون ویرایش بسته است. روی Stage و Production فهرست `allow` را با رنج‌های
+   واقعی عوض کنید (رنج‌ها را تیم شبکه بدهد: شعب، ستاد، استخر VPN؛ هیچ‌وقت `0.0.0.0/0`):
 
-- رنج‌ها را تیم شبکه بدهد: شبکهٔ شعب، ستاد، استخر VPN. هیچ‌وقت `0.0.0.0/0`.
-- **nginx جلوی Kong:** Kong باید IP واقعی کاربر را ببیند، وگرنه ip-restriction فقط IP nginx را می‌بیند و همه را راه می‌دهد.
+   ```yaml
+   - name: ip-restriction
+     config:
+       allow:
+         - 10.10.0.0/16      # شبکهٔ شعب (نمونه)
+         - 10.20.0.0/16      # ستاد
+         - 10.99.0.0/24      # استخر آدرس VPN
+       status: 403
+       message: "Access denied"
+   ```
+
+2. **خود سرویس:** `IpRestriction:AllowedNetworks` (متغیر `IpRestriction__AllowedNetworks__0`، `__1`، ...) همان رنج‌ها به شکل CIDR.
+   درخواستی که بدون Kong به سرویس برسد هم 403 می‌گیرد. `/health/*` برای probe باز می‌ماند. **این کلید روی Stage و Production اجباری است:**
+   خالی باشد، CIDR نادرست باشد یا `0.0.0.0/0` باشد، سرویس بالا نمی‌آید. IP کاربر همانی است که `ForwardedHeaders:KnownNetworks` از
+   `X-Forwarded-For` در می‌آورد، پس آن کلید هم باید شبکهٔ Kong باشد.
+   رنج Kong یا nginx را هم در `IpRestriction:AllowedNetworks` نگذارید مگر خودشان کاربر باشند: سرویس IP کاربر را می‌سنجد، نه IP Kong را.
+
+- **nginx جلوی Kong:** Kong باید IP واقعی کاربر را ببیند، وگرنه ip-restriction فقط IP nginx را می‌بیند.
   روی Kong: `KONG_TRUSTED_IPS=<IP nginx>`، `KONG_REAL_IP_HEADER=X-Forwarded-For`، `KONG_REAL_IP_RECURSIVE=on`.
   روی nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. `KONG_TRUSTED_IPS` فقط IP nginx باشد،
   وگرنه کاربر با یک هدر جعلی IP خودش را عوض می‌کند.
-- همین IP در rate limit و `ForwardedHeaders:KnownNetworks` سرویس‌ها هم استفاده می‌شود.
 - بررسی: از یک IP بیرون از رنج، `curl -i https://<panel>/gateway/adminpanel/api/v1/authentication/captcha` باید `403` بدهد؛
   از داخل شبکه یا VPN باید `200` با تصویر کپچا بدهد. لاگ Kong باید IP واقعی کاربر را نشان دهد، نه IP nginx.
+  (در سرویس هم هر درخواست ردشده یک لاگ Warning با IP و مسیر دارد.)
 
 ### ۸-۲. بقیهٔ تنظیمات Kong
 
 - `cors.origins`: آدرس واقعی پنل (مثلاً `https://panel.omidbank.ir`) به‌جای `http://localhost:5173`. بهتر: فرانت و `/gateway` روی یک origin پشت nginx، که CORS اصلاً لازم نیست.
-- `rate-limiting`: `policy: local` یعنی سقف برای هر نود Kong جداست. با بیش از یک نود، `policy: redis` با همان Redis.
+- `rate-limiting`: `policy: redis`؛ شمارنده بین همهٔ نودهای Kong مشترک است (با `local` هر نود جدا می‌شمرد). در `kong.yml` (anchor `&per-ip`) `redis.host` را به Redis مشترک بدهید (`database: 1`، جدا از کش سرویس‌ها)، و روی prod `redis.password` و `redis.ssl: true` را از secret بگذارید. Kong باید به Redis دسترسی شبکه داشته باشد. `fault_tolerant: true` یعنی با قطع Redis سقف موقتاً خاموش می‌شود و درخواست‌ها رد نمی‌شوند؛ اگر سخت‌گیرانه‌تر می‌خواهید `false` کنید (ولی با قطع Redis همهٔ درخواست‌ها ۵۰۰ می‌شود).
 - سقف‌ها برای هر IP: مراحل ورود ۶۰ در دقیقه و ۶۰۰ در ساعت، خواندن ۳۰۰، نوشتن ۶۰، دانلود قرارداد ۳۰ در دقیقه. کارکنان یک شعبه پشت یک NAT هستند: اگر 429 دیدید، برای IPهای NAT شعب سقف جدا بگذارید، نه سقف همه را بالا ببرید.
 - `KONG_ADMIN_LISTEN=off` و `KONG_HEADERS=off` مثل `docker-compose.yml`.
 - بررسی فایل: `docker run --rm -v ./gateway/kong:/k kong:3.9 kong config parse /k/kong.yml`.

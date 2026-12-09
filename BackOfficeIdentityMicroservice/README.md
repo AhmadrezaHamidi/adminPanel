@@ -93,6 +93,8 @@ dotnet run --project src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host -
 
 گزارش کارهای باقی‌مانده: [docs/README.remaining-work.fa.md](docs/README.remaining-work.fa.md)
 
+برنامهٔ کارها و ترتیب merge PRها: [docs/PLANNER.remaining.fa.md](docs/PLANNER.remaining.fa.md) · تغییر APIها برای فرانت: [docs/frontend-api-changes.fa.md](docs/frontend-api-changes.fa.md)
+
 ## Gateway (Kong)
 
 Gateway این سرویس Kong است (به‌جای Ocelot)، در حالت DB-less و با یک فایل: `gateway/kong/kong.yml`.

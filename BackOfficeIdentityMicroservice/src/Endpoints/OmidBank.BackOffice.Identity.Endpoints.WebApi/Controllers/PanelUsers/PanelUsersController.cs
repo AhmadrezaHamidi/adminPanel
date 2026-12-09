@@ -27,6 +27,7 @@ public class PanelUsersController(ISender sender) : BackOfficeIdentityController
         Respond(await sender.Send(new CreatePanelUserCommand(request), ct));
 
     [PanelAuthorize(PanelPermissionKeys.UsersWrite)]
+    [RequireStepUp]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdatePanelUserRequest request, CancellationToken ct)
     {
@@ -35,6 +36,7 @@ public class PanelUsersController(ISender sender) : BackOfficeIdentityController
     }
 
     [PanelAuthorize(PanelPermissionKeys.UsersWrite)]
+    [RequireStepUp]
     [HttpPut("{id:guid}/roles")]
     public async Task<IActionResult> ChangeRoles(Guid id, [FromBody] ChangePanelUserRolesRequest request, CancellationToken ct)
     {
@@ -48,11 +50,13 @@ public class PanelUsersController(ISender sender) : BackOfficeIdentityController
         Respond(await sender.Send(new SetActivePanelUserCommand(id, true), ct));
 
     [PanelAuthorize(PanelPermissionKeys.UsersWrite)]
+    [RequireStepUp]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct) =>
         Respond(await sender.Send(new SetActivePanelUserCommand(id, false), ct));
 
     [PanelAuthorize(PanelPermissionKeys.UsersWrite)]
+    [RequireStepUp]
     [HttpPost("{id:guid}/reset-password")]
     public async Task<IActionResult> ResetPassword(Guid id, [FromBody] ResetPanelUserPasswordRequest request, CancellationToken ct)
     {
