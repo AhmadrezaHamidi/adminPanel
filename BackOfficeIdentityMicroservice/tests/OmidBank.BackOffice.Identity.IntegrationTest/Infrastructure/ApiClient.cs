@@ -65,7 +65,24 @@ public sealed class ApiClient
 
     public Task<ApiResponse<T>> PutAsync<T>(string url, object body) => SendAsync<T>(HttpMethod.Put, url, body);
 
+    /// <summary>The password of the signed-in user; with it a 403 <c>Session-StepUpRequired</c> is answered by a step-up and one retry.</summary>
+    public string? Password { get; set; }
+
+    /// <summary>Tests of the step-up itself turn this off to see the raw 403.</summary>
+    public bool AutoStepUp { get; set; } = true;
+
     public async Task<ApiResponse<T>> SendAsync<T>(HttpMethod method, string url, object? body)
+    {
+        var answer = await SendOnceAsync<T>(method, url, body);
+        if (!AutoStepUp || Password is null || answer.Status != System.Net.HttpStatusCode.Forbidden
+            || answer.Body?.Error?.Code != RequireStepUpFilter.ErrorCode)
+            return answer;
+
+        (await SendOnceAsync<int>(HttpMethod.Post, Routes.Auth.StepUp, new { Password })).ShouldSucceed();
+        return await SendOnceAsync<T>(method, url, body);
+    }
+
+    public async Task<ApiResponse<T>> SendOnceAsync<T>(HttpMethod method, string url, object? body)
     {
         using var request = new HttpRequestMessage(method, url);
         if (Csrf is not null && method != HttpMethod.Get)

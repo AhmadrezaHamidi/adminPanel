@@ -20,6 +20,11 @@ public sealed class LoginOptions
     /// <summary>Idle timeout: a session with no request for this many minutes ends. 0 turns it off.</summary>
     public int IdleTimeoutMinutes { get; set; } = 15;
 
+    /// <summary>Minutes a step-up (password re-entry) stays valid for sensitive admin actions. 0 turns step-up off.</summary>
+    public int StepUpMinutes { get; set; } = 5;
+
+    public TimeSpan StepUpValidity => TimeSpan.FromMinutes(StepUpMinutes);
+
     public TimeSpan IdleTimeout => TimeSpan.FromMinutes(IdleTimeoutMinutes);
 
     /// <summary>Wrong SMS codes per user (across challenges) within <see cref="OtpWrongCodesWindowMinutes"/> that lock the user's SMS step. 0 turns it off.</summary>
