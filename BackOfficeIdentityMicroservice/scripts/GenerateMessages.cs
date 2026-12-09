@@ -86,6 +86,10 @@ var domain = new Catalog(
         // Login throttles (تأخیر پلکانی بعد از رمز اشتباه)
         Error("LoginThrottledException", "LoginThrottles", Kind.Rejected, "تلاش ناموفق زیاد بود؛ {0} ثانیهٔ دیگر دوباره امتحان کنید.", "int waitSeconds"),
 
+        // OTP throttles (سقف کد پیامکی برای هر کاربر)
+        Error("OtpUserLockedException", "OtpThrottles", Kind.Rejected, "کد تأیید اشتباه زیاد وارد شد؛ ورود این کاربر تا {0} دقیقهٔ دیگر قفل است.", "int waitMinutes"),
+        Error("OtpDailySmsLimitException", "OtpThrottles", Kind.Rejected, "سقف پیامک کد ورود امروز برای این کاربر پر شده است؛ فردا دوباره تلاش کنید."),
+
         // Domain template (عمومی): state machine, validity period, user lifecycle, SoD, maker-checker
         Error("StateTransitionInvalidException", "Common", Kind.Rejected, "تغییر وضعیت از {0} به {1} مجاز نیست.", "string from, string to"),
         Error("ValidityPeriodInvalidException", "Common", Kind.Invalid, "پایان بازهٔ اعتبار باید بعد از شروع آن باشد."),

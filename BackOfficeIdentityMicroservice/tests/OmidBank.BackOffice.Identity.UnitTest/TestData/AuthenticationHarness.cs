@@ -4,6 +4,7 @@ using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authenticati
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.OtpThrottles;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
@@ -29,6 +30,8 @@ internal sealed class AuthenticationHarness
 
     public IPanelUsersCommandRepository Users { get; } = Substitute.For<IPanelUsersCommandRepository>();
     public ILoginThrottlesCommandRepository Throttles { get; } = Substitute.For<ILoginThrottlesCommandRepository>();
+    public IOtpThrottlesCommandRepository OtpThrottles { get; } = Substitute.For<IOtpThrottlesCommandRepository>();
+    public LoginOptions LoginOptions { get; } = new();
     public ILoginChallengesCommandRepository Challenges { get; } = Substitute.For<ILoginChallengesCommandRepository>();
     public IPanelSessionsCommandRepository Sessions { get; } = Substitute.For<IPanelSessionsCommandRepository>();
     public ICaptchaValidator Captcha { get; } = Substitute.For<ICaptchaValidator>();
@@ -56,7 +59,7 @@ internal sealed class AuthenticationHarness
         Service = new AuthenticationService(
             Users, Throttles, Challenges, Sessions, policy, new PanelSessionRevoker(Sessions, policy, SecurityLog),
             Captcha, Sms, OtpCodes, SessionIds, Make.Hasher, SecurityLog, RequestContext,
-            Options.Create(new LoginOptions()), UnitOfWork, new FixedTimeProvider(Make.Now),
-            Options.Create(new PasswordOptions()));
+            Options.Create(LoginOptions), UnitOfWork, new FixedTimeProvider(Make.Now),
+            Options.Create(new PasswordOptions()), OtpThrottles);
     }
 }

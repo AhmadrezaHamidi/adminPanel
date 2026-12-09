@@ -157,6 +157,12 @@
   <data name="LoginThrottledException" xml:space="preserve">
     <value>تلاش ناموفق زیاد بود؛ {0} ثانیهٔ دیگر دوباره امتحان کنید.</value>
   </data>
+  <data name="OtpUserLockedException" xml:space="preserve">
+    <value>کد تأیید اشتباه زیاد وارد شد؛ ورود این کاربر تا {0} دقیقهٔ دیگر قفل است.</value>
+  </data>
+  <data name="OtpDailySmsLimitException" xml:space="preserve">
+    <value>سقف پیامک کد ورود امروز برای این کاربر پر شده است؛ فردا دوباره تلاش کنید.</value>
+  </data>
   <data name="StateTransitionInvalidException" xml:space="preserve">
     <value>تغییر وضعیت از {0} به {1} مجاز نیست.</value>
   </data>

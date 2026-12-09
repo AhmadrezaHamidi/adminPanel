@@ -5,6 +5,7 @@ using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applicati
 using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branches;
 using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges;
 using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginThrottles;
+using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.OtpThrottles;
 using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions;
 using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers;
 using OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions;
@@ -28,6 +29,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<LoginChallengeEntity> LoginChallenge { get; set; }
 
     public DbSet<LoginThrottleEntity> LoginThrottle { get; set; }
+
+    public DbSet<OtpThrottleEntity> OtpThrottle { get; set; }
 
     public DbSet<SecurityEventEntity> SecurityEvent { get; set; }
 
