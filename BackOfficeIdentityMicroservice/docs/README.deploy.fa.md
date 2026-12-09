@@ -59,7 +59,7 @@
 | `Login:OtpMaxSmsPerDay` | `10` | | سقف پیامک کد ورود هر کاربر در روز (تاریخ محلی سرور)؛ `0` یعنی خاموش. |
 | `RateLimiting:LoginPerMinute` | `100` | | سقف داخل سرویس برای هر IP، پشت سقف Kong. |
 | `Password:MaxAgeDays` | `90` | | |
-| `Captcha:Length` / `Captcha:ExpireSeconds` | `5` / `120` | | |
+| `Captcha:Length` / `Captcha:ExpireSeconds` | `6` / `120` | | |
 | `SessionRevocation:Channel` | `admin-panel:sessions:revoked` | | باید با `BackOfficeIdentity:RevocationChannel` دو سرویس دیگر یکی باشد. |
 | `Maintenance:Enabled` / `Interval` / `DormantAfter` | `true` / `01:00:00` / `90.00:00:00` | | تعلیق خودکار کاربر بدون ورود. |
 | `Sod:Conflicts` | فهرست جفت نقش‌های ناسازگار | | |

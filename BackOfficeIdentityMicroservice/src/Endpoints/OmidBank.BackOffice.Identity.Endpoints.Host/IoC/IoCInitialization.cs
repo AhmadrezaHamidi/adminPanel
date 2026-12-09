@@ -42,7 +42,7 @@ public static class IoCInitialization
         services.AddStackExchangeRedisCache(options =>
         {
             // Redis prefix kept from before the rename to BackOffice.Identity (captcha keys, scripts read it).
-            options.InstanceName = "admin-panel:";
+            options.InstanceName = "admin-panel:"; // keep equal to CaptchaStore.RedisInstanceName
             options.ConnectionMultiplexerFactory = () => Task.FromResult(connection.Value);
         });
         services.AddSingleton<ISessionRevocationPublisher, RedisSessionRevocationPublisher>();

@@ -16,6 +16,7 @@ using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstra
 using OmidBank.BackOffice.Identity.Core.Domain.Common;
 using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 using OmidBank.BackOffice.Identity.Resource.Globals.Errors;
@@ -71,6 +72,15 @@ public class PanelAccessService(
         catch (BusinessException exception)
         {
             logger.LogWarning("Panel session {SessionId} refused: {Reason}", session.Id, exception.GetType().Name);
+            // Another device presenting this session id: the id is probably stolen, so the session ends for good.
+            if (exception is PanelSessionDeviceMismatchException && session.End(ESessionEndReason.DeviceMismatch, now))
+            {
+                await sessions.UpdateAsync([session], ct);
+                await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, session.PanelUserId, null,
+                    $"{ESessionEndReason.DeviceMismatch}: User-Agent differs from the login device", ct);
+                await SaveIgnoringConflictAsync(ct);
+            }
+
             return ServiceResults.Failure<PanelAccessResponse>(EErrorCategory.Unauthorized,
                 BackOfficeIdentityErrorCodes.SessionInvalid, exception.Message);
         }
