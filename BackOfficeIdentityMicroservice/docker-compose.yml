@@ -72,7 +72,7 @@ services:
   kong:
     image: kong:3.9
     container_name: omidbank-kong
-    depends_on: [backoffice-identity, resource-sample, facility-contracts]
+    depends_on: [backoffice-identity, resource-sample, facility-contracts, redis]
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /kong/kong.yml

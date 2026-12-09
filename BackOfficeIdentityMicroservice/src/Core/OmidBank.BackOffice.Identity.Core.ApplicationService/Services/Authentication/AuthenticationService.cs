@@ -50,6 +50,7 @@ public class AuthenticationService(
     IPanelSessionPolicy sessionPolicy,
     IPanelSessionRevoker sessionRevoker,
     ICaptchaValidator captcha,
+    ILoginSprayGuard sprayGuard,
     ISmsSender sms,
     IOtpCodeGenerator otpCodes,
     ISessionIdIssuer sessionIds,
@@ -69,6 +70,15 @@ public class AuthenticationService(
         if (!await captcha.ValidateAsync(request.CaptchaToken, request.CaptchaValue, ct))
             return ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.CaptchaInvalid,
                 BackOfficeIdentityErrorMessages.CaptchaInvalid);
+
+        // Password spraying: one IP that failed for many different user names is stopped before any password is tried.
+        if (await sprayGuard.IsLockedAsync(requestContext.IpAddress, ct))
+        {
+            await securityLog.WriteNowAsync(ESecurityEventType.IpLocked, false, null, MaskUnknownUserName(request.UserName),
+                "many different user names failed from this IP", ct);
+            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled,
+                "تلاش ناموفق از این آدرس زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید.");
+        }
 
         var throttleKey = LoginThrottle.Normalize(request.UserName);
         var throttle = await throttles.RetrieveAsync(throttleKey, ct);
@@ -102,6 +112,7 @@ public class AuthenticationService(
             // name that matches no user is stored masked.
             var loggedName = user is null ? MaskUnknownUserName(request.UserName) : user.UserName.Value;
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.Id, loggedName, reason, ct);
+            await sprayGuard.RecordFailureAsync(requestContext.IpAddress, throttleKey, ct);
             if (locked)
                 await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.Id, loggedName,
                     $"{throttle.FailedCount} wrong passwords", ct);

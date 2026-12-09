@@ -46,7 +46,6 @@
 - پر کردن `IpRestriction:AllowedNetworks` و بازه‌های `ip-restriction` در Kong برای شعب، ستاد و VPN.
 - تنظیم `ForwardedHeaders:KnownNetworks`.
 - تغییر نام `AdminPanel__BaseUrl` به `BackOfficeIdentity__BaseUrl` در Stage و Production.
-- Redis برای rate limiting کنگ.
 - آدرس واقعی `Sms:BaseUrl` و `Shahkar:BaseUrl`.
 - PR مربوط به Common به `miladultra275/common` را خود مهسا باید باز کند.
 
