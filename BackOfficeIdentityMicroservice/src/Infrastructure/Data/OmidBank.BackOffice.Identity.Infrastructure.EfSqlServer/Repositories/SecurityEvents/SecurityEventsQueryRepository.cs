@@ -64,5 +64,5 @@ public class SecurityEventsQueryRepository(AppDbContext dbContext) : ISecurityEv
 
     public Task<bool> AlertExistsAsync(string reason, DateTime since, CancellationToken ct = default) =>
         dbContext.SecurityEvent.AsNoTracking().AnyAsync(
-            m => m.Type == (byte)ESecurityEventType.SecurityAlert && m.Reason == reason && m.OccurredAt >= since, ct);
+            m => m.Type == (byte)ESecurityEventType.SecurityAlert && m.Reason != null && (m.Reason == reason || m.Reason.StartsWith(reason + " (")) && m.OccurredAt >= since, ct);
 }

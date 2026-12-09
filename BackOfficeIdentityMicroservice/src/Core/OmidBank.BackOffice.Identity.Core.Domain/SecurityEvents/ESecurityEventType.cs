@@ -60,8 +60,9 @@ public enum ESecurityEventType : byte
     OtpLocked = 16,
 
     /// <summary>درخواستی با نشست معتبر ولی از دستگاه (User-Agent) دیگر؛ نشانهٔ سرقت نشست.</summary>
-    DeviceMismatch = 18,
+    /// <remarks>۱۷ و ۱۸ برای step-up-auth رزرو است (StepUpSucceeded=17 و StepUpFailed=18)؛ برای جلوگیری از تداخل در مرج، این‌جا از ۱۹ ادامه می‌دهیم.</remarks>
+    DeviceMismatch = 19,
 
     /// <summary>هشدار خودکار SecurityAlertService: شمارش رویدادها از یک قانون هشدار گذشت.</summary>
-    SecurityAlert = 19
+    SecurityAlert = 20
 }
