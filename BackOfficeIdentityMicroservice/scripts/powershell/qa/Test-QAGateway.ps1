@@ -207,6 +207,7 @@ if (Want "auth") {
     $sc = [string]$r.headers["Set-Cookie"]
     Check "AUT-23" "Sid cookie: __Host-, HttpOnly, Secure, SameSite=Strict, Path=/" ($sc -match '__Host-AdminPanel\.Sid=[^\n]*httponly' -and $sc -match '(?i)__Host-AdminPanel\.Sid=[^\n]*secure' -and $sc -match '(?i)__Host-AdminPanel\.Sid=[^\n]*samesite=strict' -and $sc -match '(?i)__Host-AdminPanel\.Sid=[^\n]*path=/') $sc
     Check "AUT-24" "Csrf cookie is readable (not HttpOnly), Secure, SameSite=Strict" ($sc -match '(?i)__Host-AdminPanel\.Csrf=[^\n]*secure' -and $sc -notmatch '(?i)__Host-AdminPanel\.Csrf=[^\n]*httponly') $sc
+    Check "AUT-82" "session cookies have no Expires/Max-Age (closing the browser drops them)" ($sc -match '__Host-AdminPanel\.Sid=' -and $sc -notmatch '(?i)expires=|max-age=') $sc "medium"
     Check "AUT-25" "login/otp body carries no session id or token" ($r.text -notmatch '"(sessionId|token|accessToken)"\s*:\s*"') $r.text "high"
     $r2 = Send POST "$Ap/authentication/login/otp" -UserAgent $ua -Body @{ otpTracker = $tr; code = $OtpCode }
     Check "AUT-26" "OTP replay on a completed challenge refused" ((-not $r2.json.isSuccess) -and -not (SessionFrom $r2 $ua)) (Brief $r2) "high"

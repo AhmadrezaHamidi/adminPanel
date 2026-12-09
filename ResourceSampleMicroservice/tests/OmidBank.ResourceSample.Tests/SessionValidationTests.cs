@@ -88,6 +88,28 @@ public class SessionValidationTests
     }
 
     [Fact]
+    public async Task Cached_access_is_not_used_after_the_session_absolute_end()
+    {
+        var user = Guid.NewGuid();
+        var token = TestTokens.Issue(user);
+        var fake = new FakeBackOfficeIdentity();
+        fake.Allow(token, Access.Of(user, keys: Read) with { SessionExpiresInSeconds = 1 });
+        using var app = new SampleApp(fake);
+        var client = app.ClientWith(token);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/v1/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/v1/me")).StatusCode);
+        Assert.Equal(1, fake.Calls);
+
+        // BackOfficeIdentity now refuses the expired session; the cache (30 s) must not keep answering for it.
+        fake.Deny(token);
+        await Task.Delay(TimeSpan.FromSeconds(1.2));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("api/v1/me")).StatusCode);
+        Assert.Equal(2, fake.Calls);
+    }
+
+    [Fact]
     public async Task Ended_session_is_401_and_the_denial_is_cached()
     {
         var token = TestTokens.Issue(Guid.NewGuid());

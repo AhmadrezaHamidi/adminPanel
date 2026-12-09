@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Options;
 using OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
 
@@ -65,12 +66,43 @@ public class SessionCookieTests
     {
         var context = new DefaultHttpContext();
 
-        PanelSessionCookies.Write(context.Response, "session-id", DateTime.Now.AddHours(8));
+        PanelSessionCookies.Write(context.Response, "session-id");
 
         var cookies = context.Response.Headers.SetCookie.Select(c => c!.ToLowerInvariant()).ToList();
         cookies.Should().HaveCount(2).And.AllSatisfy(c => c.Should().StartWith("__host-").And.Contain("secure")
             .And.Contain("samesite=strict").And.Contain("path=/").And.NotContain("domain="));
         cookies.Single(c => c.StartsWith(PanelSessionCookies.SessionName.ToLowerInvariant())).Should().Contain("httponly");
         cookies.Single(c => c.StartsWith(PanelSessionCookies.CsrfName.ToLowerInvariant())).Should().NotContain("httponly");
+    }
+
+    [Fact]
+    public void Login_cookies_are_browser_session_cookies_without_expires_or_max_age()
+    {
+        var context = new DefaultHttpContext();
+
+        PanelSessionCookies.Write(context.Response, "session-id");
+
+        context.Response.Headers.SetCookie.Select(c => c!.ToLowerInvariant()).Should().HaveCount(2)
+            .And.AllSatisfy(c => c.Should().NotContain("expires=").And.NotContain("max-age="));
+    }
+
+    [Fact]
+    public void Logout_still_expires_both_cookies_in_the_browser()
+    {
+        var context = new DefaultHttpContext();
+
+        PanelSessionCookies.Clear(context.Response);
+
+        context.Response.Headers.SetCookie.Select(c => c!.ToLowerInvariant()).Should().HaveCount(2)
+            .And.AllSatisfy(c => c.Should().Contain("expires=thu, 01 jan 1970"));
+    }
+
+    [Fact]
+    public void Default_session_lifetime_is_two_hours_and_idle_timeout_is_unchanged()
+    {
+        var options = new LoginOptions();
+
+        options.SessionLifetime.Should().Be(TimeSpan.FromHours(2));
+        options.IdleTimeout.Should().Be(TimeSpan.FromMinutes(15));
     }
 }
