@@ -13,7 +13,7 @@
 # Kong only does edge work (rate limits, CORS, size limit, security headers, correlation id). Who may do what
 # (roles, permission keys, branch scope) is decided by each service, never here.
 #
-# Rate limits count per client IP (policy local = per Kong node). Kong is the edge here; if nginx sits in front,
+# Rate limits count per client IP in Redis (shared by all Kong nodes; see &per-ip). Kong is the edge here; if nginx sits in front,
 # set KONG_TRUSTED_IPS to nginx's address only, otherwise every client shares nginx's IP.
 # A limit set on a route replaces the service's limit for that route (it is not added to it).
 #
@@ -29,7 +29,15 @@ _ignore:
     read_timeout: 30000
     write_timeout: 30000
     retries: 0                     # never repeat a POST (a second SMS, a second login)
-  - &per-ip { limit_by: ip, policy: local, hide_client_headers: true }
+  # policy redis: one shared counter for every Kong node (policy local counted per node, so N nodes = N x the limit).
+  # fault_tolerant true: Redis down -> requests pass (the limit is off until it is back) instead of every call failing with 500.
+  # Production: add redis.password / redis.ssl (secret from devops; DB-less kong.yml may use {vault://...} references).
+  - &per-ip
+    limit_by: ip
+    policy: redis
+    hide_client_headers: true
+    fault_tolerant: true
+    redis: { host: redis, port: 6379, database: 1, timeout: 200 }
   - &limit-default   { name: rate-limiting, config: { <<: *per-ip, minute: 300 } }
   - &limit-writes    { name: rate-limiting, config: { <<: *per-ip, minute: 60 } }
   # Pentest WSTG-AUTH-01/AUTH-03: brute force on every login step, on top of the per-user throttle in the service.

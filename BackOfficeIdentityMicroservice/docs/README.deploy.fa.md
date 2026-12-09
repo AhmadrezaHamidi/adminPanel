@@ -58,6 +58,7 @@
 | `Login:OtpLockMinutes` | `30` | | مدت قفل مرحلهٔ پیامکی کاربر، حتی با رمز درست. |
 | `Login:OtpMaxSmsPerDay` | `10` | | سقف پیامک کد ورود هر کاربر در روز (تاریخ محلی سرور)؛ `0` یعنی خاموش. |
 | `RateLimiting:LoginPerMinute` | `100` | | سقف داخل سرویس برای هر IP، پشت سقف Kong. |
+| `Login:SprayMaxUserNames` / `Login:SprayWindowMinutes` | `10` / `15` | | password spraying: اگر از یک IP برای این تعداد نام کاربری **متفاوت** رمز اشتباه بیاید، مرحلهٔ ورود آن IP تا پایان بازه بسته می‌شود (رویداد امنیتی `IpLocked`). شمارنده در همان Redis است و فقط هش نام کاربری را نگه می‌دارد. `0` = خاموش. |
 | `Password:MaxAgeDays` | `90` | | |
 | `Captcha:Length` / `Captcha:ExpireSeconds` | `5` / `120` | | |
 | `SessionRevocation:Channel` | `admin-panel:sessions:revoked` | | باید با `BackOfficeIdentity:RevocationChannel` دو سرویس دیگر یکی باشد. |
@@ -137,7 +138,7 @@
 ### ۸-۲. بقیهٔ تنظیمات Kong
 
 - `cors.origins`: آدرس واقعی پنل (مثلاً `https://panel.omidbank.ir`) به‌جای `http://localhost:5173`. بهتر: فرانت و `/gateway` روی یک origin پشت nginx، که CORS اصلاً لازم نیست.
-- `rate-limiting`: `policy: local` یعنی سقف برای هر نود Kong جداست. با بیش از یک نود، `policy: redis` با همان Redis.
+- `rate-limiting`: `policy: redis`؛ شمارنده بین همهٔ نودهای Kong مشترک است (با `local` هر نود جدا می‌شمرد). در `kong.yml` (anchor `&per-ip`) `redis.host` را به Redis مشترک بدهید (`database: 1`، جدا از کش سرویس‌ها)، و روی prod `redis.password` و `redis.ssl: true` را از secret بگذارید. Kong باید به Redis دسترسی شبکه داشته باشد. `fault_tolerant: true` یعنی با قطع Redis سقف موقتاً خاموش می‌شود و درخواست‌ها رد نمی‌شوند؛ اگر سخت‌گیرانه‌تر می‌خواهید `false` کنید (ولی با قطع Redis همهٔ درخواست‌ها ۵۰۰ می‌شود).
 - سقف‌ها برای هر IP: مراحل ورود ۶۰ در دقیقه و ۶۰۰ در ساعت، خواندن ۳۰۰، نوشتن ۶۰، دانلود قرارداد ۳۰ در دقیقه. کارکنان یک شعبه پشت یک NAT هستند: اگر 429 دیدید، برای IPهای NAT شعب سقف جدا بگذارید، نه سقف همه را بالا ببرید.
 - `KONG_ADMIN_LISTEN=off` و `KONG_HEADERS=off` مثل `docker-compose.yml`.
 - بررسی فایل: `docker run --rm -v ./gateway/kong:/k kong:3.9 kong config parse /k/kong.yml`.

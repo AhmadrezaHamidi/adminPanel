@@ -35,4 +35,12 @@ public sealed class LoginOptions
 
     public OtpThrottlePolicy ToOtpPolicy() =>
         new(OtpMaxWrongCodes, TimeSpan.FromMinutes(OtpWrongCodesWindowMinutes), TimeSpan.FromMinutes(OtpLockMinutes), OtpMaxSmsPerDay);
+
+    /// <summary>Password spraying: this many different user names failing from one IP lock the login step for that IP. 0 turns it off.</summary>
+    public int SprayMaxUserNames { get; set; } = 10;
+
+    /// <summary>How long a failed user name counts toward <see cref="SprayMaxUserNames"/> (it restarts with every new failure).</summary>
+    public int SprayWindowMinutes { get; set; } = 15;
+
+    public TimeSpan SprayWindow => TimeSpan.FromMinutes(SprayWindowMinutes);
 }
