@@ -28,7 +28,7 @@ public sealed class AccessAuthority(
         if (actor is null || !actor.IsActive)
             return null;
 
-        return new AccessActor(actor.BusinessId, await KeysOfAsync(actor, now, ct));
+        return new AccessActor(actor.Id, await KeysOfAsync(actor, now, ct));
     }
 
     public async Task<IReadOnlySet<string>> KeysOfAsync(PanelUser user, DateTime now, CancellationToken ct) =>
@@ -36,7 +36,7 @@ public sealed class AccessAuthority(
 
     public async Task<IReadOnlySet<string>> KeysOfRolesAsync(IEnumerable<Role> granted, CancellationToken ct)
     {
-        var ids = granted.Where(role => role.IsActive).Select(role => role.BusinessId).ToList();
+        var ids = granted.Where(role => role.IsActive).Select(role => role.Id).ToList();
         if (ids.Count == 0)
             return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
