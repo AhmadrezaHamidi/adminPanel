@@ -23,6 +23,7 @@ public static class PanelUserProfile
         ApplicationId = user.ApplicationId,
         Status = user.Status,
         MustChangePassword = user.MustChangePassword,
+        TemporaryPasswordExpiresAt = user.MustChangePassword ? user.TemporaryPasswordExpiresAt : null,
         LastLoginAt = user.LastLoginAt,
         Roles = user.Roles
             .Join(roles, membership => membership.RoleId, role => role.Id, (membership, role) => new PanelUserRoleModel

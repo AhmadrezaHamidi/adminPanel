@@ -17,6 +17,9 @@ public class PanelUserEntity : IHasBusinessId
     public string PasswordHash { get; set; } = default!;
     public bool MustChangePassword { get; set; }
     public DateTime? PasswordChangedAt { get; set; }
+    public DateTime? TemporaryPasswordExpiresAt { get; set; }
+    public DateTime? IdentityChangedAt { get; set; }
+    public Guid? IdentityChangedBy { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public int Status { get; set; }
     public Guid? ApplicationId { get; set; }

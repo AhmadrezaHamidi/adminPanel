@@ -94,6 +94,16 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
     /// <summary>آخرین تغییر یا ریست رمز.</summary>
     public DateTime? PasswordChangedAt { get; private set; }
 
+    /// <summary>پایان اعتبار رمز موقت (ریست یا ساخت توسط ادمین)؛ <c>null</c> یعنی انقضا ندارد. با انتخاب رمز جدید پاک می‌شود.</summary>
+    public DateTime? TemporaryPasswordExpiresAt { get; private set; }
+
+    /// <summary>آخرین تغییر کد ملی یا موبایل و ادمینی که آن را انجام داد؛ ریست رمز توسط همان ادمین تا <see cref="IdentityChangeResetLock"/> رد می‌شود.</summary>
+    public DateTime? IdentityChangedAt { get; private set; }
+
+    public Guid? IdentityChangedBy { get; private set; }
+
+    public static readonly TimeSpan IdentityChangeResetLock = TimeSpan.FromHours(24);
+
     /// <summary>آخرین ورود کامل (بعد از کد پیامکی).</summary>
     public DateTime? LastLoginAt { get; private set; }
 
@@ -116,7 +126,8 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
         PanelUserDetails profile,
         PlainPassword temporaryPassword,
         IPasswordHasher hasher,
-        DateTime now)
+        DateTime now,
+        TimeSpan? temporaryPasswordLifetime = null)
     {
         ArgumentNullException.ThrowIfNull(userName);
         ArgumentNullException.ThrowIfNull(nationalCode);
@@ -132,6 +143,7 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
             Mobile = mobile,
             PasswordHash = hasher.Hash(temporaryPassword),
             MustChangePassword = true,
+            TemporaryPasswordExpiresAt = now + temporaryPasswordLifetime,
             Status = EPanelUserStatus.Active,
             CreatedAt = now,
             ModifiedAt = now
@@ -161,7 +173,10 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
         DateTime modifiedAt,
         IEnumerable<PanelUserRole> roles,
         IEnumerable<PasswordHash>? passwordHistory = null,
-        Guid? applicationId = null)
+        Guid? applicationId = null,
+        DateTime? temporaryPasswordExpiresAt = null,
+        DateTime? identityChangedAt = null,
+        Guid? identityChangedBy = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
 
@@ -180,6 +195,9 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
             PasswordHash = passwordHash,
             MustChangePassword = mustChangePassword,
             PasswordChangedAt = passwordChangedAt,
+            TemporaryPasswordExpiresAt = temporaryPasswordExpiresAt,
+            IdentityChangedAt = identityChangedAt,
+            IdentityChangedBy = identityChangedBy,
             LastLoginAt = lastLoginAt,
             Status = status,
             CreatedAt = createdAt,
@@ -216,10 +234,15 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
     }
 
     /// <summary>تغییر کد ملی و موبایل؛ لایه Application پیش از صدا زدن، این جفت را با شاهکار تطبیق می‌دهد.</summary>
-    public void ChangeIdentity(NationalCode nationalCode, Msisdn mobile, DateTime now)
+    public void ChangeIdentity(NationalCode nationalCode, Msisdn mobile, DateTime now, Guid? changedBy = null)
     {
         NationalCode = nationalCode ?? throw new ArgumentNullException(nameof(nationalCode));
         Mobile = mobile ?? throw new ArgumentNullException(nameof(mobile));
+        IdentityChangedAt = now;
+        IdentityChangedBy = changedBy;
+        // A temporary password sent to the old mobile is no longer valid for the new owner of the number.
+        if (MustChangePassword)
+            TemporaryPasswordExpiresAt = now;
         ModifiedAt = now;
     }
 
@@ -331,16 +354,26 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
     }
 
     /// <summary>ریست رمز توسط ادمین: کاربر باید در ورود بعدی رمز جدید انتخاب کند. بستن نشست‌ها با لایه Application است.</summary>
-    public void ResetPassword(PlainPassword temporaryPassword, IPasswordHasher hasher, DateTime now)
+    public void ResetPassword(PlainPassword temporaryPassword, IPasswordHasher hasher, DateTime now,
+        TimeSpan? temporaryPasswordLifetime = null)
     {
         EnsureNotUserName(temporaryPassword, UserName);
         RememberCurrentPassword();
         PasswordHash = hasher.Hash(temporaryPassword);
         MustChangePassword = true;
+        TemporaryPasswordExpiresAt = now + temporaryPasswordLifetime;
         PasswordChangedAt = now;
         ModifiedAt = now;
         _events.Raise(new PasswordChanged(Id, now));
     }
+
+    /// <summary>رمز موقت منقضی شده است (ورود با آن رد می‌شود و ادمین باید دوباره ریست کند).</summary>
+    public bool IsTemporaryPasswordExpired(DateTime now) =>
+        MustChangePassword && TemporaryPasswordExpiresAt is { } expires && expires <= now;
+
+    /// <summary>همان ادمینی که به‌تازگی موبایل/کد ملی را عوض کرده نباید رمز را ریست کند.</summary>
+    public bool IdentityChangedRecentlyBy(Guid adminId, DateTime now) =>
+        IdentityChangedBy == adminId && IdentityChangedAt is { } at && now - at < IdentityChangeResetLock;
 
     /// <summary>ثبت زمان ورود کامل؛ از <c>IPanelSessionPolicy.Open</c> صدا زده می‌شود.</summary>
     public void RecordLogin(DateTime now)
@@ -496,6 +529,7 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
         RememberCurrentPassword();
         PasswordHash = hasher.Hash(newPassword);
         MustChangePassword = false;
+        TemporaryPasswordExpiresAt = null;
         PasswordChangedAt = now;
         ModifiedAt = now;
         _events.Raise(new PasswordChanged(Id, now));

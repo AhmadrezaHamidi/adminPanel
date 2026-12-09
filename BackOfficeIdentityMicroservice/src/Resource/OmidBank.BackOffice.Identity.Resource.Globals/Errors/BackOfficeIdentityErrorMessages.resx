@@ -49,6 +49,12 @@
   <data name="ShahkarMismatch" xml:space="preserve">
     <value>کد ملی و شماره موبایل با هم تطبیق ندارند (شاهکار)</value>
   </data>
+  <data name="PanelUserSmsFailed" xml:space="preserve">
+    <value>ارسال پیامک رمز موقت انجام نشد؛ دوباره ریست کنید</value>
+  </data>
+  <data name="PanelUserResetNeedsAnotherAdmin" xml:space="preserve">
+    <value>پس از تغییر موبایل یا کد ملی، ریست رمز تا ۲۴ ساعت باید توسط ادمین دیگری انجام شود</value>
+  </data>
   <data name="ShahkarUnavailable" xml:space="preserve">
     <value>استعلام شاهکار انجام نشد؛ دوباره تلاش کنید</value>
   </data>

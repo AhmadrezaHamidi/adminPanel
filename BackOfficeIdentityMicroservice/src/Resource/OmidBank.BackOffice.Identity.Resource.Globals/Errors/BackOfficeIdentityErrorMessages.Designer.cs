@@ -126,6 +126,20 @@ namespace OmidBank.BackOffice.Identity.Resource.Globals.Errors {
             }
         }
 
+        /// <summary>ارسال پیامک رمز موقت انجام نشد؛ دوباره ریست کنید</summary>
+        public static string PanelUserSmsFailed {
+            get {
+                return ResourceManager.GetString("PanelUserSmsFailed", resourceCulture)!;
+            }
+        }
+
+        /// <summary>پس از تغییر موبایل یا کد ملی، ریست رمز تا ۲۴ ساعت باید توسط ادمین دیگری انجام شود</summary>
+        public static string PanelUserResetNeedsAnotherAdmin {
+            get {
+                return ResourceManager.GetString("PanelUserResetNeedsAnotherAdmin", resourceCulture)!;
+            }
+        }
+
         /// <summary>استعلام شاهکار انجام نشد؛ دوباره تلاش کنید</summary>
         public static string ShahkarUnavailable {
             get {

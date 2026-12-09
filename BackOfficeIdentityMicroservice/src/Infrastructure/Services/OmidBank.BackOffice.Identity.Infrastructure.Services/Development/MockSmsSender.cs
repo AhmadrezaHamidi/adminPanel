@@ -12,4 +12,11 @@ public sealed class MockSmsSender(ILogger<MockSmsSender> logger) : ISmsSender
             mobile.Length > 4 ? $"***{mobile[^4..]}" : "***", DevelopmentMocks.OtpCode);
         return Task.FromResult(true);
     }
+
+    public Task<bool> SendTemporaryPasswordAsync(string mobile, string password, CancellationToken ct)
+    {
+        logger.LogInformation("[mock] temporary password SMS not sent to {Mobile}; Development password is {Password}",
+            mobile.Length > 4 ? $"***{mobile[^4..]}" : "***", password);
+        return Task.FromResult(true);
+    }
 }

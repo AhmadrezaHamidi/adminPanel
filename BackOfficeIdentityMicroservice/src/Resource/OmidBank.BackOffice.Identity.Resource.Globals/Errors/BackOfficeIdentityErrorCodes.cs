@@ -13,6 +13,8 @@ public static class BackOfficeIdentityErrorCodes
     public const string PanelUserNotFound = "PanelUser-NotFound";
     public const string PanelUserDuplicated = "PanelUser-Duplicate";
     public const string PanelUserRejected = "PanelUser-Rejected";
+    public const string PanelUserSmsFailed = "PanelUser-SmsFailed";
+    public const string PanelUserResetNeedsAnotherAdmin = "PanelUser-ResetNeedsAnotherAdmin";
     public const string ShahkarMismatch = "Shahkar-Mismatch";
     public const string ShahkarUnavailable = "Shahkar-Unavailable";
     public const string RoleNotFound = "Role-NotFound";

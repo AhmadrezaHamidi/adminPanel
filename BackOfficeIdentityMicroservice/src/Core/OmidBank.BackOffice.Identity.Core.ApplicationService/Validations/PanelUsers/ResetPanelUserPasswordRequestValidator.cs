@@ -9,6 +9,7 @@ public sealed class ResetPanelUserPasswordRequestValidator : AbstractValidator<R
     public ResetPanelUserPasswordRequestValidator()
     {
         RuleFor(x => x.Id).NotEmpty();
-        RuleFor(x => x.NewPassword).NotEmpty().MaximumLength(PlainPassword.MaxLength);
+        // Review item 7: the server generates the temporary password and sends it by SMS; the admin input is ignored.
+        RuleFor(x => x.NewPassword).MaximumLength(PlainPassword.MaxLength);
     }
 }
