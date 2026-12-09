@@ -47,6 +47,7 @@ Host با محیط Development همان Migration و ادمین اولیه را 
 | `PanelSession` | یک نشست به ازای هر توکن | فقط هش توکن ذخیره می‌شود؛ وابسته به مرورگر (SESS-07)؛ دلیل پایان (`ESessionEndReason`) |
 | `LoginChallenge` | مرحله پیامکی ورود | کد هش‌شده، ۵ خطا = قفل، ارسال مجدد بعد از ۶۰ ثانیه، حداکثر ۵ ارسال، اعتبار کد ۳ دقیقه |
 | `LoginThrottle` | تأخیر بعد از رمز اشتباه | پنجره ۲۰ دقیقه؛ بعد از ۵ خطا ۱۰ ثانیه، بعد ۶۰، ۱۲۰، ۳۰۰ ثانیه |
+| `OtpThrottle` | سقف کد پیامکی هر کاربر | ۱۰ کد اشتباه در ۶۰ دقیقه (در همهٔ challengeها) = ۳۰ دقیقه قفل حتی با رمز درست؛ حداکثر ۱۰ پیامک در روز؛ فقط ورود کامل صفر می‌کند؛ قفل در لاگ امنیتی (`OtpLocked`) |
 | `SecurityEvent` | لاگ امنیتی | فقط درج؛ توکن‌ها حذف می‌شوند؛ Trigger جلوی UPDATE/DELETE را می‌گیرد |
 
 قوانینی که بین چند Aggregate است (ورود جدید نشست‌های قدیمی را می‌بندد، تغییر نقش همه نشست‌ها را می‌بندد)
@@ -89,6 +90,8 @@ dotnet run --project src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host -
 **Stage و Production:** هیچ mock یا کد ثابتی ندارند و بدون تنظیمات واقعی (SQL، Redis، پیامک، شاهکار) بالا نمی‌آیند.
 همهٔ کارهای دواپس (تنظیمات، secretها، Migration، Kong و ip-restriction، TLS، probe و smoke test) در
 [docs/README.deploy.fa.md](docs/README.deploy.fa.md) است.
+
+گزارش کارهای باقی‌مانده: [docs/README.remaining-work.fa.md](docs/README.remaining-work.fa.md)
 
 ## Gateway (Kong)
 

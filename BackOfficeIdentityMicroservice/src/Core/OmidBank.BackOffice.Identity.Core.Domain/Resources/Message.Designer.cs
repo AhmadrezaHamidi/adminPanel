@@ -378,6 +378,20 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.Resources {
             }
         }
 
+        /// <summary>کد تأیید اشتباه زیاد وارد شد؛ ورود این کاربر تا {0} دقیقهٔ دیگر قفل است.</summary>
+        internal static string OtpUserLockedException {
+            get {
+                return ResourceManager.GetString("OtpUserLockedException", resourceCulture)!;
+            }
+        }
+
+        /// <summary>سقف پیامک کد ورود امروز برای این کاربر پر شده است؛ فردا دوباره تلاش کنید.</summary>
+        internal static string OtpDailySmsLimitException {
+            get {
+                return ResourceManager.GetString("OtpDailySmsLimitException", resourceCulture)!;
+            }
+        }
+
         /// <summary>تغییر وضعیت از {0} به {1} مجاز نیست.</summary>
         internal static string StateTransitionInvalidException {
             get {

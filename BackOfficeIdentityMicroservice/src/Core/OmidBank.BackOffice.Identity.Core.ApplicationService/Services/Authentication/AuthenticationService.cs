@@ -5,6 +5,7 @@ using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Common;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginChallenges;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.LoginThrottles;
+using OmidBank.BackOffice.Identity.Core.Contracts.DAL.OtpThrottles;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
@@ -19,6 +20,8 @@ using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.OtpThrottles;
+using OmidBank.BackOffice.Identity.Core.Domain.OtpThrottles.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
@@ -36,6 +39,10 @@ namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authenti
 /// one without the user's phone): <see cref="VerifyOtp"/> then answers MustChangePassword without a session, and
 /// <see cref="ChangeTemporaryPassword"/> changes it on the same challenge and opens the session.
 /// Every step writes a security event (LOG-02).
+/// <para>
+/// Per user, across challenges (<see cref="OtpThrottle"/>): too many wrong codes lock the SMS step for a while, even
+/// with the right password, and the login SMS per day are capped. Only a full login (a session opened) resets them.
+/// </para>
 /// </summary>
 public class AuthenticationService(
     IPanelUsersCommandRepository users,
@@ -54,7 +61,8 @@ public class AuthenticationService(
     IOptions<LoginOptions> options,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    IOptions<PasswordOptions> passwordOptions) : IAuthenticationService
+    IOptions<PasswordOptions> passwordOptions,
+    IOtpThrottlesCommandRepository otpThrottles) : IAuthenticationService
 {
     public async Task<Result<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
     {
@@ -103,6 +111,11 @@ public class AuthenticationService(
             return LoginFailed();
         }
 
+        // The right password does not reset the user's OTP counters; a locked SMS step stays locked.
+        var otp = await OtpThrottleOf(user.Id, now, ct);
+        if (otp.Throttle.IsLocked(now))
+            return await OtpUserLockedAsync(otp.Throttle, user.Id, now, ct);
+
         if (throttle is not null)
         {
             throttle.Reset(now);
@@ -116,8 +129,8 @@ public class AuthenticationService(
         var device = Device();
         var challenge = LoginChallenge.Open(user, device, now);
         // The code goes out for every user, a temporary password too: the password change comes after the code.
-        if (!await SendCodeAsync(challenge, device, now, ct))
-            return OtpSendFailed();
+        if (await SendCodeAsync(challenge, otp, device, now, ct) is { } notSent)
+            return notSent;
 
         await challenges.InsertAsync(challenge, ct);
         if (!await TrySaveAsync(ct))
@@ -181,6 +194,11 @@ public class AuthenticationService(
         if (challenge is null)
             return ChallengeExpired();
 
+        // Checked before the code, so a locked user's guesses are neither tried nor counted.
+        var otp = await OtpThrottleOf(challenge.PanelUserId, now, ct);
+        if (otp.Throttle.IsLocked(now))
+            return await OtpUserLockedAsync(otp.Throttle, challenge.PanelUserId, now, ct);
+
         var device = Device();
         ELoginChallengeVerification verification;
         try
@@ -196,10 +214,18 @@ public class AuthenticationService(
         if (verification is ELoginChallengeVerification.Wrong or ELoginChallengeVerification.Locked)
         {
             var locked = verification == ELoginChallengeVerification.Locked;
+            var userLocked = otp.Throttle.RecordWrongCode(OtpPolicy, now);
+            await StoreAsync(otp, ct);
             await securityLog.AddAsync(ESecurityEventType.OtpFailed, false, challenge.PanelUserId, null,
                 locked ? $"{LoginChallenge.MaxFails} wrong codes, challenge locked" : $"wrong code {challenge.Fails}", ct);
+            if (userLocked)
+                await LogOtpLockedAsync(challenge.PanelUserId,
+                    $"{OtpPolicy.MaxWrongCodes} wrong codes in {OtpPolicy.WrongCodesWindow.TotalMinutes:0} min, locked {OtpPolicy.LockDuration.TotalMinutes:0} min", ct);
             if (!await TrySaveAsync(ct))
                 return ServiceResults.Conflict<LoginResponse>();
+            if (userLocked)
+                return OtpRefused(new OtpUserLockedException((int)Math.Ceiling(OtpPolicy.LockDuration.TotalMinutes)),
+                    BackOfficeIdentityErrorCodes.OtpUserLocked, otp.Throttle, now);
             return locked
                 ? ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.OtpLocked, BackOfficeIdentityErrorMessages.OtpLocked)
                 : ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.OtpWrong, BackOfficeIdentityErrorMessages.OtpWrong);
@@ -238,8 +264,8 @@ public class AuthenticationService(
 
         try
         {
-            if (!await SendCodeAsync(challenge, Device(), now, ct))
-                return OtpSendFailed();
+            if (await SendCodeAsync(challenge, await OtpThrottleOf(challenge.PanelUserId, now, ct), Device(), now, ct) is { } notSent)
+                return notSent;
         }
         catch (BusinessException exception)
         {
@@ -315,6 +341,14 @@ public class AuthenticationService(
                 $"{ESessionEndReason.ConcurrentLimit}: {opening.Ended.Count} session(s)", ct);
         }
 
+        // A full login (a session opened) resets the user's OTP counters; the right password or code alone does not.
+        var otp = await OtpThrottleOf(user.Id, now, ct);
+        if (!otp.IsNew)
+        {
+            otp.Throttle.Reset(now);
+            await StoreAsync(otp, ct);
+        }
+
         await users.UpdateAsync(user, ct);
         await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.Id, user.UserName.Value, null, ct);
         if (!await TrySaveAsync(ct))
@@ -347,13 +381,73 @@ public class AuthenticationService(
         }
     }
 
-    /// <summary>Records the code on the challenge, then sends the SMS. <c>false</c>: the SMS did not go out; nothing is saved.</summary>
-    private async Task<bool> SendCodeAsync(LoginChallenge challenge, DeviceFingerprint device, DateTime now, CancellationToken ct)
+    /// <summary>
+    /// Records the code on the challenge and the SMS on the user's <see cref="OtpThrottle"/>, then sends the SMS.
+    /// <c>null</c>: sent. Otherwise the failure to return (user locked, daily SMS limit, SMS not sent); nothing is saved.
+    /// </summary>
+    private async Task<Result<LoginResponse>?> SendCodeAsync(LoginChallenge challenge, (OtpThrottle Throttle, bool IsNew) otp,
+        DeviceFingerprint device, DateTime now, CancellationToken ct)
     {
         var code = otpCodes.Next();
         challenge.SendCode(code, device, now);
-        return await sms.SendLoginCodeAsync(challenge.Mobile.Value, code.Value, ct);
+        bool lastToday;
+        try
+        {
+            lastToday = otp.Throttle.RecordSms(OtpPolicy, now);
+        }
+        catch (OtpUserLockedException)
+        {
+            return await OtpUserLockedAsync(otp.Throttle, challenge.PanelUserId, now, ct);
+        }
+        catch (OtpDailySmsLimitException exception)
+        {
+            await securityLog.WriteNowAsync(ESecurityEventType.OtpFailed, false, challenge.PanelUserId, null,
+                "daily SMS limit, code not sent", ct);
+            return OtpRefused(exception, BackOfficeIdentityErrorCodes.OtpDailySmsLimit, otp.Throttle, now);
+        }
+
+        if (!await sms.SendLoginCodeAsync(challenge.Mobile.Value, code.Value, ct))
+            return OtpSendFailed();
+
+        await StoreAsync(otp, ct);
+        if (lastToday)
+            await LogOtpLockedAsync(challenge.PanelUserId, $"daily SMS limit {OtpPolicy.MaxSmsPerDay} reached", ct);
+        return null;
     }
+
+    private OtpThrottlePolicy OtpPolicy => options.Value.ToOtpPolicy();
+
+    private async Task<(OtpThrottle Throttle, bool IsNew)> OtpThrottleOf(Guid panelUserId, DateTime now, CancellationToken ct) =>
+        await otpThrottles.RetrieveAsync(panelUserId, ct) is { } existing
+            ? (existing, false)
+            : (OtpThrottle.Start(panelUserId, now), true);
+
+    /// <summary>Two first counts for a user race on the unique PanelUserId; the loser gets a conflict (<see cref="TrySaveAsync"/>).</summary>
+    private Task StoreAsync((OtpThrottle Throttle, bool IsNew) otp, CancellationToken ct) =>
+        otp.IsNew ? otpThrottles.InsertAsync(otp.Throttle, ct) : otpThrottles.UpdateAsync(otp.Throttle, ct);
+
+    /// <summary>A step refused because the user's SMS step is locked; the refusal itself is logged (nothing else is saved).</summary>
+    private async Task<Result<LoginResponse>> OtpUserLockedAsync(OtpThrottle throttle, Guid panelUserId, DateTime now, CancellationToken ct)
+    {
+        await securityLog.WriteNowAsync(ESecurityEventType.OtpFailed, false, panelUserId, null, "OTP locked for the user, refused", ct);
+        var minutes = (int)Math.Ceiling((throttle.LockedUntil!.Value - now).TotalMinutes);
+        return OtpRefused(new OtpUserLockedException(minutes), BackOfficeIdentityErrorCodes.OtpUserLocked, throttle, now);
+    }
+
+    /// <summary>The lock (or the full daily SMS cap) as a security event, with the user name masked.</summary>
+    private async Task LogOtpLockedAsync(Guid panelUserId, string reason, CancellationToken ct)
+    {
+        var user = await users.RetrieveAsync(panelUserId, ct);
+        await securityLog.AddAsync(ESecurityEventType.OtpLocked, false, panelUserId, MaskUnknownUserName(user?.UserName.Value), reason, ct);
+    }
+
+    /// <summary>The standard failure envelope; <see cref="LoginResponse.RetryAfterSeconds"/> becomes the Retry-After header only.</summary>
+    private Result<LoginResponse> OtpRefused(BusinessException exception, string code, OtpThrottle throttle, DateTime now) => new()
+    {
+        IsSuccess = false,
+        Data = new LoginResponse { RetryAfterSeconds = throttle.RetryAfterSeconds(OtpPolicy, now) },
+        Error = new ApiError(EErrorCategory.Business, code, exception.Message)
+    };
 
     private static LoginResponse StepResponse(LoginChallenge challenge) => new()
     {
