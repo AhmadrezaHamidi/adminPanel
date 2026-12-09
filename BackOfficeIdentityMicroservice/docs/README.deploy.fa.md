@@ -71,6 +71,12 @@
 این کلیدها **نباید** بیرون از Development باشند (سرویس بالا نمی‌آید): `Otp:TestMode`، `Development:UseMocks`،
 `Development:ApplyMigrations`، `Development:SeedData`، `Development:AdminPassword`.
 
+### هشدار امنیتی و پیامک اطلاع‌رسانی
+
+- `Notices:LoginEnabled` و `Notices:PasswordChangedEnabled`: پیامک به خود کاربر بعد از ورود موفق و بعد از تغییر یا ریست رمز (قالب‌ها `LoginTemplate` و `PasswordChangedTemplate`). ارسال ناموفق فقط لاگ می‌شود. پیامک اطلاع‌رسانی از همان `Sms:SendPath` می‌رود؛ دواپس باید تأیید کند که این endpoint متن آزاد را می‌پذیرد.
+- `SecurityAlerts`: هر `Interval` رویدادهای `Window` اخیر با `Rules` شمرده می‌شود (مثلاً ۲۰ ورود ناموفق از یک IP). قانونی که فعال شود یک رویداد `SecurityAlert` ثبت می‌کند، لاگ `SecurityAlert` در سطح Critical می‌نویسد (برای Alert در Kibana) و اگر `SecurityAlerts:Mobiles` پر باشد به آن شماره‌ها پیامک می‌دهد. هشدار تکراری همان قانون و کلید در همان پنجره فرستاده نمی‌شود.
+- `DeviceMismatch`: استفادهٔ نشست از دستگاه دیگر ثبت می‌شود (نشست بسته نمی‌شود).
+
 ## ۴. FacilityContracts و ResourceSample
 
 | کلید | مقدار | توضیح |

@@ -13,6 +13,7 @@ using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Option
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Request;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Common.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Notices;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Abstractions;
 using OmidBank.BackOffice.Identity.Core.Domain.Common;
 using OmidBank.BackOffice.Identity.Core.Domain.Common.Exceptions;
@@ -64,7 +65,8 @@ public class AuthenticationService(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IOptions<PasswordOptions> passwordOptions,
-    IOtpThrottlesCommandRepository otpThrottles) : IAuthenticationService
+    IOtpThrottlesCommandRepository otpThrottles,
+    IUserNotifier notifier) : IAuthenticationService
 {
     public async Task<Result<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
     {
@@ -335,6 +337,7 @@ public class AuthenticationService(
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.Id, user.UserName.Value, null, ct);
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<bool>();
+        await notifier.PasswordChangedAsync(user, ct);
         return ServiceResults.Success(true);
     }
 

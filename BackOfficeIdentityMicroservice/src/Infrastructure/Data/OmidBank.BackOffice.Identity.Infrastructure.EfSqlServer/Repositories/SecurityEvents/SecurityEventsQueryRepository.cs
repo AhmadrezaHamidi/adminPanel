@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.SecurityEvents;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityAlerts;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Request;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityEvents.Response;
 using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
@@ -44,4 +45,24 @@ public class SecurityEventsQueryRepository(AppDbContext dbContext) : ISecurityEv
             })
             .ToPageAsync(request, ct);
     }
+
+    public async Task<IReadOnlyList<(string Key, int Count)>> CountSinceAsync(
+        IReadOnlyCollection<ESecurityEventType> types, EAlertGroup by, DateTime since, CancellationToken ct = default)
+    {
+        var codes = types.Select(t => (byte)t).ToList();
+        var query = dbContext.SecurityEvent.AsNoTracking().Where(m => codes.Contains(m.Type) && m.OccurredAt >= since);
+        var rows = by switch
+        {
+            EAlertGroup.Ip => await query.Where(m => m.IpAddress != null)
+                .GroupBy(m => m.IpAddress!).Select(g => new { Key = g.Key, Count = g.Count() }).ToListAsync(ct),
+            EAlertGroup.User => await query.Where(m => m.UserName != null)
+                .GroupBy(m => m.UserName!).Select(g => new { Key = g.Key, Count = g.Count() }).ToListAsync(ct),
+            _ => await query.GroupBy(_ => 1).Select(g => new { Key = string.Empty, Count = g.Count() }).ToListAsync(ct)
+        };
+        return rows.Select(r => (r.Key, r.Count)).ToList();
+    }
+
+    public Task<bool> AlertExistsAsync(string reason, DateTime since, CancellationToken ct = default) =>
+        dbContext.SecurityEvent.AsNoTracking().AnyAsync(
+            m => m.Type == (byte)ESecurityEventType.SecurityAlert && m.Reason != null && (m.Reason == reason || m.Reason.StartsWith(reason + " (")) && m.OccurredAt >= since, ct);
 }

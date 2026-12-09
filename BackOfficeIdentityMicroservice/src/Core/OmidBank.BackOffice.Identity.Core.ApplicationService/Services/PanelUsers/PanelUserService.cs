@@ -1,3 +1,4 @@
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Notices;
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
@@ -45,7 +46,8 @@ public class PanelUserService(
     SegregationOfDutiesPolicy<Guid> sod,
     IApplicationsCommandRepository applications,
     IBranchesCommandRepository branches,
-    AccessAuthority authority) : IPanelUserService
+    AccessAuthority authority,
+    IUserNotifier notifier) : IPanelUserService
 {
     public async Task<Result<PanelUserResponse>> Create(CreatePanelUserRequest request, CancellationToken ct)
     {

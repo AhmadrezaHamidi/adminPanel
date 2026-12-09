@@ -41,7 +41,7 @@ public sealed class SmsSender(
             logger.LogWarning("SMS provider answered {StatusCode} for {Mobile}", (int)response.StatusCode, Mask(mobile));
             return false;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
         {
             logger.LogWarning(ex, "SMS provider did not answer for {Mobile}", Mask(mobile));
             return false;
