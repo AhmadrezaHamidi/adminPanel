@@ -91,6 +91,8 @@ dotnet run --project src/Endpoints/OmidBank.BackOffice.Identity.Endpoints.Host -
 همهٔ کارهای دواپس (تنظیمات، secretها، Migration، Kong و ip-restriction، TLS، probe و smoke test) در
 [docs/README.deploy.fa.md](docs/README.deploy.fa.md) است.
 
+گزارش کارهای باقی‌مانده: [docs/README.remaining-work.fa.md](docs/README.remaining-work.fa.md)
+
 ## Gateway (Kong)
 
 Gateway این سرویس Kong است (به‌جای Ocelot)، در حالت DB-less و با یک فایل: `gateway/kong/kong.yml`.
