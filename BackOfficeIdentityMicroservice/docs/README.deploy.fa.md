@@ -48,6 +48,7 @@
 | `PanelUsers:ShahkarEnabled` | `true` | Production: باید `true` | Stage می‌تواند `false` باشد اگر به شاهکار دسترسی ندارد. |
 | `Shahkar:BaseUrl` | آدرس API شاهکار | اجباری وقتی شاهکار روشن است | |
 | `Shahkar:MatchPath` / `Shahkar:ApiKey` | پیش‌فرض `/api/shahkar/match` / secret | | |
+| `IpRestriction:AllowedNetworks:0` | CIDR شبکه‌های مجاز (شعب، ستاد، استخر VPN) | اجباری | فقط این شبکه‌ها پنل را می‌بینند؛ بقیه 403. بخش ۸-۱. |
 | `ForwardedHeaders:KnownNetworks:0` | CIDR شبکهٔ Kong، مثلاً `172.28.0.0/16` | | بدون آن همه کاربران IP کونگ را دارند و throttle و لاگ امنیتی IP واقعی را نمی‌بینند. |
 | `Cors:Origins` | خالی | | پشت Kong، CORS فقط کار Kong است. |
 | `Login:MaxSessions` | `1` | | نشست هم‌زمان هر کاربر. |
@@ -112,28 +113,36 @@
 
 ### ۸-۱. پنل فقط از شبکهٔ بانک یا VPN
 
-الان `ip-restriction` در `gateway/kong/kong.yml` کامنت است و هر کسی که به Kong برسد صفحهٔ ورود را می‌بیند.
-روی Stage و Production آن را زیر `plugins:` سراسری روشن کنید تا همهٔ `/gateway/...`ها را بگیرد:
+محدودیت IP دو جا اعمال می‌شود و **هر دو جا باید رنج‌های واقعی را داشته باشند**:
 
-```yaml
-  - name: ip-restriction
-    config:
-      allow:
-        - 10.10.0.0/16      # شبکهٔ شعب (نمونه؛ رنج واقعی را شبکه بدهد)
-        - 10.20.0.0/16      # ستاد
-        - 10.99.0.0/24      # استخر آدرس VPN
-      status: 403
-      message: "Access denied"
-```
+1. **Kong:** `ip-restriction` در `gateway/kong/kong.yml` الان روشن است و پیش‌فرضش فقط آدرس‌های خصوصی (`10.0.0.0/8`، `172.16.0.0/12`،
+   `192.168.0.0/16`، `127.0.0.1`) است، پس اینترنت عمومی حتی بدون ویرایش بسته است. روی Stage و Production فهرست `allow` را با رنج‌های
+   واقعی عوض کنید (رنج‌ها را تیم شبکه بدهد: شعب، ستاد، استخر VPN؛ هیچ‌وقت `0.0.0.0/0`):
 
-- رنج‌ها را تیم شبکه بدهد: شبکهٔ شعب، ستاد، استخر VPN. هیچ‌وقت `0.0.0.0/0`.
-- **nginx جلوی Kong:** Kong باید IP واقعی کاربر را ببیند، وگرنه ip-restriction فقط IP nginx را می‌بیند و همه را راه می‌دهد.
+   ```yaml
+   - name: ip-restriction
+     config:
+       allow:
+         - 10.10.0.0/16      # شبکهٔ شعب (نمونه)
+         - 10.20.0.0/16      # ستاد
+         - 10.99.0.0/24      # استخر آدرس VPN
+       status: 403
+       message: "Access denied"
+   ```
+
+2. **خود سرویس:** `IpRestriction:AllowedNetworks` (متغیر `IpRestriction__AllowedNetworks__0`، `__1`، ...) همان رنج‌ها به شکل CIDR.
+   درخواستی که بدون Kong به سرویس برسد هم 403 می‌گیرد. `/health/*` برای probe باز می‌ماند. **این کلید روی Stage و Production اجباری است:**
+   خالی باشد، CIDR نادرست باشد یا `0.0.0.0/0` باشد، سرویس بالا نمی‌آید. IP کاربر همانی است که `ForwardedHeaders:KnownNetworks` از
+   `X-Forwarded-For` در می‌آورد، پس آن کلید هم باید شبکهٔ Kong باشد.
+   رنج Kong یا nginx را هم در `IpRestriction:AllowedNetworks` نگذارید مگر خودشان کاربر باشند: سرویس IP کاربر را می‌سنجد، نه IP Kong را.
+
+- **nginx جلوی Kong:** Kong باید IP واقعی کاربر را ببیند، وگرنه ip-restriction فقط IP nginx را می‌بیند.
   روی Kong: `KONG_TRUSTED_IPS=<IP nginx>`، `KONG_REAL_IP_HEADER=X-Forwarded-For`، `KONG_REAL_IP_RECURSIVE=on`.
   روی nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. `KONG_TRUSTED_IPS` فقط IP nginx باشد،
   وگرنه کاربر با یک هدر جعلی IP خودش را عوض می‌کند.
-- همین IP در rate limit و `ForwardedHeaders:KnownNetworks` سرویس‌ها هم استفاده می‌شود.
 - بررسی: از یک IP بیرون از رنج، `curl -i https://<panel>/gateway/adminpanel/api/v1/authentication/captcha` باید `403` بدهد؛
   از داخل شبکه یا VPN باید `200` با تصویر کپچا بدهد. لاگ Kong باید IP واقعی کاربر را نشان دهد، نه IP nginx.
+  (در سرویس هم هر درخواست ردشده یک لاگ Warning با IP و مسیر دارد.)
 
 ### ۸-۲. بقیهٔ تنظیمات Kong
 
