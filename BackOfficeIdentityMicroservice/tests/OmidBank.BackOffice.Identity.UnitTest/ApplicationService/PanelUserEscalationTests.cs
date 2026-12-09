@@ -51,12 +51,12 @@ public class PanelUserEscalationTests
                 .SelectMany(id => _keys[id].Select(key => new RolePermissionKey(id, key))).ToList());
 
         _admin = UserWith("qa.admin", "0013542419", "09121111111", _adminRole);
-        _service = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), _roles, _revoker,
-            Substitute.For<IIdentityVerifier>(), Make.Hasher, Make.Sms(), Substitute.For<ISecurityEventLog>(),
-            Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
-            new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
-            Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),
-            Make.SignedInAdmin(_users, _roles, _admin, _permissionsQuery), Substitute.For<IUserNotifier>());
+     _service = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), _roles, _revoker,
+    Substitute.For<IIdentityVerifier>(), Make.Hasher, Make.Sms(), _securityLog,
+    Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
+    new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
+    Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),
+    Make.SignedInAdmin(_users, _roles, _admin, _permissionsQuery), Substitute.For<IUserNotifier>());
     }
 
     private Role Stored(params string[] keys)
