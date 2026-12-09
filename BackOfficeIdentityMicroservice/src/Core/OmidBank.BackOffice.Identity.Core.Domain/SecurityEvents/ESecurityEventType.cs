@@ -59,7 +59,6 @@ public enum ESecurityEventType : byte
     /// </summary>
     OtpLocked = 16,
 
-
     /// <summary>درخواستی با نشست معتبر ولی از دستگاه (User-Agent) دیگر؛ نشانهٔ سرقت نشست.</summary>
     DeviceMismatch = 18,
 
