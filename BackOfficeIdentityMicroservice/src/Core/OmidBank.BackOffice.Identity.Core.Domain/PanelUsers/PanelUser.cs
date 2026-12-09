@@ -215,12 +215,20 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
         ModifiedAt = now;
     }
 
-    /// <summary>تغییر کد ملی و موبایل؛ لایه Application پیش از صدا زدن، این جفت را با شاهکار تطبیق می‌دهد.</summary>
+    /// <summary>تغییر کد ملی و موبایل؛ فقط اگر موبایل عوض شد رویداد <see cref="MobileChanged"/> ثبت می‌شود؛ لایه Application پیش از صدا زدن، این جفت را با شاهکار تطبیق می‌دهد.</summary>
     public void ChangeIdentity(NationalCode nationalCode, Msisdn mobile, DateTime now)
     {
-        NationalCode = nationalCode ?? throw new ArgumentNullException(nameof(nationalCode));
-        Mobile = mobile ?? throw new ArgumentNullException(nameof(mobile));
+        ArgumentNullException.ThrowIfNull(nationalCode);
+        ArgumentNullException.ThrowIfNull(mobile);
+
+        var oldMobile = Mobile;
+        NationalCode = nationalCode;
+        Mobile = mobile;
         ModifiedAt = now;
+
+        // Only a real change of the number is announced; a change of the national code alone is not.
+        if (oldMobile is not null && oldMobile != mobile)
+            _events.Raise(new MobileChanged(Id, now, oldMobile.Value));
     }
 
     /// <summary>تغییر نام کاربری؛ پنتست WSTG-AUTH-08: کاربر seed شده <c>admin</c> بعد از استقرار تغییر نام داده می‌شود.</summary>

@@ -43,6 +43,8 @@ public class DevelopmentMocksTests
 
         (await scope.ServiceProvider.GetRequiredService<ISmsSender>().SendLoginCodeAsync("09120000000", "123456", default))
             .Should().BeTrue();
+        (await scope.ServiceProvider.GetRequiredService<ISmsSender>().SendNoticeAsync("09120000000", "notice", default))
+            .Should().BeTrue();
         (await scope.ServiceProvider.GetRequiredService<IIdentityVerifier>().MatchAsync("09120000000", "0499370899", default))
             .Should().Be(EIdentityMatch.Matched);
         scope.ServiceProvider.GetRequiredService<IOtpCodeGenerator>().Next().Value.Should().Be(DevelopmentMocks.OtpCode);

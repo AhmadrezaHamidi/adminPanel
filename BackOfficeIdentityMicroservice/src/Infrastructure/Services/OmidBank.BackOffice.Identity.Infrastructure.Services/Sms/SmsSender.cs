@@ -6,24 +6,26 @@ using OmidBank.BackOffice.Identity.Infrastructure.Services.Sms.Options;
 
 namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sms;
 
-/// <summary>Sends the login code. The code and the full number are never logged. Development uses MockSmsSender instead.</summary>
+/// <summary>Sends the login code and notices. The code and the full number are never logged. Development uses MockSmsSender instead.</summary>
 public sealed class SmsSender(
     IHttpClientFactory httpClientFactory,
     IOptions<SmsOptions> options,
     ILogger<SmsSender> logger) : ISmsSender
 {
-    public async Task<bool> SendLoginCodeAsync(string mobile, string code, CancellationToken ct)
+    public Task<bool> SendLoginCodeAsync(string mobile, string code, CancellationToken ct) =>
+        PostAsync(mobile, string.Format(options.Value.LoginTemplate, code), ct);
+
+    public Task<bool> SendNoticeAsync(string mobile, string message, CancellationToken ct) =>
+        PostAsync(mobile, message, ct);
+
+    private async Task<bool> PostAsync(string mobile, string message, CancellationToken ct)
     {
         try
         {
             var client = httpClientFactory.CreateClient(SmsOptions.HttpClientName);
             using var request = new HttpRequestMessage(HttpMethod.Post, options.Value.SendPath.TrimStart('/'))
             {
-                Content = JsonContent.Create(new
-                {
-                    mobile,
-                    message = string.Format(options.Value.LoginTemplate, code)
-                })
+                Content = JsonContent.Create(new { mobile, message })
             };
             if (!string.IsNullOrEmpty(options.Value.ApiKey))
                 request.Headers.Add("X-Api-Key", options.Value.ApiKey);

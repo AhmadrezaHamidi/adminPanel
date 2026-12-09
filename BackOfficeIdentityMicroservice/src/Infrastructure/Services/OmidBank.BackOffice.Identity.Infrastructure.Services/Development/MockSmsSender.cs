@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Development;
 
@@ -10,6 +11,12 @@ public sealed class MockSmsSender(ILogger<MockSmsSender> logger) : ISmsSender
     {
         logger.LogInformation("[mock] login SMS not sent to {Mobile}; Development code is {Code}",
             mobile.Length > 4 ? $"***{mobile[^4..]}" : "***", DevelopmentMocks.OtpCode);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> SendNoticeAsync(string mobile, string message, CancellationToken ct)
+    {
+        logger.LogInformation("[mock] notice SMS not sent to {Mobile}", MobileMask.Of(mobile));
         return Task.FromResult(true);
     }
 }
