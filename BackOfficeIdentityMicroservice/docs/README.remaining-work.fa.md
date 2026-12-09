@@ -44,7 +44,6 @@
 - پر کردن `IpRestriction:AllowedNetworks` و بازه‌های `ip-restriction` در Kong برای شعب، ستاد و VPN.
 - تنظیم `ForwardedHeaders:KnownNetworks`.
 - تغییر نام `AdminPanel__BaseUrl` به `BackOfficeIdentity__BaseUrl` در Stage و Production.
-- Redis برای rate limiting کنگ.
 - آدرس واقعی `Sms:BaseUrl` و `Shahkar:BaseUrl`.
 - PR مربوط به Common به `miladultra275/common` را خود مهسا باید باز کند.
 
@@ -52,3 +51,9 @@
 
 - PR پاک‌سازی appsettings: منتظر تأیید مهسا.
 - پیشنهاد rate limit برای endpointهای داخلی و بررسی credentialهای پیش‌فرض: منتظر تأیید.
+
+## ۵. rate limit مشترک Kong و ضد password spraying (این PR)
+
+انجام شد: `kong.yml` (anchor `&per-ip`) روی `policy: redis` با `database: 1` و `fault_tolerant: true`؛ `ILoginSprayGuard` (Redis و حافظه) در `AuthenticationService.Login`؛ تنظیم‌های `Login:SprayMaxUserNames=10` و `Login:SprayWindowMinutes=15`؛ تست واحد، تست Redis واقعی، و اثبات شمارندهٔ مشترک بین دو نود Kong.
+
+مانده (دواپس): `redis.host` در kong.yml را روی Redis مشترک بگذارند و `redis.password`/`redis.ssl` را از secret بدهند؛ Kong به Redis دسترسی شبکه داشته باشد. اگر Redis قطع شود سقف Kong موقتاً خاموش است (`fault_tolerant`). مانده (اختیاری): پاسخ spraying هدر `Retry-After` ندارد.
