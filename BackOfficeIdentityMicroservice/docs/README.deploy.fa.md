@@ -63,7 +63,7 @@
 | `RateLimiting:LoginPerMinute` | `100` | | سقف داخل سرویس برای هر IP، پشت سقف Kong. |
 | `Login:SprayMaxUserNames` / `Login:SprayWindowMinutes` | `10` / `15` | | password spraying: اگر از یک IP برای این تعداد نام کاربری **متفاوت** رمز اشتباه بیاید، مرحلهٔ ورود آن IP تا پایان بازه بسته می‌شود (رویداد امنیتی `IpLocked`). شمارنده در همان Redis است و فقط هش نام کاربری را نگه می‌دارد. `0` = خاموش. |
 | `Password:MaxAgeDays` | `90` | | |
-| `Captcha:Length` / `Captcha:ExpireSeconds` | `5` / `120` | | |
+| `Captcha:Length` / `Captcha:ExpireSeconds` | `6` / `120` | | |
 | `SessionRevocation:Channel` | `admin-panel:sessions:revoked` | | باید با `BackOfficeIdentity:RevocationChannel` دو سرویس دیگر یکی باشد. |
 | `Maintenance:Enabled` / `Interval` / `DormantAfter` | `true` / `01:00:00` / `90.00:00:00` | | تعلیق خودکار کاربر بدون ورود. |
 | `Sod:Conflicts` | فهرست جفت نقش‌های ناسازگار | | |

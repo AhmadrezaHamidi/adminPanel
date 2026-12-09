@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Options;
+using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 
 namespace OmidBank.BackOffice.Identity.UnitTest.Infrastructure;
@@ -45,18 +46,18 @@ public class CaptchaIssuerTests
     public async Task the_issued_captcha_is_a_png_and_its_answer_is_kept_for_one_use()
     {
         var cache = new MemoryDistributedCache(Microsoft.Extensions.Options.Options.Create(new MemoryDistributedCacheOptions()));
-        var issuer = new CaptchaIssuer(cache, Microsoft.Extensions.Options.Options.Create(new CaptchaOptions { Length = 5 }));
-        var validator = new CaptchaValidator(cache);
+        var issuer = new CaptchaIssuer(cache, Microsoft.Extensions.Options.Options.Create(new CaptchaOptions { Length = 6 }));
+        var validator = new CaptchaValidator(cache, new ServiceCollection().BuildServiceProvider());
 
         var captcha = await issuer.IssueAsync(CancellationToken.None);
 
         using var image = SKBitmap.Decode(captcha.Image);
         image.Should().NotBeNull();
-        image.Width.Should().Be(200);
+        image.Width.Should().Be(220);
         image.Height.Should().Be(80);
 
         var answer = await cache.GetStringAsync($"admin-panel:captcha:{captcha.Token:N}");
-        answer.Should().MatchRegex("^[0-9]{5}$");
+        answer.Should().MatchRegex("^[0-9]{6}$");
         (await validator.ValidateAsync(captcha.Token, answer, CancellationToken.None)).Should().BeTrue();
         (await validator.ValidateAsync(captcha.Token, answer, CancellationToken.None)).Should().BeFalse("one use only");
     }

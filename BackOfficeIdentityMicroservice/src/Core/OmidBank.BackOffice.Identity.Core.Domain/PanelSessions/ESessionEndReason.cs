@@ -25,5 +25,8 @@ public enum ESessionEndReason
     RevokedByAdmin = 7,
 
     /// <summary>پنتست: کاربر بیش از <c>Login:IdleTimeoutMinutes</c> درخواستی نفرستاد (idle timeout).</summary>
-    IdleTimeout = 8
+    IdleTimeout = 8,
+
+    /// <summary>User-Agent درخواست با دستگاه ورود فرق داشت (توکن احتمالاً دزدیده شده).</summary>
+    DeviceMismatch = 9
 }
