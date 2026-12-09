@@ -31,6 +31,6 @@ public class PasswordExpiryLoginTests
         user.RequirePasswordChangeIfExpired(policy, Make.Now.AddDays(90)).Should().BeTrue();
 
         var challenge = LoginChallenge.Open(user, Make.Browser, Make.Now.AddDays(90));
-        challenge.CanSendCode.Should().BeFalse("the new password comes first");
+        challenge.RequiresPasswordChange.Should().BeTrue("the new password comes after the code");
     }
 }

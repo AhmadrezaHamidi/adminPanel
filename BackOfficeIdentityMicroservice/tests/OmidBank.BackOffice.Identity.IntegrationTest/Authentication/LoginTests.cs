@@ -24,25 +24,26 @@ public class LoginTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task First_login_replaces_the_temporary_password_then_sends_the_code_then_opens_a_session()
+    public async Task First_login_sends_the_code_then_the_code_unlocks_the_password_change_then_opens_a_session()
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
         var client = Anonymous();
 
         var password = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
         password.MustChangePassword.Should().BeTrue();
-        password.OtpExpireTime.Should().BeNull("no code is sent before the temporary password is replaced");
+        password.OtpExpireTime.Should().BeAfter(DateTime.Now, "the code goes out before the password change, not after");
         password.MaskedMobile.Should().Be($"{user.MobileNumber[..4]}***{user.MobileNumber[^4..]}");
 
-        var changed = (await Auth.ChangeTemporaryPasswordAsync(client, password.OtpTracker!.Value, TestData.Password)).ShouldSucceed();
-        changed.MustChangePassword.Should().BeFalse();
-        changed.OtpExpireTime.Should().BeAfter(DateTime.Now);
+        var code = await Auth.VerifyOtpAsync(client, password.OtpTracker!.Value);
+        code.ShouldSucceed().MustChangePassword.Should().BeTrue();
+        code.Headers.Contains("Set-Cookie").Should().BeFalse("no session before the new password");
 
-        var answer = await Auth.VerifyOtpAsync(client, password.OtpTracker.Value);
-        var session = answer.ShouldSucceed();
+        var changed = await Auth.ChangeTemporaryPasswordAsync(client, password.OtpTracker.Value, TestData.Password);
+        var session = changed.ShouldSucceed();
+        session.MustChangePassword.Should().BeFalse();
         session.SessionId.Should().BeNull("session-based: the session id is only in the HttpOnly cookie");
         session.SessionExpiresAt.Should().BeAfter(DateTime.Now);
-        client.Remember(answer.Headers).SessionId.Should().NotBeNullOrEmpty();
+        client.Remember(changed.Headers).SessionId.Should().NotBeNullOrEmpty();
 
         var me = (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed();
         me.UserId.Should().Be(user.Id);
@@ -52,14 +53,47 @@ public class LoginTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Password_change_without_the_sms_code_is_refused_and_the_temporary_password_still_works()
+    {
+        var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
+        var client = Anonymous();
+        var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
+
+        var refused = await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, TestData.Password);
+        refused.ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
+        refused.Headers.Contains("Set-Cookie").Should().BeFalse();
+
+        (await Auth.VerifyOtpAsync(client, step.OtpTracker.Value, "000000")).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.OtpWrong);
+        (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, TestData.Password))
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
+        (await SecurityEventsAsync(ESecurityEventType.PasswordChangeFailed, user.Id)).Should().HaveCount(2);
+
+        // The password is unchanged: the temporary one still starts a login.
+        (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
+    }
+
+    [Fact]
+    public async Task Password_change_works_only_once_per_login()
+    {
+        var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
+        var client = Anonymous();
+        var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
+        await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value);
+        (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, TestData.Password)).ShouldSucceed();
+
+        (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, "Another1Pass99"))
+            .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
+    }
+
+    [Fact]
     public async Task Session_cookie_is_http_only_secure_strict_and_opens_the_session_on_its_own()
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
         var client = Anonymous();
         var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
-        await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, TestData.Password);
+        await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value);
 
-        var answer = await Auth.VerifyOtpAsync(client, step.OtpTracker.Value);
+        var answer = await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, TestData.Password);
 
         var cookies = answer.Headers.GetValues("Set-Cookie").ToList();
         cookies.Should().ContainSingle(cookie => cookie.StartsWith(PanelSessionCookies.SessionName + "="))
@@ -167,8 +201,9 @@ public class LoginTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
         var client = Anonymous();
         var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
+        await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value);
 
-        (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, "weak"))
+        (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, "weak"))
             .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await Auth.ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, TestData.TemporaryPassword))
             .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
@@ -191,9 +226,11 @@ public class LoginTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
     public async Task Password_change_step_needs_the_device_that_started_the_login()
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
-        var step = (await Auth.LoginAsync(Anonymous(), user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
+        var client = Anonymous();
+        var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
+        await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value);
 
-        (await Auth.ChangeTemporaryPasswordAsync(Anonymous("Another browser"), step.OtpTracker!.Value, TestData.Password))
+        (await Auth.ChangeTemporaryPasswordAsync(Anonymous("Another browser"), step.OtpTracker.Value, TestData.Password))
             .ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
     }
 

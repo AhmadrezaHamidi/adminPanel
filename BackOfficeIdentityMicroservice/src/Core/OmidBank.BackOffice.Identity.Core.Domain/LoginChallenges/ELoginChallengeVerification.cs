@@ -13,5 +13,8 @@ public enum ELoginChallengeVerification
     Wrong = 2,
 
     /// <summary>این تلاش آخرین تلاش مجاز بود و challenge قفل شد.</summary>
-    Locked = 3
+    Locked = 3,
+
+    /// <summary>کد درست بود ولی کاربر باید اول رمز را عوض کند؛ challenge در <see cref="ELoginChallengeStatus.CodeVerified"/> می‌ماند.</summary>
+    PasswordChangeRequired = 4
 }

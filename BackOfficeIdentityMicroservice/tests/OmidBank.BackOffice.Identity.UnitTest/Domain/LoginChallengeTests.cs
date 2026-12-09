@@ -15,15 +15,36 @@ public class LoginChallengeTests
     }
 
     [Fact]
-    public void no_code_is_sent_before_the_temporary_password_is_changed()
+    public void password_change_is_refused_before_the_right_code()
     {
         var challenge = LoginChallenge.Open(Make.User(), Make.Browser, Make.Now);
+        challenge.SendCode(OtpCode.Of("123456"), Make.Browser, Make.Now);
 
-        var act = () => challenge.SendCode(OtpCode.Of("123456"), Make.Browser, Make.Now);
+        var act = () => challenge.MarkPasswordChanged(Make.Browser, Make.Now);
+        act.Should().Throw<LoginOtpRequiredException>();
 
-        act.Should().Throw<LoginPasswordChangeRequiredException>();
-        challenge.MarkPasswordChanged(Make.Browser, Make.Now);
-        challenge.CanSendCode.Should().BeTrue();
+        challenge.Verify("000000", Make.Browser, Make.Now).Should().Be(ELoginChallengeVerification.Wrong);
+        act.Should().Throw<LoginOtpRequiredException>("a wrong code does not unlock the password change");
+    }
+
+    [Fact]
+    public void the_right_code_of_a_temporary_password_only_allows_the_password_change_once()
+    {
+        var challenge = LoginChallenge.Open(Make.User(), Make.Browser, Make.Now);
+        challenge.SendCode(OtpCode.Of("123456"), Make.Browser, Make.Now);
+
+        challenge.Verify("123456", Make.Browser, Make.Now).Should().Be(ELoginChallengeVerification.PasswordChangeRequired);
+        challenge.Status.Should().Be(ELoginChallengeStatus.CodeVerified);
+
+        var otherDevice = () => challenge.MarkPasswordChanged(Make.OtherBrowser, Make.Now);
+        otherDevice.Should().Throw<LoginChallengeExpiredException>();
+        var late = () => challenge.MarkPasswordChanged(Make.Browser, Make.Now.Add(LoginChallenge.Lifetime));
+        late.Should().Throw<LoginChallengeExpiredException>();
+
+        challenge.MarkPasswordChanged(Make.Browser, Make.Now.AddSeconds(5));
+        challenge.Status.Should().Be(ELoginChallengeStatus.Completed);
+        var again = () => challenge.MarkPasswordChanged(Make.Browser, Make.Now.AddSeconds(6));
+        again.Should().Throw<LoginChallengeExpiredException>();
     }
 
     [Fact]

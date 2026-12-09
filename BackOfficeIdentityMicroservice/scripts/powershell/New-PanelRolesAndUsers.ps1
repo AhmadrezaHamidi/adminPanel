@@ -64,17 +64,18 @@ function Login() {
     $r = Call POST "authentication/login" @{ userName = $UserName; password = $Password; captchaToken = $cap.data.token; captchaValue = $value }
     if (-not $r.isSuccess) { throw "login failed: $($r.error)" }
     $tracker = $r.data.otpTracker
-    if ($r.data.mustChangePassword) {
-        if (-not $NewPassword) { $NewPassword = Read-Host "New password" }
-        $c = Call POST "authentication/login/change-password" @{ otpTracker = $tracker; newPassword = $NewPassword }
-        if (-not $c.isSuccess) { throw "change-password failed: $($c.error)" }
-        if ($c.data.otpTracker) { $tracker = $c.data.otpTracker }
-    }
     if (-not $OtpCode) { $OtpCode = Read-Host "SMS code (TestMode: 123456)" }
     # login/otp فقط کوکی می‌دهد (Session-based، بدون توکن)، پس Set-Cookie را از هدر پاسخ می‌خوانیم.
     $o = Invoke-WebRequest -Method POST -Uri "$api/authentication/login/otp" -Headers $headers -UserAgent $UserAgent -UseBasicParsing `
         -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes((@{ otpTracker = $tracker; code = $OtpCode } | ConvertTo-Json)))
     if (-not ($o.Content | ConvertFrom-Json).isSuccess) { throw "otp failed: $($o.Content)" }
+    # رمز موقت: بعد از کد درست، همان otpTracker با رمز جدید به login/change-password می‌رود و نشست همان‌جا باز می‌شود.
+    if (($o.Content | ConvertFrom-Json).data.mustChangePassword) {
+        if (-not $NewPassword) { $NewPassword = Read-Host "New password" }
+        $o = Invoke-WebRequest -Method POST -Uri "$api/authentication/login/change-password" -Headers $headers -UserAgent $UserAgent -UseBasicParsing `
+            -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes((@{ otpTracker = $tracker; newPassword = $NewPassword } | ConvertTo-Json)))
+        if (-not ($o.Content | ConvertFrom-Json).isSuccess) { throw "change-password failed: $($o.Content)" }
+    }
     $raw = @($o.Headers["Set-Cookie"]) -join "`n"
     return @(
         [regex]::Match($raw, '__Host-AdminPanel\.Sid=([^;,\s]+)').Groups[1].Value,

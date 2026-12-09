@@ -79,12 +79,12 @@ function Login([string]$UserName, [string]$UserAgent) {
         $login = Send POST "$api/login" $UserAgent $null @{ userName = $UserName; password = $password; captchaToken = $cap.token; captchaValue = (CaptchaValue $cap $UserAgent) }
         if ($login.status -ne 200 -or -not $login.json.isSuccess) { continue }
         $tracker = $login.json.data.otpTracker
-        if ($login.json.data.mustChangePassword) {
-            $c = Send POST "$api/login/change-password" $UserAgent $null @{ otpTracker = $tracker; newPassword = $NewPassword }
-            if ($c.json.data.otpTracker) { $tracker = $c.json.data.otpTracker }
-        }
         $code = $OtpCode; if (-not $code) { $code = Read-Host "SMS code for $UserName" }
         $otp = Send POST "$api/login/otp" $UserAgent $null @{ otpTracker = $tracker; code = $code }
+        # رمز موقت: بعد از کد درست، همان otpTracker با رمز جدید به login/change-password می‌رود و نشست همان‌جا باز می‌شود.
+        if ($otp.json.isSuccess -and $otp.json.data.mustChangePassword) {
+            $otp = Send POST "$api/login/change-password" $UserAgent $null @{ otpTracker = $tracker; newPassword = $NewPassword }
+        }
         if ($otp.json.isSuccess) {
             Check "$($UserName): login/otp body has no token or session id" ($otp.text -notmatch '"(token|sessionId)"\s*:\s*"')
             $session = SessionFrom $otp.headers
