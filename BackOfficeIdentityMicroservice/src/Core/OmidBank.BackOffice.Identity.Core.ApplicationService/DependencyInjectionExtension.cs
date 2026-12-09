@@ -1,3 +1,6 @@
+using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Notices;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Notices;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.SecurityAlerts;
 using System.Reflection;
 using FluentValidation;
 using MediatR;
@@ -36,6 +39,9 @@ public static class DependencyInjectionExtension
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPanelSessionPolicy, PanelSessionPolicy>();
         services.AddSingleton<IPermissionHierarchyPolicy, PermissionHierarchyPolicy>();
+        services.Configure<NoticeOptions>(config.GetSection(NoticeOptions.SectionName));
+        services.Configure<SecurityAlertOptions>(config.GetSection(SecurityAlertOptions.SectionName));
+        services.AddScoped<IUserNotifier, UserNotifier>();
         services.AddScoped<ISecurityEventLog, SecurityEventLog>();
         services.AddScoped<IPanelSessionRevoker, PanelSessionRevoker>();
         services.AddScoped<AccessAuthority>();

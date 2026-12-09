@@ -1,3 +1,4 @@
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Notices;
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
@@ -53,7 +54,7 @@ public class PanelUserEscalationTests
             Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
             Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),
-            Make.SignedInAdmin(_users, _roles, _admin, _permissionsQuery));
+            Make.SignedInAdmin(_users, _roles, _admin, _permissionsQuery), Substitute.For<IUserNotifier>());
     }
 
     private Role Stored(params string[] keys)
@@ -177,7 +178,7 @@ public class PanelUserEscalationTests
             Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
             Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),
-            Make.SignedInAdmin(_users, _roles, UserWith("qa.super2", "0013542419", "09128888888", _superRole), _permissionsQuery));
+            Make.SignedInAdmin(_users, _roles, UserWith("qa.super2", "0013542419", "09128888888", _superRole), _permissionsQuery), Substitute.For<IUserNotifier>());
 
         (await service.SetActive(super.Id, false, CancellationToken.None)).IsSuccess.Should().BeTrue();
         (await service.ChangeRoles(new ChangePanelUserRolesRequest

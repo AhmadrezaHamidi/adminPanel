@@ -1,3 +1,4 @@
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Notices;
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authentication;
@@ -36,6 +37,7 @@ internal sealed class AuthenticationHarness
     public IPanelSessionsCommandRepository Sessions { get; } = Substitute.For<IPanelSessionsCommandRepository>();
     public ICaptchaValidator Captcha { get; } = Substitute.For<ICaptchaValidator>();
     public ISmsSender Sms { get; } = Substitute.For<ISmsSender>();
+    public IUserNotifier Notifier { get; } = Substitute.For<IUserNotifier>();
     public IOtpCodeGenerator OtpCodes { get; } = Substitute.For<IOtpCodeGenerator>();
     public ISessionIdIssuer SessionIds { get; } = Substitute.For<ISessionIdIssuer>();
     public ISecurityEventLog SecurityLog { get; } = Substitute.For<ISecurityEventLog>();
@@ -60,6 +62,6 @@ internal sealed class AuthenticationHarness
             Users, Throttles, Challenges, Sessions, policy, new PanelSessionRevoker(Sessions, policy, SecurityLog),
             Captcha, Sms, OtpCodes, SessionIds, Make.Hasher, SecurityLog, RequestContext,
             Options.Create(LoginOptions), UnitOfWork, new FixedTimeProvider(Make.Now),
-            Options.Create(new PasswordOptions()), OtpThrottles);
+            Options.Create(new PasswordOptions()), OtpThrottles, Notifier);
     }
 }

@@ -31,6 +31,7 @@ public static class ApiHostRunner
             builder.Services.AddDevelopmentMocks();
         builder.Services.Configure<MaintenanceOptions>(builder.Configuration.GetSection(MaintenanceOptions.SectionName));
         builder.Services.AddHostedService<MaintenanceJob>();
+        builder.Services.AddHostedService<SecurityAlertJob>();
         builder.Services.AddLoginRateLimit(builder.Configuration);
         if (builder.Environment.IsDevelopment())
             builder.Services.AddDevelopmentTools(builder.Configuration);

@@ -57,5 +57,12 @@ public enum ESecurityEventType : byte
     /// <summary>
     /// کد پیامکی یک کاربر قفل شد (کد اشتباه زیاد در چند challenge) یا سقف پیامک روزانه‌اش پر شد؛ نام کاربر پوشانده ذخیره می‌شود.
     /// </summary>
-    OtpLocked = 16
+    OtpLocked = 16,
+
+
+    /// <summary>درخواستی با نشست معتبر ولی از دستگاه (User-Agent) دیگر؛ نشانهٔ سرقت نشست.</summary>
+    DeviceMismatch = 18,
+
+    /// <summary>هشدار خودکار SecurityAlertService: شمارش رویدادها از یک قانون هشدار گذشت.</summary>
+    SecurityAlert = 19
 }

@@ -1,3 +1,4 @@
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Notices;
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.BackOffice.Identity.Core.ApplicationService.Services.PanelSessions;
@@ -35,7 +36,7 @@ public class BranchCatalogTests
             Substitute.For<IPanelSessionRevoker>(), Substitute.For<IIdentityVerifier>(), Make.Hasher,
             Substitute.For<ISecurityEventLog>(), Options.Create(new PanelUserOptions()), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
-            Substitute.For<IApplicationsCommandRepository>(), _branches, Make.SignedInAdmin(_users, roles));
+            Substitute.For<IApplicationsCommandRepository>(), _branches, Make.SignedInAdmin(_users, roles), Substitute.For<IUserNotifier>());
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Notices;
 using Microsoft.Extensions.Options;
 using OmidBank.Common.Data.Abstraction;
 using OmidBank.Common.Models.Read.Results;
@@ -43,7 +44,8 @@ public class PanelUserService(
     SegregationOfDutiesPolicy<Guid> sod,
     IApplicationsCommandRepository applications,
     IBranchesCommandRepository branches,
-    AccessAuthority authority) : IPanelUserService
+    AccessAuthority authority,
+    IUserNotifier notifier) : IPanelUserService
 {
     public async Task<Result<PanelUserResponse>> Create(CreatePanelUserRequest request, CancellationToken ct)
     {
@@ -168,14 +170,20 @@ public class PanelUserService(
             return null;
         }, ct);
 
-    public Task<Result<PanelUserResponse>> ResetPassword(ResetPanelUserPasswordRequest request, CancellationToken ct) =>
-        Change(request.Id, allowSelf: false, async (user, now) =>
+    public async Task<Result<PanelUserResponse>> ResetPassword(ResetPanelUserPasswordRequest request, CancellationToken ct)
+    {
+        var result = await Change(request.Id, allowSelf: false, async (user, now) =>
         {
             user.ResetPassword(PlainPassword.Of(request.NewPassword), hasher, now);
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordReset, now, ct);
             await securityLog.AddAsync(ESecurityEventType.PasswordReset, true, user.Id, user.UserName.Value, null, ct);
             return null;
         }, ct);
+
+        if (result.IsSuccess && await users.RetrieveAsync(request.Id, ct) is { } target)
+            await notifier.PasswordChangedAsync(target, ct);
+        return result;
+    }
 
     public async Task<Result<int>> RevokeSessions(Guid id, CancellationToken ct)
     {
