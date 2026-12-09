@@ -19,6 +19,7 @@ using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
@@ -291,6 +292,67 @@ public class AuthenticationService(
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<bool>();
         return ServiceResults.Success(true);
+    }
+
+    public async Task<Result<int>> StepUp(StepUpRequest request, CancellationToken ct)
+    {
+        if (requestContext.CurrentUserId is not { } userId || !sessionIds.IsWellFormed(requestContext.SessionId))
+            return ServiceResults.Unauthorized<int>();
+
+        var validity = options.Value.StepUpValidity;
+        if (validity <= TimeSpan.Zero)
+            return ServiceResults.Success(int.MaxValue); // step-up turned off
+
+        var user = await users.RetrieveAsync(userId, ct);
+        var session = await sessions.RetrieveByTokenAsync(TokenHash.Of(requestContext.SessionId!), ct);
+        if (user is null || session is null)
+            return ServiceResults.Unauthorized<int>();
+
+        // The same progressive delay as the login, on its own key, so guessing here is as slow as at the login.
+        var now = Now();
+        var throttleKey = LoginThrottle.Normalize($"stepup:{userId:N}");
+        var throttle = await throttles.RetrieveAsync(throttleKey, ct);
+        try
+        {
+            throttle?.EnsureAllowed(now);
+        }
+        catch (LoginThrottledException exception)
+        {
+            return ServiceResults.Failure<int>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled, exception.Message);
+        }
+
+        if (!user.VerifyPassword(request.Password, hasher))
+        {
+            var isNew = throttle is null;
+            throttle ??= LoginThrottle.Start(throttleKey, now);
+            var locked = throttle.RecordFailure(now);
+            if (isNew)
+                await throttles.InsertAsync(throttle, ct);
+            else
+                await throttles.UpdateAsync(throttle, ct);
+
+            await securityLog.AddAsync(ESecurityEventType.StepUpFailed, false, user.Id, user.UserName.Value, "wrong password", ct);
+            if (locked && session.End(ESessionEndReason.RevokedByAdmin, now))
+                await sessions.UpdateAsync([session], ct);
+
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<int>();
+            return ServiceResults.Failure<int>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.PanelUserRejected,
+                new PasswordCurrentWrongException().Message);
+        }
+
+        if (throttle is not null)
+        {
+            throttle.Reset(now);
+            await throttles.UpdateAsync(throttle, ct);
+        }
+
+        session.MarkStepUp(validity, now);
+        await sessions.UpdateAsync([session], ct);
+        await securityLog.AddAsync(ESecurityEventType.StepUpSucceeded, true, user.Id, user.UserName.Value, null, ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<int>();
+        return ServiceResults.Success((int)validity.TotalSeconds);
     }
 
     /// <summary>

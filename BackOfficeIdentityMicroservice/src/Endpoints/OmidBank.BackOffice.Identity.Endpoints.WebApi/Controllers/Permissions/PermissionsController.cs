@@ -27,6 +27,7 @@ public class PermissionsController(ISender sender) : BackOfficeIdentityControlle
         Respond(await sender.Send(new CreatePermissionCommand(request), ct));
 
     [PanelAuthorize(PanelPermissionKeys.PermissionsWrite)]
+    [RequireStepUp]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdatePermissionRequest request, CancellationToken ct)
     {
@@ -40,6 +41,7 @@ public class PermissionsController(ISender sender) : BackOfficeIdentityControlle
         Respond(await sender.Send(new SetActivePermissionCommand(id, true), ct));
 
     [PanelAuthorize(PanelPermissionKeys.PermissionsWrite)]
+    [RequireStepUp]
     [HttpPost("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct) =>
         Respond(await sender.Send(new SetActivePermissionCommand(id, false), ct));

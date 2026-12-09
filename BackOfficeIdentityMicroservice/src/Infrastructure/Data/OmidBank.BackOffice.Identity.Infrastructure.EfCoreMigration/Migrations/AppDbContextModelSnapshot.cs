@@ -391,6 +391,9 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("StepUpUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)

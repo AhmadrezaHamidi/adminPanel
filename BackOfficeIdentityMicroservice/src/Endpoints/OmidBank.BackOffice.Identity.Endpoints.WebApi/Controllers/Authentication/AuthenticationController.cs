@@ -61,4 +61,10 @@ public class AuthenticationController(ISender sender) : BackOfficeIdentityContro
 
         return Respond(result);
     }
+
+    /// <summary>Step-up: the password again; sensitive admin actions then work for <c>Login:StepUpMinutes</c>. Returns the seconds.</summary>
+    [PanelAuthorize]
+    [HttpPost("step-up")]
+    public async Task<IActionResult> StepUp([FromBody] StepUpRequest request, CancellationToken ct) =>
+        Respond(await sender.Send(new StepUpCommand(request), ct));
 }

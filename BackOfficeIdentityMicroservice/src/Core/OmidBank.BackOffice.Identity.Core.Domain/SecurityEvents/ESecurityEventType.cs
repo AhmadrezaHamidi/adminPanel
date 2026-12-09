@@ -52,5 +52,11 @@ public enum ESecurityEventType : byte
     /// یک کار ادمین (ایجاد، ویرایش، فعال/غیرفعال، تغییر نقش و ...) مستقیم انجام شد یا رد شد؛ دلیل = متد، مسیر، کد
     /// HTTP و ورودی بدون رمز. انجام‌دهنده در ActorUserId است.
     /// </summary>
-    AdminAction = 15
+    AdminAction = 15,
+
+    /// <summary>(16 در PR محدودیت OTP استفاده شده است.) رمز step-up درست بود.</summary>
+    StepUpSucceeded = 17,
+
+    /// <summary>رمز step-up اشتباه بود یا کاربر قفل شده بود.</summary>
+    StepUpFailed = 18
 }

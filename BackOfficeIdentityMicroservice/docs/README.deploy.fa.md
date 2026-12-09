@@ -53,6 +53,7 @@
 | `Login:MaxSessions` | `1` | | نشست هم‌زمان هر کاربر. |
 | `Login:SessionLifetimeHours` | `2` | | عمر مطلق نشست از لحظهٔ ورود (فعال یا نه). کوکی‌ها Expires ندارند و با بستن مرورگر پاک می‌شوند. |
 | `Login:IdleTimeoutMinutes` | `15` | | `0` یعنی خاموش؛ خاموش نکنید. |
+| `Login:StepUpMinutes` | `5` | | مدت اعتبار step-up (رمز دوباره) برای کارهای حساس ادمین؛ `0` یعنی خاموش. |
 | `RateLimiting:LoginPerMinute` | `100` | | سقف داخل سرویس برای هر IP، پشت سقف Kong. |
 | `Password:MaxAgeDays` | `90` | | |
 | `Captcha:Length` / `Captcha:ExpireSeconds` | `5` / `120` | | |
