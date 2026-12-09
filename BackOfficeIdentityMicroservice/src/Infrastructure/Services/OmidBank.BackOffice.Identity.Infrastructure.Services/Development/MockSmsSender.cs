@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Domain.Common;
 
 namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Development;
 

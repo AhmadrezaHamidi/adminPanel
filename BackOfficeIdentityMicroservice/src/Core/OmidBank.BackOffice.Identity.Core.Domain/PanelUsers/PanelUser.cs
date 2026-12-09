@@ -244,6 +244,10 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
         if (MustChangePassword)
             TemporaryPasswordExpiresAt = now;
         ModifiedAt = now;
+
+        // Only a real change of the number is announced; a change of the national code alone is not.
+        if (oldMobile is not null && oldMobile != mobile)
+            _events.Raise(new MobileChanged(Id, now, oldMobile.Value));
     }
 
     /// <summary>تغییر نام کاربری؛ پنتست WSTG-AUTH-08: کاربر seed شده <c>admin</c> بعد از استقرار تغییر نام داده می‌شود.</summary>
