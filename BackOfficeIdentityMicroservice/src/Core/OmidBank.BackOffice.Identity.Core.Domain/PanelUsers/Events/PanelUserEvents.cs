@@ -16,3 +16,9 @@ public sealed record PasswordChanged(Guid PanelUserId, DateTime OccurredAt) : Pa
 
 /// <summary>The user's roles or groups changed (assign, join, renew, leave).</summary>
 public sealed record RolesChanged(Guid PanelUserId, DateTime OccurredAt) : PanelUserEvent(PanelUserId, OccurredAt);
+
+/// <summary>
+/// The mobile number changed. <paramref name="OldMobile"/> is the full previous number, kept only so the notice SMS can
+/// reach it; the event is never stored or logged as is.
+/// </summary>
+public sealed record MobileChanged(Guid PanelUserId, DateTime OccurredAt, string OldMobile) : PanelUserEvent(PanelUserId, OccurredAt);

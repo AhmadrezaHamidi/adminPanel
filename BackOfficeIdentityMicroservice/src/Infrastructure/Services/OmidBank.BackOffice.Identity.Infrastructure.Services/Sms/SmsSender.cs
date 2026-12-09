@@ -6,13 +6,19 @@ using OmidBank.BackOffice.Identity.Infrastructure.Services.Sms.Options;
 
 namespace OmidBank.BackOffice.Identity.Infrastructure.Services.Sms;
 
-/// <summary>Sends the login code. The code and the full number are never logged. Development uses MockSmsSender instead.</summary>
+/// <summary>Sends the login code and the temporary password. The code and the full number are never logged. Development uses MockSmsSender instead.</summary>
 public sealed class SmsSender(
     IHttpClientFactory httpClientFactory,
     IOptions<SmsOptions> options,
     ILogger<SmsSender> logger) : ISmsSender
 {
-    public async Task<bool> SendLoginCodeAsync(string mobile, string code, CancellationToken ct)
+    public Task<bool> SendLoginCodeAsync(string mobile, string code, CancellationToken ct) =>
+        SendAsync(mobile, string.Format(options.Value.LoginTemplate, code), ct);
+
+    public Task<bool> SendTemporaryPasswordAsync(string mobile, string password, CancellationToken ct) =>
+        SendAsync(mobile, string.Format(options.Value.TemporaryPasswordTemplate, password), ct);
+
+    private async Task<bool> SendAsync(string mobile, string message, CancellationToken ct)
     {
         try
         {
@@ -22,7 +28,7 @@ public sealed class SmsSender(
                 Content = JsonContent.Create(new
                 {
                     mobile,
-                    message = string.Format(options.Value.LoginTemplate, code)
+                    message
                 })
             };
             if (!string.IsNullOrEmpty(options.Value.ApiKey))

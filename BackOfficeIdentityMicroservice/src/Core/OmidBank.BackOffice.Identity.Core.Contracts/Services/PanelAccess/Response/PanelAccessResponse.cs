@@ -34,4 +34,7 @@ public sealed class PanelAccessResponse
     /// date, so the services' time zone does not matter.
     /// </summary>
     public int SessionExpiresInSeconds { get; set; }
+
+    /// <summary>Seconds the step-up stays valid; 0 = none, ask for the password before sensitive actions.</summary>
+    public int StepUpExpiresInSeconds { get; set; }
 }

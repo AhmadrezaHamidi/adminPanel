@@ -78,4 +78,10 @@ public class AuthenticationController(ISender sender) : BackOfficeIdentityContro
         Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
         return Respond(new Result<LoginResponse> { IsSuccess = false, StatusCode = result.StatusCode, Error = result.Error, TimestampUtc = result.TimestampUtc });
     }
+
+    /// <summary>Step-up: the password again; sensitive admin actions then work for <c>Login:StepUpMinutes</c>. Returns the seconds.</summary>
+    [PanelAuthorize]
+    [HttpPost("step-up")]
+    public async Task<IActionResult> StepUp([FromBody] StepUpRequest request, CancellationToken ct) =>
+        Respond(await sender.Send(new StepUpCommand(request), ct));
 }

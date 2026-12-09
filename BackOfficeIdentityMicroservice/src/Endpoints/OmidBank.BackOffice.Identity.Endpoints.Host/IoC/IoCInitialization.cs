@@ -2,6 +2,8 @@ using OmidBank.Common;
 using OmidBank.Common.Controllers.Attributes;
 using OmidBank.Common.Identity;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelSessions.Abstractions;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Login;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Sessions;
 using StackExchange.Redis;
 
@@ -46,6 +48,7 @@ public static class IoCInitialization
             options.ConnectionMultiplexerFactory = () => Task.FromResult(connection.Value);
         });
         services.AddSingleton<ISessionRevocationPublisher, RedisSessionRevocationPublisher>();
+        services.AddSingleton<ILoginSprayGuard, RedisLoginSprayGuard>();
     }
 
     /// <summary>

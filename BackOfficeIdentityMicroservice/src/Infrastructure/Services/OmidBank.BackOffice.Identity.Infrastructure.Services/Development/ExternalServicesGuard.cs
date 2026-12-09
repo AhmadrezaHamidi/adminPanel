@@ -46,6 +46,18 @@ public static class ExternalServicesGuard
         else if (string.Equals(environmentName, ProductionEnvironment, StringComparison.OrdinalIgnoreCase))
             problems.Add("PanelUsers:ShahkarEnabled is false; Production must check mobile and national code with Shahkar.");
 
+        // Login review item 1: the panel only from the bank's networks / VPN, checked in the service too.
+        var networks = configuration.GetSection("IpRestriction:AllowedNetworks").Get<string[]>() ?? [];
+        if (networks.All(string.IsNullOrWhiteSpace))
+            problems.Add("IpRestriction:AllowedNetworks is empty; list the bank's networks and the VPN pool (CIDR).");
+        foreach (var network in networks.Where(n => !string.IsNullOrWhiteSpace(n)))
+        {
+            if (!System.Net.IPNetwork.TryParse(network.Trim(), out var parsed))
+                problems.Add($"IpRestriction:AllowedNetworks has '{network}', which is not a CIDR such as 10.10.0.0/16.");
+            else if (parsed.PrefixLength == 0)
+                problems.Add($"IpRestriction:AllowedNetworks has '{network}', which allows every address.");
+        }
+
         // Old switch for the fixed code 123456; now only Development has it (DevelopmentMocks).
         if (configuration.GetValue<bool>("Otp:TestMode"))
             problems.Add("Otp:TestMode is true; the fixed login code exists only in Development.");

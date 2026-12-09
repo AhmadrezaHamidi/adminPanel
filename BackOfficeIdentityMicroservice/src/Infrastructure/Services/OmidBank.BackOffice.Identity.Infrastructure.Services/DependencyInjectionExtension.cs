@@ -7,6 +7,7 @@ using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractio
 using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Captcha.Options;
+using OmidBank.BackOffice.Identity.Infrastructure.Services.Login;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Otp;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelSessions.Abstractions;
 using OmidBank.BackOffice.Identity.Infrastructure.Services.Passwords;
@@ -42,6 +43,8 @@ public static class DependencyInjectionExtension
         services.AddScoped<ICaptchaIssuer, CaptchaIssuer>();
         // TryAdd: اگر Host با ConnectionStrings:Redis نسخهٔ Redis را قبلاً ثبت کرده باشد، همان می‌ماند.
         services.TryAddSingleton<ISessionRevocationPublisher, NoSessionRevocationPublisher>();
+        services.TryAddSingleton<ILoginSprayGuard, InMemoryLoginSprayGuard>();
+        services.TryAddSingleton(TimeProvider.System);
 
         services.AddProviderClient(SmsOptions.HttpClientName,
             config[$"{SmsOptions.SectionName}:BaseUrl"], config.GetValue($"{SmsOptions.SectionName}:TimeoutSeconds", 10));

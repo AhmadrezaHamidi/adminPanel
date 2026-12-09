@@ -16,5 +16,8 @@ public class SmsOptions
     /// <summary>{0} is the code.</summary>
     public string LoginTemplate { get; set; } = "کد ورود پنل: {0}";
 
+    /// <summary>{0} is the temporary password.</summary>
+    public string TemporaryPasswordTemplate { get; set; } = "رمز موقت پنل: {0}\nبا اولین ورود آن را تغییر دهید.";
+
     public int TimeoutSeconds { get; set; } = 10;
 }

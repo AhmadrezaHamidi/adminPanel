@@ -48,6 +48,7 @@ public sealed class Authenticator(BackOfficeIdentityApiFactory factory)
         client ??= factory.NewClient();
         var step = (await LoginAsync(client, userName, password)).ShouldSucceed();
         step.MustChangePassword.Should().BeFalse();
+        client.Password = password;
         return await FinishAsync(client, step.OtpTracker!.Value);
     }
 
@@ -58,11 +59,9 @@ public sealed class Authenticator(BackOfficeIdentityApiFactory factory)
         client ??= factory.NewClient();
         var step = (await LoginAsync(client, userName, temporaryPassword)).ShouldSucceed();
         step.MustChangePassword.Should().BeTrue();
-        var code = (await VerifyOtpAsync(client, step.OtpTracker!.Value)).ShouldSucceed();
-        code.MustChangePassword.Should().BeTrue("the right code of a temporary password only unlocks the password change");
-        var answer = await ChangeTemporaryPasswordAsync(client, step.OtpTracker.Value, newPassword);
-        answer.ShouldSucceed();
-        return client.Remember(answer.Headers);
+        (await ChangeTemporaryPasswordAsync(client, step.OtpTracker!.Value, newPassword)).ShouldSucceed();
+        client.Password = newPassword;
+        return await FinishAsync(client, step.OtpTracker.Value);
     }
 
     private async Task<ApiClient> FinishAsync(ApiClient client, Guid tracker)
