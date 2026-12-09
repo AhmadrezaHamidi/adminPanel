@@ -120,7 +120,17 @@ plugins:
           - "Strict-Transport-Security:max-age=31536000; includeSubDomains"
           - "Content-Security-Policy:default-src 'none'; frame-ancestors 'none'"
           - "Cache-Control:no-store"
-  # Optional: allow only the bank's networks (uncomment and fill in on stage/prod).
-  # - name: ip-restriction
-  #   config:
-  #     allow: [10.0.0.0/8]
+  # Login review item 1: the panel only from the bank's networks / VPN. The default is private addresses only, so
+  # the public internet is refused even if nobody edits this file; on stage/prod replace the list with the real
+  # ranges of the branches, head office and VPN pool (docs/README.deploy.fa.md section 8). Behind nginx, Kong must
+  # see the real client IP (KONG_TRUSTED_IPS + KONG_REAL_IP_HEADER), otherwise it only sees nginx and allows all.
+  # The services check the same list again (IpRestriction:AllowedNetworks).
+  - name: ip-restriction
+    config:
+      allow:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+        - 127.0.0.1/32
+      status: 403
+      message: "Access denied"

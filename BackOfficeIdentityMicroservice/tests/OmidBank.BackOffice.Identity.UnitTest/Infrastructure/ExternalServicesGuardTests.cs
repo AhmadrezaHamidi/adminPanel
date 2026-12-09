@@ -13,7 +13,8 @@ public class ExternalServicesGuardTests
         ["ConnectionStrings:DefaultConnection"] = "Server=sql;Database=OmidBank.AdminPanel",
         ["ConnectionStrings:Redis"] = "redis:6379",
         ["Sms:BaseUrl"] = "https://sms.internal",
-        ["Shahkar:BaseUrl"] = "https://shahkar.internal"
+        ["Shahkar:BaseUrl"] = "https://shahkar.internal",
+        ["IpRestriction:AllowedNetworks:0"] = "10.10.0.0/16"
     };
 
     private static IConfiguration Config(Dictionary<string, string?> values) =>
@@ -34,10 +35,11 @@ public class ExternalServicesGuardTests
     [InlineData("ConnectionStrings:Redis")]
     [InlineData("Sms:BaseUrl")]
     [InlineData("Shahkar:BaseUrl")]
+    [InlineData("IpRestriction:AllowedNetworks")]
     public void Missing_required_key_is_refused(string key)
     {
         var values = Ready();
-        values[key] = "";
+        values[key.StartsWith("IpRestriction") ? key + ":0" : key] = "";
 
         ExternalServicesGuard.Problems(Config(values), "Staging").Should().ContainSingle().Which.Should().Contain(key);
     }
@@ -83,5 +85,18 @@ public class ExternalServicesGuardTests
 
         act.Should().Throw<InvalidOperationException>()
             .Which.Message.Should().Contain("Sms:BaseUrl").And.Contain("ConnectionStrings:Redis").And.Contain("Otp:TestMode");
+    }
+
+    [Theory]
+    [InlineData("10.10.0.0/33")]
+    [InlineData("not-a-network")]
+    [InlineData("0.0.0.0/0")]
+    public void Bad_or_open_allowed_network_is_refused(string network)
+    {
+        var values = Ready();
+        values["IpRestriction:AllowedNetworks:0"] = network;
+
+        ExternalServicesGuard.Problems(Config(values), "Production").Should().ContainSingle()
+            .Which.Should().Contain(network);
     }
 }
