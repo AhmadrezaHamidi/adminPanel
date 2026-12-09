@@ -51,7 +51,7 @@
 | `ForwardedHeaders:KnownNetworks:0` | CIDR شبکهٔ Kong، مثلاً `172.28.0.0/16` | | بدون آن همه کاربران IP کونگ را دارند و throttle و لاگ امنیتی IP واقعی را نمی‌بینند. |
 | `Cors:Origins` | خالی | | پشت Kong، CORS فقط کار Kong است. |
 | `Login:MaxSessions` | `1` | | نشست هم‌زمان هر کاربر. |
-| `Login:SessionLifetimeHours` | پیشنهاد `8` تا `12` (الان `24`) | | عمر مطلق نشست. |
+| `Login:SessionLifetimeHours` | `2` | | عمر مطلق نشست از لحظهٔ ورود (فعال یا نه). کوکی‌ها Expires ندارند و با بستن مرورگر پاک می‌شوند. |
 | `Login:IdleTimeoutMinutes` | `15` | | `0` یعنی خاموش؛ خاموش نکنید. |
 | `RateLimiting:LoginPerMinute` | `100` | | سقف داخل سرویس برای هر IP، پشت سقف Kong. |
 | `Password:MaxAgeDays` | `90` | | |

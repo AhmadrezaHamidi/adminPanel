@@ -31,8 +31,8 @@ public class AuthenticationController(ISender sender) : BackOfficeIdentityContro
     public async Task<IActionResult> LoginOtp([FromBody] LoginOtpRequest request, CancellationToken ct)
     {
         var result = await sender.Send(new LoginOtpCommand(request), ct);
-        if (result is { IsSuccess: true, Data.SessionId: not null, Data.SessionExpiresAt: not null })
-            PanelSessionCookies.Write(Response, result.Data.SessionId, result.Data.SessionExpiresAt.Value);
+        if (result is { IsSuccess: true, Data.SessionId: not null })
+            PanelSessionCookies.Write(Response, result.Data.SessionId);
 
         return Respond(result);
     }

@@ -122,7 +122,8 @@ public class PanelAccessService(
             Keys = user.MustChangePassword
                 ? []
                 : keys.Select(key => key.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-            MustChangePassword = user.MustChangePassword
+            MustChangePassword = user.MustChangePassword,
+            SessionExpiresInSeconds = (int)Math.Max(0, (session.ExpiresAt - now).TotalSeconds)
         });
     }
 

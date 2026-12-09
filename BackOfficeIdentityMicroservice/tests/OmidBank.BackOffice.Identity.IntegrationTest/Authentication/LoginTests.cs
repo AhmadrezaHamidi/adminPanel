@@ -67,6 +67,8 @@ public class LoginTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
         cookies.Should().ContainSingle(cookie => cookie.StartsWith(PanelSessionCookies.CsrfName + "="))
             .Which.Should().ContainAll("secure", "samesite=strict", "path=/").And.NotContain("httponly");
         cookies.Should().NotContain(cookie => cookie.Contains("domain=", StringComparison.OrdinalIgnoreCase), "__Host- cookies have no Domain");
+        cookies.Should().NotContain(cookie => cookie.Contains("expires=", StringComparison.OrdinalIgnoreCase)
+            || cookie.Contains("max-age=", StringComparison.OrdinalIgnoreCase), "browser-session cookies: closing the browser drops them");
         (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldSucceed().UserId.Should().Be(user.Id);
     }
 

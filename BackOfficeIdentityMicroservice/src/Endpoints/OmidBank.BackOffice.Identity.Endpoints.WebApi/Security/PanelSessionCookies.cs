@@ -13,6 +13,8 @@ namespace OmidBank.BackOffice.Identity.Endpoints.WebApi.Security;
 /// <item><see cref="CsrfName"/>: random, readable by the frontend, which sends it back in <see cref="CsrfHeader"/> on
 /// every POST/PUT/PATCH/DELETE (double submit, WSTG-SESS-05). Another site can neither read it nor set the header.</item>
 /// </list>
+/// Both are browser-session cookies (no Expires/Max-Age): closing the browser drops them. How long a session lasts is
+/// decided on the server only (PanelSession.ExpiresAt from Login:SessionLifetimeHours, and Login:IdleTimeoutMinutes).
 /// The same names are used by OmidBank.BackOffice.Identity.Client in the other services.
 /// </summary>
 public static class PanelSessionCookies
@@ -22,17 +24,16 @@ public static class PanelSessionCookies
     public const string CsrfName = "__Host-AdminPanel.Csrf";
     public const string CsrfHeader = "X-CSRF-Token";
 
-    public static void Write(HttpResponse response, string sessionId, DateTime expiresAt)
+    public static void Write(HttpResponse response, string sessionId)
     {
-        var expires = new DateTimeOffset(expiresAt);
-        response.Cookies.Append(SessionName, sessionId, Options(httpOnly: true, expires));
-        response.Cookies.Append(CsrfName, Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32)), Options(httpOnly: false, expires));
+        response.Cookies.Append(SessionName, sessionId, Options(httpOnly: true));
+        response.Cookies.Append(CsrfName, Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32)), Options(httpOnly: false));
     }
 
     public static void Clear(HttpResponse response)
     {
-        response.Cookies.Delete(SessionName, Options(httpOnly: true, null));
-        response.Cookies.Delete(CsrfName, Options(httpOnly: false, null));
+        response.Cookies.Delete(SessionName, Options(httpOnly: true));
+        response.Cookies.Delete(CsrfName, Options(httpOnly: false));
     }
 
     public static string? ReadSessionId(HttpRequest request) =>
@@ -51,13 +52,12 @@ public static class PanelSessionCookies
         return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(header), Encoding.UTF8.GetBytes(cookie));
     }
 
-    private static CookieOptions Options(bool httpOnly, DateTimeOffset? expires) => new()
+    private static CookieOptions Options(bool httpOnly) => new()
     {
         HttpOnly = httpOnly,
         Secure = true,
         SameSite = SameSiteMode.Strict,
         Path = "/",
-        Expires = expires,
         IsEssential = true
     };
 }

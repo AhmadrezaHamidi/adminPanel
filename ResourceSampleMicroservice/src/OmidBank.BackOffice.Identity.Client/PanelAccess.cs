@@ -10,7 +10,8 @@ public enum PanelScope
 
 /// <summary>
 /// پاسخ BackOfficeIdentity برای GET api/v1/panel-access/me (فقط فیلدهایی که سرویس‌ها لازم دارند).
-/// <see cref="Keys"/> وقتی <see cref="MustChangePassword"/> است خالی است.
+/// <see cref="Keys"/> وقتی <see cref="MustChangePassword"/> است خالی است. <see cref="SessionExpiresInSeconds"/>: چند ثانیه تا
+/// پایان مطلق نشست (Login:SessionLifetimeHours)؛ کش بعد از آن این جواب را به کار نمی‌برد. <c>null</c> = نسخهٔ قدیمی BackOfficeIdentity.
 /// </summary>
 public sealed record PanelAccess(
     Guid UserId,
@@ -21,7 +22,8 @@ public sealed record PanelAccess(
     PanelScope ScopeType,
     string? ScopeId,
     IReadOnlyList<string> Keys,
-    bool MustChangePassword);
+    bool MustChangePassword,
+    int? SessionExpiresInSeconds = null);
 
 /// <summary>
 /// آنچه در کش می‌ماند: یا دسترسی، یا «رد شد» (نشست بسته یا نامعتبر در BackOfficeIdentity). <see cref="CreatedAt"/> برای

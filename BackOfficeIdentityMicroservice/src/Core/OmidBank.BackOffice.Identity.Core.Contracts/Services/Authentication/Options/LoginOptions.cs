@@ -7,7 +7,11 @@ public sealed class LoginOptions
     /// <summary>Pentest WSTG-SESS-09: concurrent sessions per user; a new login ends the oldest.</summary>
     public int MaxSessions { get; set; } = 1;
 
-    public int SessionLifetimeHours { get; set; } = 24;
+    /// <summary>
+    /// Absolute session lifetime (PanelSession.ExpiresAt), counted from login, idle or not. The session cookies have no
+    /// Expires/Max-Age (closing the browser drops them); this is the server-side end.
+    /// </summary>
+    public int SessionLifetimeHours { get; set; } = 2;
 
     public TimeSpan SessionLifetime => TimeSpan.FromHours(SessionLifetimeHours);
 
