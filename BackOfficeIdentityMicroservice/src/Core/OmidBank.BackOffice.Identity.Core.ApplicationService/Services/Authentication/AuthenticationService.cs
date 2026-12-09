@@ -84,7 +84,8 @@ public class AuthenticationService(
 
         // The hash check runs for an unknown name too, so the answer time does not tell which names exist.
         var passwordRight = hasher.Verify(request.Password, user?.PasswordHash);
-        if (user is null || !passwordRight || !user.IsActive)
+        var temporaryExpired = user?.IsTemporaryPasswordExpired(now) == true;
+        if (user is null || !passwordRight || temporaryExpired || !user.IsActive)
         {
             var isNew = throttle is null;
             throttle ??= LoginThrottle.Start(throttleKey, now);
@@ -94,7 +95,8 @@ public class AuthenticationService(
             else
                 await throttles.UpdateAsync(throttle, ct);
 
-            var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password" : "inactive user";
+            var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password"
+                : temporaryExpired ? "temporary password expired" : "inactive user";
             // Domain fix 12 (pentest LOG-04): people sometimes type the password into the user name field, so a
             // name that matches no user is stored masked.
             var loggedName = user is null ? MaskUnknownUserName(request.UserName) : user.UserName.Value;

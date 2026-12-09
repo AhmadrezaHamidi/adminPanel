@@ -49,7 +49,7 @@ public class PanelUserEscalationTests
 
         _admin = UserWith("qa.admin", "0013542419", "09121111111", _adminRole);
         _service = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), _roles, _revoker,
-            Substitute.For<IIdentityVerifier>(), Make.Hasher, Substitute.For<ISecurityEventLog>(),
+            Substitute.For<IIdentityVerifier>(), Make.Hasher, Make.Sms(), Substitute.For<ISecurityEventLog>(),
             Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
             Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),
@@ -173,7 +173,7 @@ public class PanelUserEscalationTests
     {
         var super = Super();
         var service = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), _roles, _revoker,
-            Substitute.For<IIdentityVerifier>(), Make.Hasher, Substitute.For<ISecurityEventLog>(),
+            Substitute.For<IIdentityVerifier>(), Make.Hasher, Make.Sms(), Substitute.For<ISecurityEventLog>(),
             Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
             Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),

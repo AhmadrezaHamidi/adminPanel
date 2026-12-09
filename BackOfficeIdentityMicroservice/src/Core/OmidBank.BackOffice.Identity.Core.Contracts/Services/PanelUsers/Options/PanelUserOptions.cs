@@ -6,4 +6,9 @@ public sealed class PanelUserOptions
 
     /// <summary>Off only in local development, where Shahkar is not reachable.</summary>
     public bool ShahkarEnabled { get; set; } = true;
+
+    /// <summary>Hours a temporary password (admin reset or new user) stays valid. 0 = never expires.</summary>
+    public int TemporaryPasswordHours { get; set; } = 48;
+
+    public TimeSpan? TemporaryPasswordLifetime => TemporaryPasswordHours > 0 ? TimeSpan.FromHours(TemporaryPasswordHours) : null;
 }

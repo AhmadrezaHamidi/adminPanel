@@ -46,6 +46,7 @@
 | `Sms:ApiKey` | secret | | در هدر `X-Api-Key` فرستاده می‌شود. |
 | `Sms:LoginTemplate` | پیش‌فرض `کد ورود پنل: {0}` | | پیشنهاد: «… این کد را به هیچ‌کس ندهید». |
 | `PanelUsers:ShahkarEnabled` | `true` | Production: باید `true` | Stage می‌تواند `false` باشد اگر به شاهکار دسترسی ندارد. |
+| `PanelUsers:TemporaryPasswordHours` | `48` | | رمز موقت (ریست ادمین یا کاربر تازه) بعد از این مدت کار نمی‌کند؛ `0` = بدون انقضا. رمز را سرور می‌سازد و پیامک می‌کند (`Sms:TemporaryPasswordTemplate`). |
 | `Shahkar:BaseUrl` | آدرس API شاهکار | اجباری وقتی شاهکار روشن است | |
 | `Shahkar:MatchPath` / `Shahkar:ApiKey` | پیش‌فرض `/api/shahkar/match` / secret | | |
 | `ForwardedHeaders:KnownNetworks:0` | CIDR شبکهٔ Kong، مثلاً `172.28.0.0/16` | | بدون آن همه کاربران IP کونگ را دارند و throttle و لاگ امنیتی IP واقعی را نمی‌بینند. |
