@@ -84,14 +84,14 @@ function Login() {
     $r = Call POST "$admin/authentication/login" @{ userName = $UserName; password = $Password; captchaToken = $cap.body.data.token; captchaValue = $value }
     if ($r.status -ne 200) { throw "login failed: $($r.status) $($r.error)" }
     $tracker = $r.body.data.otpTracker
-    if ($r.body.data.mustChangePassword) {
-        if (-not $NewPassword) { $NewPassword = Read-Host "New password" }
-        $c = Call POST "$admin/authentication/login/change-password" @{ otpTracker = $tracker; newPassword = $NewPassword }
-        if ($c.status -ne 200) { throw "change-password failed: $($c.status) $($c.error)" }
-        if ($c.body.data.otpTracker) { $tracker = $c.body.data.otpTracker }
-    }
     $o = Call POST "$admin/authentication/login/otp" @{ otpTracker = $tracker; code = $OtpCode }
     if ($o.status -ne 200) { throw "otp failed: $($o.status) $($o.error)" }
+    # رمز موقت: بعد از کد درست، همان otpTracker با رمز جدید به login/change-password می‌رود و نشست همان‌جا باز می‌شود.
+    if ($o.body.data.mustChangePassword) {
+        if (-not $NewPassword) { $NewPassword = Read-Host "New password" }
+        $o = Call POST "$admin/authentication/login/change-password" @{ otpTracker = $tracker; newPassword = $NewPassword }
+        if ($o.status -ne 200) { throw "change-password failed: $($o.status) $($o.error)" }
+    }
     return [pscustomobject]@{
         sid  = (CookieValue $o.cookies "__Host-AdminPanel.Sid")
         csrf = (CookieValue $o.cookies "__Host-AdminPanel.Csrf")

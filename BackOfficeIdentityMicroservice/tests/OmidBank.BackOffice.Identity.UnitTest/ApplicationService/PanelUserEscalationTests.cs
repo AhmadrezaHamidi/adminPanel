@@ -16,6 +16,7 @@ using OmidBank.BackOffice.Identity.Core.Domain.Common;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Domain.Roles;
+using OmidBank.BackOffice.Identity.Core.Domain.SecurityEvents;
 using OmidBank.BackOffice.Identity.Core.DomainService.Policies;
 using OmidBank.BackOffice.Identity.UnitTest.TestData;
 
@@ -30,6 +31,7 @@ public class PanelUserEscalationTests
     private readonly IPanelUsersCommandRepository _users = Substitute.For<IPanelUsersCommandRepository>();
     private readonly IRolesCommandRepository _roles = Substitute.For<IRolesCommandRepository>();
     private readonly IPanelSessionRevoker _revoker = Substitute.For<IPanelSessionRevoker>();
+    private readonly ISecurityEventLog _securityLog = Substitute.For<ISecurityEventLog>();
     private readonly IPermissionsQueryRepository _permissionsQuery = Substitute.For<IPermissionsQueryRepository>();
     private readonly Dictionary<Guid, Role> _stored = [];
     private readonly Dictionary<Guid, string[]> _keys = [];
@@ -50,7 +52,7 @@ public class PanelUserEscalationTests
 
         _admin = UserWith("qa.admin", "0013542419", "09121111111", _adminRole);
         _service = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), _roles, _revoker,
-            Substitute.For<IIdentityVerifier>(), Make.Hasher, Substitute.For<ISecurityEventLog>(),
+            Substitute.For<IIdentityVerifier>(), Make.Hasher, Make.Sms(), Substitute.For<ISecurityEventLog>(),
             Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
             Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),
@@ -170,11 +172,39 @@ public class PanelUserEscalationTests
     }
 
     [Fact]
+    public async Task changing_a_users_mobile_logs_the_masked_old_and_new_numbers()
+    {
+        var user = UserWith("qa.mobile", "0499370899", "09126666666", _adminRole);
+
+        (await _service.Update(new UpdatePanelUserRequest
+        {
+            Id = user.Id, NationalCode = "0499370899", MobileNumber = "09127777777"
+        }, CancellationToken.None)).IsSuccess.Should().BeTrue();
+
+        await _securityLog.Received(1).AddAsync(ESecurityEventType.MobileChanged, true, user.Id, "qa.mobile",
+            "***6666 -> ***7777", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task changing_only_the_national_code_logs_no_mobile_event()
+    {
+        var user = UserWith("qa.code", "0499370899", "09126666666", _adminRole);
+
+        (await _service.Update(new UpdatePanelUserRequest
+        {
+            Id = user.Id, NationalCode = "0013542419", MobileNumber = "09126666666"
+        }, CancellationToken.None)).IsSuccess.Should().BeTrue();
+
+        await _securityLog.DidNotReceive().AddAsync(ESecurityEventType.MobileChanged, Arg.Any<bool>(),
+            Arg.Any<Guid?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task a_superadmin_may_still_manage_another_superadmin()
     {
         var super = Super();
         var service = new PanelUserService(_users, Substitute.For<IPanelUsersQueryRepository>(), _roles, _revoker,
-            Substitute.For<IIdentityVerifier>(), Make.Hasher, Substitute.For<ISecurityEventLog>(),
+            Substitute.For<IIdentityVerifier>(), Make.Hasher, Make.Sms(), Substitute.For<ISecurityEventLog>(),
             Options.Create(new PanelUserOptions { ShahkarEnabled = false }), Substitute.For<IUnitOfWork>(),
             new FixedTimeProvider(Make.Now.AddMinutes(10)), new SegregationOfDutiesPolicy<Guid>([]),
             Substitute.For<IApplicationsCommandRepository>(), Substitute.For<IBranchesCommandRepository>(),

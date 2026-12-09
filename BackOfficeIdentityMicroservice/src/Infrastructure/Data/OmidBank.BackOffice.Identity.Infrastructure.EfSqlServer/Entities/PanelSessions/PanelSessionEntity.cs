@@ -11,6 +11,7 @@ public class PanelSessionEntity : IHasBusinessId
     public DateTime StartedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
     public DateTime LastSeenAt { get; set; }
+    public DateTime? StepUpUntil { get; set; }
     public int Status { get; set; }
     public DateTime? EndedAt { get; set; }
     public int? EndReason { get; set; }

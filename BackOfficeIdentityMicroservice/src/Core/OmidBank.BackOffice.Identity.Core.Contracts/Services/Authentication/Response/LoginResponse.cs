@@ -1,9 +1,10 @@
 namespace OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Response;
 
 /// <summary>
-/// One shape for every login step. Password step: <see cref="OtpTracker"/>, and either the code was sent
-/// (<see cref="OtpExpireTime"/>) or <see cref="MustChangePassword"/> asks for LoginChangePassword first.
-/// Code step: the session starts; <see cref="SessionId"/> goes into the HttpOnly cookie only, never into the body.
+/// One shape for every login step. Password step: <see cref="OtpTracker"/> and the code was sent
+/// (<see cref="OtpExpireTime"/>); <see cref="MustChangePassword"/> tells in advance that a new password follows the code.
+/// Code step: the session starts, or, with <see cref="MustChangePassword"/>, LoginChangePassword (same tracker) comes
+/// next and starts it. <see cref="SessionId"/> goes into the HttpOnly cookie only, never into the body.
 /// </summary>
 public sealed class LoginResponse
 {

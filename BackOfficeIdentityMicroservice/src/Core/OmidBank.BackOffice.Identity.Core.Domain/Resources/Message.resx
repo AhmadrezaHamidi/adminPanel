@@ -139,8 +139,8 @@
   <data name="LoginChallengeExpiredException" xml:space="preserve">
     <value>زمان ورود تمام شده؛ دوباره وارد شوید.</value>
   </data>
-  <data name="LoginPasswordChangeRequiredException" xml:space="preserve">
-    <value>ابتدا رمز عبور را تغییر دهید.</value>
+  <data name="LoginOtpRequiredException" xml:space="preserve">
+    <value>ابتدا کد پیامکی را وارد کنید؛ بعد رمز عبور را تغییر دهید.</value>
   </data>
   <data name="OtpResendTooSoonException" xml:space="preserve">
     <value>کد قبلی تازه ارسال شده؛ {0} ثانیهٔ دیگر دوباره امتحان کنید.</value>

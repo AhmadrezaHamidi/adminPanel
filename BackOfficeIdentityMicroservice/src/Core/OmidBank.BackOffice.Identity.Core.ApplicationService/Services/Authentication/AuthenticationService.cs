@@ -21,6 +21,7 @@ using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles;
 using OmidBank.BackOffice.Identity.Core.Domain.LoginThrottles.Exceptions;
+using OmidBank.BackOffice.Identity.Core.Domain.PanelUsers.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.OtpThrottles;
 using OmidBank.BackOffice.Identity.Core.Domain.OtpThrottles.Exceptions;
 using OmidBank.BackOffice.Identity.Core.Domain.PanelSessions;
@@ -34,12 +35,15 @@ namespace OmidBank.BackOffice.Identity.Core.ApplicationService.Services.Authenti
 
 /// <summary>
 /// Panel login. Step 1 <see cref="Login"/>: throttle (AUTH-01), captcha (AUTH-02), password (bcrypt, CRYP-03) →
-/// a <see cref="LoginChallenge"/>. A temporary password (AUTH-03) is changed on the challenge with
-/// <see cref="ChangeTemporaryPassword"/>. Step 2 <see cref="VerifyOtp"/>: the SMS code (AUTH-06) → a session
-/// (SESS-07 device, SESS-09 concurrent limit) and its session id (cookie only). Every step writes a security event (LOG-02).
+/// a <see cref="LoginChallenge"/> and the SMS code. Step 2 <see cref="VerifyOtp"/>: the SMS code (AUTH-06) → a session
+/// (SESS-07 device, SESS-09 concurrent limit) and its session id (cookie only). A temporary or expired password
+/// (AUTH-03) is changed only after the right code (login review item 3: knowing the password is not enough to set a new
+/// one without the user's phone): <see cref="VerifyOtp"/> then answers MustChangePassword without a session, and
+/// <see cref="ChangeTemporaryPassword"/> changes it on the same challenge and opens the session.
+/// Every step writes a security event (LOG-02).
 /// <para>
 /// Per user, across challenges (<see cref="OtpThrottle"/>): too many wrong codes lock the SMS step for a while, even
-/// with the right password, and the login SMS per day are capped. Only a full login (right code) resets them.
+/// with the right password, and the login SMS per day are capped. Only a full login (a session opened) resets them.
 /// </para>
 /// </summary>
 public class AuthenticationService(
@@ -50,6 +54,7 @@ public class AuthenticationService(
     IPanelSessionPolicy sessionPolicy,
     IPanelSessionRevoker sessionRevoker,
     ICaptchaValidator captcha,
+    ILoginSprayGuard sprayGuard,
     ISmsSender sms,
     IOtpCodeGenerator otpCodes,
     ISessionIdIssuer sessionIds,
@@ -71,6 +76,15 @@ public class AuthenticationService(
             return ServiceResults.Failure<LoginResponse>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.CaptchaInvalid,
                 BackOfficeIdentityErrorMessages.CaptchaInvalid);
 
+        // Password spraying: one IP that failed for many different user names is stopped before any password is tried.
+        if (await sprayGuard.IsLockedAsync(requestContext.IpAddress, ct))
+        {
+            await securityLog.WriteNowAsync(ESecurityEventType.IpLocked, false, null, MaskUnknownUserName(request.UserName),
+                "many different user names failed from this IP", ct);
+            return ServiceResults.Failure<LoginResponse>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled,
+                "تلاش ناموفق از این آدرس زیاد بود؛ چند دقیقهٔ دیگر دوباره امتحان کنید.");
+        }
+
         var throttleKey = LoginThrottle.Normalize(request.UserName);
         var throttle = await throttles.RetrieveAsync(throttleKey, ct);
         try
@@ -86,7 +100,8 @@ public class AuthenticationService(
 
         // The hash check runs for an unknown name too, so the answer time does not tell which names exist.
         var passwordRight = hasher.Verify(request.Password, user?.PasswordHash);
-        if (user is null || !passwordRight || !user.IsActive)
+        var temporaryExpired = user?.IsTemporaryPasswordExpired(now) == true;
+        if (user is null || !passwordRight || temporaryExpired || !user.IsActive)
         {
             var isNew = throttle is null;
             throttle ??= LoginThrottle.Start(throttleKey, now);
@@ -96,11 +111,13 @@ public class AuthenticationService(
             else
                 await throttles.UpdateAsync(throttle, ct);
 
-            var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password" : "inactive user";
+            var reason = user is null ? "unknown user name" : !passwordRight ? "wrong password"
+                : temporaryExpired ? "temporary password expired" : "inactive user";
             // Domain fix 12 (pentest LOG-04): people sometimes type the password into the user name field, so a
             // name that matches no user is stored masked.
             var loggedName = user is null ? MaskUnknownUserName(request.UserName) : user.UserName.Value;
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user?.Id, loggedName, reason, ct);
+            await sprayGuard.RecordFailureAsync(requestContext.IpAddress, throttleKey, ct);
             if (locked)
                 await securityLog.AddAsync(ESecurityEventType.UserLocked, false, user?.Id, loggedName,
                     $"{throttle.FailedCount} wrong passwords", ct);
@@ -127,7 +144,8 @@ public class AuthenticationService(
 
         var device = Device();
         var challenge = LoginChallenge.Open(user, device, now);
-        if (challenge.CanSendCode && await SendCodeAsync(challenge, otp, device, now, ct) is { } notSent)
+        // The code goes out for every user, a temporary password too: the password change comes after the code.
+        if (await SendCodeAsync(challenge, otp, device, now, ct) is { } notSent)
             return notSent;
 
         await challenges.InsertAsync(challenge, ct);
@@ -136,6 +154,11 @@ public class AuthenticationService(
         return ServiceResults.Success(StepResponse(challenge));
     }
 
+    /// <summary>
+    /// Only after <see cref="VerifyOtp"/> took the right code and answered MustChangePassword: replaces the temporary or
+    /// expired password, ends the user's other sessions and opens this one. Without the code it is refused
+    /// (<see cref="LoginOtpRequiredException"/>).
+    /// </summary>
     public async Task<Result<LoginResponse>> ChangeTemporaryPassword(LoginChangePasswordRequest request, CancellationToken ct)
     {
         var now = Now();
@@ -144,12 +167,21 @@ public class AuthenticationService(
         if (challenge is null || user is null)
             return ChallengeExpired();
 
+        // Read again after the code step: the user may have been deactivated since.
+        if (!user.IsActive)
+        {
+            await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, user.Id, user.UserName.Value,
+                "user changed during login", ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
+            return LoginFailed();
+        }
+
         var device = Device();
         try
         {
-            challenge.EnsureOpenFrom(device, now);
-            user.ReplaceTemporaryPassword(PlainPassword.Of(request.NewPassword), hasher, now);
             challenge.MarkPasswordChanged(device, now);
+            user.ReplaceTemporaryPassword(PlainPassword.Of(request.NewPassword), hasher, now);
         }
         catch (BusinessException exception)
         {
@@ -158,18 +190,17 @@ public class AuthenticationService(
             return ServiceResults.Failed<LoginResponse>(exception, BackOfficeIdentityErrorCodes.LoginRejected);
         }
 
-        if (await SendCodeAsync(challenge, await OtpThrottleOf(user.Id, now, ct), device, now, ct) is { } notSent)
-            return notSent;
-
         await users.UpdateAsync(user, ct);
         await challenges.UpdateAsync(challenge, ct);
         await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordChanged, now, ct);
         await securityLog.AddAsync(ESecurityEventType.PasswordChanged, true, user.Id, user.UserName.Value,
             "temporary password replaced at login", ct);
+        // Saved before the session opens: the PasswordChanged event handler (EndSessionsOnPanelUserChange) ends every
+        // session of the user when this save runs, so the new session must come after it. Every earlier session is ended
+        // by now, so none counts against Login:MaxSessions.
         if (!await TrySaveAsync(ct))
             return ServiceResults.Conflict<LoginResponse>();
-        await notifier.PasswordChangedAsync(user, ct);
-        return ServiceResults.Success(StepResponse(challenge));
+        return await OpenSessionAsync(user, [], device, now, ct);
     }
 
     public async Task<Result<LoginResponse>> VerifyOtp(LoginOtpRequest request, CancellationToken ct)
@@ -196,7 +227,7 @@ public class AuthenticationService(
         }
 
         await challenges.UpdateAsync(challenge, ct);
-        if (verification != ELoginChallengeVerification.Verified)
+        if (verification is ELoginChallengeVerification.Wrong or ELoginChallengeVerification.Locked)
         {
             var locked = verification == ELoginChallengeVerification.Locked;
             var userLocked = otp.Throttle.RecordWrongCode(OtpPolicy, now);
@@ -218,7 +249,8 @@ public class AuthenticationService(
 
         // Read again: the user may have been deactivated, or got a new password, since the password step.
         var user = await users.RetrieveAsync(challenge.PanelUserId, ct);
-        if (user is null || !user.IsActive || user.MustChangePassword)
+        var mustChange = verification == ELoginChallengeVerification.PasswordChangeRequired;
+        if (user is null || !user.IsActive || user.MustChangePassword != mustChange)
         {
             await securityLog.AddAsync(ESecurityEventType.LoginFailed, false, challenge.PanelUserId, user?.UserName.Value,
                 "user changed during login", ct);
@@ -227,33 +259,16 @@ public class AuthenticationService(
             return LoginFailed();
         }
 
-        var lifetime = options.Value.SessionLifetime;
-        var issued = sessionIds.Issue(lifetime, now);
-        var opening = sessionPolicy.Open(user, await sessions.RetrieveActiveAsync(user.Id, now, ct),
-            TokenHash.Of(issued.SessionId), device, requestContext.IpAddress, lifetime, options.Value.MaxSessions, now);
-
-        await sessions.InsertAsync(opening.Session, ct);
-        if (opening.Ended.Count > 0)
+        // The right code, but the temporary password comes next: no session yet, the same tracker goes to
+        // login/change-password.
+        if (mustChange)
         {
-            await sessions.UpdateAsync(opening.Ended, ct);
-            await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.Id, user.UserName.Value,
-                $"{ESessionEndReason.ConcurrentLimit}: {opening.Ended.Count} session(s)", ct);
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<LoginResponse>();
+            return ServiceResults.Success(StepResponse(challenge));
         }
 
-        otp.Throttle.Reset(now);
-        await StoreAsync(otp, ct);
-        await users.UpdateAsync(user, ct);
-        await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.Id, user.UserName.Value, null, ct);
-        if (!await TrySaveAsync(ct))
-            return ServiceResults.Conflict<LoginResponse>();
-        await notifier.LoginAsync(user, ct);
-
-        return ServiceResults.Success(new LoginResponse
-        {
-            SessionId = issued.SessionId,
-            SessionExpiresAt = issued.ExpiresAt,
-            MustChangePassword = false
-        });
+        return await OpenSessionAsync(user, await sessions.RetrieveActiveAsync(user.Id, now, ct), device, now, ct);
     }
 
     public async Task<Result<LoginResponse>> ResendOtp(ResendLoginOtpRequest request, CancellationToken ct)
@@ -324,6 +339,67 @@ public class AuthenticationService(
             return ServiceResults.Conflict<bool>();
         await notifier.PasswordChangedAsync(user, ct);
         return ServiceResults.Success(true);
+    }
+
+    public async Task<Result<int>> StepUp(StepUpRequest request, CancellationToken ct)
+    {
+        if (requestContext.CurrentUserId is not { } userId || !sessionIds.IsWellFormed(requestContext.SessionId))
+            return ServiceResults.Unauthorized<int>();
+
+        var validity = options.Value.StepUpValidity;
+        if (validity <= TimeSpan.Zero)
+            return ServiceResults.Success(int.MaxValue); // step-up turned off
+
+        var user = await users.RetrieveAsync(userId, ct);
+        var session = await sessions.RetrieveByTokenAsync(TokenHash.Of(requestContext.SessionId!), ct);
+        if (user is null || session is null)
+            return ServiceResults.Unauthorized<int>();
+
+        // The same progressive delay as the login, on its own key, so guessing here is as slow as at the login.
+        var now = Now();
+        var throttleKey = LoginThrottle.Normalize($"stepup:{userId:N}");
+        var throttle = await throttles.RetrieveAsync(throttleKey, ct);
+        try
+        {
+            throttle?.EnsureAllowed(now);
+        }
+        catch (LoginThrottledException exception)
+        {
+            return ServiceResults.Failure<int>(EErrorCategory.Business, BackOfficeIdentityErrorCodes.LoginThrottled, exception.Message);
+        }
+
+        if (!user.VerifyPassword(request.Password, hasher))
+        {
+            var isNew = throttle is null;
+            throttle ??= LoginThrottle.Start(throttleKey, now);
+            var locked = throttle.RecordFailure(now);
+            if (isNew)
+                await throttles.InsertAsync(throttle, ct);
+            else
+                await throttles.UpdateAsync(throttle, ct);
+
+            await securityLog.AddAsync(ESecurityEventType.StepUpFailed, false, user.Id, user.UserName.Value, "wrong password", ct);
+            if (locked && session.End(ESessionEndReason.RevokedByAdmin, now))
+                await sessions.UpdateAsync([session], ct);
+
+            if (!await TrySaveAsync(ct))
+                return ServiceResults.Conflict<int>();
+            return ServiceResults.Failure<int>(EErrorCategory.Validation, BackOfficeIdentityErrorCodes.PanelUserRejected,
+                new PasswordCurrentWrongException().Message);
+        }
+
+        if (throttle is not null)
+        {
+            throttle.Reset(now);
+            await throttles.UpdateAsync(throttle, ct);
+        }
+
+        session.MarkStepUp(validity, now);
+        await sessions.UpdateAsync([session], ct);
+        await securityLog.AddAsync(ESecurityEventType.StepUpSucceeded, true, user.Id, user.UserName.Value, null, ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<int>();
+        return ServiceResults.Success((int)validity.TotalSeconds);
     }
 
     /// <summary>
@@ -416,8 +492,9 @@ public class AuthenticationService(
     private static LoginResponse StepResponse(LoginChallenge challenge) => new()
     {
         OtpTracker = challenge.Id,
-        OtpExpireTime = challenge.CodeExpiresAt,
-        MustChangePassword = !challenge.CanSendCode,
+        // After the right code (temporary password next) there is no code to wait for.
+        OtpExpireTime = challenge.Status == ELoginChallengeStatus.CodeVerified ? null : challenge.CodeExpiresAt,
+        MustChangePassword = challenge.RequiresPasswordChange,
         MaskedMobile = challenge.Mobile.Masked
     };
 

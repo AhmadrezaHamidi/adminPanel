@@ -52,6 +52,9 @@ public class PanelSession : AggregateRoot<Guid>, IHasDomainEvents
     /// <summary>آخرین درخواست موفق (idle timeout)؛ هنگام ورود = <see cref="StartedAt"/>.</summary>
     public DateTime LastSeenAt { get; private set; }
 
+    /// <summary>Step-up (تأیید دوباره با رمز) تا این زمان معتبر است؛ خالی = انجام نشده.</summary>
+    public DateTime? StepUpUntil { get; private set; }
+
     public EPanelSessionStatus Status { get; private set; }
 
     public DateTime? EndedAt { get; private set; }
@@ -104,6 +107,7 @@ public class PanelSession : AggregateRoot<Guid>, IHasDomainEvents
         DateTime startedAt,
         DateTime expiresAt,
         DateTime lastSeenAt,
+        DateTime? stepUpUntil,
         EPanelSessionStatus status,
         DateTime? endedAt,
         ESessionEndReason? endReason,
@@ -119,12 +123,22 @@ public class PanelSession : AggregateRoot<Guid>, IHasDomainEvents
             StartedAt = startedAt,
             ExpiresAt = expiresAt,
             LastSeenAt = lastSeenAt,
+            StepUpUntil = stepUpUntil,
             Status = status,
             EndedAt = endedAt,
             EndReason = endReason,
             CreatedAt = createdAt,
             ModifiedAt = modifiedAt
         };
+
+    /// <summary>پس از رمز درست، کارهای حساس تا <paramref name="validity"/> مجاز می‌شوند.</summary>
+    public void MarkStepUp(TimeSpan validity, DateTime now)
+    {
+        StepUpUntil = now + validity;
+        ModifiedAt = now;
+    }
+
+    public bool HasStepUp(DateTime now) => StepUpUntil is { } until && now < until;
 
     /// <summary>باز است و هنوز منقضی نشده؛ بدون بررسی دستگاه و بدون exception.</summary>
     public bool IsActiveAt(DateTime now) => Status == EPanelSessionStatus.Active && now < ExpiresAt;

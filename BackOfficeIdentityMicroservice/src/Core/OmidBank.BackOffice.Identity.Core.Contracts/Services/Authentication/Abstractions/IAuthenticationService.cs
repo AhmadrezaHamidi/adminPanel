@@ -22,4 +22,7 @@ public interface IAuthenticationService
 
     /// <summary>«تغییر رمز من» for a signed-in user; ends every session (also this one).</summary>
     Task<Result<bool>> ChangeMyPassword(ChangeMyPasswordRequest request, CancellationToken ct);
+
+    /// <summary>Step-up: password re-entry that opens sensitive admin actions for <c>Login:StepUpMinutes</c>.</summary>
+    Task<Result<int>> StepUp(StepUpRequest request, CancellationToken ct);
 }

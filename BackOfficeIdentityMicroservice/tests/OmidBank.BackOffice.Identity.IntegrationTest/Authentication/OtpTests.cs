@@ -63,13 +63,18 @@ public class OtpTests(BackOfficeIdentityApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Code_is_not_accepted_before_the_temporary_password_is_replaced()
+    public async Task Right_code_of_a_temporary_password_opens_no_session_until_the_password_is_replaced()
     {
         var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
         var client = Anonymous();
         var step = (await Auth.LoginAsync(client, user.UserName, TestData.TemporaryPassword)).ShouldSucceed();
 
-        (await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value)).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.LoginRejected);
+        var answer = await Auth.VerifyOtpAsync(client, step.OtpTracker!.Value);
+
+        answer.ShouldSucceed().MustChangePassword.Should().BeTrue();
+        answer.Headers.Contains("Set-Cookie").Should().BeFalse();
+        (await client.GetAsync<OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelAccess.Response.PanelAccessResponse>(Routes.Me))
+            .Status.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

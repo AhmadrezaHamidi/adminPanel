@@ -59,10 +59,9 @@ public enum ESecurityEventType : byte
     /// </summary>
     OtpLocked = 16,
 
-    /// <summary>درخواستی با نشست معتبر ولی از دستگاه (User-Agent) دیگر؛ نشانهٔ سرقت نشست.</summary>
-    /// <remarks>۱۷ و ۱۸ برای step-up-auth رزرو است (StepUpSucceeded=17 و StepUpFailed=18)؛ برای جلوگیری از تداخل در مرج، این‌جا از ۱۹ ادامه می‌دهیم.</remarks>
-    DeviceMismatch = 19,
+    /// <summary>رمز step-up درست بود.</summary>
+    StepUpSucceeded = 17,
 
-    /// <summary>هشدار خودکار SecurityAlertService: شمارش رویدادها از یک قانون هشدار گذشت.</summary>
-    SecurityAlert = 20
+    /// <summary>رمز step-up اشتباه بود یا کاربر قفل شده بود.</summary>
+    StepUpFailed = 18
 }

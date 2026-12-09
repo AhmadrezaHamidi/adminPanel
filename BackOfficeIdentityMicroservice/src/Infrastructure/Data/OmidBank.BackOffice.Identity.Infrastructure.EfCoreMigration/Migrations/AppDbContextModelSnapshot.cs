@@ -443,6 +443,9 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("StepUpUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -500,6 +503,12 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime?>("IdentityChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("IdentityChangedBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("LastLoginAt")
                         .HasColumnType("datetime2");
 
@@ -544,6 +553,9 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("TemporaryPasswordExpiresAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("UserCode")
                         .HasMaxLength(20)

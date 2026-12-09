@@ -14,7 +14,8 @@ namespace OmidBank.BackOffice.Identity.Core.Domain.LoginChallenges;
 /// قواعد ثابت:
 /// <list type="bullet">
 /// <item>به دستگاه مرحله رمز بسته است؛ از دستگاه دیگر «منقضی» دیده می‌شود.</item>
-/// <item>کاربری که باید رمز را عوض کند، اول روی همین challenge رمز را عوض می‌کند و بعد کد می‌گیرد.</item>
+/// <item>کد پیامکی همیشه اول است. کاربری که رمز موقت یا منقضی دارد، بعد از کد درست فقط می‌تواند روی همین challenge رمز
+/// را عوض کند (<see cref="MarkPasswordChanged"/>)؛ بدون کد درست تغییر رمز ممکن نیست (بررسی امنیتی ورود، بند ۳).</item>
 /// <item>فاصله ارسال‌ها دست‌کم <see cref="ResendInterval"/> و حداکثر <see cref="MaxSends"/> ارسال.</item>
 /// <item>حداکثر <see cref="MaxFails"/> کد اشتباه برای کل challenge؛ بعد قفل می‌شود.</item>
 /// <item>کد <see cref="CodeLifetime"/> و کل challenge <see cref="Lifetime"/> اعتبار دارد و فقط یک بار مصرف می‌شود.</item>
@@ -46,7 +47,7 @@ public class LoginChallenge : AggregateRoot<Guid>
 
     public DeviceFingerprint Device { get; private set; } = default!;
 
-    /// <summary>کاربر رمز موقت دارد و پیش از گرفتن کد باید آن را عوض کند.</summary>
+    /// <summary>کاربر رمز موقت یا منقضی دارد و بعد از کد درست باید آن را عوض کند.</summary>
     public bool RequiresPasswordChange { get; private set; }
 
     public DateTime? PasswordChangedAt { get; private set; }
@@ -69,9 +70,6 @@ public class LoginChallenge : AggregateRoot<Guid>
     public ELoginChallengeStatus Status { get; private set; }
 
     public DateTime? CompletedAt { get; private set; }
-
-    /// <summary>کد فقط وقتی ارسال می‌شود که وضعیت رمز درست باشد (رمز موقت ندارد یا عوض شده).</summary>
-    public bool CanSendCode => !RequiresPasswordChange || PasswordChangedAt is not null;
 
     private LoginChallenge()
     {
@@ -145,14 +143,26 @@ public class LoginChallenge : AggregateRoot<Guid>
             throw new LoginChallengeExpiredException();
     }
 
-    /// <summary>کاربر رمز موقت را روی همین challenge عوض کرد؛ از حالا کد قابل ارسال است.</summary>
+    /// <summary>
+    /// کاربر رمز موقت را روی همین challenge عوض کرد و challenge کامل می‌شود (یک بار مصرف). فقط بعد از کد درست
+    /// (<see cref="ELoginChallengeStatus.CodeVerified"/>)، پیش از انقضا و از همان دستگاه. پیش از کد درست
+    /// <see cref="LoginOtpRequiredException"/>؛ کاربری که رمز موقت ندارد <see cref="PasswordChangeNotRequiredException"/>؛
+    /// هر حالت دیگر <see cref="LoginChallengeExpiredException"/>.
+    /// </summary>
     public void MarkPasswordChanged(DeviceFingerprint device, DateTime now)
     {
-        EnsureOpenFrom(device, now);
+        if (now >= ExpiresAt || device != Device)
+            throw new LoginChallengeExpiredException();
         if (!RequiresPasswordChange)
             throw new PasswordChangeNotRequiredException();
+        if (Status == ELoginChallengeStatus.Pending)
+            throw new LoginOtpRequiredException();
+        if (Status != ELoginChallengeStatus.CodeVerified)
+            throw new LoginChallengeExpiredException();
 
         PasswordChangedAt = now;
+        Status = ELoginChallengeStatus.Completed;
+        CompletedAt = now;
         ModifiedAt = now;
     }
 
@@ -164,8 +174,6 @@ public class LoginChallenge : AggregateRoot<Guid>
     {
         ArgumentNullException.ThrowIfNull(code);
         EnsureOpenFrom(device, now);
-        if (!CanSendCode)
-            throw new LoginPasswordChangeRequiredException();
         if (Sends >= MaxSends)
             throw new OtpSendLimitException();
         if (LastSentAt is { } last && now - last < ResendInterval)
@@ -179,7 +187,8 @@ public class LoginChallenge : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// کد درست و به‌موقع: challenge کامل می‌شود (یک بار مصرف). کد اشتباه، با قالب نادرست یا دیر: یک تلاش ناموفق؛
+    /// کد درست و به‌موقع: challenge کامل می‌شود (یک بار مصرف)؛ اگر کاربر باید رمز را عوض کند، به
+    /// <see cref="ELoginChallengeStatus.CodeVerified"/> می‌رود و فقط تغییر رمز روی آن مجاز است. کد اشتباه، با قالب نادرست یا دیر: یک تلاش ناموفق؛
     /// تلاش <see cref="MaxFails"/>ام challenge را قفل می‌کند. مقایسه در زمان ثابت انجام می‌شود (FixedTimeEquals).
     /// نتیجه برگردانده می‌شود، نه exception، تا شمارنده ذخیره شود.
     /// </summary>
@@ -198,9 +207,15 @@ public class LoginChallenge : AggregateRoot<Guid>
         ModifiedAt = now;
         if (right)
         {
+            CodeHash = null;
+            if (RequiresPasswordChange)
+            {
+                Status = ELoginChallengeStatus.CodeVerified;
+                return ELoginChallengeVerification.PasswordChangeRequired;
+            }
+
             Status = ELoginChallengeStatus.Completed;
             CompletedAt = now;
-            CodeHash = null;
             return ELoginChallengeVerification.Verified;
         }
 

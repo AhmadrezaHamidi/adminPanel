@@ -33,6 +33,7 @@ public static class ApiHostRunner
         builder.Services.AddHostedService<MaintenanceJob>();
         builder.Services.AddHostedService<SecurityAlertJob>();
         builder.Services.AddLoginRateLimit(builder.Configuration);
+        builder.Services.Configure<IpAllowlistOptions>(builder.Configuration.GetSection(IpAllowlistOptions.SectionName));
         if (builder.Environment.IsDevelopment())
             builder.Services.AddDevelopmentTools(builder.Configuration);
     }
@@ -45,6 +46,8 @@ public static class ApiHostRunner
     {
         // Behind the gateway: the client's IP for the throttle and the security events (KnownProxies in config).
         app.UseForwardedHeaders(ForwardedHeadersFrom(app.Configuration));
+        // Only the bank's networks / VPN (IpRestriction:AllowedNetworks), right after the real client IP is known.
+        app.UseMiddleware<IpAllowlistMiddleware>();
 
         // 404/405/429/500 in the same JSON envelope as the other errors (pentest: no empty bodies or stack traces).
         app.UseErrorEnvelope();

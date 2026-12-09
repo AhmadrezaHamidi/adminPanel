@@ -10,6 +10,7 @@ using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Branches;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelSessions;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.PanelUsers;
 using OmidBank.BackOffice.Identity.Core.Contracts.DAL.Roles;
+using OmidBank.BackOffice.Identity.Core.Contracts.Services.Authentication.Abstractions;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Abstractions;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Enums;
 using OmidBank.BackOffice.Identity.Core.Contracts.Services.PanelUsers.Options;
@@ -37,6 +38,7 @@ public class PanelUserService(
     IPanelSessionRevoker sessionRevoker,
     IIdentityVerifier identityVerifier,
     IPasswordHasher hasher,
+    ISmsSender sms,
     ISecurityEventLog securityLog,
     IOptions<PanelUserOptions> options,
     IUnitOfWork unitOfWork,
@@ -55,7 +57,8 @@ public class PanelUserService(
             var userName = UserName.Of(request.UserName);
             var nationalCode = NationalCode.Of(request.NationalCode);
             var mobile = Msisdn.Of(request.MobileNumber);
-            var password = PlainPassword.Of(request.Password);
+            var generated = string.IsNullOrWhiteSpace(request.Password);
+            var password = generated ? TemporaryPassword.Generate() : PlainPassword.Of(request.Password);
 
             var duplicate = await FindDuplicateAsync(userName, nationalCode, mobile, null, ct);
             if (duplicate is not null)
@@ -80,14 +83,18 @@ public class PanelUserService(
 
             var details = PanelUserProfile.ToDetails(
                 request.FullName, request.Email, request.UserCode, request.BranchCode, branchName);
-            var user = PanelUser.Register(userName, nationalCode, mobile, details, password, hasher, now);
+            var user = PanelUser.Register(userName, nationalCode, mobile, details, password, hasher, now,
+                options.Value.TemporaryPasswordLifetime);
             user.AssignRoles(assigned, request.CompanyId, now);
             sod.EnsureAllowed(user.ActiveRoleIdsAt(now));
             if (await AssignApplicationAsync(user, request.ApplicationId, now, ct) is { } missing)
                 return missing;
 
             await users.InsertAsync(user, ct);
-            return await SaveAsync(user, ct);
+            var saved = await SaveAsync(user, ct);
+            return saved.IsSuccess && generated && !await sms.SendTemporaryPasswordAsync(mobile.Value, password.Value, ct)
+                ? SmsFailed()
+                : saved;
         }
         catch (BusinessException exception)
         {
@@ -96,7 +103,7 @@ public class PanelUserService(
     }
 
     public Task<Result<PanelUserResponse>> Update(UpdatePanelUserRequest request, CancellationToken ct) =>
-        Change(request.Id, allowSelf: true, async (user, now) =>
+        Change(request.Id, allowSelf: true, async (user, now, actor) =>
         {
             if (!string.IsNullOrWhiteSpace(request.UserName)
                 && !string.Equals(request.UserName.Trim(), user.UserName.Value, StringComparison.Ordinal))
@@ -132,7 +139,7 @@ public class PanelUserService(
             if (shahkar is not null)
                 return shahkar;
 
-            user.ChangeIdentity(nationalCode, mobile, now);
+            user.ChangeIdentity(nationalCode, mobile, now, actor.Id);
             // QA USR-27/F-02: the login code goes to this mobile; whoever is signed in must log in again.
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             return null;
@@ -170,19 +177,32 @@ public class PanelUserService(
             return null;
         }, ct);
 
+    /// <summary>
+    /// Review item 7: the server picks the temporary password and sends it to the user's own mobile (the admin never
+    /// sees it), it expires after <c>PanelUsers:TemporaryPasswordHours</c>, and the admin who changed this user's
+    /// mobile or national code in the last 24 hours cannot reset the password (another admin can).
+    /// </summary>
     public async Task<Result<PanelUserResponse>> ResetPassword(ResetPanelUserPasswordRequest request, CancellationToken ct)
     {
-        var result = await Change(request.Id, allowSelf: false, async (user, now) =>
+        var password = TemporaryPassword.Generate();
+        string? mobile = null;
+        var result = await Change(request.Id, allowSelf: false, async (user, now, actor) =>
         {
-            user.ResetPassword(PlainPassword.Of(request.NewPassword), hasher, now);
+            if (user.IdentityChangedRecentlyBy(actor.Id, now))
+                return ServiceResults.Failure<PanelUserResponse>(EErrorCategory.Business,
+                    BackOfficeIdentityErrorCodes.PanelUserResetNeedsAnotherAdmin,
+                    BackOfficeIdentityErrorMessages.PanelUserResetNeedsAnotherAdmin);
+
+            user.ResetPassword(password, hasher, now, options.Value.TemporaryPasswordLifetime);
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.PasswordReset, now, ct);
             await securityLog.AddAsync(ESecurityEventType.PasswordReset, true, user.Id, user.UserName.Value, null, ct);
+            mobile = user.Mobile.Value;
             return null;
         }, ct);
 
-        if (result.IsSuccess && await users.RetrieveAsync(request.Id, ct) is { } target)
-            await notifier.PasswordChangedAsync(target, ct);
-        return result;
+        return result.IsSuccess && mobile is not null && !await sms.SendTemporaryPasswordAsync(mobile, password.Value, ct)
+            ? SmsFailed()
+            : result;
     }
 
     public async Task<Result<int>> RevokeSessions(Guid id, CancellationToken ct)
@@ -388,6 +408,10 @@ public class PanelUserService(
 
     private static Result<PanelUserResponse> NotFound() =>
         ServiceResults.NotFound<PanelUserResponse>(BackOfficeIdentityErrorCodes.PanelUserNotFound, BackOfficeIdentityErrorMessages.PanelUserNotFound);
+
+    private static Result<PanelUserResponse> SmsFailed() =>
+        ServiceResults.Failure<PanelUserResponse>(EErrorCategory.ExternalService,
+            BackOfficeIdentityErrorCodes.PanelUserSmsFailed, BackOfficeIdentityErrorMessages.PanelUserSmsFailed);
 
     private static Result<PanelUserResponse> RoleNotFound() =>
         ServiceResults.NotFound<PanelUserResponse>(BackOfficeIdentityErrorCodes.RoleNotFound, BackOfficeIdentityErrorMessages.RoleNotFound);
