@@ -236,6 +236,7 @@ public partial class PanelUser : AggregateRoot<Guid>, IHasDomainEvents
     /// <summary>تغییر کد ملی و موبایل؛ لایه Application پیش از صدا زدن، این جفت را با شاهکار تطبیق می‌دهد.</summary>
     public void ChangeIdentity(NationalCode nationalCode, Msisdn mobile, DateTime now, Guid? changedBy = null)
     {
+        var oldMobile = Mobile;
         NationalCode = nationalCode ?? throw new ArgumentNullException(nameof(nationalCode));
         Mobile = mobile ?? throw new ArgumentNullException(nameof(mobile));
         IdentityChangedAt = now;

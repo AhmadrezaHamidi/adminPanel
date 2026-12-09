@@ -75,7 +75,6 @@ public class PanelAccessService(
             {
                 await securityLog.AddAsync(ESecurityEventType.DeviceMismatch, false, session.PanelUserId, null,
                     "session used from another device", ct);
-                await SaveIgnoringConflictAsync(ct);
             }
 
             logger.LogWarning("Panel session {SessionId} refused: {Reason}", session.Id, exception.GetType().Name);

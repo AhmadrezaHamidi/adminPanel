@@ -18,6 +18,9 @@ public sealed class SmsSender(
     public Task<bool> SendTemporaryPasswordAsync(string mobile, string password, CancellationToken ct) =>
         SendAsync(mobile, string.Format(options.Value.TemporaryPasswordTemplate, password), ct);
 
+    public Task<bool> SendNoticeAsync(string mobile, string message, CancellationToken ct) =>
+        SendAsync(mobile, message, ct);
+
     private async Task<bool> SendAsync(string mobile, string message, CancellationToken ct)
     {
         try

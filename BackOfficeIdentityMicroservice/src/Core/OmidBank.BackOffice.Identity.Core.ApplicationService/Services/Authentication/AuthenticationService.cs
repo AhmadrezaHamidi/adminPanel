@@ -341,6 +341,44 @@ public class AuthenticationService(
         return ServiceResults.Success(true);
     }
 
+    /// <summary>Opens the session (SESS-07 device, SESS-09 concurrent limit), records the login and saves everything.</summary>
+    private async Task<Result<LoginResponse>> OpenSessionAsync(PanelUser user, IReadOnlyCollection<PanelSession> activeSessions,
+        DeviceFingerprint device, DateTime now, CancellationToken ct)
+    {
+        var lifetime = options.Value.SessionLifetime;
+        var issued = sessionIds.Issue(lifetime, now);
+        var opening = sessionPolicy.Open(user, activeSessions, TokenHash.Of(issued.SessionId), device,
+            requestContext.IpAddress, lifetime, options.Value.MaxSessions, now);
+
+        await sessions.InsertAsync(opening.Session, ct);
+        if (opening.Ended.Count > 0)
+        {
+            await sessions.UpdateAsync(opening.Ended, ct);
+            await securityLog.AddAsync(ESecurityEventType.SessionRevoked, true, user.Id, user.UserName.Value,
+                $"{ESessionEndReason.ConcurrentLimit}: {opening.Ended.Count} session(s)", ct);
+        }
+
+        // A full login (a session opened) resets the user's OTP counters; the right password or code alone does not.
+        var otp = await OtpThrottleOf(user.Id, now, ct);
+        if (!otp.IsNew)
+        {
+            otp.Throttle.Reset(now);
+            await StoreAsync(otp, ct);
+        }
+
+        await users.UpdateAsync(user, ct);
+        await securityLog.AddAsync(ESecurityEventType.LoginSuccess, true, user.Id, user.UserName.Value, null, ct);
+        if (!await TrySaveAsync(ct))
+            return ServiceResults.Conflict<LoginResponse>();
+
+        return ServiceResults.Success(new LoginResponse
+        {
+            SessionId = issued.SessionId,
+            SessionExpiresAt = issued.ExpiresAt,
+            MustChangePassword = false
+        });
+    }
+
     public async Task<Result<int>> StepUp(StepUpRequest request, CancellationToken ct)
     {
         if (requestContext.CurrentUserId is not { } userId || !sessionIds.IsWellFormed(requestContext.SessionId))

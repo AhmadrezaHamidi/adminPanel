@@ -139,7 +139,11 @@ public class PanelUserService(
             if (shahkar is not null)
                 return shahkar;
 
+            var oldMobile = user.Mobile;
             user.ChangeIdentity(nationalCode, mobile, now, actor.Id);
+            if (oldMobile != mobile)
+                await securityLog.AddAsync(ESecurityEventType.MobileChanged, true, user.Id, user.UserName.Value,
+                    $"{MobileMask.Of(oldMobile.Value)} -> {MobileMask.Of(mobile.Value)}", ct);
             // QA USR-27/F-02: the login code goes to this mobile; whoever is signed in must log in again.
             await sessionRevoker.EndAllAsync(user, ESessionEndReason.AccessChanged, now, ct);
             return null;

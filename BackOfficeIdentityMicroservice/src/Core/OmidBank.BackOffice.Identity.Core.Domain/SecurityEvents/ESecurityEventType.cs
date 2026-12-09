@@ -63,5 +63,14 @@ public enum ESecurityEventType : byte
     StepUpSucceeded = 17,
 
     /// <summary>رمز step-up اشتباه بود یا کاربر قفل شده بود.</summary>
-    StepUpFailed = 18
+    StepUpFailed = 18,
+
+    /// <summary>درخواستی با نشست معتبر ولی از دستگاه (User-Agent) دیگر؛ نشانهٔ سرقت نشست.</summary>
+    DeviceMismatch = 19,
+
+    /// <summary>هشدار خودکار SecurityAlertService: شمارش رویدادها از یک قانون هشدار گذشت.</summary>
+    SecurityAlert = 20,
+
+    /// <summary>شماره موبایل کاربر عوض شد؛ پیامک اطلاع‌رسانی به شماره قبلی فرستاده شد.</summary>
+    MobileChanged = 21
 }

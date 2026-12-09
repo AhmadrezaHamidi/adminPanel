@@ -20,4 +20,11 @@ public sealed class MockSmsSender(ILogger<MockSmsSender> logger) : ISmsSender
             mobile.Length > 4 ? $"***{mobile[^4..]}" : "***", password);
         return Task.FromResult(true);
     }
+
+    public Task<bool> SendNoticeAsync(string mobile, string message, CancellationToken ct)
+    {
+        logger.LogInformation("[mock] notice SMS not sent to {Mobile}: {Message}",
+            mobile.Length > 4 ? $"***{mobile[^4..]}" : "***", message);
+        return Task.FromResult(true);
+    }
 }
