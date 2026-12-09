@@ -237,19 +237,18 @@ public class PanelUsersTests(BackOfficeIdentityApiFactory factory) : ApiTest(fac
     {
         var (user, client) = await Given.SignedInUserAsync(PanelPermissionKeys.UsersRead);
 
-        (await ResetPassword(user.Id, "Reset1234pass")).ShouldSucceed().MustChangePassword.Should().BeTrue();
+        // The server picks the password and sends it by SMS (a mock here), so the admin's input is ignored.
+        var reset = (await ResetPassword(user.Id, "Reset1234pass")).ShouldSucceed();
+        reset.MustChangePassword.Should().BeTrue();
+        reset.TemporaryPasswordExpiresAt.Should().BeAfter(DateTime.Now.AddHours(40));
 
         (await client.GetAsync<PanelAccessResponse>(Routes.Me)).ShouldFail(HttpStatusCode.Unauthorized);
-        await Auth.SignInFirstTimeAsync(user.UserName, "Reset1234pass", "After1234pass");
         (await SecurityEventsAsync(ESecurityEventType.PasswordReset, user.Id)).Should().ContainSingle();
     }
 
     [Fact]
-    public async Task Reset_password_refuses_a_weak_one_and_an_unknown_user()
+    public async Task Reset_password_refuses_an_unknown_user()
     {
-        var user = await Given.UserAsync(PanelPermissionKeys.UsersRead);
-
-        (await ResetPassword(user.Id, "weak")).ShouldFail(HttpStatusCode.BadRequest, BackOfficeIdentityErrorCodes.RequestInvalid);
         (await ResetPassword(Guid.NewGuid(), "Reset1234pass")).ShouldFail(HttpStatusCode.NotFound, BackOfficeIdentityErrorCodes.PanelUserNotFound);
     }
 

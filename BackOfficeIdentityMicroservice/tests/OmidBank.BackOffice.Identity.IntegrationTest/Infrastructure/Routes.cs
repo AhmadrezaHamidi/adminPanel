@@ -13,6 +13,7 @@ public static class Routes
         public const string ResendOtp = $"{Base}/login/otp/resend";
         public const string Logout = $"{Base}/logout";
         public const string MyPassword = $"{Base}/my-password";
+        public const string StepUp = $"{Base}/step-up";
     }
 
     public const string Me = "api/v1/panel-access/me";

@@ -2,6 +2,8 @@
 
 برای مهسا و دواپس. هر مورد با v3 و PRهای باز بررسی شده است. ✅ انجام و merge شده، 🟡 PR باز (منتظر merge)، 🔧 در دست کار یا منتظر تأیید، ⏸ فعلاً متوقف (اولویت کم).
 
+برنامهٔ کامل، ترتیب merge و سیستم محلی: [PLANNER.remaining.fa.md](PLANNER.remaining.fa.md)
+
 ## آدرس پروژه و اجرا
 
 - مخزن: https://github.com/AhmadrezaHamidi/adminPanel
@@ -27,7 +29,7 @@
 | ۹ | حذف اتمی کپچا | 🔧 |
 | ۱۰ | بستن نشست وقتی دستگاه فرق دارد | 🔧 |
 | ۱۱ | Redis برای Kong و تشخیص password spraying | 🔧 |
-| ۱۲ | احراز دوباره برای کارهای حساس (step-up) | 🔧 |
+| ۱۲ | احراز دوباره برای کارهای حساس (step-up) | 🟡 PR #92 |
 | ۱۳ | سیاست رمز (فهرست رمزهای رایج، سقف ۷۲ بایت bcrypt) | ⏸ |
 | ۱۴ | WebAuthn برای ادمین‌ها | ⏸ |
 | ۱۵ | throttle پیش از کپچا | ✅ PR #77 |
@@ -52,8 +54,13 @@
 - PR پاک‌سازی appsettings: منتظر تأیید مهسا.
 - پیشنهاد rate limit برای endpointهای داخلی و بررسی credentialهای پیش‌فرض: منتظر تأیید.
 
-## ۵. rate limit مشترک Kong و ضد password spraying (این PR)
+## جزئیات مورد ۱۲ (PR #92) و برنامهٔ مورد ۱۳
 
-انجام شد: `kong.yml` (anchor `&per-ip`) روی `policy: redis` با `database: 1` و `fault_tolerant: true`؛ `ILoginSprayGuard` (Redis و حافظه) در `AuthenticationService.Login`؛ تنظیم‌های `Login:SprayMaxUserNames=10` و `Login:SprayWindowMinutes=15`؛ تست واحد، تست Redis واقعی، و اثبات شمارندهٔ مشترک بین دو نود Kong.
+**مورد ۱۲:** `POST api/v1/authentication/step-up` با `{ "password" }`؛ `PanelSession.StepUpUntil` برای `Login:StepUpMinutes` (۵؛ صفر = خاموش). `[RequireStepUp]` روی ویرایش، تغییر نقش، غیرفعال و ریست رمز کاربر و ویرایش/غیرفعال نقش و مجوز؛ بدون آن 403 با کد `Session-StepUpRequired` (فرانت: دیالوگ رمز، step-up، تکرار درخواست). `panel-access/me` فیلد `StepUpExpiresInSeconds` دارد. رمز اشتباه با `LoginThrottle` (کلید `stepup:{userId}`) شمرده می‌شود و قفل، نشست را می‌بندد. رویدادها `StepUpSucceeded=17` و `StepUpFailed=18`. تست Kong اجرا نشده.
 
-مانده (دواپس): `redis.host` در kong.yml را روی Redis مشترک بگذارند و `redis.password`/`redis.ssl` را از secret بدهند؛ Kong به Redis دسترسی شبکه داشته باشد. اگر Redis قطع شود سقف Kong موقتاً خاموش است (`fault_tolerant`). مانده (اختیاری): پاسخ spraying هدر `Retry-After` ندارد.
+**مورد ۱۳ (شروع نشده):** فایل‌ها: `Core.Domain/PanelUsers/PlainPassword.cs` (همهٔ مسیرها از `PlainPassword.Of` رد می‌شوند)، `PasswordOptions.cs`، `PasswordWeakException`، `DevelopmentDataSeeder.cs`، `appsettings.Development.json`.
+1. حداقل ۱۲ کاراکتر (`Password:MinLength`) برای همه.
+2. رد رمز بیش از ۷۲ بایت UTF-8 (سقف ۶۴ کاراکتر می‌ماند).
+3. فهرست رمزهای رایج (فایل embedded حدود ۱۰۰۰ رمز؛ بدون حساسیت به حروف، بعد از حذف رقم/نماد انتهایی و leet)، رد تکرار و توالی؛ خطای `PasswordBlockedException` با پیام جدا (از `scripts/GenerateMessages.cs`).
+4. رمز seed `Change1234` و حدود ۳۰ رمز ۱۰ حرفی در تست‌ها باید ۱۲ حرفی شوند.
+5. رمزهای فعلی کاربران دست نمی‌خورند؛ فرانت راهنمای «حداقل ۱۲» و پیام «رمز رایج» را نشان دهد.

@@ -57,5 +57,11 @@ public enum ESecurityEventType : byte
     /// <summary>
     /// کد پیامکی یک کاربر قفل شد (کد اشتباه زیاد در چند challenge) یا سقف پیامک روزانه‌اش پر شد؛ نام کاربر پوشانده ذخیره می‌شود.
     /// </summary>
-    OtpLocked = 16
+    OtpLocked = 16,
+
+    /// <summary>رمز step-up درست بود.</summary>
+    StepUpSucceeded = 17,
+
+    /// <summary>رمز step-up اشتباه بود یا کاربر قفل شده بود.</summary>
+    StepUpFailed = 18
 }

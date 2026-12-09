@@ -31,6 +31,9 @@ public sealed class PanelUserResponse
 
     public bool MustChangePassword { get; set; }
 
+    /// <summary>When the temporary password stops working; <c>null</c> when there is none or it never expires.</summary>
+    public DateTime? TemporaryPasswordExpiresAt { get; set; }
+
     public DateTime? LastLoginAt { get; set; }
 
     public IReadOnlyList<PanelUserRoleModel> Roles { get; set; } = [];

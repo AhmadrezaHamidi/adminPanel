@@ -15,6 +15,7 @@ public static class PanelSessionEntityProfile
             entity.StartedAt,
             entity.ExpiresAt,
             entity.LastSeenAt,
+            entity.StepUpUntil,
             (EPanelSessionStatus)entity.Status,
             entity.EndedAt,
             entity.EndReason is { } reason ? (ESessionEndReason)reason : null,
@@ -38,6 +39,7 @@ public static class PanelSessionEntityProfile
         entity.StartedAt = model.StartedAt;
         entity.ExpiresAt = model.ExpiresAt;
         entity.LastSeenAt = model.LastSeenAt;
+        entity.StepUpUntil = model.StepUpUntil;
         entity.Status = (int)model.Status;
         entity.EndedAt = model.EndedAt;
         entity.EndReason = model.EndReason is { } reason ? (int)reason : null;

@@ -29,6 +29,6 @@ public record CreatePanelUserRequest : BaseRequest
     /// <summary>Application (Id) این کاربر؛ خالی = بدون Application.</summary>
     public Guid? ApplicationId { get; set; }
 
-    /// <summary>Temporary password; the user must change it at the first login.</summary>
-    public string Password { get; set; } = null!;
+    /// <summary>Leave empty (recommended): the server generates a temporary password and sends it to the user's mobile. A given password is still accepted (old clients); either way the user must change it at the first login and it expires.</summary>
+    public string? Password { get; set; }
 }
