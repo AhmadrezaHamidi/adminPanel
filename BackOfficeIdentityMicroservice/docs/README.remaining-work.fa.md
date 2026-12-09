@@ -2,6 +2,8 @@
 
 برای مهسا و دواپس. هر مورد با v3 و PRهای باز بررسی شده است. ✅ انجام و merge شده، 🟡 PR باز (منتظر merge)، 🔧 در دست کار یا منتظر تأیید، ⏸ فعلاً متوقف (اولویت کم).
 
+برنامهٔ کامل، ترتیب merge و سیستم محلی: [PLANNER.remaining.fa.md](PLANNER.remaining.fa.md)
+
 ## آدرس پروژه و اجرا
 
 - مخزن: https://github.com/AhmadrezaHamidi/adminPanel
