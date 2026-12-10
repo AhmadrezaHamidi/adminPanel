@@ -31,7 +31,7 @@ public class SecurityEventsQueryRepository(AppDbContext dbContext) : ISecurityEv
             .OrderByDescending(m => m.OccurredAt)
             .Select(m => new SecurityEventResponse
             {
-                Id = m.BusinessId,
+                Id = m.Id,
                 Type = (ESecurityEventType)m.Type,
                 Success = m.Success,
                 PanelUserId = m.PanelUserId,

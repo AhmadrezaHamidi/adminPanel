@@ -11,7 +11,7 @@ public sealed class PanelUserEntityConfiguration : IEntityTypeConfiguration<Pane
     {
         builder.ToTable("PanelUser");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.UserName).IsRequired().HasMaxLength(50);
         builder.Property(e => e.NormalizedUserName).IsRequired().HasMaxLength(50).IsUnicode(false);
         builder.Property(e => e.FullName).HasMaxLength(100);

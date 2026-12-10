@@ -11,7 +11,7 @@ public sealed class PanelSessionEntityConfiguration : IEntityTypeConfiguration<P
     {
         builder.ToTable("PanelSession");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.TokenHash).IsRequired().HasMaxLength(64).IsUnicode(false);
         builder.Property(e => e.Device).IsRequired().HasMaxLength(64).IsUnicode(false);
         builder.Property(e => e.IpAddress).HasMaxLength(45).IsUnicode(false);

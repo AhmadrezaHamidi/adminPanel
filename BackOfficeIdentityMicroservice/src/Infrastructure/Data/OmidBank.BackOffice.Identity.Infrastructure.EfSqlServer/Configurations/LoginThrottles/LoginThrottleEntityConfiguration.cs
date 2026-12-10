@@ -11,7 +11,7 @@ public sealed class LoginThrottleEntityConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable("LoginThrottle");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.UserName).IsRequired().HasMaxLength(50);
         builder.Property(e => e.RowVersion).IsRowVersion();
         builder.HasIndex(e => e.UserName).IsUnique();

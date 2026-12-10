@@ -1,9 +1,8 @@
 namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges;
 
-public class LoginChallengeEntity : IHasBusinessId
+public class LoginChallengeEntity
 {
-    public long Id { get; set; }
-    public Guid BusinessId { get; set; }
+    public Guid Id { get; set; }
     public Guid PanelUserId { get; set; }
     public string Mobile { get; set; } = default!;
     public string Device { get; set; } = default!;

@@ -31,7 +31,7 @@ public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQuer
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => new PanelUserResponse
             {
-                Id = m.BusinessId,
+                Id = m.Id,
                 UserName = m.UserName,
                 FullName = m.FullName,
                 NationalCode = m.NationalCode,
@@ -46,10 +46,10 @@ public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQuer
                 MustChangePassword = m.MustChangePassword,
                 LastLoginAt = m.LastLoginAt,
                 Roles = dbContext.Role
-                    .Where(r => m.Roles.Select(x => x.RoleId).Contains(r.BusinessId))
+                    .Where(r => m.Roles.Select(x => x.RoleId).Contains(r.Id))
                     .Select(r => new PanelUserRoleModel
                     {
-                        RoleId = r.BusinessId,
+                        RoleId = r.Id,
                         PersianTitle = r.PersianTitle,
                         Kind = (ERoleKind)r.Kind,
                         Scope = (ERoleScope)r.Scope
@@ -72,17 +72,17 @@ public class PanelUsersQueryRepository(AppDbContext dbContext) : IPanelUsersQuer
                 where user.Status == (int)EPanelUserStatus.Active
                 from membership in user.Roles
                 where membership.ValidUntil == null || membership.ValidUntil > now
-                join role in dbContext.Role.AsNoTracking() on membership.RoleId equals role.BusinessId
+                join role in dbContext.Role.AsNoTracking() on membership.RoleId equals role.Id
                 where role.Status == (int)ERoleStatus.Active
                 from granted in role.Permissions
-                join permission in dbContext.Permission.AsNoTracking() on granted.PermissionId equals permission.BusinessId
+                join permission in dbContext.Permission.AsNoTracking() on granted.PermissionId equals permission.Id
                 where permission.Status == (int)EPermissionStatus.Active && permission.Key != null && keys.Contains(permission.Key)
-                select new { user.BusinessId, permission.Key })
+                select new { user.Id, permission.Key })
             .Distinct()
             .ToListAsync(ct);
 
         return rows
-            .GroupBy(row => row.BusinessId)
+            .GroupBy(row => row.Id)
             .Where(held => held.Select(row => row.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() == keys.Count)
             .Select(held => held.Key)
             .ToList();

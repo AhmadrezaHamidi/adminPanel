@@ -1,9 +1,8 @@
 namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews;
 
-public class AccessReviewEntity : IHasBusinessId
+public class AccessReviewEntity
 {
-    public long Id { get; set; }
-    public Guid BusinessId { get; set; }
+    public Guid Id { get; set; }
     public string Title { get; set; } = default!;
     public DateTime OpenedAt { get; set; }
     public DateTime Deadline { get; set; }
@@ -19,7 +18,7 @@ public class AccessReviewEntity : IHasBusinessId
 public class AccessReviewItemEntity
 {
     public long Id { get; set; }
-    public long AccessReviewId { get; set; }
+    public Guid AccessReviewId { get; set; }
     public Guid PanelUserId { get; set; }
     public Guid RoleId { get; set; }
     public int Decision { get; set; }

@@ -6,7 +6,7 @@ public static class OtpThrottleEntityProfile
 {
     public static OtpThrottle ToDomain(OtpThrottleEntity entity) =>
         OtpThrottle.Reconstitute(
-            entity.BusinessId,
+            entity.Id,
             entity.PanelUserId,
             entity.WrongCodes,
             entity.WindowStartedAt,
@@ -18,14 +18,14 @@ public static class OtpThrottleEntityProfile
 
     public static OtpThrottleEntity ToEntity(OtpThrottle model)
     {
-        var entity = new OtpThrottleEntity { BusinessId = model.Id };
+        var entity = new OtpThrottleEntity { Id = model.Id };
         Apply(entity, model);
         return entity;
     }
 
     public static void Apply(OtpThrottleEntity entity, OtpThrottle model)
     {
-        entity.BusinessId = model.Id;
+        entity.Id = model.Id;
         entity.PanelUserId = model.PanelUserId;
         entity.WrongCodes = model.WrongCodes;
         entity.WindowStartedAt = model.WindowStartedAt;

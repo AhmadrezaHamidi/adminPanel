@@ -81,7 +81,7 @@ public class DomainEventTests
         user.Deactivate(Make.Now);
         tracker.Track(user);
         // The append-only guard refuses a changed security event, so SaveChanges throws.
-        dbContext.Entry(new SecurityEventEntity { Id = 1, BusinessId = Guid.NewGuid() }).State = EntityState.Modified;
+        dbContext.Entry(new SecurityEventEntity { Id = Guid.NewGuid() }).State = EntityState.Modified;
 
         var act = () => unitOfWork.SaveChangesAsync();
 

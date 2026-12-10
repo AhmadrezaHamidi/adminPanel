@@ -11,7 +11,7 @@ public sealed class RoleEntityConfiguration : IEntityTypeConfiguration<RoleEntit
     {
         builder.ToTable("Role");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.PersianTitle).IsRequired().HasMaxLength(100);
         builder.Property(e => e.Title).IsRequired().HasMaxLength(100);
         builder.Property(e => e.Description).HasMaxLength(500);

@@ -4,7 +4,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Panel
 public class PanelUserPasswordHistoryEntity
 {
     public long Id { get; set; }
-    public long PanelUserId { get; set; }
+    public Guid PanelUserId { get; set; }
     public int Position { get; set; }
     public string PasswordHash { get; set; } = default!;
 }

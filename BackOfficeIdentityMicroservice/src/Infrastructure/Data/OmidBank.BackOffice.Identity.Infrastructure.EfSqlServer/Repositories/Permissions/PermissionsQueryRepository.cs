@@ -20,7 +20,7 @@ public class PermissionsQueryRepository(AppDbContext dbContext) : IPermissionsQu
             .OrderBy(m => m.Title)
             .Select(m => new PermissionResponse
             {
-                Id = m.BusinessId,
+                Id = m.Id,
                 Key = m.Key,
                 Title = m.Title,
                 EnTitle = m.EnTitle,
@@ -44,11 +44,11 @@ public class PermissionsQueryRepository(AppDbContext dbContext) : IPermissionsQu
         return await (
                 from role in dbContext.Role.AsNoTracking()
                 from granted in role.Permissions
-                join permission in dbContext.Permission.AsNoTracking() on granted.PermissionId equals permission.BusinessId
-                where roleIds.Contains(role.BusinessId)
+                join permission in dbContext.Permission.AsNoTracking() on granted.PermissionId equals permission.Id
+                where roleIds.Contains(role.Id)
                       && permission.Status == (int)EPermissionStatus.Active
                       && permission.Key != null
-                select new RolePermissionKey(role.BusinessId, permission.Key!))
+                select new RolePermissionKey(role.Id, permission.Key!))
             .ToListAsync(ct);
     }
 }

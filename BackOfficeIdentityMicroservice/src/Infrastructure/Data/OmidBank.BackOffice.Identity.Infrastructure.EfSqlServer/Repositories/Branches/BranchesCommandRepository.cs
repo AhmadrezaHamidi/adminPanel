@@ -9,7 +9,7 @@ public class BranchesCommandRepository(AppDbContext dbContext) : IBranchesComman
 {
     public async Task<Branch?> RetrieveAsync(Guid businessId, CancellationToken ct = default)
     {
-        var entity = await dbContext.Branch.FirstOrDefaultAsync(m => m.BusinessId == businessId, ct);
+        var entity = await dbContext.Branch.FirstOrDefaultAsync(m => m.Id == businessId, ct);
         return entity is null ? null : BranchEntityProfile.ToDomain(entity);
     }
 
@@ -27,7 +27,7 @@ public class BranchesCommandRepository(AppDbContext dbContext) : IBranchesComman
 
     public async Task UpdateAsync(Branch branch, CancellationToken ct = default)
     {
-        var entity = await dbContext.Branch.FirstOrDefaultAsync(m => m.BusinessId == branch.Id, ct);
+        var entity = await dbContext.Branch.FirstOrDefaultAsync(m => m.Id == branch.Id, ct);
         if (entity is null)
             return;
 

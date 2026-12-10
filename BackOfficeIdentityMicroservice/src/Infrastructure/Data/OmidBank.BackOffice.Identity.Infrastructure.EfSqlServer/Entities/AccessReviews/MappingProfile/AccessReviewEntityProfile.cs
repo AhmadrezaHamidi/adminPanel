@@ -6,7 +6,7 @@ public static class AccessReviewEntityProfile
 {
     public static AccessReview ToDomain(AccessReviewEntity entity) =>
         AccessReview.Reconstitute(
-            entity.BusinessId,
+            entity.Id,
             entity.Title,
             entity.OpenedAt,
             entity.Deadline,
@@ -20,7 +20,7 @@ public static class AccessReviewEntityProfile
 
     public static AccessReviewEntity ToEntity(AccessReview model)
     {
-        var entity = new AccessReviewEntity { BusinessId = model.Id };
+        var entity = new AccessReviewEntity { Id = model.Id };
         Apply(entity, model);
         return entity;
     }
@@ -28,7 +28,7 @@ public static class AccessReviewEntityProfile
     /// <summary>The item list is fixed when the review opens; only the decisions change afterwards.</summary>
     public static void Apply(AccessReviewEntity entity, AccessReview model)
     {
-        entity.BusinessId = model.Id;
+        entity.Id = model.Id;
         entity.Title = model.Title;
         entity.OpenedAt = model.Period.From;
         entity.Deadline = model.Period.Until!.Value;

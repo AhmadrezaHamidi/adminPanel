@@ -1,9 +1,8 @@
 namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions;
 
-public class PermissionEntity : IHasBusinessId
+public class PermissionEntity
 {
-    public long Id { get; set; }
-    public Guid BusinessId { get; set; }
+    public Guid Id { get; set; }
     public string? Key { get; set; }
     public string Title { get; set; } = default!;
     public string? EnTitle { get; set; }

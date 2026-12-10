@@ -11,7 +11,7 @@ public sealed class PermissionEntityConfiguration : IEntityTypeConfiguration<Per
     {
         builder.ToTable("Permission");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Key).HasMaxLength(100).IsUnicode(false);
         builder.Property(e => e.Title).IsRequired().HasMaxLength(100);
         builder.Property(e => e.EnTitle).HasMaxLength(100);

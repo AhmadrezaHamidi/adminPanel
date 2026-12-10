@@ -25,13 +25,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.AccessReviews.AccessReviewEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("ClosedAt")
@@ -68,9 +62,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("Status", "Deadline");
 
                     b.ToTable("AccessReview", "admin");
@@ -84,8 +75,8 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("AccessReviewId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("AccessReviewId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("AutoRevoked")
                         .HasColumnType("bit");
@@ -115,20 +106,14 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Applications.ApplicationEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ApplicationName")
                         .IsRequired()
                         .HasMaxLength(50)
                         .IsUnicode(false)
                         .HasColumnType("varchar(50)");
-
-                    b.Property<Guid>("BusinessId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -155,21 +140,12 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                     b.HasIndex("ApplicationName")
                         .IsUnique();
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.ToTable("Application", "admin");
                 });
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Branches.BranchEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -199,9 +175,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("Code")
                         .IsUnique();
 
@@ -210,13 +183,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginChallenges.LoginChallengeEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("CodeExpiresAt")
@@ -280,9 +247,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("ExpiresAt");
 
                     b.ToTable("LoginChallenge", "admin");
@@ -290,13 +254,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.LoginThrottles.LoginThrottleEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -327,9 +285,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("UserName")
                         .IsUnique();
 
@@ -338,13 +293,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.OtpThrottles.OtpThrottleEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -379,9 +328,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("PanelUserId")
                         .IsUnique();
 
@@ -390,13 +336,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions.PanelSessionEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -454,9 +394,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("TokenHash")
                         .IsUnique();
 
@@ -467,11 +404,8 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers.PanelUserEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ApplicationId")
                         .HasColumnType("uniqueidentifier");
@@ -483,9 +417,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                     b.Property<string>("BranchName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
-
-                    b.Property<Guid>("BusinessId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CompanyId")
                         .HasMaxLength(50)
@@ -571,9 +502,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasIndex("ApplicationId");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("Mobile")
                         .IsUnique();
 
@@ -596,8 +524,8 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("PanelUserId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("PanelUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -624,8 +552,8 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("PanelUserId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("PanelUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uniqueidentifier");
@@ -648,13 +576,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Permissions.PermissionEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -707,9 +629,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("Key")
                         .IsUnique()
                         .HasFilter("[Key] IS NOT NULL");
@@ -724,13 +643,7 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles.RoleEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -773,9 +686,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
-
                     b.HasIndex("Kind", "PersianTitle")
                         .IsUnique();
 
@@ -793,8 +703,8 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                     b.Property<Guid>("PermissionId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<long>("RoleId")
-                        .HasColumnType("bigint");
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
@@ -808,16 +718,10 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
 
             modelBuilder.Entity("OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents.SecurityEventEntity", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<Guid?>("ActorUserId")
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("BusinessId")
+                    b.Property<Guid?>("ActorUserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("IpAddress")
@@ -854,9 +758,6 @@ namespace OmidBank.BackOffice.Identity.Infrastructure.EfCoreMigration.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("BusinessId")
-                        .IsUnique();
 
                     b.HasIndex("OccurredAt");
 

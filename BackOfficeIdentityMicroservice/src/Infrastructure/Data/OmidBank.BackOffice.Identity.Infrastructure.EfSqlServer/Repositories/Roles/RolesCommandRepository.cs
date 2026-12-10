@@ -9,7 +9,7 @@ public class RolesCommandRepository(AppDbContext dbContext) : IRolesCommandRepos
 {
     public async Task<Role?> RetrieveAsync(Guid id, CancellationToken ct = default)
     {
-        var entity = await dbContext.Role.FirstOrDefaultAsync(m => m.BusinessId == id, ct);
+        var entity = await dbContext.Role.FirstOrDefaultAsync(m => m.Id == id, ct);
         return entity is null ? null : RoleEntityProfile.ToDomain(entity);
     }
 
@@ -18,7 +18,7 @@ public class RolesCommandRepository(AppDbContext dbContext) : IRolesCommandRepos
         if (ids.Count == 0)
             return [];
 
-        var entities = await dbContext.Role.Where(m => ids.Contains(m.BusinessId)).ToListAsync(ct);
+        var entities = await dbContext.Role.Where(m => ids.Contains(m.Id)).ToListAsync(ct);
         return entities.Select(RoleEntityProfile.ToDomain).ToList();
     }
 
@@ -26,7 +26,7 @@ public class RolesCommandRepository(AppDbContext dbContext) : IRolesCommandRepos
     {
         var query = dbContext.Role.Where(m => m.Kind == (int)kind && m.PersianTitle == persianTitle);
         if (exceptId is { } id)
-            query = query.Where(m => m.BusinessId != id);
+            query = query.Where(m => m.Id != id);
 
         return query.AnyAsync(ct);
     }
@@ -36,7 +36,7 @@ public class RolesCommandRepository(AppDbContext dbContext) : IRolesCommandRepos
 
     public async Task UpdateAsync(Role role, CancellationToken ct = default)
     {
-        var entity = await dbContext.Role.FirstOrDefaultAsync(m => m.BusinessId == role.Id, ct);
+        var entity = await dbContext.Role.FirstOrDefaultAsync(m => m.Id == role.Id, ct);
         if (entity is null)
             return;
 

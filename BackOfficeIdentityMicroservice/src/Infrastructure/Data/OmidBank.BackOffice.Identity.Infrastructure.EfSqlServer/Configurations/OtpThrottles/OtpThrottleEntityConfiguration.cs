@@ -11,7 +11,7 @@ public sealed class OtpThrottleEntityConfiguration : IEntityTypeConfiguration<Ot
     {
         builder.ToTable("OtpThrottle");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.SmsDay).HasColumnType("date");
         builder.Property(e => e.RowVersion).IsRowVersion();
         builder.HasIndex(e => e.PanelUserId).IsUnique();
