@@ -18,7 +18,7 @@ public class OtpThrottlesCommandRepository(AppDbContext dbContext) : IOtpThrottl
 
     public async Task UpdateAsync(OtpThrottle throttle, CancellationToken ct = default)
     {
-        var entity = await dbContext.OtpThrottle.FirstOrDefaultAsync(m => m.BusinessId == throttle.Id, ct);
+        var entity = await dbContext.OtpThrottle.FirstOrDefaultAsync(m => m.Id == throttle.Id, ct);
         if (entity is null)
             return;
 

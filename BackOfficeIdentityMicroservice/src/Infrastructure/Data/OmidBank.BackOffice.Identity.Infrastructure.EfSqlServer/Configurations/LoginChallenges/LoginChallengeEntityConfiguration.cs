@@ -11,7 +11,7 @@ public sealed class LoginChallengeEntityConfiguration : IEntityTypeConfiguration
     {
         builder.ToTable("LoginChallenge");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Mobile).IsRequired().HasMaxLength(11).IsUnicode(false);
         builder.Property(e => e.Device).IsRequired().HasMaxLength(64).IsUnicode(false);
         builder.Property(e => e.CodeHash).HasMaxLength(64).IsUnicode(false);

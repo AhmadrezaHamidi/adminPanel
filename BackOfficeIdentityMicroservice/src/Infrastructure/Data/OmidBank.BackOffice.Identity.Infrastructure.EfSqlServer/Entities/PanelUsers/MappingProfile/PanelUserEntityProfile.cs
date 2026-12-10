@@ -8,7 +8,7 @@ public static class PanelUserEntityProfile
 {
     public static PanelUser ToDomain(PanelUserEntity entity) =>
         PanelUser.Reconstitute(
-            entity.BusinessId,
+            entity.Id,
             UserName.Reconstitute(entity.UserName),
             entity.FullName,
             NationalCode.Reconstitute(entity.NationalCode),
@@ -34,7 +34,7 @@ public static class PanelUserEntityProfile
 
     public static PanelUserEntity ToEntity(PanelUser model)
     {
-        var entity = new PanelUserEntity { BusinessId = model.Id };
+        var entity = new PanelUserEntity { Id = model.Id };
         Apply(entity, model);
         return entity;
     }
@@ -42,7 +42,7 @@ public static class PanelUserEntityProfile
     /// <summary>Memberships are matched by role, the identity of a membership inside its user.</summary>
     public static void Apply(PanelUserEntity entity, PanelUser model)
     {
-        entity.BusinessId = model.Id;
+        entity.Id = model.Id;
         entity.UserName = model.UserName.Value;
         entity.NormalizedUserName = model.UserName.Normalized;
         entity.FullName = model.FullName;

@@ -1,9 +1,8 @@
 namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelUsers;
 
-public class PanelUserEntity : IHasBusinessId
+public class PanelUserEntity
 {
-    public long Id { get; set; }
-    public Guid BusinessId { get; set; }
+    public Guid Id { get; set; }
     public string UserName { get; set; } = default!;
     public string NormalizedUserName { get; set; } = default!;
     public string? FullName { get; set; }

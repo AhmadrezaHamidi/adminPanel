@@ -21,7 +21,7 @@ public class RolesQueryRepository(AppDbContext dbContext) : IRolesQueryRepositor
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => new RoleResponse
             {
-                Id = m.BusinessId,
+                Id = m.Id,
                 Kind = (ERoleKind)m.Kind,
                 PersianTitle = m.PersianTitle,
                 Title = m.Title,
@@ -46,13 +46,13 @@ public class RolesQueryRepository(AppDbContext dbContext) : IRolesQueryRepositor
     {
         Permissions = await dbContext.Permission.AsNoTracking()
             .OrderBy(m => m.Title)
-            .Select(m => new MatrixPermissionModel { Id = m.BusinessId, Title = m.Title, Key = m.Key })
+            .Select(m => new MatrixPermissionModel { Id = m.Id, Title = m.Title, Key = m.Key })
             .ToListAsync(ct),
         Roles = await dbContext.Role.AsNoTracking()
             .OrderBy(m => m.Kind).ThenBy(m => m.PersianTitle)
             .Select(m => new MatrixRoleModel
             {
-                Id = m.BusinessId,
+                Id = m.Id,
                 Kind = (ERoleKind)m.Kind,
                 PersianTitle = m.PersianTitle,
                 PermissionIds = m.Permissions.Select(p => p.PermissionId).ToList()

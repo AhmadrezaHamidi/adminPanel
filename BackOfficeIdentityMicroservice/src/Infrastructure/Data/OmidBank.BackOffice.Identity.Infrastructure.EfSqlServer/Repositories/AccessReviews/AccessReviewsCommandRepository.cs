@@ -10,7 +10,7 @@ public class AccessReviewsCommandRepository(AppDbContext dbContext) : IAccessRev
 {
     public async Task<AccessReview?> RetrieveAsync(Guid businessId, CancellationToken ct = default)
     {
-        var entity = await dbContext.AccessReview.FirstOrDefaultAsync(m => m.BusinessId == businessId, ct);
+        var entity = await dbContext.AccessReview.FirstOrDefaultAsync(m => m.Id == businessId, ct);
         return entity is null ? null : AccessReviewEntityProfile.ToDomain(entity);
     }
 
@@ -19,7 +19,7 @@ public class AccessReviewsCommandRepository(AppDbContext dbContext) : IAccessRev
 
     public async Task UpdateAsync(AccessReview review, CancellationToken ct = default)
     {
-        var entity = await dbContext.AccessReview.FirstOrDefaultAsync(m => m.BusinessId == review.Id, ct);
+        var entity = await dbContext.AccessReview.FirstOrDefaultAsync(m => m.Id == review.Id, ct);
         if (entity is null)
             return;
 
@@ -44,9 +44,9 @@ public class AccessReviewsCommandRepository(AppDbContext dbContext) : IAccessRev
                 from membership in user.Roles
                 where user.Status == (int)EPanelUserStatus.Active
                       && (membership.ValidUntil == null || membership.ValidUntil > now)
-                select new { user.BusinessId, membership.RoleId })
+                select new { user.Id, membership.RoleId })
             .ToListAsync(ct);
-        return rows.Select(row => (row.BusinessId, row.RoleId)).ToList();
+        return rows.Select(row => (row.Id, row.RoleId)).ToList();
     }
 
     public async Task<(IReadOnlyList<AccessReview> Items, int Total)> ListAsync(EAccessReviewStatus? status, int skip, int take,

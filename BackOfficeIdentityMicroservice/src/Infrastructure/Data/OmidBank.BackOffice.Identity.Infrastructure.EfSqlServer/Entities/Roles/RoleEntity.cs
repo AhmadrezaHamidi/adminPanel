@@ -1,9 +1,8 @@
 namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.Roles;
 
-public class RoleEntity : IHasBusinessId
+public class RoleEntity
 {
-    public long Id { get; set; }
-    public Guid BusinessId { get; set; }
+    public Guid Id { get; set; }
     public int Kind { get; set; }
     public string PersianTitle { get; set; } = default!;
     public string Title { get; set; } = default!;

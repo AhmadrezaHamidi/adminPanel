@@ -7,7 +7,7 @@ public static class SecurityEventEntityProfile
 {
     public static SecurityEventEntity ToEntity(SecurityEvent model) => new()
     {
-        BusinessId = model.Id,
+        Id = model.Id,
         Type = (byte)model.Type,
         Success = model.Success,
         PanelUserId = model.PanelUserId,

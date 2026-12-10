@@ -7,7 +7,7 @@ public static class LoginChallengeEntityProfile
 {
     public static LoginChallenge ToDomain(LoginChallengeEntity entity) =>
         LoginChallenge.Reconstitute(
-            entity.BusinessId,
+            entity.Id,
             entity.PanelUserId,
             Msisdn.Reconstitute(entity.Mobile),
             DeviceFingerprint.Reconstitute(entity.Device),
@@ -26,14 +26,14 @@ public static class LoginChallengeEntityProfile
 
     public static LoginChallengeEntity ToEntity(LoginChallenge model)
     {
-        var entity = new LoginChallengeEntity { BusinessId = model.Id };
+        var entity = new LoginChallengeEntity { Id = model.Id };
         Apply(entity, model);
         return entity;
     }
 
     public static void Apply(LoginChallengeEntity entity, LoginChallenge model)
     {
-        entity.BusinessId = model.Id;
+        entity.Id = model.Id;
         entity.PanelUserId = model.PanelUserId;
         entity.Mobile = model.Mobile.Value;
         entity.Device = model.Device.Value;

@@ -12,7 +12,7 @@ public sealed class AccessReviewEntityConfiguration : IEntityTypeConfiguration<A
     {
         builder.ToTable("AccessReview");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.Title).IsRequired().HasMaxLength(AccessReview.TitleMaxLength);
         builder.Property(e => e.RowVersion).IsRowVersion();
         builder.HasIndex(e => new { e.Status, e.Deadline });

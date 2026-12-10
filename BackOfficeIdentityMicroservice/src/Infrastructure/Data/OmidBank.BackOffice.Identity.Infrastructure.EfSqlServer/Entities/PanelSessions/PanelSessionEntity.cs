@@ -1,9 +1,8 @@
 namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.PanelSessions;
 
-public class PanelSessionEntity : IHasBusinessId
+public class PanelSessionEntity
 {
-    public long Id { get; set; }
-    public Guid BusinessId { get; set; }
+    public Guid Id { get; set; }
     public Guid PanelUserId { get; set; }
     public string TokenHash { get; set; } = default!;
     public string Device { get; set; } = default!;

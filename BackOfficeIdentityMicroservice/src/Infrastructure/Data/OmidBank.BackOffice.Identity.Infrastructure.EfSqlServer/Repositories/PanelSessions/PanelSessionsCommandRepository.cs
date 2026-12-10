@@ -24,7 +24,7 @@ public class PanelSessionsCommandRepository(AppDbContext dbContext, AggregateTra
 
     public async Task<IReadOnlyList<PanelSession>> RetrieveActiveOfRoleAsync(Guid roleId, DateTime now, CancellationToken ct = default)
     {
-        var members = dbContext.PanelUser.Where(u => u.Roles.Any(r => r.RoleId == roleId)).Select(u => u.BusinessId);
+        var members = dbContext.PanelUser.Where(u => u.Roles.Any(r => r.RoleId == roleId)).Select(u => u.Id);
         var entities = await dbContext.PanelSession
             .Where(m => members.Contains(m.PanelUserId) && m.Status == (int)EPanelSessionStatus.Active && m.ExpiresAt > now)
             .ToListAsync(ct);
@@ -37,9 +37,9 @@ public class PanelSessionsCommandRepository(AppDbContext dbContext, AggregateTra
     public async Task UpdateAsync(IReadOnlyCollection<PanelSession> sessions, CancellationToken ct = default)
     {
         var ids = sessions.Select(session => session.Id).ToList();
-        var entities = await dbContext.PanelSession.Where(m => ids.Contains(m.BusinessId)).ToListAsync(ct);
+        var entities = await dbContext.PanelSession.Where(m => ids.Contains(m.Id)).ToListAsync(ct);
         foreach (var entity in entities)
-            PanelSessionEntityProfile.Apply(entity, sessions.Single(session => session.Id == entity.BusinessId));
+            PanelSessionEntityProfile.Apply(entity, sessions.Single(session => session.Id == entity.Id));
         foreach (var session in sessions)
             tracker.Track(session);
     }

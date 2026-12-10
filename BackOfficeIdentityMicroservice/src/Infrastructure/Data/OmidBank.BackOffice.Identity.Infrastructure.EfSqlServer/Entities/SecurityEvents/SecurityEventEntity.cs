@@ -1,9 +1,8 @@
 namespace OmidBank.BackOffice.Identity.Infrastructure.EfSqlServer.Entities.SecurityEvents;
 
-public class SecurityEventEntity : IHasBusinessId
+public class SecurityEventEntity
 {
-    public long Id { get; set; }
-    public Guid BusinessId { get; set; }
+    public Guid Id { get; set; }
     public byte Type { get; set; }
     public bool Success { get; set; }
     public Guid? PanelUserId { get; set; }

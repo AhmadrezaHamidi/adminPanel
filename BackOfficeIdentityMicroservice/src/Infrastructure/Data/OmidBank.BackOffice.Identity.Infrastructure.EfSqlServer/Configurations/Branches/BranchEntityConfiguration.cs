@@ -13,7 +13,7 @@ public sealed class BranchEntityConfiguration : IEntityTypeConfiguration<BranchE
     {
         builder.ToTable("Branch");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         // همان طول PanelUser.BranchCode (50) تا کد کاربر و کد شعبه یکی باشند.
         builder.Property(e => e.Code).IsRequired().HasMaxLength(BranchCode.MaxLength);
         builder.Property(e => e.Title).IsRequired().HasMaxLength(Branch.TitleMaxLength);

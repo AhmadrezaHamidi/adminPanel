@@ -12,7 +12,7 @@ public sealed class ApplicationEntityConfiguration : IEntityTypeConfiguration<Ap
     {
         builder.ToTable("Application");
         builder.HasKey(e => e.Id);
-        builder.HasBusinessId();
+        builder.Property(e => e.Id).ValueGeneratedNever();
         builder.Property(e => e.ApplicationName).IsRequired().HasMaxLength(Application.NameMaxLength).IsUnicode(false);
         builder.Property(e => e.Title).IsRequired().HasMaxLength(Application.TitleMaxLength);
         builder.Property(e => e.RowVersion).IsRowVersion();

@@ -10,7 +10,7 @@ public class PanelUsersCommandRepository(AppDbContext dbContext, AggregateTracke
 {
     public async Task<PanelUser?> RetrieveAsync(Guid id, CancellationToken ct = default)
     {
-        var entity = await dbContext.PanelUser.FirstOrDefaultAsync(m => m.BusinessId == id, ct);
+        var entity = await dbContext.PanelUser.FirstOrDefaultAsync(m => m.Id == id, ct);
         return entity is null ? null : PanelUserEntityProfile.ToDomain(entity);
     }
 
@@ -55,7 +55,7 @@ public class PanelUsersCommandRepository(AppDbContext dbContext, AggregateTracke
     public async Task UpdateAsync(PanelUser user, CancellationToken ct = default)
     {
         tracker.Track(user);
-        var entity = await dbContext.PanelUser.FirstOrDefaultAsync(m => m.BusinessId == user.Id, ct);
+        var entity = await dbContext.PanelUser.FirstOrDefaultAsync(m => m.Id == user.Id, ct);
         if (entity is null)
             return;
 
@@ -65,7 +65,7 @@ public class PanelUsersCommandRepository(AppDbContext dbContext, AggregateTracke
     private static IQueryable<Entities.PanelUsers.PanelUserEntity> Except(
         IQueryable<Entities.PanelUsers.PanelUserEntity> query,
         Guid? exceptId) =>
-        exceptId is { } id ? query.Where(m => m.BusinessId != id) : query;
+        exceptId is { } id ? query.Where(m => m.Id != id) : query;
 
     public async Task<IReadOnlyList<PanelUser>> RetrieveDormantAsync(DateTime lastSeenBefore, int take, CancellationToken ct = default)
     {

@@ -9,7 +9,7 @@ public class LoginChallengesCommandRepository(AppDbContext dbContext) : ILoginCh
 {
     public async Task<LoginChallenge?> RetrieveAsync(Guid tracker, CancellationToken ct = default)
     {
-        var entity = await dbContext.LoginChallenge.FirstOrDefaultAsync(m => m.BusinessId == tracker, ct);
+        var entity = await dbContext.LoginChallenge.FirstOrDefaultAsync(m => m.Id == tracker, ct);
         return entity is null ? null : LoginChallengeEntityProfile.ToDomain(entity);
     }
 
@@ -18,7 +18,7 @@ public class LoginChallengesCommandRepository(AppDbContext dbContext) : ILoginCh
 
     public async Task UpdateAsync(LoginChallenge challenge, CancellationToken ct = default)
     {
-        var entity = await dbContext.LoginChallenge.FirstOrDefaultAsync(m => m.BusinessId == challenge.Id, ct);
+        var entity = await dbContext.LoginChallenge.FirstOrDefaultAsync(m => m.Id == challenge.Id, ct);
         if (entity is null)
             return;
 
